@@ -1,4 +1,5 @@
-﻿import { Text, View } from "react-native";
-export default function SettingsPlaceholder() {
-  return <View style={{ flex:1, justifyContent:"center", alignItems:"center" }}><Text>T-018</Text></View>;
+﻿import { ClubSettingsScreen } from '../../src/features/club/screens/ClubSettingsScreen';
+
+export default function ClubSettingsRoute() {
+  return <ClubSettingsScreen />;
 }
