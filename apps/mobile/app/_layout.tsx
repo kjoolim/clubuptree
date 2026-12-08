@@ -1,31 +1,34 @@
-import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
-import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
-import "react-native-reanimated";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import 'react-native-reanimated';
 
-import "../src/lib/i18n";
-import { initSentry } from "../src/lib/sentry";
-import { ThemeProvider, useTheme } from "../src/ui/theme";
-import { fontFamily } from "../src/ui/tokens";
+import { AuthProvider } from '../src/lib/auth/AuthContext';
+import '../src/lib/i18n';
+import { initSentry } from '../src/lib/sentry';
+import { ThemeProvider, useTheme } from '../src/ui/theme';
+import { fontFamily } from '../src/ui/tokens';
 
 initSentry();
 
-export { ErrorBoundary } from "expo-router";
+export { ErrorBoundary } from 'expo-router';
 
 export const unstable_settings = {
-  anchor: "(tabs)",
+  anchor: '(tabs)',
 };
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    [fontFamily.regular]: require("../assets/fonts/Pretendard-Regular.ttf"),
-    [fontFamily.semibold]: require("../assets/fonts/Pretendard-SemiBold.ttf"),
-    [fontFamily.bold]: require("../assets/fonts/Pretendard-Bold.ttf"),
+    [fontFamily.regular]: require('../assets/fonts/Pretendard-Regular.ttf'),
+    [fontFamily.semibold]: require('../assets/fonts/Pretendard-SemiBold.ttf'),
+    [fontFamily.bold]: require('../assets/fonts/Pretendard-Bold.ttf'),
   });
+  const [queryClient] = useState(() => new QueryClient());
 
   useEffect(() => {
     if (error) throw error;
@@ -42,9 +45,13 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider>
-      <RootNavigator />
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 
@@ -53,13 +60,18 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
+      <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: theme.colors.bg },
         }}
       >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="onboarding" />
+        <Stack.Screen name="login" />
+        <Stack.Screen name="setup-profile" />
+        <Stack.Screen name="start" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="+not-found" />
       </Stack>
