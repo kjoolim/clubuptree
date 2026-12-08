@@ -29,7 +29,10 @@ insert into allow_list(sig) values
   ('create_roster_link(p_club_id uuid, p_user_id uuid, p_expires_in_days integer)'),
   ('claim_roster_member(p_token text)'),
   ('update_member_private(p_club_id uuid, p_user_id uuid, p_patch jsonb)'),
-  ('upsert_event(p_event jsonb)');
+  ('upsert_event(p_event jsonb)'),
+  ('rsvp(p_event_id uuid, p_status rsvp_status, p_idempotency_key text)'),
+  ('list_club_events(p_club_id uuid, p_from timestamp with time zone, p_to timestamp with time zone)'),
+  ('get_event_detail(p_event_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

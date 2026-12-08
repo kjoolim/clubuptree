@@ -1,0 +1,68 @@
+import { z } from 'zod';
+
+import { getSupabase } from '../../lib/supabase/client';
+
+const rsvpResult = z.object({
+  status: z.enum(['going', 'not_going', 'maybe', 'waitlist']),
+  waitlist_pos: z.number().nullable().optional(),
+});
+
+export type RsvpStatus = z.infer<typeof rsvpResult>['status'];
+
+export async function rsvpEvent(eventId: string, status: Exclude<RsvpStatus, 'waitlist'>, key: string) {
+  const { data, error } = await getSupabase().rpc('rsvp', {
+    p_event_id: eventId,
+    p_status: status,
+    p_idempotency_key: key,
+  });
+  if (error) throw error;
+  return rsvpResult.parse(data);
+}
+
+export async function listClubEvents(clubId: string) {
+  const { data, error } = await getSupabase().rpc('list_club_events', { p_club_id: clubId });
+  if (error) throw error;
+  return z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        title: z.string(),
+        starts_at: z.string(),
+        ends_at: z.string().nullable().optional(),
+        place_name: z.string().nullable().optional(),
+        capacity: z.number().nullable().optional(),
+        going_count: z.number(),
+      }),
+    )
+    .parse(data ?? []);
+}
+
+export async function getEventDetail(eventId: string) {
+  const { data, error } = await getSupabase().rpc('get_event_detail', { p_event_id: eventId });
+  if (error) throw error;
+  return z
+    .object({
+      event: z.object({
+        id: z.string().uuid(),
+        club_id: z.string().uuid(),
+        title: z.string(),
+        starts_at: z.string(),
+        ends_at: z.string().nullable().optional(),
+        place_name: z.string().nullable().optional(),
+        capacity: z.number().nullable().optional(),
+        rsvp_deadline: z.string().nullable().optional(),
+        kind: z.string(),
+      }),
+      my_rsvp: z
+        .object({
+          status: z.enum(['going', 'not_going', 'maybe', 'waitlist']),
+          waitlist_pos: z.number().nullable().optional(),
+        })
+        .nullable()
+        .optional(),
+      going: z.array(z.object({ user_id: z.string().uuid(), name: z.string() })),
+      going_count: z.number(),
+      waitlist_count: z.number(),
+    })
+    .parse(data);
+}
