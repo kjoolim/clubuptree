@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
+    "verify:workspace": "node scripts/verify-workspace.mjs",
     "format": "prettier --write ."
   },
   "devDependencies": {

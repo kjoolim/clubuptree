@@ -9,7 +9,7 @@
   },
   "scripts": {
     "typecheck": "node -e \"process.exit(0)\"",
-    "test": "node -e \"process.exit(0)\"",
+    "test": "node --test config.test.mjs",
     "lint": "node -e \"process.exit(0)\""
   }
 }
