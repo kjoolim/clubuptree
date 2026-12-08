@@ -140,6 +140,14 @@
       "joinSoon": "Join handling lands in the next ticket",
       "back": "Back to invite",
       "invalid": "This invite is expired or unavailable"
+    },
+    "join": {
+      "title": "Join club",
+      "displayName": "Display name",
+      "submit": "Request to join",
+      "pendingTitle": "Pending approval",
+      "pendingBody": "We will notify you when an admin approves",
+      "failed": "Could not join"
     }
   }
 }
