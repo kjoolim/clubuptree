@@ -6,8 +6,11 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
 import '../src/lib/i18n';
+import { initSentry } from '../src/lib/sentry';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
 import { fontFamily } from '../src/ui/tokens';
+
+initSentry();
 
 export { ErrorBoundary } from 'expo-router';
 
