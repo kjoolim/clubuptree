@@ -23,5 +23,9 @@
   "notFound": {
     "title": "Page not found",
     "goHome": "Go home"
+  },
+  "outbox": {
+    "offline": "You're offline. We'll retry when you're back",
+    "failed": "{{count}} requests failed to send"
   }
 }
