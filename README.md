@@ -3,7 +3,8 @@
 동호회의 기록이 자라는 나무. 생활체육 동호회(1차: 골프·족구)의 일정·출석·회비·경기기록·랭킹·성장을 한 앱에 모은다.
 
 - 파일럿: 위시티 자이 굿샷(골프), 위시티 족구 동호회
-- 스택: Expo(React Native) + Supabase + Cloudflare R2, 웹은 Next.js
+- 스택: Expo(React Native / **PWA 웹앱 우선**, ADR-07) + Supabase + Cloudflare R2, 소개·착지는 Next.js
+- 모노레포: `apps/*`, `packages/*` (pnpm workspaces)
 - 작업 방식: 설계 문서(`docs/`) → Cursor 구현 → Codex 테스트
 
 ## 문서
