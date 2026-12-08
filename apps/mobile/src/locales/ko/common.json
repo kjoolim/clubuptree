@@ -117,6 +117,18 @@
         "name": "클럽 이름은 2~30자로 입력해 주세요",
         "failed": "클럽을 만들지 못했어요"
       }
+    },
+    "members": {
+      "title": "회원",
+      "error": "회원 목록을 불러오지 못했어요",
+      "toggleRole": "역할 변경"
+    },
+    "switch": {
+      "title": "클럽 전환",
+      "pick": "{{name}} 선택"
+    },
+    "settings": {
+      "title": "클럽 설정"
     }
   },
   "invites": {
