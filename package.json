@@ -11,6 +11,7 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "verify:workspace": "node scripts/verify-workspace.mjs",
+    "i18n:check": "node scripts/check-i18n-keys.mjs",
     "format": "prettier --write ."
   },
   "devDependencies": {

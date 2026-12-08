@@ -35,6 +35,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: i18n keys
+        run: pnpm i18n:check
+
       - name: Unit tests (Vitest · Jest)
         run: pnpm test
 
