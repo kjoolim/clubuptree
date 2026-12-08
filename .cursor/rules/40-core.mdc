@@ -1,0 +1,10 @@
+---
+description: packages/core 순수 도메인 로직 규칙
+globs: packages/core/**
+alwaysApply: false
+---
+- 외부 라이브러리 금지(zod만 예외, schemas 폴더 한정). Node·Deno·React Native API 금지. 날짜는 epoch ms 숫자, 난수는 시드를 인자로 받는다.
+- 모든 함수는 순수 함수: 같은 입력 → 같은 출력. 부수효과 없음.
+- 공식은 `docs/04_DATA_MODEL.md` 5.2(Elo·핸디캡), `docs/03_ARCHITECTURE.md` 6.1(편짜기)을 그대로 구현한다. 문서의 테스트 벡터를 테스트에 그대로 넣는다.
+- 종목은 `sports/` 모듈 인터페이스(`validateResult`, `computeRatingDelta`, `rankingMetric`, `statsDefinitions`, `inputForm`)로 추가한다. 종목 분기를 다른 파일에 `if (sport === 'golf')`로 흩뿌리지 않는다.
+- 분기 커버리지 90% 이상 (Vitest).

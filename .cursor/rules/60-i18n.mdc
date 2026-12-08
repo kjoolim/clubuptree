@@ -1,0 +1,9 @@
+---
+description: 다국어 문자열 규칙
+globs: apps/mobile/src/locales/**, apps/web/**/locales/**
+alwaysApply: false
+---
+- 키 형식: `<화면 또는 기능>.<영역>.<의미>` (예: `event.rsvp.going`, `errors.storage.quotaExceeded`).
+- `ko`와 `en`을 항상 같이 추가한다. 빠진 키는 CI에서 실패.
+- 숫자·날짜·통화는 문자열에 박지 말고 `Intl` 포맷 + 변수(`{{count}}`)로.
+- 영어는 한국어보다 30~50% 길다: 버튼·칩은 줄바꿈 허용을 전제로 문구를 짧게.

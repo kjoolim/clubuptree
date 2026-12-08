@@ -1,0 +1,22 @@
+# ClubUpTree (클럽업트리)
+
+동호회의 기록이 자라는 나무. 생활체육 동호회(1차: 골프·족구)의 일정·출석·회비·경기기록·랭킹·성장을 한 앱에 모은다.
+
+- 파일럿: 위시티 자이 굿샷(골프), 위시티 족구 동호회
+- 스택: Expo(React Native) + Supabase + Cloudflare R2, 웹은 Next.js
+- 작업 방식: 설계 문서(`docs/`) → Cursor 구현 → Codex 테스트
+
+## 문서
+| 문서 | 내용 |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Cursor·Codex 공통 작업 규칙 (먼저 읽기) |
+| [docs/00_ROADMAP.md](docs/00_ROADMAP.md) | 전체 단계와 진행 상태 |
+| [docs/01_PRD.md](docs/01_PRD.md) | 제품 요구사항 (FR-xxx) |
+| [docs/02_IA_USER_FLOWS.md](docs/02_IA_USER_FLOWS.md) | 화면 목록·사용자 흐름·웹 페이지 (SCR, FLOW, WEB) |
+| [docs/03_ARCHITECTURE.md](docs/03_ARCHITECTURE.md) | 시스템 구조·스토리지·결제·배포 |
+| [docs/04_DATA_MODEL.md](docs/04_DATA_MODEL.md) | DB 스키마·RLS·레이팅 공식 |
+| [docs/05_API.md](docs/05_API.md) | RPC·Edge Function 명세 |
+| [docs/06_DESIGN_SYSTEM.md](docs/06_DESIGN_SYSTEM.md) | 디자인 시스템·컴포넌트·화면 디자인 |
+| [docs/07_BACKLOG.md](docs/07_BACKLOG.md) | 개발 티켓 (T-xxx) |
+
+디자인 원본: ClubUpTree 디자인 시스템, ClubUpTree 핵심 화면 디자인 (Claude 디자인 캔버스)

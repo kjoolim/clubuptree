@@ -1,0 +1,239 @@
+# 05. API 명세
+
+- 기준: `03_ARCHITECTURE.md`, `04_DATA_MODEL.md`
+- 호출 방식 3가지
+  1. **직접 테이블 접근** (supabase-js + RLS): 단순 조회·본인 데이터 쓰기
+  2. **RPC** (Postgres 함수, `supabase.rpc()`): 여러 테이블을 한 트랜잭션으로 바꾸는 작업
+  3. **Edge Function** (`supabase.functions.invoke()`): 외부 서비스 연동(R2·푸시·결제), 무거운 계산
+- 공통: 요청·응답 스키마는 `packages/core/schemas`의 zod로 정의하고 앱·서버가 공유한다
+
+---
+
+## 1. 공통 규약
+
+### 1.1 인증
+- 모든 RPC·Edge Function은 `Authorization: Bearer <supabase access token>` 필요 (예외: `guest-rsvp`, `billing-webhook`)
+- Edge Function은 토큰으로 사용자 클라이언트를 만들고, 권한 판정은 DB 함수(`is_club_admin` 등)를 호출해 RLS와 같은 기준을 쓴다
+
+### 1.2 멱등성
+- 쓰기 요청은 `Idempotency-Key: <uuid>` 헤더(Edge Function) 또는 `p_idempotency_key` 인자(RPC)를 받는다
+- 같은 키로 다시 오면 첫 응답을 그대로 돌려준다 (오프라인 아웃박스 재전송 대비)
+
+### 1.3 오류 형식
+```json
+{ "error": { "code": "QUOTA_EXCEEDED", "message_key": "errors.storage.quotaExceeded", "details": { "remaining_bytes": 1048576 } } }
+```
+| code | HTTP | 의미 |
+|---|---|---|
+| `UNAUTHENTICATED` | 401 | 로그인 필요 |
+| `FORBIDDEN` | 403 | 권한 없음 (역할·편짜기 정책) |
+| `NOT_FOUND` | 404 | |
+| `VALIDATION_FAILED` | 422 | zod 검증 실패 (`details.issues`) |
+| `CONFLICT_VERSION` | 409 | 낙관적 잠금 충돌 (편짜기·홈 편집) |
+| `DUPLICATE_MATCH` | 409 | 같은 경기 중복 입력 |
+| `DUPLICATE_MEDIA` | 409 | 같은 파일(해시) 이미 존재 |
+| `QUOTA_EXCEEDED` | 402 | 클럽 저장 공간 부족 |
+| `DAILY_LIMIT_EXCEEDED` | 429 | 1인 일일 업로드 한도 초과 |
+| `FILE_TOO_LARGE` / `UNSUPPORTED_TYPE` | 413 / 415 | 플랜 상한 초과 / 형식 불가 |
+| `INVALID_STATE` | 409 | 상태 전이 불가 (예: 확정 경기 수정) |
+| `RATE_LIMITED` | 429 | 호출 과다 |
+| `INVITE_INVALID` | 410 | 만료·폐기·사용 한도 초과 초대 |
+| `REJOIN_BLOCKED` | 403 | 재가입 차단된 회원 |
+| `OWNER_MUST_TRANSFER` | 409 | Owner가 넘기지 않고 나가려 함 |
+
+- 앱은 `message_key`로 다국어 문구를 표시한다
+
+---
+
+## 2. RPC (Postgres 함수)
+
+> 모두 `security definer` + 내부에서 권한 함수로 검사. 이름은 `snake_case`.
+
+### 2.1 클럽·가입
+| 함수 | 인자 | 반환 | 설명 | FR |
+|---|---|---|---|---|
+| `create_club` | name, sport, region, country, template | club_id | 클럽 + 설정 + 기본 홈 레이아웃 + storage_usage(Free) + Owner 멤버십 생성 | A01, E03 |
+| `create_invite` | club_id, expires_at?, max_uses? | {code, url} | `can_invite(club)` 검사 (운영진, 또는 `invite_policy='all_members'`면 회원) | A02, A13 |
+| `list_invites` | club_id | [{code, created_by, uses, max_uses, expires_at, revoked}] | 운영진은 전체, 회원은 본인 발급분 | A13 |
+| `revoke_invite` | invite_id | void | 운영진 또는 발급자 | A02 |
+| `preview_invite` | code | {club 공개 정보, member_count, requires_bylaw_consent, bylaw_summary} | 로그인 전 호출 가능(anon) | A02 |
+| `accept_invite` | code, bylaw_version_id?, display_name? | {status: 'active'\|'pending', restored: bool} | 회칙 동의 필요 시 version_id, 실명 필수 클럽이면 display_name 필수. 만료·폐기 코드 → `INVITE_INVALID`, 재가입 차단 → `REJOIN_BLOCKED`. 예전 회원이면 기존 행을 되살려 기록·레벨 이어받기(`restored: true`) | A02, A14, A15, F06 |
+| `approve_member` / `reject_member` | club_id, user_id | void | 운영진 | A02 |
+| `set_member_role` | club_id, user_id, role | void | Owner만 admin 지정. 감사로그 | A03 |
+| `set_display_name` | club_id, user_id, display_name | void | 본인 또는 운영진(타인 수정) | A14 |
+| `leave_club` | club_id | void | Owner는 `OWNER_MUST_TRANSFER` 오류. 미납 회비는 응답에 안내만 | A15 |
+| `remove_member` | club_id, user_id, reason, block_rejoin | void | 운영진. Owner 대상 불가. 감사로그, 본인에게 중립 알림 | A15 |
+| `unblock_member` | club_id, user_id | void | 운영진 | A15 |
+| `transfer_ownership` | club_id, to_user_id | void | Owner만. 기존 Owner는 admin이 됨 | A15 |
+| `search_clubs` | query?, sport?, region?, country?, cursor? | [club_directory 행] | 공개 클럽만 (P2) | A16 |
+| `request_join` | club_id, message | {status:'pending'} | 공개 클럽 가입 신청, 항상 승인제 (P2) | A16 |
+| `update_club_settings` | club_id, patch(jsonb) | settings | 운영진. `team_making_policy` 포함 | B27 |
+| `set_facilitator` | club_id, user_id, on, event_id? | void | event_id 있으면 일정별, 없으면 상시 | B27 |
+
+### 2.2 일정·참석·출석
+| 함수 | 인자 | 반환 | 설명 | FR |
+|---|---|---|---|---|
+| `upsert_event` | event(jsonb) | event_id | 반복(RRULE)이면 향후 12주 인스턴스 생성 | A04 |
+| `rsvp` | event_id, status, idempotency_key | {status, waitlist_pos} | 정원 초과 시 waitlist. +XP(rsvp) | A05 |
+| `issue_attendance_qr` | event_id | {token, expires_at} | 운영진. 30초마다 갱신되는 서명 토큰 | A09 |
+| `check_in_qr` | token | {ok} | 회원 스캔 | A09 |
+| `confirm_attendance` | event_id, user_ids[] | {attended, no_shows} | 운영진. 출석 XP, 노쇼 기록 | A09, A11 |
+
+### 2.3 경기
+| 함수 | 인자 | 반환 | 설명 | FR |
+|---|---|---|---|---|
+| `submit_jokgu_match` | club_id, event_id?, team_sheet_id?, played_at, side1[], side2[], sets[{s1,s2}], idempotency_key | match_id | 세트 규칙 검증(클럽 설정·로컬룰). 운영진이면 즉시 confirmed | B01, B20, B03 |
+| `submit_golf_round` | club_id, event_id?, played_at, round_kind, course_name, holes, par, scores[{user_id, gross, hole_scores?, mulligans_used}], local_rules_applied[], idempotency_key | match_id | 동반자 최대 3명 | B10, D06 |
+| `submit_bulk_results` | event_id, matches[] | match_ids[] | 운영진 일괄 입력, 즉시 확정 | B03, B13 |
+| `confirm_match` | match_id | {status} | 상대·동반자만. +XP(confirm_other) | B02, B21 |
+| `dispute_match` | match_id, reason | dispute_id | 운영진 알림 | B02 |
+| `resolve_dispute` | dispute_id, resolution, corrected_payload? | {status} | 운영진. corrected면 수정 후 확정 | B02 |
+| `edit_confirmed_match` | match_id, payload, reason | void | 운영진. 감사로그 + `rebuild_ratings` | NFR-08 |
+| `void_match` | match_id, reason | void | 운영진 | |
+
+### 2.4 랭킹·통계 (읽기)
+| 함수 | 인자 | 반환 | FR |
+|---|---|---|---|
+| `get_leaderboard` | club_id, metric, season_id?, limit, offset | [{rank, user, value, games, provisional, delta_30d}] | B04 |
+| `get_member_stats` | club_id, user_id, sport | {rating_series[], recent[], stats{}, head_to_head[]} | B05, B14, B24 |
+| `get_tournament_standings` | event_id, mode('gross'\|'net') | [{rank, user, gross, handicap, net}] | B13 |
+
+### 2.5 편짜기·조편성
+| 함수 | 인자 | 반환 | 설명 | FR |
+|---|---|---|---|---|
+| `save_team_sheet` | sheet_id?, event_id, kind, mode, team_count, slots[{user_id, team_no, is_captain}], constraints[], seed?, expected_version | {sheet_id, version} | `can_make_teams` 검사. version 불일치 → `CONFLICT_VERSION` | B15, B22, B25~27 |
+| `finalize_team_sheet` | sheet_id | void | 편성 확정 → 경기 입력 화면에서 사용 | B22 |
+
+### 2.6 규칙·회칙
+| 함수 | 인자 | 반환 | FR |
+|---|---|---|---|
+| `search_rules` | club_id, query, sport | [{id, source:'local'\|'official', title, snippet, ref_code, edition, overrides_official}] | D02 |
+| `upsert_local_rule` | club_id, rule(jsonb) | {rule_id, version} — 이력 저장, 회원 알림 | D03~D05 |
+| `ack_local_rules` | club_id | void | D05 |
+| `save_bylaw_draft` | club_id, articles[] , reason | version_id | F01 |
+| `parse_bylaw_text` | text | articles[] (저장 안 함, 미리보기) | F02 |
+| `activate_bylaw` | version_id | void — 이전 active → superseded, 공지 | F03 |
+| `open_bylaw_vote` | version_id, closes_at, pass_ratio, quorum_ratio | vote_id | F05 |
+| `cast_bylaw_ballot` | vote_id, choice | void | F05 |
+| `consent_bylaw` | version_id | void | F04, F06 |
+
+### 2.7 클럽 홈·성장
+| 함수 | 인자 | 반환 | FR |
+|---|---|---|---|
+| `save_home_layout_draft` | club_id, blocks, template?, expected_version? | layout_id | E02 |
+| `publish_home_layout` | layout_id | void | E04 |
+| `revert_home_layout` | club_id | void | E04 |
+| `set_featured_badges` | club_id, badge_ids[≤3] | void | C02 |
+| `equip_title` | club_id, title_id | void | C03 |
+| `react_feed` | feed_id, emoji | void | C05 |
+
+---
+
+## 3. Edge Functions
+
+### 3.1 `POST /media-upload-init` (FR-G03, G10~G11, G17)
+요청
+```json
+{
+  "club_id": "uuid",
+  "album_id": "uuid",
+  "files": [
+    { "client_id": "tmp-1", "kind": "image", "mime": "image/jpeg", "sha256": "…",
+      "variants": { "orig": 0, "lg": 812345, "th": 45210 }, "width": 2048, "height": 1536 }
+  ]
+}
+```
+- `orig`가 0이면 원본 미업로드(무료 플랜)
+- 검사 순서: 회원 여부 → 형식·크기(플랜) → 중복 해시 → 1인 일일 한도 → 클럽 잔여 용량(행 잠금 `for update`)
+
+응답 200
+```json
+{
+  "reservation_id": "uuid",
+  "expires_at": "2026-12-08T05:20:00Z",
+  "files": [
+    { "client_id": "tmp-1", "media_id": "uuid",
+      "uploads": { "lg": { "url": "https://…r2…", "headers": { "Content-Type": "image/jpeg" } },
+                   "th": { "url": "…", "headers": {} } } }
+  ],
+  "quota": { "used_bytes": 0, "reserved_bytes": 857555, "quota_bytes": 5368709120 }
+}
+```
+오류: `QUOTA_EXCEEDED`, `DAILY_LIMIT_EXCEEDED`, `DUPLICATE_MEDIA`(파일별 `details.duplicates[]`), `FILE_TOO_LARGE`, `UNSUPPORTED_TYPE`
+
+### 3.2 `POST /media-upload-complete`
+요청 `{ "reservation_id": "uuid", "completed": ["media_id", …], "failed": ["media_id", …] }`
+- 완료분: R2 `HEAD`로 실제 크기 확인, 매직 바이트 검사 → `ready`, 사용량 확정
+- 실패분: 예약 해제, `media` 삭제
+- 임계치 통과 시 `storage.threshold` 알림 생성
+응답 `{ "ready": [...], "rejected": [{ "media_id", "code" }], "quota": {…} }`
+
+### 3.3 `POST /media-read-urls`
+요청 `{ "media_ids": ["…"] , "variant": "th" | "lg" | "orig" }` (최대 100개)
+응답 `{ "urls": { "<media_id>": { "url": "…", "expires_at": "…" } } }` — 1시간 만료, 권한(앨범 공개 범위) 검사
+
+### 3.4 `POST /media-delete`
+요청 `{ "media_ids": [...] }` — 업로더 본인 또는 운영진. 소프트 삭제(30일) 후 pg_cron이 R2에서 영구 삭제, 사용량 차감은 즉시
+
+### 3.5 `POST /teams-balance` (FR-B22, B26, B15)
+요청
+```json
+{ "event_id": "uuid", "kind": "jokgu_teams", "team_count": 2,
+  "player_ids": ["…"], "constraints": [{ "type": "same", "a": "…", "b": "…" }],
+  "seed": 42, "recent_window": 10 }
+```
+응답
+```json
+{ "seed": 42,
+  "teams": [ { "team_no": 1, "player_ids": ["…"], "avg_rating": 1512.3 },
+             { "team_no": 2, "player_ids": ["…"], "avg_rating": 1508.9 } ],
+  "spread": 3.4, "repeat_pairs": 1, "constraint_violations": 0 }
+```
+- 저장은 하지 않는다. 앱이 결과를 보여주고 `save_team_sheet`로 저장
+- 골프 조편성은 `kind: "golf_groups"`, 핸디캡 기준으로 조별 합이 비슷하게 (조당 2~4명)
+
+### 3.6 `POST /push-dispatch` (내부, pg_cron 1분)
+- 미발송 `notifications` 중 `scheduled_at <= now()` 조회 → 사용자 설정·방해금지 반영 → `group_key` 묶음 → Expo Push 전송(100개 단위) → `sent_at` 기록, 실패 토큰 삭제
+
+### 3.7 `POST /billing-webhook` (RevenueCat → 서버, FR-G15~G16)
+- 서명 헤더 검증 → `billing_events`에 저장(이미 있으면 200 즉시 반환: 멱등)
+- 이벤트 처리: `INITIAL_PURCHASE`/`RENEWAL`/`PRODUCT_CHANGE` → active, `BILLING_ISSUE` → grace(+7일), `EXPIRATION` → expired → Free 한도 적용
+- `storage_usage.quota_bytes` = 기본 플랜 + 애드온 합계로 재계산, 피드·알림 생성
+
+### 3.8 `GET /billing-status?club_id=`
+응답 `{ "plan": "plus", "status": "active", "current_period_end": "…", "quota_bytes": …, "used_bytes": …, "can_pay": true, "offerings": [{ "code": "pro", "price_minor": 7900, "currency": "KRW", "store_product_id": "…" }] }`
+- 앱은 RevenueCat SDK로 구매 → 구매 직후 이 API를 다시 불러 서버 상태 반영 확인
+
+### 3.9 `POST /guest-rsvp` (인증 없음, FR-A06)
+요청 `{ "token": "…", "guest_name": "홍길동", "status": "going" }` — 토큰은 일정별 게스트 링크 서명값. IP당 호출 제한
+
+### 3.10 `GET /share-card?type=event|match|teams|tournament&id=` (웹 랜딩용)
+- OG 이미지(PNG) 생성. 공개 범위는 클럽 설정에 따름(기본: 클럽명·일정 제목·일시만)
+
+### 3.11 내부 정기 작업 (pg_cron → RPC/Edge)
+| 주기 | 작업 |
+|---|---|
+| 1분 | `push-dispatch` |
+| 10분 | 만료된 업로드 예약 해제, 서명 안 된 고아 객체 표시 |
+| 15분 | `auto_confirm_matches()` (48시간 경과 pending → confirmed) |
+| 매시 | 일정 마감 2시간 전 미응답자 알림 생성 |
+| 매일 04:00 KST | `storage-reconcile` (R2 목록 vs DB 합계), 30일 지난 삭제 미디어 영구 삭제, 시즌 종료 처리, 4주 연속 출석 판정 |
+| 매일 05:00 KST | 원가 집계 `admin_cost_daily` |
+
+---
+
+## 4. Realtime 채널
+| 채널 | 구독 화면 | 데이터 |
+|---|---|---|
+| `postgres_changes: event_rsvps (event_id=eq.X)` | SCR-102 | 참석 인원 실시간 (NFR-05) |
+| `broadcast + presence: event:{id}:teams` | SCR-205/206 | 편짜기 편집자 표시, 저장 알림 |
+| `postgres_changes: matches (club_id=eq.X, status)` | SCR-201 | 확인 요청함 갱신 |
+
+---
+
+## 5. 앱 측 API 계층 규칙 (Cursor 구현 가이드)
+- `src/features/<feature>/api.ts`에만 Supabase 호출을 둔다. 화면 컴포넌트에서 직접 호출 금지
+- 각 함수는 zod로 응답을 검증하고 도메인 타입을 반환
+- TanStack Query 키 규칙: `['club', clubId, 'events', {range}]`, `['match', matchId]`, `['leaderboard', clubId, metric, seasonId]`
+- 쓰기 후 무효화 대상은 각 `api.ts` 상단 주석에 명시
+- 오프라인 가능한 쓰기(`rsvp`, `submit_*_match`, `confirm_match`)는 아웃박스를 거친다

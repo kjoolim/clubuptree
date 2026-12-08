@@ -1,0 +1,919 @@
+# 04. 데이터 모델 (Supabase Postgres)
+
+- 기준: `01_PRD.md` v0.3(+FR-B27), `03_ARCHITECTURE.md`
+- 이 문서의 SQL은 `supabase/migrations/`의 **초기 마이그레이션 초안**이다. Cursor는 영역별로 나눠 마이그레이션 파일을 만든다 (`0001_core.sql`, `0002_events.sql` …).
+- 규칙: 모든 PK는 `uuid default gen_random_uuid()`, 시간은 `timestamptz`(UTC), 금액은 `bigint` 최소단위 + `currency char(3)`, 모든 테이블 RLS ON
+
+---
+
+## 0. ERD 개요
+
+```mermaid
+erDiagram
+  profiles ||--o{ club_members : joins
+  clubs ||--o{ club_members : has
+  clubs ||--|| club_settings : has
+  clubs ||--o{ events : schedules
+  events ||--o{ event_rsvps : receives
+  events ||--o{ attendance : records
+  events ||--o{ team_sheets : "편짜기"
+  team_sheets ||--o{ team_slots : contains
+  clubs ||--o{ matches : records
+  matches ||--o{ match_participants : has
+  matches ||--o{ jokgu_sets : "족구 세트"
+  matches ||--o| golf_rounds : "골프 라운드"
+  matches ||--o{ match_confirmations : verified_by
+  clubs ||--o{ player_ratings : ranks
+  player_ratings ||--o{ rating_events : history
+  clubs ||--o{ local_rules : defines
+  rule_articles ||--o{ local_rules : relates
+  clubs ||--o{ bylaw_versions : governs
+  bylaw_versions ||--o{ bylaw_articles : contains
+  clubs ||--o{ albums : has
+  albums ||--o{ media : contains
+  clubs ||--|| storage_usage : meters
+  clubs ||--o| club_subscriptions : pays
+  clubs ||--o{ home_layouts : designs
+```
+
+---
+
+## 1. 공통 타입·확장
+
+```sql
+create extension if not exists pgcrypto;
+create extension if not exists pg_trgm;
+create extension if not exists pg_cron;
+
+create type sport_code      as enum ('golf', 'jokgu');           -- 종목 추가 시 확장
+create type club_role       as enum ('owner', 'admin', 'member');
+create type member_status   as enum ('pending', 'active', 'left', 'banned');
+create type rsvp_status     as enum ('going', 'not_going', 'maybe', 'waitlist');
+create type match_status    as enum ('draft', 'pending', 'confirmed', 'disputed', 'void');
+create type team_policy     as enum ('admins_only', 'admins_and_facilitators', 'all_members');
+create type media_status    as enum ('reserved', 'ready', 'hidden', 'deleted');
+create type media_kind      as enum ('image', 'video');
+create type rating_metric   as enum ('elo', 'handicap_screen', 'handicap_field');
+create type vote_status     as enum ('open', 'passed', 'rejected', 'cancelled');
+
+-- updated_at 자동 갱신
+create or replace function set_updated_at() returns trigger language plpgsql as $$
+begin new.updated_at = now(); return new; end $$;
+```
+
+---
+
+## 2. 사용자·클럽
+
+```sql
+create table profiles (
+  id            uuid primary key references auth.users on delete cascade,
+  nickname      text not null check (char_length(nickname) between 1 and 20),
+  avatar_path   text,
+  locale        text not null default 'ko',          -- 'ko' | 'en'
+  timezone      text not null default 'Asia/Seoul',
+  distance_unit text not null default 'm' check (distance_unit in ('m','yd')),
+  deleted_at    timestamptz,                          -- 탈퇴 시 익명화
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create table clubs (
+  id            uuid primary key default gen_random_uuid(),
+  name          text not null check (char_length(name) between 2 and 30),
+  sport         sport_code not null,
+  region        text,
+  country       char(2) not null default 'KR',
+  intro         text,
+  emblem_path   text,
+  cover_path    text,
+  theme_color   text not null default '#2E7D32',
+  founded_on    date,
+  club_xp       bigint not null default 0,            -- FR-C04
+  club_level    int not null default 1,
+  created_by    uuid not null references profiles,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+create table club_members (
+  club_id       uuid references clubs on delete cascade,
+  user_id       uuid references profiles on delete cascade,
+  role          club_role not null default 'member',
+  status        member_status not null default 'active',
+  xp            bigint not null default 0,            -- 서버만 갱신
+  level         int not null default 1,
+  equipped_title_id uuid,
+  is_facilitator boolean not null default false,      -- 상시 진행자 (FR-B27)
+  display_name  text check (char_length(display_name) between 1 and 20), -- 클럽 내 표시 이름 (FR-A14), null이면 profiles.nickname
+  join_message  text,                                 -- 공개 클럽 가입 신청 인사말 (FR-A16)
+  invited_via   uuid,                                 -- 사용한 초대 링크 (FR-A13 추적)
+  joined_at     timestamptz not null default now(),
+  left_at       timestamptz,                          -- 탈퇴·강퇴 시각 (FR-A15)
+  removed_by    uuid references profiles,             -- 강퇴한 운영진 (본인 탈퇴면 null)
+  removed_reason text,                                -- 운영진만 열람
+  rejoin_blocked boolean not null default false,      -- 재가입 차단
+  primary key (club_id, user_id)
+);
+-- 재가입 시 같은 행을 status='active'로 되살려 xp·level·기록을 이어받는다 (새 행을 만들지 않음)
+create index on club_members (user_id) where status = 'active';
+
+create table club_settings (
+  club_id              uuid primary key references clubs on delete cascade,
+  join_mode            text not null default 'auto' check (join_mode in ('auto','approval')),
+  invite_policy        text not null default 'admins_only' check (invite_policy in ('admins_only','all_members')), -- FR-A13
+  require_real_name    boolean not null default false,    -- FR-A14
+  visibility           text not null default 'private' check (visibility in ('private','public')), -- FR-A16
+  public_slug          text unique check (public_slug ~ '^[a-z0-9-]{3,40}$'), -- 웹 /c/{slug}
+  require_bylaw_consent boolean not null default false,  -- FR-F06
+  auto_confirm_hours   int not null default 48,           -- FR-B02, 0이면 끔
+  team_making_policy   team_policy not null default 'admins_only', -- FR-B27
+  season_months        int not null default 6,
+  jokgu_players        int not null default 4 check (jokgu_players in (3,4)),
+  jokgu_sets_to_win    int not null default 2,
+  jokgu_points_per_set int not null default 15,
+  jokgu_deuce_cap      int,                               -- 로컬룰 연동 (FR-D06)
+  golf_handicap_uses_local_rules boolean not null default false,
+  quiet_start          int not null default 22 check (quiet_start between 0 and 23), -- 클럽 기본 방해금지 (자정 넘김 허용)
+  quiet_end            int not null default 8  check (quiet_end between 0 and 23),
+  payer_user_id        uuid references profiles,          -- 결제자 (FR-G15)
+  updated_at           timestamptz not null default now()
+);
+
+create table invites (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  code        char(6) not null unique,                    -- 대문자+숫자, 혼동 문자 제외
+  created_by  uuid not null references profiles,
+  expires_at  timestamptz,
+  max_uses    int,
+  used_count  int not null default 0,
+  revoked_at  timestamptz,                                -- 운영진·발급자 폐기
+  created_at  timestamptz not null default now()
+);
+```
+
+### 2.1 권한 함수 (RLS·Edge Function 공용)
+
+> `can_make_teams`는 `events`·`event_facilitators`를 참조하므로 4장(편짜기) 끝에 정의한다. SQL 함수 본문은 생성 시점에 검증되므로 **마이그레이션 순서를 지켜야 한다**.
+
+```sql
+create or replace function is_club_member(p_club uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from club_members
+                 where club_id = p_club and user_id = auth.uid() and status = 'active');
+$$;
+
+create or replace function is_club_admin(p_club uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from club_members
+                 where club_id = p_club and user_id = auth.uid()
+                   and status = 'active' and role in ('owner','admin'));
+$$;
+
+
+create or replace function can_pay_for_club(p_club uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from club_members m left join club_settings s on s.club_id = m.club_id
+                 where m.club_id = p_club and m.user_id = auth.uid() and m.status = 'active'
+                   and (m.role = 'owner' or s.payer_user_id = auth.uid()));
+$$;
+
+-- 초대 링크 발급 권한 (FR-A13)
+create or replace function can_invite(p_club uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_club_admin(p_club)
+      or (is_club_member(p_club)
+          and exists (select 1 from club_settings where club_id = p_club and invite_policy = 'all_members'));
+$$;
+
+-- 공개 클럽 목록 (FR-A16): 회원 정보 없이 공개 항목만
+create or replace view club_directory with (security_invoker = false) as
+  select c.id, c.name, c.sport, c.region, c.country, c.intro, c.emblem_path, c.cover_path,
+         c.club_level, s.public_slug,
+         (select count(*) from club_members m where m.club_id = c.id and m.status = 'active') as member_count
+  from clubs c join club_settings s on s.club_id = c.id
+  where s.visibility = 'public';
+```
+
+---
+
+## 3. 일정·참석·출석·공지·회비
+
+```sql
+create table events (
+  id            uuid primary key default gen_random_uuid(),
+  club_id       uuid not null references clubs on delete cascade,
+  kind          text not null default 'regular' check (kind in ('regular','tournament','social')),
+  title         text not null,
+  starts_at     timestamptz not null,
+  ends_at       timestamptz,
+  place_name    text,
+  place_url     text,
+  capacity      int,
+  rsvp_deadline timestamptz,
+  recurrence    text,                   -- RRULE 문자열 (FR-A04)
+  series_id     uuid,                   -- 반복 일정 묶음
+  qr_secret     text,                   -- QR 출석 토큰 서명용 (FR-A09)
+  created_by    uuid not null references profiles,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create index on events (club_id, starts_at);
+
+create table event_facilitators (       -- 일정별 진행자 (FR-B27)
+  event_id uuid references events on delete cascade,
+  user_id  uuid references profiles,
+  primary key (event_id, user_id)
+);
+
+create table event_rsvps (
+  event_id      uuid references events on delete cascade,
+  user_id       uuid references profiles,   -- 게스트 응답은 event_guest_rsvps에 별도 저장
+  status        rsvp_status not null,
+  waitlist_pos  int,
+  responded_at  timestamptz not null default now(),
+  primary key (event_id, user_id)
+);
+
+create table event_guest_rsvps (
+  id         uuid primary key default gen_random_uuid(),
+  event_id   uuid not null references events on delete cascade,
+  guest_name text not null,
+  status     rsvp_status not null,
+  token_hash text not null,
+  created_at timestamptz not null default now()
+);
+
+create table attendance (
+  event_id     uuid references events on delete cascade,
+  user_id      uuid references profiles,
+  method       text not null check (method in ('admin','qr')),
+  checked_by   uuid references profiles,
+  checked_at   timestamptz not null default now(),
+  primary key (event_id, user_id)
+);
+
+create table no_shows (                   -- FR-A11, 출석 확정 시 자동 생성
+  event_id uuid references events on delete cascade,
+  user_id  uuid references profiles,
+  primary key (event_id, user_id)
+);
+
+create table notices (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  title       text not null,
+  body        text not null,
+  pinned      boolean not null default false,
+  created_by  uuid not null references profiles,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create table notice_reads (
+  notice_id uuid references notices on delete cascade,
+  user_id   uuid references profiles,
+  read_at   timestamptz not null default now(),
+  primary key (notice_id, user_id)
+);
+
+create table dues_items (                 -- FR-A10
+  id         uuid primary key default gen_random_uuid(),
+  club_id    uuid not null references clubs on delete cascade,
+  title      text not null,               -- '2027년 1월 회비'
+  amount     bigint not null,             -- 최소 단위 (KRW는 원)
+  currency   char(3) not null default 'KRW',
+  due_on     date,
+  created_by uuid not null references profiles,
+  created_at timestamptz not null default now()
+);
+create table dues_payments (
+  item_id   uuid references dues_items on delete cascade,
+  user_id   uuid references profiles,
+  paid      boolean not null default false,
+  paid_at   timestamptz,
+  marked_by uuid references profiles,
+  memo      text,
+  primary key (item_id, user_id)
+);
+```
+
+---
+
+## 4. 편짜기·조편성
+
+```sql
+create table team_sheets (               -- 일정 1건당 여러 판(게임별 편성) 가능
+  id          uuid primary key default gen_random_uuid(),
+  event_id    uuid not null references events on delete cascade,
+  club_id     uuid not null references clubs on delete cascade,
+  kind        text not null check (kind in ('jokgu_teams','golf_groups')),
+  mode        text not null check (mode in ('auto','manual','draft')),
+  team_count  int not null,
+  seed        int,                        -- 자동 편성 재현용
+  constraints jsonb not null default '[]',-- [{type:'same',a,b},{type:'diff',a,b}] (FR-B26)
+  status      text not null default 'editing' check (status in ('editing','final')),
+  version     int not null default 1,     -- 낙관적 잠금
+  created_by  uuid not null references profiles,
+  updated_by  uuid references profiles,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create table team_slots (
+  sheet_id uuid references team_sheets on delete cascade,
+  user_id  uuid references profiles,
+  team_no  int not null,                  -- 1..team_count (골프는 조 번호)
+  is_captain boolean not null default false,
+  primary key (sheet_id, user_id)
+);
+```
+
+편짜기 권한 함수 (FR-B27)
+```sql
+create or replace function can_make_teams(p_event uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when is_club_admin(e.club_id) then true                       -- 운영진은 항상 가능
+    when s.team_making_policy = 'all_members' then is_club_member(e.club_id)
+    when s.team_making_policy = 'admins_and_facilitators' then
+         exists (select 1 from event_facilitators f where f.event_id = e.id and f.user_id = auth.uid())
+      or exists (select 1 from club_members m where m.club_id = e.club_id and m.user_id = auth.uid()
+                   and m.status = 'active' and m.is_facilitator)
+    else false end
+  from events e join club_settings s on s.club_id = e.club_id
+  where e.id = p_event;
+$$;
+```
+
+---
+
+## 5. 경기·검증·레이팅
+
+```sql
+create table matches (
+  id             uuid primary key default gen_random_uuid(),
+  club_id        uuid not null references clubs on delete cascade,
+  sport          sport_code not null,
+  event_id       uuid references events on delete set null,
+  team_sheet_id  uuid references team_sheets on delete set null,
+  played_at      timestamptz not null,
+  status         match_status not null default 'pending',
+  entered_by     uuid not null references profiles,
+  entered_as_admin boolean not null default false,  -- 운영진 입력은 즉시 확정 (FR-B03)
+  idempotency_key uuid unique,                      -- 오프라인 아웃박스 중복 방지
+  confirmed_at   timestamptz,
+  auto_confirm_at timestamptz,                      -- entered + club_settings.auto_confirm_hours
+  local_rules_applied jsonb not null default '[]',  -- [{rule_id, value}] (FR-D06)
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+create index on matches (club_id, sport, played_at desc);
+create index on matches (status, auto_confirm_at) where status = 'pending';
+
+create table match_participants (
+  match_id  uuid references matches on delete cascade,
+  user_id   uuid references profiles,
+  side      int not null,                 -- 족구: 1|2 팀, 골프: 1 (동반자 모두 같은 side)
+  result    numeric,                      -- 족구: 1 승 / 0 패
+  primary key (match_id, user_id)
+);
+
+create table jokgu_sets (
+  match_id  uuid references matches on delete cascade,
+  set_no    int not null,
+  side1     int not null check (side1 >= 0),
+  side2     int not null check (side2 >= 0),
+  primary key (match_id, set_no)
+);
+
+create table golf_rounds (
+  match_id     uuid primary key references matches on delete cascade,
+  round_kind   text not null check (round_kind in ('screen','field')),
+  course_name  text not null,
+  holes        int not null check (holes in (9,18)),
+  par          int not null,              -- 코스 기준타수 (18홀 72 등)
+  course_rating numeric,                  -- 있으면 WHS 공식 사용 (확장)
+  slope_rating  int
+);
+create table golf_scores (
+  match_id  uuid references matches on delete cascade,
+  user_id   uuid references profiles,
+  gross     int not null check (gross between 18 and 200),
+  hole_scores int[],                      -- 선택 (FR-B14)
+  mulligans_used int not null default 0,
+  primary key (match_id, user_id)
+);
+
+create table match_confirmations (
+  match_id   uuid references matches on delete cascade,
+  user_id    uuid references profiles,
+  action     text not null check (action in ('confirm','dispute')),
+  reason     text,
+  created_at timestamptz not null default now(),
+  primary key (match_id, user_id)
+);
+create table match_disputes (
+  id          uuid primary key default gen_random_uuid(),
+  match_id    uuid not null references matches on delete cascade,
+  opened_by   uuid not null references profiles,
+  reason      text not null,
+  resolved_by uuid references profiles,
+  resolution  text check (resolution in ('upheld','corrected','voided')),
+  resolved_at timestamptz
+);
+
+create table seasons (
+  id        uuid primary key default gen_random_uuid(),
+  club_id   uuid not null references clubs on delete cascade,
+  name      text not null,
+  starts_on date not null,
+  ends_on   date not null,
+  closed_at timestamptz,
+  final_standings jsonb                    -- 시즌 박제 (FR-B06)
+);
+
+create table player_ratings (              -- 현재값 (서버만 갱신)
+  club_id   uuid references clubs on delete cascade,
+  user_id   uuid references profiles,
+  metric    rating_metric not null,
+  value     numeric not null,              -- elo: 1500 기준 / handicap: 소수 1자리
+  games     int not null default 0,
+  provisional boolean not null default true,
+  updated_at timestamptz not null default now(),
+  primary key (club_id, user_id, metric)
+);
+create table rating_events (               -- 변동 이력 (재계산 원천)
+  id        bigserial primary key,
+  club_id   uuid not null,
+  user_id   uuid not null,
+  metric    rating_metric not null,
+  match_id  uuid not null references matches on delete cascade,
+  before    numeric not null,
+  delta     numeric not null,
+  after     numeric not null,
+  created_at timestamptz not null default now()
+);
+create index on rating_events (club_id, user_id, metric, created_at);
+```
+
+### 5.1 상태 전이
+```
+draft ─저장→ pending ─상대 확인 / 운영진 입력 / 자동확정 시각 경과→ confirmed
+pending ─이의제기→ disputed ─판정(upheld/corrected)→ confirmed
+                           └─판정(voided)→ void
+confirmed ─운영진 수정(감사로그)→ confirmed (rebuild_ratings 실행)
+```
+- 트리거 `on_match_confirmed`: `apply_match_rating()` → `award_xp()` → `feed_items` 생성 → 알림
+
+### 5.2 레이팅 공식 (packages/core와 동일, 테스트 벡터 공유)
+
+**족구 Elo**
+```
+R_team = 팀원 레이팅 평균
+E_us   = 1 / (1 + 10^((R_them − R_us)/400))
+K      = (선수 games < 10) ? 40 : 24
+S      = 1(승) / 0(패)
+(옵션) margin_weight = 0.5 + 0.5 × min(1, 세트득실차합 / (points_per_set × sets_to_win))
+Δ      = round(K × (S − E_us) × margin_weight, 1)   -- 팀원 각자 자신의 K로 계산
+```
+테스트 벡터
+| 팀A 평균 | 팀B 평균 | 결과 | K | 기대 Δ(A 선수, 가중치 없음) |
+|---|---|---|---|---|
+| 1500 | 1500 | A 승 | 24 | +12.0 |
+| 1600 | 1400 | A 승 | 24 | +5.8 |
+| 1400 | 1600 | A 승 | 24 | +18.2 |
+| 1500 | 1500 | A 승 | 40 | +20.0 |
+
+**골프 클럽 핸디캡**
+```
+차이값 d = gross − par   (course_rating/slope가 있으면 (113/slope) × (gross − course_rating))
+9홀 2개 → 18홀 1개로 합산
+보유 라운드 n:  n<3 → 배치 중
+  (WHS 소수 라운드 표를 따름)
+  3 → 최저 1개 − 2.0 / 4 → 최저 1개 − 1.0 / 5 → 최저 1개
+  6 → 최저 2개 평균 − 1.0 / 7~8 → 최저 2개 / 9~11 → 3개 / 12~14 → 4개
+  15~16 → 5개 / 17~18 → 6개 / 19 → 7개 / 20 이상 → 최근 20개 중 최저 8개 평균
+핸디캡 = round(평균, 1)   (스크린·필드 별도)
+로컬룰(멀리건 등) 적용 라운드는 club_settings.golf_handicap_uses_local_rules=false면 제외
+```
+
+---
+
+## 6. 성장 시스템
+
+```sql
+create table xp_rules (                    -- 서버 설정값 (PRD 5장 C 표)
+  key        text primary key,             -- 'rsvp','attend','match_confirmed','confirm_other','win','personal_best','streak4'
+  amount     int not null,
+  daily_cap  int
+);
+
+create table xp_events (
+  id        bigserial primary key,
+  club_id   uuid not null references clubs on delete cascade,
+  user_id   uuid not null references profiles,
+  rule_key  text not null references xp_rules,
+  amount    int not null,
+  ref_id    uuid,                          -- 일정·경기 id
+  created_at timestamptz not null default now(),
+  unique (club_id, user_id, rule_key, ref_id)   -- 같은 대상 중복 지급 방지
+);
+
+create table level_thresholds (level int primary key, xp_required bigint not null);
+
+create table badges (
+  id          uuid primary key default gen_random_uuid(),
+  code        text unique not null,        -- 'first_match','attend_10','streak_4w','life_best','win_10_row'
+  sport       sport_code,                  -- null이면 공통
+  name_key    text not null,               -- i18n 키
+  desc_key    text not null,
+  icon        text not null,
+  rule        jsonb not null               -- 판정 조건 (core/gamification에서 해석)
+);
+create table user_badges (
+  club_id  uuid references clubs on delete cascade,
+  user_id  uuid references profiles,
+  badge_id uuid references badges,
+  earned_at timestamptz not null default now(),
+  featured boolean not null default false, -- 대표 배지 3개
+  primary key (club_id, user_id, badge_id)
+);
+create table titles (
+  id        uuid primary key default gen_random_uuid(),
+  code      text unique not null,
+  name_key  text not null,
+  unlock    jsonb not null                 -- {level:10} | {badge:'attend_50'}
+);
+
+create table feed_items (
+  id        uuid primary key default gen_random_uuid(),
+  club_id   uuid not null references clubs on delete cascade,
+  actor_id  uuid references profiles,
+  kind      text not null,                 -- 'level_up','badge','life_best','win_streak','season_champion','storage_upgraded'
+  payload   jsonb not null,
+  created_at timestamptz not null default now()
+);
+create table feed_reactions (
+  feed_id  uuid references feed_items on delete cascade,
+  user_id  uuid references profiles,
+  emoji    text not null default '👏',
+  primary key (feed_id, user_id)
+);
+```
+
+---
+
+## 7. 규칙(룰북)
+
+```sql
+create table rule_sources (               -- 공식 규칙 출처·버전
+  id            uuid primary key default gen_random_uuid(),
+  sport         sport_code not null,
+  publisher     text not null,             -- 'R&A·USGA', '대한민국족구협회'
+  edition       text not null,             -- '2023', '2028', '2021-02-06 개정'
+  effective_from date not null,
+  effective_to  date,
+  official_url  text not null,
+  locale        text not null default 'ko'
+);
+
+create table rule_articles (              -- 공식 규칙 요약 (원문 전체 수록 금지)
+  id          uuid primary key default gen_random_uuid(),
+  source_id   uuid not null references rule_sources on delete cascade,
+  ref_code    text not null,               -- 'Rule 18.2', '제12조'
+  title       text not null,
+  summary     text not null,               -- 직접 작성한 요약
+  situation_tags text[] not null default '{}',
+  official_url text,
+  search_tsv  tsvector generated always as (to_tsvector('simple', title || ' ' || summary)) stored,
+  chosung     text                         -- 초성 (트리거로 생성)
+);
+create index on rule_articles using gin (search_tsv);
+create index on rule_articles using gin (title gin_trgm_ops);
+
+create table rule_synonyms (               -- '오비'→'OB', '해저드'→'페널티 구역'
+  term       text primary key,
+  canonical  text not null,
+  sport      sport_code
+);
+
+create table local_rule_templates (
+  id        uuid primary key default gen_random_uuid(),
+  sport     sport_code not null,
+  code      text unique not null,          -- 'mulligan','concede_distance','double_par_cap','jokgu_deuce_cap'
+  title_key text not null,
+  value_schema jsonb not null,             -- {type:'int',min:0,max:3}
+  affects_scoring boolean not null default false
+);
+
+create table local_rules (
+  id           uuid primary key default gen_random_uuid(),
+  club_id      uuid not null references clubs on delete cascade,
+  template_id  uuid references local_rule_templates,
+  title        text not null,
+  body         text not null,
+  value        jsonb,                      -- 템플릿 값 (예: {"count":1})
+  scope        text[] not null default '{all}',  -- all|screen|field|tournament|regular
+  related_article_id uuid references rule_articles,
+  is_active    boolean not null default true,
+  version      int not null default 1,
+  updated_by   uuid references profiles,
+  updated_at   timestamptz not null default now(),
+  search_tsv   tsvector generated always as (to_tsvector('simple', title || ' ' || body)) stored,
+  chosung      text
+);
+create table local_rule_history (           -- FR-D05
+  id         bigserial primary key,
+  rule_id    uuid not null references local_rules on delete cascade,
+  version    int not null,
+  snapshot   jsonb not null,
+  changed_by uuid not null references profiles,
+  changed_at timestamptz not null default now()
+);
+create table local_rule_acks (
+  club_id  uuid references clubs on delete cascade,
+  user_id  uuid references profiles,
+  acked_version_at timestamptz not null,   -- 마지막으로 확인한 변경 시각
+  primary key (club_id, user_id)
+);
+```
+
+- RPC `search_rules(p_club uuid, p_query text, p_sport sport_code)`: 동의어 정규화 → 초성 질의면 `chosung like` / 아니면 `search_tsv @@` + `similarity(title, q) > 0.2` → 로컬 규칙 먼저, 공식 규칙 다음, 각 결과에 `source: 'local'|'official'` 반환
+
+---
+
+## 8. 회칙
+
+```sql
+create table bylaw_versions (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  version_no  int not null,
+  status      text not null check (status in ('draft','proposed','active','superseded','rejected')),
+  reason      text,                        -- 개정 사유
+  effective_at timestamptz,
+  created_by  uuid not null references profiles,
+  created_at  timestamptz not null default now(),
+  unique (club_id, version_no)
+);
+create unique index one_active_bylaw on bylaw_versions (club_id) where status = 'active';
+
+create table bylaw_articles (
+  id          uuid primary key default gen_random_uuid(),
+  version_id  uuid not null references bylaw_versions on delete cascade,
+  chapter     text,                        -- '제2장 회원'
+  ord         int not null,
+  number      text not null,               -- '제5조'
+  title       text not null,
+  body        text not null,
+  linked_setting text,                     -- FR-F08: 'dues.monthly_amount' 등
+  search_tsv  tsvector generated always as (to_tsvector('simple', title || ' ' || body)) stored
+);
+
+create table bylaw_votes (                  -- FR-F05
+  id           uuid primary key default gen_random_uuid(),
+  club_id      uuid not null references clubs on delete cascade,
+  proposal_version_id uuid not null references bylaw_versions,
+  opens_at     timestamptz not null default now(),
+  closes_at    timestamptz not null,
+  pass_ratio   numeric not null default 0.5,   -- 찬성 비율 기준
+  quorum_ratio numeric not null default 0.0,   -- 최소 투표율
+  status       vote_status not null default 'open',
+  result       jsonb
+);
+create table bylaw_ballots (
+  vote_id  uuid references bylaw_votes on delete cascade,
+  user_id  uuid references profiles,
+  choice   text not null check (choice in ('yes','no')),
+  cast_at  timestamptz not null default now(),
+  primary key (vote_id, user_id)
+);
+create table bylaw_consents (               -- FR-F04, F06
+  club_id    uuid references clubs on delete cascade,
+  user_id    uuid references profiles,
+  version_id uuid references bylaw_versions,
+  consented_at timestamptz not null default now(),
+  primary key (club_id, user_id, version_id)
+);
+```
+
+- 템플릿(FR-F02)은 `supabase/seed/bylaw_templates.json`으로 제공
+- 붙여넣기 자동 분리는 `packages/core/bylaws/parse.ts` (`제n조(제목)` 패턴, 장 패턴 인식)
+
+---
+
+## 9. 클럽 홈
+
+```sql
+create table home_layouts (                 -- FR-E01~E04
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  status      text not null check (status in ('draft','published','archived')),
+  blocks      jsonb not null,                -- [{key:'next_event',enabled:true,ord:1,config:{}} ...]
+  template    text,                          -- 'event_first'|'ranking_first'|'community_first'
+  published_by uuid references profiles,
+  published_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+create unique index one_published_layout on home_layouts (club_id) where status = 'published';
+```
+- 되돌리기: 직전 `archived` 1건을 `published`로 교체
+
+---
+
+## 10. 미디어·스토리지·과금
+
+```sql
+create table albums (
+  id         uuid primary key default gen_random_uuid(),
+  club_id    uuid not null references clubs on delete cascade,
+  event_id   uuid references events on delete set null,
+  title      text not null,
+  cover_media_id uuid,
+  visibility text not null default 'members' check (visibility in ('members','admins')),
+  created_by uuid not null references profiles,
+  created_at timestamptz not null default now()
+);
+
+create table media (
+  id           uuid primary key default gen_random_uuid(),
+  club_id      uuid not null references clubs on delete cascade,
+  album_id     uuid references albums on delete set null,
+  uploader_id  uuid not null references profiles,
+  kind         media_kind not null,
+  status       media_status not null default 'reserved',
+  provider     text not null default 'r2',   -- 'r2'|'supabase'|'gdrive'|'onedrive'
+  key_prefix   text not null,                 -- clubs/{club}/albums/{album}/{id}/
+  variants     jsonb not null,                -- {"orig":{"bytes":..},"lg":{...},"th":{...}}
+  total_bytes  bigint not null default 0,
+  sha256       text not null,
+  width int, height int, duration_ms int,
+  reservation_id uuid,
+  created_at   timestamptz not null default now(),
+  deleted_at   timestamptz                    -- 30일 휴지통
+);
+create unique index media_dedupe on media (club_id, sha256) where status in ('reserved','ready');
+create index on media (album_id, created_at desc) where status = 'ready';
+
+create table storage_usage (                  -- 서버만 갱신
+  club_id        uuid primary key references clubs on delete cascade,
+  used_bytes     bigint not null default 0,
+  reserved_bytes bigint not null default 0,
+  quota_bytes    bigint not null,              -- 플랜 + 애드온 합계
+  file_count     int not null default 0,
+  last_alert_pct int not null default 0,       -- 80|95|100 중복 알림 방지
+  reconciled_at  timestamptz,
+  constraint within_quota check (used_bytes + reserved_bytes <= quota_bytes + 52428800) -- 50MB 오차 허용
+);
+
+create table upload_reservations (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  user_id     uuid not null references profiles,
+  bytes       bigint not null,
+  expires_at  timestamptz not null,
+  completed_at timestamptz
+);
+
+create table user_upload_daily (               -- FR-G17
+  club_id  uuid, user_id uuid, day date,
+  bytes    bigint not null default 0,
+  files    int not null default 0,
+  primary key (club_id, user_id, day)
+);
+
+create table plans (                           -- 가격·한도는 데이터로 관리
+  code            text primary key,            -- 'free','plus','pro','addon_50g'
+  kind            text not null check (kind in ('base','addon')),
+  quota_bytes     bigint not null,
+  max_video_sec   int not null,
+  max_video_bytes bigint not null,
+  original_quality boolean not null,
+  price_minor     bigint not null,
+  currency        char(3) not null default 'KRW',
+  store_product_ids jsonb not null default '{}',  -- {"ios":"...","android":"...","rc_entitlement":"plus"}
+  active          boolean not null default true
+);
+
+create table club_subscriptions (
+  club_id      uuid primary key references clubs on delete cascade,
+  plan_code    text not null references plans default 'free',
+  addons       jsonb not null default '[]',       -- [{"code":"addon_50g","qty":2}]
+  payer_user_id uuid references profiles,
+  provider     text not null default 'revenuecat',
+  status       text not null default 'active' check (status in ('active','grace','expired','cancelled')),
+  current_period_end timestamptz,
+  grace_until  timestamptz,
+  updated_at   timestamptz not null default now()
+);
+create table billing_events (                    -- 웹훅 원본 보관 (멱등 처리)
+  id           text primary key,                 -- RevenueCat event id
+  club_id      uuid,
+  payload      jsonb not null,
+  received_at  timestamptz not null default now(),
+  processed_at timestamptz
+);
+
+create table media_reports (                     -- FR-G07
+  id        uuid primary key default gen_random_uuid(),
+  media_id  uuid not null references media on delete cascade,
+  reporter  uuid not null references profiles,
+  reason    text not null,
+  status    text not null default 'open' check (status in ('open','hidden','dismissed','removed')),
+  created_at timestamptz not null default now()
+);
+```
+
+---
+
+## 11. 알림·운영
+
+```sql
+create table push_tokens (
+  token      text primary key,
+  user_id    uuid not null references profiles on delete cascade,
+  platform   text not null check (platform in ('ios','android')),
+  updated_at timestamptz not null default now()
+);
+create table notification_prefs (
+  user_id     uuid primary key references profiles on delete cascade,
+  disabled_keys text[] not null default '{}',     -- 02_IA 6장 키
+  quiet_start int not null default 22,
+  quiet_end   int not null default 8
+);
+create table notifications (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references profiles on delete cascade,
+  club_id     uuid references clubs on delete cascade,
+  key         text not null,                       -- 'match.confirm_request' 등
+  group_key   text,                                -- 묶음 발송
+  title_key   text not null, body_key text not null, params jsonb not null default '{}',
+  deeplink    text not null,
+  scheduled_at timestamptz not null default now(),
+  sent_at     timestamptz,
+  read_at     timestamptz,
+  created_at  timestamptz not null default now()
+);
+create index on notifications (scheduled_at) where sent_at is null;
+
+create table audit_logs (
+  id        bigserial primary key,
+  club_id   uuid,
+  actor_id  uuid,
+  action    text not null,                         -- 'match.edit','role.change','bylaw.amend','billing.status'
+  target    text not null,
+  before    jsonb, after jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table analytics_events (
+  id bigserial primary key, user_id uuid, club_id uuid,
+  name text not null, props jsonb, created_at timestamptz not null default now()
+);
+```
+
+---
+
+## 12. RLS 정책 패턴
+
+모든 테이블: `alter table <t> enable row level security;`
+
+| 패턴 | 적용 테이블 | 정책 |
+|---|---|---|
+| **P1 클럽 회원 읽기** | clubs, events, event_rsvps, attendance, notices, matches 및 하위, player_ratings, rating_events, seasons, feed_items, local_rules, bylaw_*, home_layouts(published), albums, media(ready) | `select using (is_club_member(club_id))` |
+| **P2 운영진 쓰기** | events, notices, dues_*, local_rules, bylaw_versions/articles, home_layouts, club_settings, invites | `insert/update/delete with check (is_club_admin(club_id))` |
+| **P3 본인 행** | event_rsvps, notice_reads, match_confirmations, bylaw_ballots, bylaw_consents, local_rule_acks, feed_reactions, push_tokens, notification_prefs | `using (user_id = auth.uid())` + 클럽 회원 조건 |
+| **P4 편짜기** | team_sheets, team_slots | `insert/update using (can_make_teams(event_id))` |
+| **P5 경기 입력** | matches(insert), match_participants, jokgu_sets, golf_scores | insert: 클럽 회원이고 본인이 참가자이거나 운영진 / update: `status='pending'`이고 입력자 본인 또는 운영진. `confirmed` 이후 수정은 운영진 RPC만 |
+| **P6 서버 전용** | player_ratings(쓰기), rating_events, xp_events, storage_usage, upload_reservations, club_subscriptions, billing_events, audit_logs, notifications(insert) | 클라이언트 쓰기 정책 없음 (service role·security definer만) |
+| **P7 운영진 읽기** | dues_payments(타인), no_shows, media_reports, storage_usage, local_rule_acks(집계) | `select using (is_club_admin(club_id) or user_id = auth.uid())` |
+| **P9 클럽 회원 상태** | club_members | 읽기: 같은 클럽 회원은 `status='active'` 행의 공개 열만(`removed_reason`은 운영진만 → 뷰 `club_members_public`로 노출), 본인 행은 항상. 쓰기: 본인 `display_name`(require_real_name이어도 가능), 나머지는 RPC(`leave_club`, `remove_member`, `approve_member`) |
+| **P8 공식 데이터** | rule_sources, rule_articles, rule_synonyms, local_rule_templates, badges, titles, plans, xp_rules, level_thresholds | `select using (true)` (로그인 사용자), 쓰기 없음 |
+
+예시
+```sql
+alter table matches enable row level security;
+create policy matches_read on matches for select using (is_club_member(club_id));
+create policy matches_insert on matches for insert with check (
+  is_club_member(club_id) and entered_by = auth.uid()
+);
+create policy matches_update_pending on matches for update using (
+  status = 'pending' and (entered_by = auth.uid() or is_club_admin(club_id))
+) with check (status in ('pending','void'));
+```
+
+> **pgTAP 필수 테스트**: 각 패턴마다 ① 다른 클럽 회원이 읽지 못함 ② 일반 회원이 운영진 쓰기 불가 ③ 편짜기 정책 3종 × 역할 3종 매트릭스 ④ 서버 전용 테이블 클라이언트 쓰기 거부
+
+---
+
+## 13. 시드 데이터 (supabase/seed)
+| 파일 | 내용 |
+|---|---|
+| `rule_sources.sql` | 골프: R&A·USGA 2023판(시행 2023-01-01 ~ 2027-12-31), 2028판 자리(시행 2028-01-01) / 족구: 대한민국족구협회 최신 개정판 |
+| `rule_articles_golf.sql` · `_jokgu.sql` | 상황별 요약 30~50개씩 (직접 작성, 원문 링크) |
+| `rule_synonyms.sql` | 오비/OB, 해저드/페널티 구역, 양파/더블파, 컨시드/OK, 멀리건 등 |
+| `local_rule_templates.sql` | PRD FR-D04 목록 |
+| `bylaw_templates.json` | 생활체육 동호회 표준 회칙 (총칙·회원·임원·회의·재정·징계·부칙) |
+| `badges.sql`, `titles.sql`, `xp_rules.sql`, `level_thresholds.sql` | 성장 시스템 기본값 |
+| `plans.sql` | Free / Plus / Pro / addon_50g (03_ARCHITECTURE 4.3) |
+| `pilot_clubs.sql` (staging 전용) | 위시티 자이 굿샷(골프), 위시티 족구 동호회 + 가상 회원 30명 |

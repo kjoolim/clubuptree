@@ -1,0 +1,16 @@
+---
+description: Expo 앱(apps/mobile) 화면·컴포넌트 규칙
+globs: apps/mobile/**
+alwaysApply: false
+---
+- 라우트는 `docs/02_IA_USER_FLOWS.md` 2장 라우트 표와 같은 경로로 만든다 (Expo Router 파일 기반).
+- 화면 = `src/features/<feature>/screens/*Screen.tsx`, 라우트 파일은 화면을 import만 한다.
+- 데이터 접근은 `src/features/<feature>/api.ts` + `hooks.ts`(TanStack Query). 쿼리 키: `['club', clubId, ...]`, `['match', id]`, `['leaderboard', clubId, metric, seasonId]`.
+- UI는 `src/ui/` 컴포넌트(06_DESIGN_SYSTEM 3장 목록)만 조합한다. 새 공용 컴포넌트가 필요하면 `src/ui/`에 추가하고 문서 목록에 맞춘 이름을 쓴다.
+- 색·간격·모서리·글자는 `src/ui/tokens.ts`만. 하드코딩된 hex·숫자 스타일 금지(레이아웃용 flex 값 제외). 다크 테마는 `useTheme()`로 토큰 세트 전환.
+- 터치 영역 최소 48, 주요 하단 버튼 56. 화면당 primary 버튼 1개.
+- 상태 표시는 색 + 아이콘 + 글자. 족구 팀은 ●▲■◆ + 번호.
+- 빈 상태(문장 1줄 + 버튼 1개), 로딩(스켈레톤), 오류(문장 + 다시 시도), 오프라인 띠를 모든 목록 화면에 구현한다 (02_IA 7장).
+- 오프라인 가능한 쓰기(`rsvp`, `submit_*`, `confirm_match`)는 `src/lib/outbox`를 거치고 멱등키(uuid)를 붙인다.
+- 이미지는 `expo-image`, 업로드 전 `expo-image-manipulator`로 긴 변 2048·품질 0.8, EXIF 제거, 썸네일 400 생성.
+- 접근성: `accessibilityRole`, `accessibilityLabel`, 선택 상태는 `accessibilityState`. 테스트는 `getByRole`로 찾을 수 있어야 한다.

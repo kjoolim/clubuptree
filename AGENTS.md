@@ -1,0 +1,69 @@
+# AGENTS.md — ClubUpTree 작업 규칙
+
+Cursor(구현)와 Codex(테스트)가 이 저장소에서 일할 때 따르는 공통 규칙이다. 충돌하면 이 파일 → `.cursor/rules/*.mdc` → 개별 티켓 순으로 우선한다.
+
+## 0. 먼저 읽을 것
+| 작업 | 읽을 문서 |
+|---|---|
+| 무엇을 만드는가 | `docs/01_PRD.md` (요구사항 ID `FR-xxx`) |
+| 어떤 화면·흐름인가 | `docs/02_IA_USER_FLOWS.md` (화면 ID `SCR-xxx`, 흐름 `FLOW-xx`, 웹 `WEB-xx`) |
+| 어떻게 짓는가 | `docs/03_ARCHITECTURE.md`, `docs/04_DATA_MODEL.md`, `docs/05_API.md` |
+| 어떻게 보이는가 | `docs/06_DESIGN_SYSTEM.md`, `docs/design/tokens.ts` |
+| 지금 할 일 | `docs/07_BACKLOG.md` (티켓 `T-xxx`) |
+
+문서와 코드가 다르면 **코드를 문서에 맞춘다.** 문서가 틀렸다고 판단되면 코드를 바꾸지 말고 PR 설명에 "문서 수정 제안"으로 적는다.
+
+## 1. 저장소 구조
+```
+apps/mobile      Expo 앱 (Expo Router, TypeScript)
+apps/web         Next.js 웹사이트 (WEB-01~10)
+packages/core    순수 TS 도메인 로직 (레이팅·핸디캡·편짜기·XP·용량·규칙 검색·회칙 파서·zod 스키마)
+packages/config  eslint·tsconfig 공통
+supabase/        migrations, functions(Edge), seed, tests(pgTAP)
+docs/            설계 문서
+```
+- 패키지 관리: **pnpm workspaces**. 루트에서 `pnpm i`, `pnpm -r test`, `pnpm -r lint`, `pnpm -r typecheck`
+- Node LTS, TypeScript `strict: true`
+
+## 2. 절대 규칙 (어기면 리뷰에서 반려)
+1. **권한은 DB에서.** 모든 테이블 RLS ON. 화면에서 숨기는 것만으로 권한을 구현하지 않는다. 권한 판정은 `is_club_member`, `is_club_admin`, `can_make_teams`, `can_invite`, `can_pay_for_club` 함수만 쓴다.
+2. **서버 전용 값은 클라이언트가 쓰지 않는다:** `player_ratings`, `rating_events`, `xp_events`, `club_members.xp/level`, `storage_usage`, `club_subscriptions`, `audit_logs`.
+3. **계산 로직은 `packages/core`에만.** 레이팅·핸디캡·편짜기·XP·용량 공식을 앱이나 Edge Function에 다시 쓰지 않는다. `packages/core`는 외부 의존성 0, 플랫폼 API 사용 금지(날짜는 epoch ms).
+4. **DB 변경은 마이그레이션 파일로만.** `supabase/migrations/NNNN_<이름>.sql`. 운영 DB 직접 수정 금지. 마이그레이션마다 pgTAP 테스트 동반.
+5. **화면에서 Supabase 직접 호출 금지.** `src/features/<feature>/api.ts`를 거친다. 응답은 zod로 검증.
+6. **색·크기 값 직접 쓰기 금지.** `src/ui/tokens.ts`의 토큰만 쓴다. 클럽 테마 색은 커버·상단 띠에만.
+7. **문자열 하드코딩 금지.** 모든 사용자 문구는 i18n 키(`ko`, `en` 동시 추가). 날짜는 UTC 저장, 사용자 타임존 표시.
+8. **비밀값을 코드·커밋에 넣지 않는다.** 앱에는 Supabase anon key와 공개 URL만. R2 키·웹훅 서명키·서비스 롤 키는 Edge Function secrets.
+9. **미디어는 서버를 거치지 않는다.** 서명 URL로 앱 ↔ R2 직접 전송. 업로드 전 용량 예약 필수.
+10. **공식 규칙 원문을 저장소에 넣지 않는다.** 요약 + 조항 번호 + 원문 링크만 (저작권).
+
+## 3. 작업 방식
+- **티켓 단위로 일한다.** 한 PR = 한 티켓(`T-xxx`). 브랜치 `feat/T-xxx-짧은-이름`, `fix/…`, `chore/…`
+- 커밋 메시지: `T-xxx: 무엇을 했는지` (한국어 가능). 한 커밋에 한 가지 변경
+- 티켓의 **완료 조건(DoD)** 을 모두 만족해야 PR을 연다. PR 설명에 관련 `FR`·`SCR` ID와 스크린샷(화면 작업)을 붙인다
+- 새 기능에는 테스트를 같이 쓴다 (아래 4장). 테스트 없는 기능 PR은 반려
+- 막히면 추측해서 진행하지 말고 PR/이슈에 질문을 남긴다. 특히 요구사항 해석, 데이터 구조 변경, 보안 정책
+
+## 4. 테스트 규칙 (Codex 주 담당)
+| 대상 | 도구 | 위치 | 기준 |
+|---|---|---|---|
+| `packages/core` | Vitest | `packages/core/**/*.test.ts` | 분기 커버리지 90% 이상, 문서의 테스트 벡터(04_DATA_MODEL 5.2) 전부 포함 |
+| RLS·DB 함수 | pgTAP | `supabase/tests/*.sql` | 04_DATA_MODEL 12장 패턴별 필수 테스트 |
+| Edge Functions | Deno test | `supabase/functions/<fn>/*.test.ts` | 오류 코드(05_API 1.3) 경로마다 1개 이상 |
+| 앱 컴포넌트·훅 | Jest + RNTL | `apps/mobile/**/__tests__` | 접근성 라벨 쿼리(`getByRole`)로 작성 |
+| E2E | Maestro | `apps/mobile/e2e/*.yaml` | 02_IA의 FLOW 단위 |
+- 테스트 이름은 한국어 문장 허용: `it('상대팀 1명이 확인하면 확정된다')`
+- 시간·난수는 주입한다(테스트에서 고정). 편짜기는 시드 고정
+
+## 5. 코드 스타일
+- ESLint + Prettier(기본값, 100열). `any` 금지(불가피하면 `// reason:` 주석)
+- 파일명: 컴포넌트 `PascalCase.tsx`, 그 외 `camelCase.ts`. SQL은 `snake_case`
+- 컴포넌트는 함수형 + 훅. 서버 상태는 TanStack Query, 클라이언트 상태는 Zustand
+- 접근성: 모든 터치 요소 `accessibilityRole`·`accessibilityLabel`, 최소 48dp
+- 오류 메시지는 05_API의 `message_key`를 i18n으로 표시
+
+## 6. 하지 말 것
+- 문서에 없는 기능을 "있으면 좋을 것 같아서" 추가하지 않는다
+- 라이브러리 추가는 PR 설명에 이유를 쓴다. 같은 일을 하는 라이브러리를 두 개 쓰지 않는다
+- 결제·개인정보·권한 관련 코드를 테스트 없이 바꾸지 않는다
+- 생성 파일(`tokens.css`, 빌드 결과물)을 손으로 고치지 않는다

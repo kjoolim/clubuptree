@@ -1,0 +1,10 @@
+---
+description: 웹사이트(apps/web) 규칙
+globs: apps/web/**
+alwaysApply: false
+---
+- 범위는 PRD W 섹션과 02_IA 8-1장(WEB-01~10)뿐이다. 회원 관리 웹앱 기능을 만들지 않는다.
+- 정적 생성 우선. 동적 페이지는 `/i/[code]`, `/e/[id]`, `/m/[id]`, `/g/[token]`, `/account/delete`만.
+- Supabase는 anon 키로 공개 RPC(`preview_invite` 등)만 호출한다. 비회원에게 회원 이름·기록·사진을 보여주지 않는다.
+- `/.well-known/apple-app-site-association`(확장자 없음, `application/json`)과 `/.well-known/assetlinks.json`은 HTTPS·리다이렉트 없이 제공한다.
+- ko 기본, `/en/...` 영어. 디자인 토큰은 `docs/design/tokens.ts` 값을 CSS 변수로 변환해 사용.
