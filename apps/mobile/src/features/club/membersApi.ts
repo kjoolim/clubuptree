@@ -1,0 +1,50 @@
+import { z } from 'zod';
+
+import { getSupabase } from '../../lib/supabase/client';
+
+const clubSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  sport: z.enum(['golf', 'jokgu']),
+  emblem_path: z.string().nullable().optional(),
+  role: z.enum(['owner', 'admin', 'member']),
+  level: z.number(),
+  display_name: z.string().nullable().optional(),
+});
+
+const memberSchema = z.object({
+  user_id: z.string().uuid(),
+  role: z.enum(['owner', 'admin', 'member']),
+  level: z.number(),
+  is_facilitator: z.boolean(),
+  name: z.string(),
+  avatar_path: z.string().nullable().optional(),
+});
+
+export async function listMyClubs() {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.rpc('list_my_clubs');
+  if (error) throw error;
+  return z.array(clubSchema).parse(data ?? []);
+}
+
+export async function listClubMembers(clubId: string) {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.rpc('list_club_members', { p_club_id: clubId });
+  if (error) throw error;
+  return z.array(memberSchema).parse(data ?? []);
+}
+
+export async function setMemberRole(
+  clubId: string,
+  userId: string,
+  role: 'admin' | 'member',
+) {
+  const supabase = getSupabase();
+  const { error } = await supabase.rpc('set_member_role', {
+    p_club_id: clubId,
+    p_user_id: userId,
+    p_role: role,
+  });
+  if (error) throw error;
+}

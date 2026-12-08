@@ -117,6 +117,18 @@
         "name": "Club name must be 2–30 characters",
         "failed": "Could not create the club"
       }
+    },
+    "members": {
+      "title": "Members",
+      "error": "Could not load members",
+      "toggleRole": "Change role"
+    },
+    "switch": {
+      "title": "Switch club",
+      "pick": "Select {{name}}"
+    },
+    "settings": {
+      "title": "Club settings"
     }
   },
   "invites": {
