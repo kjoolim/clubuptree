@@ -1,6 +1,6 @@
 -- 클라이언트 테이블 권한을 플랫폼 기본 grant에 의존하지 않고 명시한다.
 -- RPC로만 쓰는 테이블에는 authenticated insert/update/delete를 주지 않는다.
--- (M2 일정 테이블 0011~ 과 번호 충돌 방지: 0020)
+-- 번호 0020. M2 일정 스택은 0021+ 로 둔다 (이 파일이 원격에 먼저 적용돼도 out-of-order 없음).
 
 -- ── 0001 core ──────────────────────────────────────────────
 revoke all on table public.profiles from public, anon, authenticated;
