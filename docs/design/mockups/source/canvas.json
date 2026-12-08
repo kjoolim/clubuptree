@@ -1,0 +1,121 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-08T05:30:39Z"
+ },
+ "title": "ClubUpTree 핵심 화면 디자인",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "홈 · 클럽 홈 (SCR-101)"
+  },
+  "EventDetail.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "일정 상세 · 참석 응답 (SCR-102)"
+  },
+  "Record.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "기록 탭 · 확인 요청함 (SCR-201)"
+  },
+  "Ranking.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "랭킹 (SCR-301)"
+  },
+  "Rules.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "규칙 검색 (SCR-411)"
+  },
+  "JokguInput.dc.html": {
+   "x": 0,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "족구 경기 입력 (SCR-202)"
+  },
+  "GolfInput.dc.html": {
+   "x": 470,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "골프 라운드 입력 (SCR-203)"
+  },
+  "Teams.dc.html": {
+   "x": 940,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "편짜기 · 수동 (SCR-205)"
+  },
+  "Album.dc.html": {
+   "x": 1410,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "앨범 · 업로드·용량 (SCR-420)"
+  },
+  "HomeEdit.dc.html": {
+   "x": 1880,
+   "y": 1244,
+   "w": 390,
+   "h": 844,
+   "title": "클럽 홈 편집 (SCR-106)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "EventDetail.dc.html",
+  "Record.dc.html",
+  "Ranking.dc.html",
+  "Rules.dc.html",
+  "JokguInput.dc.html",
+  "GolfInput.dc.html",
+  "Teams.dc.html",
+  "Album.dc.html",
+  "HomeEdit.dc.html"
+ ],
+ "notes": {
+  "row1": {
+   "x": 0,
+   "y": -300,
+   "text": "회원이 매일 보는 화면",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "row2": {
+   "x": 0,
+   "y": 944,
+   "text": "입력 · 운영진 화면",
+   "kind": "title1",
+   "maxW": 2270
+  }
+ },
+ "designSystems": [
+  {
+   "title": "ClubUpTree",
+   "namespace": "clubuptree",
+   "artifact": "https://claude.ai/artifact/S8sRBqAXKXe5zoNN7eurph",
+   "version": "1796707810-74ed",
+   "copiedAt": "2026-12-08T05:30:39Z"
+  }
+ ]
+}

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>클럽 홈 편집</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#17663f}a:hover{color:#16211c}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#f6f8f6;font-family:'Noto Sans KR',system-ui,sans-serif;color:#16211c">
+
+  <div style="display:flex;align-items:center;gap:4px;padding:8px;background:#ffffff;border-bottom:1px solid #d5ddd8">
+    <a href="Main.dc.html" style="height:48px;padding:0 12px;display:flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none;color:#56645d">취소</a>
+    <span style="flex:1;text-align:center;font-size:17px;font-weight:600">클럽 홈 편집</span>
+    <a href="#" style="height:48px;padding:0 12px;display:flex;align-items:center;font-size:16px;font-weight:600;text-decoration:none">되돌리기</a>
+  </div>
+
+  <div style="padding:16px;display:flex;flex-direction:column;gap:16px">
+    <section>
+      <div style="font-size:15px;font-weight:600;line-height:20px">클럽 색</div>
+      <div style="margin-top:8px;display:flex;gap:10px;align-items:center">
+        <sc-for list="{{swatches}}" as="s" hint-placeholder-count="6">
+          <button style="width:44px;height:44px;border-radius:999px;border:{{s.ring}};background:{{s.color}};box-sizing:border-box" aria-label="{{s.label}}" aria-pressed="{{s.pressed}}"></button>
+        </sc-for>
+        <button style="height:44px;padding:0 12px;border-radius:999px;border:1.5px solid #7e8e85;background:#ffffff;font-size:14px;font-weight:600">직접</button>
+      </div>
+    </section>
+
+    <section>
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span style="font-size:15px;font-weight:600">홈에 보일 블록</span>
+        <span style="font-size:13px;color:#56645d">끌어서 순서 변경</span>
+      </div>
+      <div style="margin-top:8px;background:#ffffff;border-radius:14px;padding:0 4px 0 8px">
+        <sc-for list="{{blocks}}" as="b" hint-placeholder-count="9">
+          <div style="display:flex;align-items:center;gap:8px;min-height:52px;border-top:{{b.border}}">
+            <button style="width:36px;height:48px;border:0;background:none;display:flex;align-items:center;justify-content:center" aria-label="{{b.moveLabel}}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="#7e8e85" aria-hidden="true"><circle cx="8" cy="6" r="2"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg>
+            </button>
+            <div style="flex:1;min-width:0">
+              <span style="font-size:16px;font-weight:600;color:{{b.textColor}}">{{b.name}}</span>
+              <span style="font-size:13px;color:#56645d">{{b.note}}</span>
+            </div>
+            <button role="switch" aria-checked="{{b.on}}" aria-label="{{b.name}} 표시" style="width:52px;height:48px;border:0;background:none;display:flex;align-items:center;justify-content:center">
+              <span style="width:44px;height:26px;border-radius:999px;background:{{b.track}};position:relative;display:block">
+                <span style="position:absolute;top:3px;left:{{b.knob}};width:20px;height:20px;border-radius:999px;background:#ffffff;box-shadow:0 1px 2px rgba(22,33,28,.3)"></span>
+              </span>
+            </button>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#ffffff;box-shadow:0 8px 24px rgba(22,33,28,.16);padding:12px 16px 28px;display:grid;grid-template-columns:1fr 2fr;gap:8px">
+    <button style="height:56px;border-radius:14px;border:1.5px solid #7e8e85;background:#ffffff;font-size:17px;font-weight:600;color:#16211c">미리보기</button>
+    <button style="height:56px;border-radius:14px;border:0;background:#1e7a4c;color:#ffffff;font-size:17px;font-weight:700">회원에게 게시</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const colors = [['#1e7a4c','초록'],['#1f5f8b','파랑'],['#7a3e9d','보라'],['#b4472b','주황'],['#3d4a44','먹색']];
+    const swatches = colors.map(([c, l], i) => ({ color: c, label: l, pressed: i === 0 ? 'true' : 'false', ring: i === 0 ? '3px solid #16211c' : '0' }));
+    const list = [
+      ['다음 일정', ' · 맨 위 고정 권장', true], ['고정 공지', '', true], ['이번 시즌 Top 3', '', true],
+      ['활동 피드', '', true], ['사진 갤러리', '', true], ['규칙 바로가기', '', true],
+      ['회비 납부 현황', ' · 운영진만', true], ['명예의 전당', '', false], ['자유 텍스트', '', false]
+    ];
+    const blocks = list.map(([name, note, on], i) => ({
+      name, note, on: on ? 'true' : 'false',
+      border: i === 0 ? '0' : '1px solid #d5ddd8',
+      track: on ? '#1e7a4c' : '#7e8e85', knob: on ? '21px' : '3px',
+      textColor: on ? '#16211c' : '#56645d',
+      moveLabel: name + ' 순서 바꾸기'
+    }));
+    return { swatches, blocks };
+  }
+}
+</script>
+</body>
+</html>

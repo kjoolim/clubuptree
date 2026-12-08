@@ -2,7 +2,8 @@
 
 - 디자인 시스템 원본: **ClubUpTree 디자인 시스템** (Claude 디자인 시스템 페이지) — 색·글자·간격·모서리 토큰과 브랜드 북
 - 화면 디자인: **ClubUpTree 핵심 화면 디자인** 캔버스 — 핵심 화면 10개 (390×844)
-- 코드 반영: `apps/mobile/src/ui/tokens.ts` (디자인 시스템의 `tokens.json`에서 생성, 함께 전달된 `tokens.ts` 파일)
+- 코드 반영: `apps/mobile/src/ui/tokens.ts` (디자인 시스템의 `tokens.json`에서 생성, 원본 `docs/design/tokens.ts`)
+- 저장소 사본: 화면 이미지·소스 `docs/design/mockups/`, 디자인 시스템 `docs/design/design-system/`
 
 ---
 
