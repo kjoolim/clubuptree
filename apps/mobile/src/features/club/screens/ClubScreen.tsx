@@ -21,6 +21,12 @@ export function ClubScreen() {
       </Text>
       <Button label={t('club.switch.title')} onPress={() => router.push('/club/switch' as Href)} accessibilityLabel={t('club.switch.title')} />
       <Button label={t('club.members.title')} onPress={() => router.push('/club/members' as Href)} accessibilityLabel={t('club.members.title')} />
+      <Button
+        label={t('club.displayName.title')}
+        onPress={() => router.push('/club/display-name' as Href)}
+        variant="secondary"
+        accessibilityLabel={t('club.displayName.title')}
+      />
       {activeClubId ? (
         <Button
           label={t('invites.title')}
