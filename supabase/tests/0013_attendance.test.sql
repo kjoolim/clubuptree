@@ -88,25 +88,30 @@ select test_as_user('a1111111-1111-4111-8111-111111111111');
 create temporary table tmp_token as
 select (public.issue_attendance_qr((select event_id from tmp_qr)))->>'token' as token;
 
--- 만료 시각을 과거로 조작한 토큰 재서명
+-- 만료 토큰: 슈퍼유저로 서명 후 GUC에 넣어 authenticated가 읽게 한다
 reset role;
-create temporary table tmp_expired as
-select
-  e.id::text || '.' || floor(extract(epoch from now() - interval '60 seconds'))::bigint::text
-    || '.' || encode(
-      extensions.hmac(
-        e.id::text || '.' || floor(extract(epoch from now() - interval '60 seconds'))::bigint::text,
-        e.qr_secret,
-        'sha256'
-      ),
-      'hex'
-    ) as token
-from events e
-where e.id = (select event_id from tmp_qr);
+select set_config(
+  'test.expired_qr',
+  (
+    select
+      e.id::text || '.' || floor(extract(epoch from now() - interval '60 seconds'))::bigint::text
+        || '.' || encode(
+          extensions.hmac(
+            e.id::text || '.' || floor(extract(epoch from now() - interval '60 seconds'))::bigint::text,
+            e.qr_secret,
+            'sha256'
+          ),
+          'hex'
+        )
+    from events e
+    where e.id = (select event_id from tmp_qr)
+  ),
+  true
+);
 
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select throws_ok(
-  format($q$select public.check_in_qr(%L)$q$, (select token from tmp_expired)),
+  format($q$select public.check_in_qr(%L)$q$, current_setting('test.expired_qr')),
   'P0001',
   'QR_EXPIRED',
   'TC-DB-EV-06 만료 토큰 거부'
