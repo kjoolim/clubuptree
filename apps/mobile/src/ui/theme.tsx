@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useColorScheme as useSystemColorScheme } from "react-native";
 
-import { colors, radius, size, space, text, type ColorName } from "./tokens";
+import { colors, radius, shadow, size, space, text, type ColorName } from "./tokens";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedScheme = "light" | "dark";
@@ -23,6 +23,22 @@ export type Theme = {
   size: typeof size;
   radius: typeof radius;
   text: typeof text;
+  shadow: {
+    card: {
+      shadowColor: string;
+      shadowOpacity: number;
+      shadowRadius: number;
+      shadowOffset: { width: number; height: number };
+      elevation: number;
+    };
+    float: {
+      shadowColor: string;
+      shadowOpacity: number;
+      shadowRadius: number;
+      shadowOffset: { width: number; height: number };
+      elevation: number;
+    };
+  };
   color: (name: ColorName) => string;
 };
 
@@ -64,6 +80,10 @@ export function ThemeProvider({
       size,
       radius,
       text,
+      shadow: {
+        card: shadow.card[scheme],
+        float: shadow.float[scheme],
+      },
       color: (name) => palette[name],
     };
   }, [mode, setMode, system]);

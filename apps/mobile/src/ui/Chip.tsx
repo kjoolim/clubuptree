@@ -1,0 +1,42 @@
+import { Pressable, Text } from 'react-native';
+
+import { useTheme } from './theme';
+
+type Props = {
+  label: string;
+  selected?: boolean;
+  dashed?: boolean;
+  onPress?: () => void;
+};
+
+export function Chip({ label, selected = false, dashed = false, onPress }: Props) {
+  const theme = useTheme();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={{
+        minHeight: theme.size.touchMin,
+        paddingHorizontal: theme.space[3],
+        justifyContent: 'center',
+        borderRadius: theme.radius.pill,
+        borderWidth: 1,
+        borderStyle: dashed ? 'dashed' : 'solid',
+        borderColor: selected ? theme.colors.brand : theme.colors.lineStrong,
+        backgroundColor: selected ? theme.colors.brandSoft : theme.colors.surface,
+      }}
+    >
+      <Text
+        style={{
+          ...theme.text.caption,
+          color: selected ? theme.colors.brandText : theme.colors.ink,
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}

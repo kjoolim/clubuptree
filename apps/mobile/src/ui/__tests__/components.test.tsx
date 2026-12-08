@@ -1,0 +1,103 @@
+import { render } from '@testing-library/react-native';
+import { Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import {
+  Badge,
+  Banner,
+  BottomActionBar,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  LevelAvatar,
+  ListRow,
+  ProgressBar,
+  SegmentedControl,
+  Skeleton,
+  TabBar,
+  Toggle,
+} from '../index';
+import { ThemeProvider } from '../theme';
+
+function wrap(ui: React.ReactElement, mode: 'light' | 'dark' = 'light') {
+  return (
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <ThemeProvider initialMode={mode}>{ui}</ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+describe('UI 기본 컴포넌트', () => {
+  it.each(['light', 'dark'] as const)('%s 테마에서 역할·라벨·선택 상태를 렌더한다', async (mode) => {
+    const { getByRole, getByLabelText } = await render(
+      wrap(
+        <View>
+          <Button label="저장" />
+          <Chip label="필터" selected />
+          <Badge label="우리 클럽" variant="brand-soft" />
+          <Badge label="공식 규칙과 다르게 적용" variant="warning-soft" />
+          <SegmentedControl
+            options={[
+              { value: 'a', label: '자동' },
+              { value: 'b', label: '수동' },
+            ]}
+            value="a"
+            onChange={() => undefined}
+          />
+          <Toggle value accessibilityLabel="알림" onValueChange={() => undefined} />
+          <ListRow title="일정" subtitle="토요일" value="참석" onPress={() => undefined} />
+          <Card accessibilityLabel="카드">
+            <Text>내용</Text>
+          </Card>
+          <EmptyState message="비어 있어요" actionLabel="만들기" onAction={() => undefined} />
+          <Skeleton />
+          <Banner message="안내" />
+          <ProgressBar value={0.4} accessibilityLabel="진행률" />
+          <LevelAvatar label="나" level={3} />
+          <TabBar
+            items={[
+              { key: 'home', label: '홈', badgeCount: 2 },
+              { key: 'club', label: '클럽' },
+            ]}
+            activeKey="home"
+            onChange={() => undefined}
+          />
+          <BottomActionBar
+            hint="안내 문구"
+            actions={[{ label: '확인', onPress: () => undefined }]}
+          />
+        </View>,
+        mode,
+      ),
+    );
+
+    expect(getByRole('button', { name: '저장' })).toBeTruthy();
+    expect(getByRole('button', { name: '필터' }).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    expect(getByLabelText('우리 클럽')).toBeTruthy();
+    expect(getByRole('tab', { name: '자동' }).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    expect(getByRole('switch', { name: '알림' }).props.accessibilityState).toMatchObject({
+      checked: true,
+    });
+    expect(getByRole('button', { name: /일정/ })).toBeTruthy();
+    expect(getByLabelText('카드')).toBeTruthy();
+    expect(getByRole('button', { name: '만들기' })).toBeTruthy();
+    expect(getByLabelText('loading')).toBeTruthy();
+    expect(getByLabelText('안내')).toBeTruthy();
+    expect(getByLabelText('진행률')).toBeTruthy();
+    expect(getByLabelText(/level 3/)).toBeTruthy();
+    expect(getByRole('tab', { name: '홈' }).props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    expect(getByRole('button', { name: '확인' })).toBeTruthy();
+  });
+});
