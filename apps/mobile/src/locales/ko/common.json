@@ -1,0 +1,24 @@
+{
+  "tabs": {
+    "home": "홈",
+    "record": "기록",
+    "rank": "랭킹",
+    "club": "클럽"
+  },
+  "topBar": {
+    "clubPlaceholder": "클럽 선택",
+    "notifications": "알림함",
+    "profile": "내 프로필",
+    "profileInitial": "나"
+  },
+  "screens": {
+    "home": { "empty": "클럽 홈이 곧 여기에 보여요" },
+    "record": { "empty": "경기 기록이 곧 여기에 보여요" },
+    "rank": { "empty": "랭킹이 곧 여기에 보여요" },
+    "club": { "empty": "클럽 메뉴가 곧 여기에 보여요" }
+  },
+  "notFound": {
+    "title": "페이지 없음",
+    "goHome": "홈으로"
+  }
+}

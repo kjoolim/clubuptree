@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
+import '../src/lib/i18n';
 import { ThemeProvider, useTheme } from '../src/ui/theme';
 import { fontFamily } from '../src/ui/tokens';
 

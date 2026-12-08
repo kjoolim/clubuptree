@@ -11,7 +11,8 @@
     "test": "node scripts/verify-workspace.mjs && pnpm -r --if-present test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:shared": "pnpm --filter @clubuptree/core build:shared"
+    "build:shared": "pnpm --filter @clubuptree/core build:shared",
+    "i18n:check": "node scripts/check-i18n-keys.mjs"
   },
 
   "prettier": "@clubuptree/config/prettier",

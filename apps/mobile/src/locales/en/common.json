@@ -1,0 +1,24 @@
+{
+  "tabs": {
+    "home": "Home",
+    "record": "Record",
+    "rank": "Rankings",
+    "club": "Club"
+  },
+  "topBar": {
+    "clubPlaceholder": "Select club",
+    "notifications": "Notifications",
+    "profile": "My profile",
+    "profileInitial": "Me"
+  },
+  "screens": {
+    "home": { "empty": "Club home will show up here soon" },
+    "record": { "empty": "Match records will show up here soon" },
+    "rank": { "empty": "Rankings will show up here soon" },
+    "club": { "empty": "Club menu will show up here soon" }
+  },
+  "notFound": {
+    "title": "Not found",
+    "goHome": "Go home"
+  }
+}
