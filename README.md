@@ -19,5 +19,6 @@
 | [docs/06_DESIGN_SYSTEM.md](docs/06_DESIGN_SYSTEM.md) | 디자인 시스템·컴포넌트·화면 디자인 |
 | [docs/07_BACKLOG.md](docs/07_BACKLOG.md) | 개발 티켓 (T-xxx) |
 | [docs/08_TEST_PLAN.md](docs/08_TEST_PLAN.md) | 테스트 계획 (TC-xxx, Codex용) |
+| [docs/09_PILOT_PLAYBOOK.md](docs/09_PILOT_PLAYBOOK.md) | 파일럿 운영 안내 (일정·안내문·FAQ·피드백) |
 
 디자인 원본: ClubUpTree 디자인 시스템, ClubUpTree 핵심 화면 디자인 (Claude 디자인 캔버스)

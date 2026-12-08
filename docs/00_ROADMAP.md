@@ -26,7 +26,7 @@
 | 4. UI/UX 디자인 | `06_DESIGN_SYSTEM.md` (토큰·컴포넌트), 핵심 화면 10개 목업 | ✅ v0.1 |
 | 5. 개발 지시서 | `AGENTS.md`, `.cursor/rules/*.mdc`, `07_BACKLOG.md` (Cursor용 작업 단위 티켓) | ✅ v0.1 |
 | 6. 테스트 | `08_TEST_PLAN.md` (Codex용 단위·통합·E2E 시나리오, 레이팅 계산 검증 케이스) | ✅ v0.1 |
-| 7. 파일럿 운영 | `09_PILOT_PLAYBOOK.md` (동호회 온보딩, 카톡방 전환 안내문) | 다음 |
+| 7. 파일럿 운영 | `09_PILOT_PLAYBOOK.md` (동호회 온보딩, 카톡방 전환 안내문) | ✅ v0.1 |
 
 ## 기술 스택 (확정)
 
