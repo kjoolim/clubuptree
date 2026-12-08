@@ -74,6 +74,8 @@ function RootNavigator() {
         <Stack.Screen name="start" />
         <Stack.Screen name="club/new" />
         <Stack.Screen name="club/invites" />
+        <Stack.Screen name="invite/[code]/index" />
+        <Stack.Screen name="invite/[code]/join" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="+not-found" />
       </Stack>
