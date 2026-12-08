@@ -1,7 +1,7 @@
 -- T-017 pgTAP: TC-DB-INV-10·11
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(3);
+select plan(5);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -41,6 +41,17 @@ select test_as_user('a1111111-1111-4111-8111-111111111111');
 select lives_ok(
   $$select public.transfer_ownership((select id from clubs where name='탈퇴클럽'),'b2222222-2222-4222-8222-222222222222')$$,
   'Owner 넘기기 성공'
+);
+reset role;
+select is(
+  (select role::text from club_members where user_id='a1111111-1111-4111-8111-111111111111'),
+  'admin',
+  'TC-DB-INV-10 이전 Owner는 admin'
+);
+select is(
+  (select role::text from club_members where user_id='b2222222-2222-4222-8222-222222222222'),
+  'owner',
+  'TC-DB-INV-10 새 Owner'
 );
 
 select * from finish();

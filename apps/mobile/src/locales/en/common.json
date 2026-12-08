@@ -131,6 +131,24 @@
       "saved": "Display name saved",
       "error": "Could not save the display name"
     },
+    "membership": {
+      "title": "Membership",
+      "transfer": "Transfer ownership",
+      "makeOwner": "Make Owner",
+      "active": "active",
+      "transferHint": "After transfer you become admin and the selected member becomes Owner.",
+      "leave": "Leave",
+      "leaveClub": "Leave club",
+      "leaveHint": "The Owner must transfer first.",
+      "blocked": "Rejoin block",
+      "blockedMember": "Blocked member",
+      "blockedStatus": "banned · rejoin blocked",
+      "unblock": "Unblock",
+      "transferred": "Ownership transferred",
+      "left": "You left the club",
+      "unblocked": "Rejoin block lifted",
+      "error": "Could not complete that"
+    },
     "switch": {
       "title": "Switch club",
       "pick": "Select {{name}}"
