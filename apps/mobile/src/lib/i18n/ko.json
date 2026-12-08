@@ -1,0 +1,16 @@
+{
+  "tabs.home": "홈",
+  "tabs.record": "기록",
+  "tabs.rank": "랭킹",
+  "tabs.club": "클럽",
+  "topBar.clubPlaceholder": "클럽 선택",
+  "topBar.notifications": "알림함",
+  "topBar.profile": "내 프로필",
+  "topBar.profileInitial": "나",
+  "notFound.title": "페이지 없음",
+  "notFound.goHome": "홈으로",
+  "screens.home.empty": "클럽 홈이 곧 여기에 보여요",
+  "screens.record.empty": "경기 기록이 곧 여기에 보여요",
+  "screens.rank.empty": "랭킹이 곧 여기에 보여요",
+  "screens.club.empty": "클럽 메뉴가 곧 여기에 보여요"
+}
