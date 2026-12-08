@@ -21,6 +21,9 @@ end; $$;
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.create_club('일정클럽','jokgu',null,'KR','event_first',null);
 
+create temporary table tmp_club as
+select id from clubs where name='일정클럽';
+
 -- 다음 토요일 10:00 KST
 create temporary table tmp_start as
 select (
@@ -32,7 +35,7 @@ select (
 select lives_ok(
   format(
     $q$select public.upsert_event(jsonb_build_object(
-      'club_id', (select id from clubs where name='일정클럽'),
+      'club_id', %L::uuid,
       'title', '토요 정모',
       'starts_at', %L,
       'ends_at', %L,
@@ -40,6 +43,7 @@ select lives_ok(
       'capacity', 16,
       'recurrence', 'FREQ=WEEKLY;BYDAY=SA'
     ))$q$,
+    (select id from tmp_club),
     (select starts_at from tmp_start),
     (select starts_at + interval '2 hours' from tmp_start)
   ),
@@ -72,10 +76,11 @@ select test_as_user('b2222222-2222-4222-8222-222222222222');
 select throws_ok(
   format(
     $q$select public.upsert_event(jsonb_build_object(
-      'club_id', (select id from clubs where name='일정클럽'),
+      'club_id', %L::uuid,
       'title', '거부',
       'starts_at', %L
     ))$q$,
+    (select id from tmp_club),
     (select starts_at from tmp_start)
   ),
   'P0001', 'FORBIDDEN', '비운영진 upsert 거부'
