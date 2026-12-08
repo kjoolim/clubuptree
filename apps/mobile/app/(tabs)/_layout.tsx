@@ -1,19 +1,34 @@
 import { Tabs } from "expo-router";
 import { Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { t } from "../../src/lib/i18n";
 import { TopBar } from "../../src/ui/TopBar";
 import { useTheme } from "../../src/ui/theme";
+
+const TAB_BAR_CONTENT_HEIGHT = 64;
+
+function TabIcon({ name, focused }: { name: "home" | "record" | "rank" | "club"; focused: boolean }) {
+  const theme = useTheme();
+  const color = focused ? theme.colors.brand : theme.colors.inkMuted;
+  const glyphs = { home: "⌂", record: "✎", rank: "♛", club: "☺" } as const;
+  return (
+    <Text style={{ fontSize: 22, lineHeight: 24, color }} accessibilityElementsHidden>
+      {glyphs[name]}
+    </Text>
+  );
+}
 
 function TabLabel({ label, focused }: { label: string; focused: boolean }) {
   const theme = useTheme();
   return (
     <Text
       style={{
-        ...theme.text.caption,
-        color: focused ? theme.colors.brandText : theme.colors.inkMuted,
         fontFamily: focused ? theme.text.label.fontFamily : theme.text.caption.fontFamily,
+        fontSize: 13,
+        lineHeight: 16,
+        color: focused ? theme.colors.brand : theme.colors.inkMuted,
+        marginTop: 2,
       }}
     >
       {label}
@@ -23,24 +38,29 @@ function TabLabel({ label, focused }: { label: string; focused: boolean }) {
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = TAB_BAR_CONTENT_HEIGHT + insets.bottom;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface }} edges={["top"]}>
-      <TopBar />
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <View style={{ paddingTop: insets.top, backgroundColor: theme.colors.surface }}>
+        <TopBar />
+      </View>
+      <View style={{ flex: 1 }}>
         <Tabs
           screenOptions={{
             headerShown: false,
-            tabBarActiveTintColor: theme.colors.brandText,
+            tabBarActiveTintColor: theme.colors.brand,
             tabBarInactiveTintColor: theme.colors.inkMuted,
             tabBarStyle: {
               backgroundColor: theme.colors.surface,
               borderTopColor: theme.colors.line,
-              minHeight: theme.size.touchMin + theme.space[2],
+              height: tabBarHeight,
+              paddingBottom: insets.bottom,
+              paddingTop: theme.space[1],
             },
-            tabBarLabelStyle: {
-              fontFamily: theme.text.caption.fontFamily,
-              fontSize: theme.text.caption.fontSize,
+            tabBarItemStyle: {
+              minHeight: theme.size.touchMin,
             },
           }}
         >
@@ -49,6 +69,7 @@ export default function TabsLayout() {
             options={{
               title: t("tabs.home"),
               tabBarAccessibilityLabel: t("tabs.home"),
+              tabBarIcon: ({ focused }) => <TabIcon name="home" focused={focused} />,
               tabBarLabel: ({ focused }) => <TabLabel label={t("tabs.home")} focused={focused} />,
             }}
           />
@@ -57,6 +78,7 @@ export default function TabsLayout() {
             options={{
               title: t("tabs.record"),
               tabBarAccessibilityLabel: t("tabs.record"),
+              tabBarIcon: ({ focused }) => <TabIcon name="record" focused={focused} />,
               tabBarLabel: ({ focused }) => (
                 <TabLabel label={t("tabs.record")} focused={focused} />
               ),
@@ -67,6 +89,7 @@ export default function TabsLayout() {
             options={{
               title: t("tabs.rank"),
               tabBarAccessibilityLabel: t("tabs.rank"),
+              tabBarIcon: ({ focused }) => <TabIcon name="rank" focused={focused} />,
               tabBarLabel: ({ focused }) => <TabLabel label={t("tabs.rank")} focused={focused} />,
             }}
           />
@@ -75,11 +98,12 @@ export default function TabsLayout() {
             options={{
               title: t("tabs.club"),
               tabBarAccessibilityLabel: t("tabs.club"),
+              tabBarIcon: ({ focused }) => <TabIcon name="club" focused={focused} />,
               tabBarLabel: ({ focused }) => <TabLabel label={t("tabs.club")} focused={focused} />,
             }}
           />
         </Tabs>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
