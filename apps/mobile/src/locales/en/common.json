@@ -123,6 +123,14 @@
       "error": "Could not load members",
       "toggleRole": "Change role"
     },
+    "displayName": {
+      "title": "Name in this club",
+      "hint": "Shown in this club instead of your nickname. 1–20 characters.",
+      "label": "Display name",
+      "save": "Save",
+      "saved": "Display name saved",
+      "error": "Could not save the display name"
+    },
     "switch": {
       "title": "Switch club",
       "pick": "Select {{name}}"
