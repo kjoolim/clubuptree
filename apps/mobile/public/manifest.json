@@ -1,0 +1,30 @@
+{
+  "short_name": "클럽업트리",
+  "name": "ClubUpTree",
+  "description": "동호회의 기록이 자라는 나무",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
+    {
+      "src": "logo192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1e7a4c",
+  "background_color": "#f6f8f6",
+  "lang": "ko"
+}

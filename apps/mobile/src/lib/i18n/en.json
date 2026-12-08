@@ -1,0 +1,19 @@
+{
+  "tabs.home": "Home",
+  "tabs.record": "Records",
+  "tabs.rank": "Rankings",
+  "tabs.club": "Club",
+  "topBar.clubPlaceholder": "Select club",
+  "topBar.clubSwitch": "Switch club",
+  "topBar.notifications": "Notifications",
+  "topBar.notificationsCount": "{{count}} notifications",
+  "topBar.profile": "My profile",
+  "topBar.profileLevel": "My profile, level {{level}}",
+  "topBar.profileInitial": "Me",
+  "notFound.title": "Page not found",
+  "notFound.goHome": "Go home",
+  "screens.home.empty": "Club home will appear here soon",
+  "screens.record.empty": "Match records will appear here soon",
+  "screens.rank.empty": "Rankings will appear here soon",
+  "screens.club.empty": "Club menu will appear here soon"
+}
