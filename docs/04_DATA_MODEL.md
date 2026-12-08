@@ -830,10 +830,13 @@ create table media_reports (                     -- FR-G07
 
 ```sql
 create table push_tokens (
-  token      text primary key,
+  token      text primary key,                 -- Expo 토큰 또는 웹 푸시 endpoint
   user_id    uuid not null references profiles on delete cascade,
-  platform   text not null check (platform in ('ios','android')),
-  updated_at timestamptz not null default now()
+  platform   text not null check (platform in ('ios','android','web')),
+  web_keys   jsonb,                            -- 웹 푸시 구독 키 {p256dh, auth} (platform='web'일 때 필수)
+  user_agent text,                             -- 기기 구분 표시용
+  updated_at timestamptz not null default now(),
+  constraint web_keys_required check (platform <> 'web' or web_keys is not null)
 );
 create table notification_prefs (
   user_id     uuid primary key references profiles on delete cascade,

@@ -4,6 +4,7 @@
 - 사용법: **티켓 하나 = Cursor 작업 하나 = PR 하나.** 위에서부터 순서대로 진행한다. `선행` 칸의 티켓이 머지된 뒤 시작한다.
 - 테스트: 각 티켓의 테스트는 같은 PR에 포함한다. Codex는 PR마다 ① 테스트 보강 ② DoD 검증 ③ 회귀 실행을 맡는다 (`08_TEST_PLAN.md`에서 상세화).
 - 우선순위: P0 = 파일럿 필수, P1 = 파일럿 중 추가, P2 = 정식 출시 이후
+- **출시 형태 (PRD 4.0·4.3, ADR-07)**: 파일럿은 **웹앱(PWA)** 으로 배포한다. 모든 티켓은 웹에서 동작해야 완료다. 네이티브 전용 작업은 M10(2차)으로 모았다. 플랫폼별 차이는 `src/lib/platform/` 어댑터에서만 처리한다.
 
 ---
 
@@ -12,14 +13,14 @@
 |---|---|---|
 | 1 | GitHub 저장소 `kjoolim/clubuptree` | T-001 |
 | 2 | Supabase 조직 + `clubuptree-stg`, `clubuptree-prd` 프로젝트 | T-004 |
-| 3 | Expo 계정 (EAS) | T-002 |
+| 3 | Expo 계정 (EAS) — 2차 네이티브 빌드용 | T-100 |
 | 4 | Kakao Developers 앱 (네이티브 앱 키, 플랫폼: iOS 번들 ID·Android 패키지명·키 해시) | T-010, T-012 |
-| 5 | Apple 개발자 계정 (Sign in with Apple, Associated Domains) | T-010, T-013 |
-| 6 | Google Cloud OAuth 클라이언트, Google Play 개발자 계정 | T-010, T-093 |
-| 7 | 도메인 (예: clubuptree.app) + 웹 호스팅(Vercel/Cloudflare Pages) | T-013, T-080 |
+| 5 | Apple 개발자 계정 — 웹 'Apple로 로그인'과 2차 iOS 출시에 필요. 파일럿은 카카오·Google·이메일로 먼저 시작 가능 | T-010(Apple 로그인), T-100 |
+| 6 | Google Cloud OAuth 클라이언트(웹) / Google Play 개발자 계정(2차) | T-010 / T-100 |
+| 7 | 도메인 (예: clubuptree.app) + 웹 호스팅(Vercel/Cloudflare Pages). `<도메인>` = 소개 사이트, `app.<도메인>` = 웹앱 | T-080, T-093 |
 | 8 | Cloudflare 계정 + R2 버킷 (`media-stg`, `media-prd`) | T-070 |
 | 9 | Sentry 프로젝트 2개 (mobile, web) | T-008 |
-| 10 | RevenueCat (정식 출시 전) | T-074 |
+| 10 | 웹 푸시 VAPID 키 쌍 (생성만 하면 됨) / RevenueCat은 2차 | T-024 / T-074 |
 
 번들 ID 제안: iOS `app.clubuptree.mobile`, Android `app.clubuptree.mobile`
 
@@ -28,7 +29,7 @@
 ## 마일스톤 개요
 | 마일스톤 | 주차 | 목표 | 데모 기준 |
 |---|---|---|---|
-| M0 기반 | 1주 | 저장소·앱·DB·CI 뼈대 | 빈 4탭 앱이 dev build로 뜨고 CI 통과 |
+| M0 기반 | 1주 | 저장소·앱·DB·CI 뼈대 | 빈 4탭 웹앱이 `app.<도메인>` 미리보기 주소에 뜨고 CI 통과 |
 | M1 계정·클럽·가입 | 1~2주 | 로그인, 클럽 생성, 카톡 초대, 가입 | 카톡 링크로 다른 폰에서 가입 완료 |
 | M2 일정·소통 | 2주 | 일정·참석·출석·공지·푸시 | 일정 생성 → 푸시 → 참석 응답 실시간 반영 |
 | M3 족구 | 3주 | 편짜기·경기 입력·확인·랭킹 | 정모 1회분을 앱으로 진행 |
@@ -37,7 +38,8 @@
 | M6 규칙·회칙·홈 | 4주 | 룰북·로컬룰·회칙·홈 꾸미기 | "오비" 검색, 회칙 개정 투표 |
 | M7 미디어 | 5주 | 사진 업로드·용량 한도 | 30장 업로드, 80% 알림 |
 | M8 웹 | 4~5주 (병행) | 착지·정책·앱 링크 | 링크 → 앱 바로 열림 |
-| M9 출시 준비 | 5~6주 | 계정 삭제·접근성·배포·파일럿 시드 | TestFlight·내부 테스트로 두 동호회 배포 |
+| M9 출시 준비 | 5~6주 | 계정 삭제·접근성·웹앱 배포·파일럿 시드 | `app.<도메인>` 링크를 두 동호회 단톡방에 공유 |
+| M10 2차 네이티브 | 파일럿 후 | iOS·Android 스토어 출시 | 같은 코드로 스토어 앱, 네이티브 푸시 |
 
 ---
 
@@ -46,23 +48,23 @@
 | ID | 제목 | 근거 | 완료 조건 (DoD) | 선행 | P |
 |---|---|---|---|---|---|
 | T-001 | 모노레포 뼈대 | 03 §3 | pnpm workspaces(`apps/*`, `packages/*`), `packages/config`(eslint·prettier·tsconfig strict), 루트 스크립트 `lint`·`typecheck`·`test`, `.editorconfig`, `.gitignore`, `.env.example` | – | P0 |
-| T-002 | Expo 앱 생성 | 03 §2, 02 §1 | `apps/mobile`에 Expo Router 앱, dev build 설정(EAS profile development/preview/production), 4탭(홈·기록·랭킹·클럽) 빈 화면, 상단 공통 바 자리, `docs/design/tokens.ts` → `src/ui/tokens.ts` 이동, Pretendard 3종 번들, 라이트·다크 `useTheme()` | T-001 | P0 |
+| T-002 | Expo 앱 생성 (웹 우선) | 03 §2·§15, 02 §1 | `apps/mobile`에 Expo Router 앱(웹 출력 `single`/SPA), `expo export -p web` 빌드, PWA 매니페스트·아이콘·테마색, 4탭(홈·기록·랭킹·클럽) 빈 화면, 상단 공통 바 자리, `docs/design/tokens.ts` → `src/ui/tokens.ts` 이동, Pretendard 웹폰트·앱 번들, 라이트·다크 `useTheme()`, `src/lib/platform/` 어댑터 폴더와 인터페이스. 모바일 Safari·Chrome·카톡 인앱 브라우저에서 표시 확인 | T-001 | P0 |
 | T-003 | packages/core 뼈대 | 03 §3, 40-core | 폴더(rating, teams, gamification, media, rules, bylaws, sports, schemas), Vitest·커버리지 설정, 샘플 테스트 1개, 빌드 스크립트가 `supabase/functions/_shared/`로 복사 | T-001 | P0 |
 | T-004 | Supabase 로컬 + 핵심 스키마 | 04 §1·2 | `supabase init`, 마이그레이션 `0001_core.sql`(타입, profiles, clubs, club_members, club_settings, invites, 권한 함수 `is_club_member`·`is_club_admin`·`can_invite`·`can_pay_for_club`, `club_directory` 뷰, RLS P1·P2·P3·P9), pgTAP: 다른 클럽 차단·운영진 쓰기·초대 권한 2종 | T-001 | P0 |
 | T-005 | CI | AGENTS §4 | GitHub Actions: lint, typecheck, Vitest, Jest, `supabase start` + 마이그레이션 + pgTAP. PR 필수 체크로 지정 | T-002~T-004 | P0 |
 | T-006 | 다국어 | 60-i18n | i18next + expo-localization, `ko`/`en` 네임스페이스, 누락 키 검사 스크립트(CI) | T-002 | P0 |
 | T-007 | UI 기본 컴포넌트 | 06 §3 | Button, Card, ListRow, Chip, Badge, SegmentedControl, Toggle, BottomActionBar, TabBar, EmptyState, Skeleton, Banner, ProgressBar, LevelAvatar. 각 컴포넌트 Jest 테스트(역할·라벨·선택 상태), 라이트·다크 렌더 | T-002, T-006 | P0 |
 | T-008 | 환경·오류 추적 | 03 §10·11 | `app.config.ts`에서 환경별 Supabase URL/anon key, Sentry(mobile) 연결, 릴리스 태그 | T-002 | P0 |
-| T-009 | 오프라인 아웃박스 | 03 §7 | `src/lib/outbox`: MMKV 저장, 순서 보장 전송, 멱등키, 재시도·실패 표시 훅, 오프라인 띠 컴포넌트. 단위 테스트(재전송·중복 무시) | T-002 | P0 |
+| T-009 | 오프라인 아웃박스 | 03 §7·§15.2 | `src/lib/outbox`: `KeyValueStore` 어댑터(웹 IndexedDB, 네이티브 MMKV는 자리만), 순서 보장 전송, 멱등키, 재시도·실패 표시 훅, 오프라인 띠 컴포넌트. 단위 테스트(재전송·중복 무시, 가짜 저장소) | T-002 | P0 |
 
 ## M1. 계정·클럽·가입
 
 | ID | 제목 | 근거 | 완료 조건 | 선행 | P |
 |---|---|---|---|---|---|
-| T-010 | 로그인·프로필 | FR-A00, SCR-001~004 | 카카오·Apple·Google·이메일 OTP 로그인, 첫 로그인 시 profiles 생성(카카오 닉네임·사진 자동), 언어 선택, 로그아웃. 세션 복원 | T-004, T-007 | P0 |
+| T-010 | 로그인·프로필 (웹) | FR-A00, SCR-001~004, 03 §15.2 | `AuthProvider` 웹 구현: 카카오·Google OAuth 리다이렉트, 이메일 OTP(필수), Apple(개발자 계정 준비되면), 카톡 인앱 브라우저에서 카카오 로그인 동작 확인, 첫 로그인 시 profiles 생성(카카오 닉네임·사진 자동), 언어 선택, 로그아웃, 세션 복원 | T-004, T-007 | P0 |
 | T-011 | 클럽 만들기 | FR-A01, E03, SCR-005·006 | RPC `create_club`(클럽+설정+기본 홈 레이아웃+storage_usage Free+Owner), 템플릿 3종 선택 화면, 만든 뒤 클럽 홈 이동 | T-010 | P0 |
 | T-012 | 초대 링크·카톡 공유 | FR-A02, A13, SCR-408·425 | RPC `create_invite`·`list_invites`·`revoke_invite`, 6자리 코드(혼동 문자 제외), 만료·사용 한도, 카카오 공유 카드(클럽명·엠블럼·회원 수), 링크 관리 화면. pgTAP: 초대 권한 정책 2종 | T-011 | P0 |
-| T-013 | 딥링크·초대 착지(앱) | FLOW-01, SCR-007·010·011 | 유니버설 링크/앱 링크 `/i/{code}` 처리, 앱 미설치 후 설치 시 초대 복원(지연 딥링크: 클립보드 또는 설치 리퍼러 방식 중 택1, PR에 근거), `preview_invite` 화면, 만료·차단 안내 | T-012, T-082 | P0 |
+| T-013 | 초대 착지(웹앱) | FLOW-01, SCR-007·010·011, 03 §15.1 | `<도메인>/i/{code}` → [바로 시작] → `app.<도메인>/invite/{code}`, 로그인 후 초대 화면 복귀(리다이렉트 상태 보존), `preview_invite` 화면, 만료·차단 안내. 네이티브 지연 딥링크는 T-101 | T-012, T-081 | P0 |
 | T-014 | 가입 처리 | FR-A02, A14, A15, F06 | RPC `accept_invite`(자동/승인, 실명 필수 시 표시 이름, 회칙 동의는 T-065에서 연결할 자리, 예전 회원 복원), 가입 대기 화면, 운영진 승인·거절(`approve_member`/`reject_member`) + 푸시 자리 | T-013 | P0 |
 | T-015 | 클럽 전환·회원 목록 | FR-A03, SCR-406·407 | 상단 클럽 전환, 회원 목록(표시 이름·역할·레벨), 운영진 회원 관리(역할 변경은 Owner만) | T-014 | P0 |
 | T-016 | 클럽 내 표시 이름 | FR-A14, SCR-426 | RPC `set_display_name`, 본인 수정·운영진 수정, 앱 전체에서 표시 이름 우선 사용 헬퍼 `useMemberName()` | T-015 | P0 |
@@ -77,7 +79,7 @@
 | T-021 | 일정 목록·상세·참석 응답 | FR-A05, FLOW-02, SCR-102·402 | RPC `rsvp`(정원·대기·자동 승격), 하단 고정 응답 버튼, 참석 인원 Realtime, 아웃박스 경유, 클럽 홈 `next_event` 블록 | T-020, T-009 | P0 |
 | T-022 | 출석 | FR-A09, A11, FLOW-03, SCR-404·405 | 운영진 명단 체크(응답자 기본 체크), QR(30초 갱신 서명 토큰) 표시·스캔, `confirm_attendance`(노쇼 기록) | T-021 | P0 |
 | T-023 | 공지 | FR-A07, SCR-103·410 | 작성·고정·읽음 수, 홈 `pinned_notice` 블록 | T-020 | P0 |
-| T-024 | 푸시 알림 파이프라인 | FR-A08, 02 §6, 03 §8 | push_tokens·notification_prefs·notifications, Edge `push-dispatch`(방해금지 이연, 묶음, 실패 토큰 정리), pg_cron 1분, 알림함 SCR-501, 설정 SCR-505. 02 §6의 키 전부 연결 | T-020 | P0 |
+| T-024 | 알림 파이프라인 (웹 푸시) | FR-A08, A18, 02 §6, 03 §8·§15.3 | push_tokens(web 구독)·notification_prefs·notifications, 서비스 워커 푸시 수신·알림 탭 시 해당 화면 열기, `PushRegistrar` 웹 구현, Edge `push-dispatch`(Web Push VAPID 제공자, 방해금지 이연, 묶음, 410 구독 삭제), pg_cron 1분, 앱 안 알림함 SCR-501(항상 동작), 설정 SCR-505, 운영진용 '알림 받는 회원 수'. 02 §6의 키 전부 연결 | T-020 | P0 |
 | T-025 | 회비 장부 | FR-A10, SCR-409 | dues_items·dues_payments, 납부 체크, 미납 리마인드 푸시, 회원은 본인 현황만 | T-024 | P1 |
 | T-026 | 카톡 공유 카드(일정) | FR-A12 | 일정 공유 → 카카오 공유(웹 OG 이미지 사용) | T-081 | P0 |
 
@@ -145,7 +147,7 @@
 |---|---|---|---|---|---|
 | T-080 | 웹 뼈대·랜딩·정책 | FR-W01, W07, W09 | `apps/web` Next.js, ko/en, 토큰 CSS, 랜딩·약관·개인정보처리방침·지원 페이지 | T-001 | P0 |
 | T-081 | 초대·공유 착지 + OG 이미지 | FR-W02, W03, W05 | `/i/[code]`(preview_invite), `/e`·`/m`·`/b` 착지, 비회원 최소 정보, OG 이미지 생성 | T-080, T-012 | P0 |
-| T-082 | 앱 링크 검증 파일 | FR-W06 | AASA·assetlinks.json, HTTPS·리다이렉트 없음 확인 스크립트 | T-080 | P0 |
+| T-082 | 앱 링크 검증 파일 | FR-W06 | AASA·assetlinks.json, HTTPS·리다이렉트 없음 확인 스크립트 (2차 네이티브 출시 전에만 필요) | T-080 | P2 |
 | T-083 | 웹 계정 삭제 요청 | FR-W08, NFR-04 | 로그인 후 삭제 요청 → Edge Function(익명화·삭제 작업 등록), 완료 메일/안내 | T-080, T-090 | P0 |
 | T-084 | 게스트 참석 응답 | FR-A06, W04 | `/g/[token]`, Edge `guest-rsvp`, IP 제한 | T-080, T-021 | P1 |
 
@@ -156,10 +158,22 @@
 | T-090 | 앱 내 계정 삭제 | NFR-04, SCR-506 | 계정 삭제(프로필·토큰·알림 삭제, 경기 기록 "탈퇴한 회원" 익명화, 업로드 미디어 처리), 데이터 내보내기 | T-017 | P0 |
 | T-091 | 분석 이벤트 | PRD §9 | analytics_events, KPI 6개 주간 집계 쿼리 | T-021, T-035 | P0 |
 | T-092 | 접근성·다크·큰 글자 점검 | UX-05, UX-09 | 핵심 10화면 스크린리더 라벨, 글자 1.3배 레이아웃, 다크 테마 확인 결과를 PR에 첨부 | M1~M7 | P0 |
-| T-093 | 빌드·배포 | 03 §10 | EAS preview/production, TestFlight·Play 내부 테스트, EAS Update 채널 | T-092 | P0 |
+| T-093 | 웹앱 배포 | 03 §10·§15 | `app.<도메인>`(production)·PR별 미리보기 주소(staging) 자동 배포, SPA 라우팅·캐시 헤더(서비스 워커 파일은 no-cache), 새 버전 안내 동작 확인 | T-092 | P0 |
+| T-097 | 홈 화면 추가·알림 켜기 안내 | FR-A17, FLOW-16, SCR-508·509 | `InstallPrompt` 어댑터: 카톡 인앱 브라우저 감지 → 외부 브라우저 안내, Android 설치 버튼, iPhone 그림 안내, 노출 빈도 규칙, 서비스 워커 캐시·업데이트(03 §15.4) | T-024, T-093 | P0 |
 | T-094 | 파일럿 시드·스테이징 | 04 §13 | 두 동호회 클럽·로컬 규칙·회칙 초안을 staging에 등록, 운영진 계정 Owner 지정 | T-093 | P0 |
-| T-095 | E2E 핵심 흐름 | 08_TEST_PLAN | Maestro: FLOW-01(가입), 02(참석), 04(편짜기→경기→확정), 05(골프), 10(업로드) | T-093 | P0 |
-| T-096 | 스토어 등록 자료 | 스토어 정책 | 개인정보 라벨·데이터 안전 섹션, 스크린샷, 지원·개인정보 URL, 계정 삭제 웹 링크 | T-083, T-093 | P0 |
+| T-095 | E2E 핵심 흐름 | 08_TEST_PLAN | Playwright(모바일 기기 에뮬레이션, staging 웹앱): FLOW-01(가입), 02(참석), 04(편짜기→경기→확정), 05(골프), 10(업로드), 16(홈 화면 안내) | T-093 | P0 |
+| T-096 | 스토어 등록 자료 | 스토어 정책 | 개인정보 라벨·데이터 안전 섹션, 스크린샷, 지원·개인정보 URL, 계정 삭제 웹 링크 (M10으로 이동) | T-083, T-100 | P2 |
+
+## M10. 2차 네이티브 출시 (PRD 4.3 전환 조건 충족 시)
+
+| ID | 제목 | 근거 | 완료 조건 | 선행 | P |
+|---|---|---|---|---|---|
+| T-100 | 네이티브 빌드 | 03 §15.5 | EAS development/preview/production 프로필, 번들 ID, 아이콘·스플래시, TestFlight·Play 내부 테스트 배포 | 파일럿 결정 | P2 |
+| T-101 | 네이티브 어댑터 | 03 §15.2 | MMKV 저장소, 카카오·Apple 네이티브 로그인(`signInWithIdToken`), expo-image-manipulator, expo-camera QR, 카카오 네이티브 공유, 지연 딥링크 | T-100 | P2 |
+| T-102 | 네이티브 푸시 | 03 §15.3 | expo-notifications 등록, `PushProvider` Expo 구현, 웹·네이티브 동시 구독 사용자 중복 발송 방지 | T-100 | P2 |
+| T-103 | 앱 링크 연결 | FR-W06 | T-082 검증 파일 활성화, `/i/{code}` 등 링크가 설치 기기에서 앱으로 열림 | T-082, T-101 | P2 |
+| T-104 | 스토어 결제 | FR-G15, 03 §9 | RevenueCat(T-074) 앱 내 구독, 웹앱은 웹 결제 유지 | T-074, T-100 | P2 |
+| T-105 | 네이티브 E2E | 08 §7 | Maestro로 TC-E2E-01~08 재실행 | T-101, T-102 | P2 |
 
 ---
 

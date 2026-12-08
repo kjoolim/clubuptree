@@ -3,7 +3,9 @@ description: Expo 앱(apps/mobile) 화면·컴포넌트 규칙
 globs: apps/mobile/**
 alwaysApply: false
 ---
-- 라우트는 `docs/02_IA_USER_FLOWS.md` 2장 라우트 표와 같은 경로로 만든다 (Expo Router 파일 기반).
+- **1차 출시는 웹앱(PWA)이다.** 모든 화면은 모바일 Safari·Chrome·카톡 인앱 브라우저에서 동작해야 완료다. 네이티브 전용 API를 화면에서 직접 쓰지 않는다.
+- 플랫폼 차이(저장소·푸시·로그인·이미지·공유·QR·설치 안내)는 `src/lib/platform/`의 어댑터에서만 처리한다 (`*.web.ts` / `*.native.ts`). 화면 코드에 `Platform.OS` 분기 금지.
+- 라우트는 `docs/02_IA_USER_FLOWS.md` 2장 라우트 표와 같은 경로로 만든다 (Expo Router 파일 기반). 웹에서 모든 주소를 직접 열고 새로고침해도 같은 화면이 나와야 한다.
 - 화면 = `src/features/<feature>/screens/*Screen.tsx`, 라우트 파일은 화면을 import만 한다.
 - 데이터 접근은 `src/features/<feature>/api.ts` + `hooks.ts`(TanStack Query). 쿼리 키: `['club', clubId, ...]`, `['match', id]`, `['leaderboard', clubId, metric, seasonId]`.
 - UI는 `src/ui/` 컴포넌트(06_DESIGN_SYSTEM 3장 목록)만 조합한다. 새 공용 컴포넌트가 필요하면 `src/ui/`에 추가하고 문서 목록에 맞춘 이름을 쓴다.
@@ -12,5 +14,5 @@ alwaysApply: false
 - 상태 표시는 색 + 아이콘 + 글자. 족구 팀은 ●▲■◆ + 번호.
 - 빈 상태(문장 1줄 + 버튼 1개), 로딩(스켈레톤), 오류(문장 + 다시 시도), 오프라인 띠를 모든 목록 화면에 구현한다 (02_IA 7장).
 - 오프라인 가능한 쓰기(`rsvp`, `submit_*`, `confirm_match`)는 `src/lib/outbox`를 거치고 멱등키(uuid)를 붙인다.
-- 이미지는 `expo-image`, 업로드 전 `expo-image-manipulator`로 긴 변 2048·품질 0.8, EXIF 제거, 썸네일 400 생성.
+- 이미지는 `expo-image`로 표시, 업로드 전 `ImageProcessor` 어댑터로 긴 변 2048·품질 0.8, EXIF 제거, 썸네일 400 생성(웹은 Canvas).
 - 접근성: `accessibilityRole`, `accessibilityLabel`, 선택 상태는 `accessibilityState`. 테스트는 `getByRole`로 찾을 수 있어야 한다.

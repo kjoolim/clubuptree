@@ -68,7 +68,7 @@ graph LR
 
 | 영역 | 선택 | 이유 |
 |---|---|---|
-| 앱 프레임워크 | Expo (최신 SDK) + React Native + TypeScript, **Development Build** 사용 | 카카오 로그인 등 네이티브 모듈 필요 → Expo Go 대신 dev build |
+| 앱 프레임워크 | Expo (최신 SDK) + React Native + TypeScript, react-native-web. **1차 웹 빌드(PWA)**, 2차 Development Build로 iOS·Android | 한 코드로 세 플랫폼 (15장) |
 | 라우팅 | Expo Router (파일 기반) | `02_IA` 라우트 표와 1:1 매칭 |
 | 서버 상태 | TanStack Query | 캐시·재시도·오프라인 재동기화 |
 | 클라이언트 상태 | Zustand | 선택 클럽, 편짜기 임시 상태 등 |
@@ -76,9 +76,9 @@ graph LR
 | 리스트 | @shopify/flash-list | 랭킹·앨범 그리드 성능 |
 | 드래그 | react-native-gesture-handler + reanimated | 편짜기·조편성·홈 블록 순서 |
 | 이미지 | expo-image (표시·캐시), expo-image-manipulator (압축·리사이즈) | FR-G04 |
-| 오프라인 큐 | react-native-mmkv + 자체 아웃박스 | 경기 입력 임시 저장 (NFR-06) |
+| 오프라인 큐 | `KeyValueStore` 어댑터 + 자체 아웃박스 (웹: IndexedDB, 네이티브: MMKV) | 경기 입력 임시 저장 (NFR-06) |
 | 다국어 | i18next + react-i18next + expo-localization | ko 기본, en |
-| 푸시 | expo-notifications + Expo Push Service | iOS·Android 통합 |
+| 푸시 | 웹: Web Push(VAPID) + 서비스 워커 / 네이티브: expo-notifications + Expo Push Service | `PushProvider`로 발송 통합 |
 | 인앱 구독 | RevenueCat (react-native-purchases) | 스토어 두 곳 영수증 검증·웹훅 통합 (FR-G15) |
 | 로그인 | Supabase Auth (Apple, Google, 이메일 OTP) + 카카오(OIDC) | 카카오는 Supabase의 Kakao 제공자 사용 |
 | 오류 추적 | Sentry (sentry-expo) | NFR-07 |
@@ -319,6 +319,7 @@ clubuptree/
 | ADR-04 | 레이팅은 이벤트 로그 + 재계산 | 누적값만 저장 | 확정 경기 수정·이의제기 대응 |
 | ADR-05 | 구독은 RevenueCat | 스토어 직접 연동 | iOS·Android 영수증·웹훅 통합, 개발량 감소 |
 | ADR-06 | 웹 랜딩 별도(Next.js) | Expo Web | 게스트 응답·OG 이미지·유니버설 링크 파일을 가볍게 제공 |
+| ADR-07 | **1차 웹앱(PWA), 2차 네이티브** | 처음부터 네이티브 | 파일럿은 설치 없는 카톡 링크 진입·즉시 배포가 중요. iPhone 웹 푸시는 홈 화면 추가가 필요하므로 알림 단계화(FR-A18)로 보완하고, 전환 조건(PRD 4.3) 충족 시 같은 코드로 스토어 출시 |
 
 ---
 
@@ -328,3 +329,45 @@ clubuptree/
 - **도메인**: 앱 이름 도메인 하나(예: `clubuptree.app`)에 앱 링크를 연결. `/.well-known/apple-app-site-association`과 `/.well-known/assetlinks.json`은 HTTPS로, 리다이렉트 없이 제공해야 한다 (www ↔ 루트 리다이렉트 주의)
 - **호스팅**: Vercel 또는 Cloudflare Pages. 다국어는 `/en/...` 경로
 - **작업량 가늠**: 페이지 10개 안팎, 앱 개발과 병행해 1~1.5주
+
+---
+
+## 15. 웹앱 먼저 · 네이티브 나중 (ADR-07)
+
+### 15.1 배포 구성 (1차)
+| 주소 | 내용 | 기술 |
+|---|---|---|
+| `https://<도메인>` | 소개·정책·초대 착지·공유 미리보기·OG 이미지·계정 삭제 (14장) | Next.js (`apps/web`) |
+| `https://app.<도메인>` | **회원이 쓰는 앱 자체** (PWA) | Expo 웹 빌드 (`apps/mobile`, `expo export -p web`), 정적 호스팅 + SPA 라우팅 |
+
+- 초대 흐름: 카톡 카드 → `<도메인>/i/{code}` (미리보기, OG) → [바로 시작] → `app.<도메인>/invite/{code}`
+- 2차 네이티브 출시 후에는 같은 `/i/{code}` 링크가 앱이 설치된 기기에서 앱으로 바로 열린다(유니버설 링크·앱 링크). 링크 형식은 바꾸지 않는다.
+
+### 15.2 플랫폼 어댑터 (`apps/mobile/src/lib/platform/`)
+| 어댑터 | 웹 (1차) | 네이티브 (2차) |
+|---|---|---|
+| `KeyValueStore` (아웃박스·설정) | IndexedDB (idb-keyval) | MMKV |
+| `PushRegistrar` (구독 등록) | 서비스 워커 + `PushManager.subscribe`(VAPID 공개키) → `push_tokens.platform='web'`에 구독 JSON 저장 | expo-notifications 토큰 |
+| `AuthProvider` | 카카오·Google·Apple: Supabase OAuth 리다이렉트, 이메일 OTP | 카카오 네이티브 SDK·Apple 네이티브 로그인 + Supabase `signInWithIdToken` |
+| `ImageProcessor` | Canvas로 리사이즈·재인코딩(EXIF 자동 제거), HEIC는 브라우저가 지원하면 변환, 아니면 원본 거부 안내 | expo-image-manipulator |
+| `Share` | Kakao JS SDK 공유, 안 되면 Web Share API, 그다음 링크 복사 | Kakao 네이티브 공유 |
+| `QrScanner` | 카메라 권한 + BarcodeDetector(없으면 JS 디코더) | expo-camera |
+| `InstallPrompt` | Android `beforeinstallprompt`, iPhone 그림 안내, 카톡 인앱 브라우저 감지 시 외부 브라우저 열기 안내 (FR-A17) | 없음 |
+- `Platform.OS === 'web'` 분기는 어댑터 파일 안에서만 쓴다 (`*.web.ts` / `*.native.ts` 파일 분리 권장)
+
+### 15.3 푸시 발송 변경
+- `push_tokens.platform`에 `'web'` 추가, `token`에는 웹 푸시 구독 JSON의 endpoint, 별도 열 `web_keys jsonb`(p256dh, auth)
+- `push-dispatch`는 플랫폼별 `PushProvider`(Expo Push / Web Push VAPID)로 나눠 보낸다. 410 Gone 응답 구독은 삭제
+- VAPID 비공개 키는 Edge Function secrets
+- 운영진 화면에 "알림을 받을 수 있는 회원 n명 / 전체 m명" 표시 (FR-A18)
+
+### 15.4 서비스 워커
+- 캐시: 앱 화면 자산(JS·CSS·폰트·아이콘)만 캐시. API 응답은 캐시하지 않는다(TanStack Query가 관리)
+- 오프라인: 앱 화면은 열리고, 쓰기는 아웃박스에 쌓인다. 백그라운드 동기화는 지원 브라우저에서만 쓰고, 없으면 다음 실행 때 전송
+- 업데이트: 새 버전 감지 → "새 버전이 있어요 [새로고침]" 안내, 경기 입력 중에는 띄우지 않는다
+
+### 15.5 2차 네이티브 전환 시 할 일
+1. EAS Build 설정, 카카오·Apple 네이티브 로그인 어댑터, expo-notifications 등록
+2. 유니버설 링크·앱 링크 검증 파일 활성화 (14장)
+3. 스토어 등록(개인정보 라벨·데이터 안전·계정 삭제 웹 링크)
+4. 결제: 앱 안에서는 스토어 인앱 구독, 웹앱은 웹 결제 유지 (`BillingProvider` 두 구현)

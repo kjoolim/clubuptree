@@ -15,7 +15,7 @@ Cursor(구현)와 Codex(테스트)가 이 저장소에서 일할 때 따르는 �
 
 ## 1. 저장소 구조
 ```
-apps/mobile      Expo 앱 (Expo Router, TypeScript)
+apps/mobile      Expo 앱 (Expo Router, TypeScript) — 1차는 웹앱(PWA) 빌드, 2차 iOS·Android
 apps/web         Next.js 웹사이트 (WEB-01~10)
 packages/core    순수 TS 도메인 로직 (레이팅·핸디캡·편짜기·XP·용량·규칙 검색·회칙 파서·zod 스키마)
 packages/config  eslint·tsconfig 공통
@@ -36,6 +36,7 @@ docs/            설계 문서
 8. **비밀값을 코드·커밋에 넣지 않는다.** 앱에는 Supabase anon key와 공개 URL만. R2 키·웹훅 서명키·서비스 롤 키는 Edge Function secrets.
 9. **미디어는 서버를 거치지 않는다.** 서명 URL로 앱 ↔ R2 직접 전송. 업로드 전 용량 예약 필수.
 10. **공식 규칙 원문을 저장소에 넣지 않는다.** 요약 + 조항 번호 + 원문 링크만 (저작권).
+11. **웹앱 먼저.** 1차 출시는 웹앱(PWA)이다(ADR-07). 기능은 모바일 브라우저·카톡 인앱 브라우저에서 동작해야 완료이며, 플랫폼 차이는 `src/lib/platform/` 어댑터에서만 처리한다.
 
 ## 3. 작업 방식
 - **티켓 단위로 일한다.** 한 PR = 한 티켓(`T-xxx`). 브랜치 `feat/T-xxx-짧은-이름`, `fix/…`, `chore/…`
