@@ -14,6 +14,7 @@ declare
   v_uid uuid := auth.uid();
   v_event public.events%rowtype;
   v_prev public.event_rsvps%rowtype;
+  v_had_prev boolean := false;
   v_going int;
   v_status public.rsvp_status := p_status;
   v_pos int := null;
@@ -42,22 +43,23 @@ begin
   select * into v_prev
   from public.event_rsvps
   where event_id = p_event_id and user_id = v_uid;
+  v_had_prev := found;
 
   select count(*)::int into v_going
   from public.event_rsvps
-  where event_id = p_event_id and status = 'going';
+  where event_id = p_event_id and status = 'going'
+    and user_id <> v_uid;
 
   if v_status = 'going' then
-    if found and v_prev.status = 'going' then
+    if v_had_prev and v_prev.status = 'going' then
       return jsonb_build_object('status', 'going', 'waitlist_pos', null);
     end if;
-    if v_event.capacity is not null
-       and v_going >= v_event.capacity
-       and not (found and v_prev.status = 'going') then
+    if v_event.capacity is not null and v_going >= v_event.capacity then
       v_status := 'waitlist';
       select coalesce(max(waitlist_pos), 0) + 1 into v_pos
       from public.event_rsvps
-      where event_id = p_event_id and status = 'waitlist';
+      where event_id = p_event_id and status = 'waitlist'
+        and user_id <> v_uid;
     end if;
   end if;
 
@@ -69,7 +71,7 @@ begin
       responded_at = now();
 
   -- 참석 → 불참/미정: 대기 1번 승격
-  if found and v_prev.status = 'going' and v_status <> 'going' then
+  if v_had_prev and v_prev.status = 'going' and v_status <> 'going' then
     select user_id into v_promoted
     from public.event_rsvps
     where event_id = p_event_id and status = 'waitlist'

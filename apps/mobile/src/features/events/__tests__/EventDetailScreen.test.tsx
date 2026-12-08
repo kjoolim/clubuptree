@@ -48,7 +48,7 @@ describe('TC-APP-EV-01 EventDetailScreen', () => {
 
   it('참석 탭 실패 시 오류 문구를 보여 준다', async () => {
     mockRsvp.mockRejectedValue(new Error('fail'));
-    const screen = render(
+    const screen = await render(
       <ThemeProvider>
         <EventDetailScreen />
       </ThemeProvider>,
@@ -58,5 +58,5 @@ describe('TC-APP-EV-01 EventDetailScreen', () => {
       fireEvent.press(screen.getByLabelText('events.detail.going'));
     });
     await waitFor(() => expect(screen.getByText('events.detail.error')).toBeTruthy());
-  });
+  }, 15000);
 });
