@@ -1,0 +1,15 @@
+node_modules
+dist
+build
+coverage
+.turbo
+.expo
+.next
+pnpm-lock.yaml
+*.min.js
+
+# 기존 설계 문서는 T-001 범위 밖 (추후 일괄 정렬)
+docs/
+AGENTS.md
+README.md
+.cursor/

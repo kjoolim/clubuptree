@@ -1,0 +1,21 @@
+{
+  "name": "clubuptree",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "node scripts/verify-workspace.mjs && pnpm -r --if-present test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "prettier": "@clubuptree/config/prettier",
+  "devDependencies": {
+    "@clubuptree/config": "workspace:*",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2"
+  }
+}
