@@ -220,5 +220,24 @@
     "claimTitle": "Claim roster account",
     "claim": "Merge into my account",
     "claimInvalid": "This claim link is invalid"
+  },
+  "events": {
+    "editor": {
+      "title": "Create event",
+      "name": "Title",
+      "starts": "Starts at",
+      "startsHint": "Format YYYY-MM-DDTHH:mm (device local)",
+      "place": "Place",
+      "capacity": "Capacity",
+      "weekly": "Repeat",
+      "weeklyOff": "None",
+      "weeklyOn": "Weekly same weekday",
+      "save": "Save",
+      "error": "Could not save the event"
+    },
+    "detail": {
+      "placeholderTitle": "Event",
+      "placeholderBody": "Detail and RSVP come in the next ticket ({{id}})"
+    }
   }
 }
