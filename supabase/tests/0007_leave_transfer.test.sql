@@ -20,9 +20,12 @@ end; $$;
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.create_club('탈퇴클럽','jokgu',null,'KR','event_first',null);
+-- fixture insert는 RLS 우회를 위해 role 리셋
+reset role;
 insert into club_members(club_id,user_id,role,status)
 select id,'b2222222-2222-4222-8222-222222222222','admin','active' from clubs where name='탈퇴클럽';
 
+select test_as_user('a1111111-1111-4111-8111-111111111111');
 select throws_ok(
   $$select public.leave_club((select id from clubs where name='탈퇴클럽'))$$,
   'P0001','OWNER_MUST_TRANSFER','TC-DB-INV-10 Owner 나가기 거부'
