@@ -1,5 +1,5 @@
 -- T-020: 일정·참석·출석·공지 스키마 + upsert_event (docs/04 §3, FR-A04)
--- 파일명은 백로그의 0002_events와 달리 다음 번호 0011 (0002는 create_club이 사용 중)
+-- 번호 0021: main의 0020_table_grants 이후 (0020이 먼저 적용돼도 out-of-order 없음)
 
 create table public.events (
   id uuid primary key default gen_random_uuid(),
