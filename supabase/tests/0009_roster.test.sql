@@ -47,13 +47,16 @@ end; $$;
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.create_club('명부테스트','golf',null,'KR','event_first','{"operation_mode":"roster"}'::jsonb);
 
+reset role;
 insert into public.club_members(club_id,user_id,role,status,display_name)
 select id,'e5555555-5555-4555-8555-555555555555','member','active','명부회원' from clubs where name='명부테스트';
+reset role;
 insert into public.member_private(club_id,user_id,birth_year,updated_by)
 select id,'e5555555-5555-4555-8555-555555555555',1960,'a1111111-1111-4111-8111-111111111111' from clubs where name='명부테스트';
 
 -- TC-DB-RS-02 member_private 본인/타인
 select test_as_user('b2222222-2222-4222-8222-222222222222');
+reset role;
 insert into public.club_members(club_id,user_id,role,status)
 select id,'b2222222-2222-4222-8222-222222222222','member','active' from clubs where name='명부테스트';
 select is(
