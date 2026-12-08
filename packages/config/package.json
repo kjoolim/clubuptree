@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig/base.json": "./tsconfig.base.json",
+    "./tsconfig/library.json": "./tsconfig/library.json",
     "./eslint": "./eslint/index.js"
   },
   "scripts": {

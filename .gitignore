@@ -39,6 +39,7 @@ android/
 # Supabase
 supabase/.branches
 supabase/.temp
+supabase/functions/_shared/core/
 
 # Misc
 .cache/

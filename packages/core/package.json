@@ -1,0 +1,30 @@
+{
+  "name": "@clubuptree/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rating/*": "./src/rating/*.ts",
+    "./teams/*": "./src/teams/*.ts",
+    "./gamification/*": "./src/gamification/*.ts",
+    "./media/*": "./src/media/*.ts",
+    "./rules/*": "./src/rules/*.ts",
+    "./bylaws/*": "./src/bylaws/*.ts",
+    "./sports/*": "./src/sports/*.ts",
+    "./schemas/*": "./src/schemas/*.ts"
+  },
+  "scripts": {
+    "build:shared": "node ../../scripts/copy-core-to-shared.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@clubuptree/config": "workspace:*",
+    "@vitest/coverage-v8": "^2.1.8",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
