@@ -207,5 +207,18 @@
       "pendingBody": "운영진이 승인하면 알려드릴게요",
       "failed": "가입하지 못했어요"
     }
+  },
+  "roster": {
+    "title": "명부 회원",
+    "badge": "명부",
+    "error": "명부에 추가하지 못했어요",
+    "added": "{{count}}명을 추가했어요",
+    "namePlaceholder": "이름",
+    "addOne": "한 명 추가",
+    "pastePlaceholder": "줄마다 이름 (붙여넣기)",
+    "addPaste": "붙여넣기 추가",
+    "claimTitle": "명부 계정 연결",
+    "claim": "내 계정으로 이어받기",
+    "claimInvalid": "연결 링크가 유효하지 않아요"
   }
 }

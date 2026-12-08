@@ -1,0 +1,53 @@
+-- authenticated가 실행할 수 있는 public 함수 = allow-list와 정확히 일치
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(2);
+
+create temporary table allow_list (sig text primary key);
+insert into allow_list(sig) values
+  ('is_club_member(p_club uuid)'),
+  ('is_club_admin(p_club uuid)'),
+  ('can_invite(p_club uuid)'),
+  ('can_pay_for_club(p_club uuid)'),
+  ('create_club(p_name text, p_sport sport_code, p_region text, p_country character, p_template text, p_setup jsonb)'),
+  ('create_invite(p_club_id uuid, p_expires_at timestamp with time zone, p_max_uses integer)'),
+  ('list_invites(p_club_id uuid)'),
+  ('revoke_invite(p_invite_id uuid)'),
+  ('preview_invite(p_code text)'),
+  ('accept_invite(p_code text, p_display_name text, p_bylaw_version_id uuid)'),
+  ('approve_member(p_club_id uuid, p_user_id uuid)'),
+  ('reject_member(p_club_id uuid, p_user_id uuid)'),
+  ('list_my_clubs()'),
+  ('list_club_members(p_club_id uuid)'),
+  ('set_member_role(p_club_id uuid, p_user_id uuid, p_role club_role)'),
+  ('set_display_name(p_club_id uuid, p_user_id uuid, p_display_name text)'),
+  ('leave_club(p_club_id uuid)'),
+  ('remove_member(p_club_id uuid, p_user_id uuid, p_reason text, p_block_rejoin boolean)'),
+  ('unblock_member(p_club_id uuid, p_user_id uuid)'),
+  ('transfer_ownership(p_club_id uuid, p_new_owner uuid)'),
+  ('update_club_settings(p_club_id uuid, p_patch jsonb)'),
+  ('create_roster_link(p_club_id uuid, p_user_id uuid, p_expires_in_days integer)'),
+  ('claim_roster_member(p_token text)'),
+  ('update_member_private(p_club_id uuid, p_user_id uuid, p_patch jsonb)');
+
+create temporary table actual_auth_exec (sig text primary key);
+insert into actual_auth_exec(sig)
+select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')'
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.prokind = 'f'
+  and has_function_privilege('authenticated', p.oid, 'EXECUTE');
+
+select is_empty(
+  $$select sig from actual_auth_exec except select sig from allow_list$$,
+  'authenticated EXECUTE에 allow-list 밖 함수 없음'
+);
+
+select is_empty(
+  $$select sig from allow_list except select sig from actual_auth_exec$$,
+  'allow-list 함수는 모두 authenticated가 EXECUTE 가능'
+);
+
+select * from finish();
+rollback;
