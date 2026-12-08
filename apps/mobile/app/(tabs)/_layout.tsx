@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { t } from "../../src/lib/i18n";
 import { OfflineBanner } from "../../src/lib/outbox";
-import { useOnline } from "../../src/lib/platform/online";
+import { useOnline } from "../../src/lib/platform";
 import { TopBar } from "../../src/ui/TopBar";
 import { useTheme } from "../../src/ui/theme";
 
