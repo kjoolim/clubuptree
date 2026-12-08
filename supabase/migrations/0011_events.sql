@@ -146,7 +146,6 @@ create policy notice_reads_own on public.notice_reads
   for all using (user_id = auth.uid())
   with check (user_id = auth.uid());
 
--- 게스트 응답·출석 쓰기는 RPC/service
 -- 클라이언트 직접 쓰기 없음(upsert_event/rsvp/confirm_attendance RPC). SELECT만 명시.
 revoke all on table public.events from anon, authenticated;
 revoke all on table public.event_facilitators from anon, authenticated;
