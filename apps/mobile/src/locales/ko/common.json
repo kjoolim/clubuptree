@@ -131,6 +131,24 @@
       "saved": "표시 이름을 저장했어요",
       "error": "표시 이름을 저장하지 못했어요"
     },
+    "membership": {
+      "title": "회원 자격",
+      "transfer": "운영 넘기기",
+      "makeOwner": "Owner로",
+      "active": "활성",
+      "transferHint": "넘기면 나는 admin이 되고, 선택한 회원이 Owner가 됩니다.",
+      "leave": "나가기",
+      "leaveClub": "클럽 나가기",
+      "leaveHint": "Owner는 먼저 운영을 넘겨야 나갈 수 있어요.",
+      "blocked": "재가입 차단",
+      "blockedMember": "차단된 회원",
+      "blockedStatus": "banned · 재가입 차단",
+      "unblock": "해제",
+      "transferred": "운영을 넘겼어요",
+      "left": "클럽에서 나갔어요",
+      "unblocked": "재가입 차단을 해제했어요",
+      "error": "처리하지 못했어요"
+    },
     "switch": {
       "title": "클럽 전환",
       "pick": "{{name}} 선택"
