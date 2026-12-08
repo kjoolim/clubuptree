@@ -40,6 +40,9 @@
 | `INVITE_INVALID` | 410 | 만료·폐기·사용 한도 초과 초대 |
 | `REJOIN_BLOCKED` | 403 | 재가입 차단된 회원 |
 | `OWNER_MUST_TRANSFER` | 409 | Owner가 넘기지 않고 나가려 함 |
+| `CONSTRAINT_CONFLICT` | 422 | 조편성 고정 조건끼리 모순 (`details.conflicts`) |
+| `HANDOVER_OPEN` | 409 | 진행 중인 인수인계가 이미 있음 |
+| `ROSTER_CLAIM_INVALID` | 410 | 만료·사용된 계정 연결 링크, 또는 이미 같은 클럽 회원 |
 
 - 앱은 `message_key`로 다국어 문구를 표시한다
 
@@ -136,6 +139,33 @@
 | `delete_comment` | comment_id | void | 작성자 또는 운영진(소프트 삭제) |
 | `hide_comment` / `unhide_comment` | comment_id, reason? | void | 운영진, 감사 로그 |
 | `report_comment` | comment_id, reason | void | 같은 사람 중복 신고는 무시, 운영진 알림 |
+
+### 2.9 굿샷 요구 (v0.7)
+| 함수 | 인자 | 반환 | 설명 | FR |
+|---|---|---|---|---|
+| Edge `roster-add` | club_id, members[{display_name, birth_year?, gender?, joined_year?, tags?, memo?}] | [{user_id}] | 운영진. 자리 계정 생성(서버 전용) + club_members + member_private. 붙여넣기·엑셀 가져오기도 이 함수 사용 | A21 |
+| `update_member_private` | club_id, user_id, patch | void | 운영진(본인은 읽기만) | A21, B16 |
+| `create_roster_link` | club_id, user_id(명부), expires_in_days | {url} | 운영진 | A22 |
+| `claim_roster_member` | token | {club_id, merged: true} | 로그인 사용자. 기록 병합(트랜잭션), `ROSTER_CLAIM_INVALID` | A22 |
+| `create_term` / `set_term_officers` | club_id, name, starts_on / term_id, officers[{user_id, title, role}] | term_id / void | 운영진 | A23 |
+| `start_handover` | club_id, to_term_id | {handover_id, checklist} | Owner. 점검표 서버 계산. 진행 중이면 `HANDOVER_OPEN` | A24 |
+| `update_handover` | handover_id, checklist_acks, note | void | Owner | A24 |
+| Edge `club-export` | club_id, handover_id? | {path, expires_at} | 운영진. 엑셀(xlsx) + 사진 목록 생성, 서명 URL | A24 |
+| `request_handover` / `cancel_handover` | handover_id | void | Owner → 새 회장 푸시 | A24 |
+| `accept_handover` | handover_id | void | 지정된 새 회장만. 권한 이관 트랜잭션, 감사 로그 | A24 |
+| `revert_handover` | handover_id | void | 7일 이내, 이전·새 Owner 모두 동의 시 | A24 |
+| `upsert_handicap_policy` | club_id, policy | policy_id | 운영진. 규칙 zod 검증 | B16 |
+| `preview_event_handicaps` | event_id, policy_id | [{user_id, base, applied[], final}] | 운영진. core `handicap/policy.ts`와 같은 계산 | B16 |
+| `freeze_event_handicaps` | event_id, policy_id, overrides[{user_id, value, reason}] | void | 운영진. 스냅샷 저장, 이후 순위는 스냅샷 기준 | B16 |
+| Edge `groups-balance` | event_id, player_ids, group_size, group_count?, constraints[], seed | {groups[], spread, conflicts[]} | core `teams/balance.ts`(핸디 스냅샷 또는 클럽 핸디캡 기준), 모순 시 `CONSTRAINT_CONFLICT` | B17 |
+| `save_group_constraint` / `delete_group_constraint` | club_id, label, constraint_def | id | 운영진 | B17 |
+| `upsert_award_type` | club_id, award_type | id | 운영진 | H01, H02 |
+| `preview_awards` | event_id, manual[{award_type_id, user_id}] | [{award_type_id, user_id, basis, skipped[]}] | 운영진. core `awards/assign.ts`, 수상 이력 기준 | H02, H03 |
+| `confirm_awards` | event_id, grants[], overrides[{award_type_id, user_id, reason}] | void | 운영진. award_grants 저장, 피드·명예의 전당 | H03 |
+| `revoke_award` | grant_id, reason | void | 운영진, 감사 로그 | H03 |
+| `get_award_history` | club_id, user_id?, award_type_id?, from?, to? | [grant + next_eligible_at] | 회원(다음 수상 가능일은 운영진) | H04 |
+| `add_sponsorship` / `update_sponsorship` / `delete_sponsorship` | club_id, sponsorship | id | 운영진 | H05 |
+| `sponsorship_summary` | club_id, year | {total_cash, goods_count, by_member[]} | 운영진(회원은 공개분만) | H05 |
 
 ---
 

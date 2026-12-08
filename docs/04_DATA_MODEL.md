@@ -73,6 +73,9 @@ create table profiles (
   locale        text not null default 'ko',          -- 'ko' | 'en'
   timezone      text not null default 'Asia/Seoul',
   distance_unit text not null default 'm' check (distance_unit in ('m','yd')),
+  is_placeholder boolean not null default false,      -- 명부 회원(FR-A21): 로그인 수단 없는 자리 계정. 서버(service role)가 auth 사용자를 만들어 연결
+  placeholder_club_id uuid,                           -- 명부 회원을 만든 클럽
+  merged_into   uuid references profiles,             -- 계정 연결(병합) 후 실제 계정 id
   deleted_at    timestamptz,                          -- 탈퇴 시 익명화
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
@@ -121,6 +124,8 @@ create index on club_members (user_id) where status = 'active';
 create table club_settings (
   club_id              uuid primary key references clubs on delete cascade,
   join_mode            text not null default 'auto' check (join_mode in ('auto','approval')),
+  operation_mode       text not null default 'invite' check (operation_mode in ('invite','roster')), -- FR-A22 폐쇄(명부) 운영
+  readonly_share       text not null default 'none' check (readonly_share in ('none','cards','link')), -- 명부 운영 시 회원 공개 범위
   invite_policy        text not null default 'admins_only' check (invite_policy in ('admins_only','all_members')), -- FR-A13
   require_real_name    boolean not null default false,    -- FR-A14
   visibility           text not null default 'private' check (visibility in ('private','public')), -- FR-A16
@@ -205,6 +210,7 @@ create table events (
   id            uuid primary key default gen_random_uuid(),
   club_id       uuid not null references clubs on delete cascade,
   kind          text not null default 'regular' check (kind in ('regular','tournament','social')),
+  handicap_policy_id uuid,                -- 월례회 네트 계산 정책 (FR-B16), 6-2장 테이블 참조(순서상 FK는 6-2에서 추가)
   title         text not null,
   starts_at     timestamptz not null,
   ends_at       timestamptz,
@@ -600,6 +606,187 @@ create table comment_reports (
 - 대상 행이 지워지면(경기 void, 사진 삭제) 댓글은 목록에서 숨기고 30일 뒤 정리 작업이 삭제
 - 일정·경기의 댓글 수는 조회 시 집계(`count(*) filter (where status='visible')`), 필요하면 이후 캐시 열 추가
 
+## 6-2. 굿샷 요구: 명부·임기·핸디 정책·시상·찬조 (v0.7)
+
+```sql
+-- (1) 명부 회원 계정 연결 (FR-A21, A22)
+create table roster_links (
+  id           uuid primary key default gen_random_uuid(),
+  club_id      uuid not null references clubs on delete cascade,
+  placeholder_id uuid not null references profiles,   -- 명부 회원(is_placeholder=true)
+  token_hash   text not null unique,
+  expires_at   timestamptz not null,
+  created_by   uuid not null references profiles,
+  claimed_by   uuid references profiles,              -- 로그인한 실제 계정
+  claimed_at   timestamptz
+);
+
+-- 회원 개인 항목: 운영진과 본인만 (핸디 조건에 사용)
+create table member_private (
+  club_id      uuid references clubs on delete cascade,
+  user_id      uuid references profiles on delete cascade,
+  birth_year   smallint check (birth_year between 1900 and 2100),
+  gender       text check (gender in ('male','female','other')),
+  joined_year  smallint,                                -- 입회 연도
+  tags         text[] not null default '{}',            -- '시니어', '신입' 등 클럽 자유 태그
+  memo         text,                                    -- 운영진 메모
+  updated_by   uuid references profiles,
+  updated_at   timestamptz not null default now(),
+  primary key (club_id, user_id)
+);
+
+-- (2) 운영진 임기·인수인계 (FR-A23, A24)
+create table club_terms (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  name        text not null,                            -- '2026년 운영진'
+  starts_on   date not null,
+  ends_on     date,
+  status      text not null default 'active' check (status in ('planned','active','closed')),
+  created_at  timestamptz not null default now()
+);
+create unique index one_active_term on club_terms (club_id) where status = 'active';
+
+create table term_officers (
+  term_id   uuid references club_terms on delete cascade,
+  user_id   uuid references profiles,
+  title     text not null,                              -- '회장', '총무', '경기이사'
+  role      club_role not null,                         -- 수락 시 적용될 앱 권한 (owner는 1명)
+  primary key (term_id, user_id)
+);
+
+create table handovers (
+  id           uuid primary key default gen_random_uuid(),
+  club_id      uuid not null references clubs on delete cascade,
+  from_term_id uuid not null references club_terms,
+  to_term_id   uuid not null references club_terms,
+  status       text not null default 'draft' check (status in ('draft','pending_accept','completed','cancelled','reverted')),
+  checklist    jsonb not null default '{}',             -- 서버가 채운 점검 항목 스냅샷 + 확인 여부
+  note         text,                                    -- 인계 메모
+  export_path  text,                                    -- 기록 내보내기 파일(스토리지 키)
+  initiated_by uuid not null references profiles,
+  accepted_by  uuid references profiles,
+  completed_at timestamptz,
+  revert_until timestamptz,                             -- 완료 후 7일
+  created_at   timestamptz not null default now()
+);
+create unique index one_open_handover on handovers (club_id) where status in ('draft','pending_accept');
+
+-- (3) 핸디 정책 (FR-B16)
+create table handicap_policies (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  name        text not null,                            -- '2027 월례회 기본'
+  base        text not null check (base in ('club_screen','club_field','fixed','recent_avg')),
+  recent_n    int check (recent_n between 1 and 20),    -- base='recent_avg'
+  rules       jsonb not null default '[]',              -- [{"id":"r1","label":"60세 이상","when":{"age_gte":60},"adjust":{"op":"add","value":2}}, {"id":"r2","label":"신입","when":{"tag":"신입"},"adjust":{"op":"set","value":20}}]  -- add 값 = 핸디에 더하는 타수(+가 유리)
+  combine     text not null default 'sum' check (combine in ('sum','best_one')),  -- best_one: 가산 규칙 중 가장 큰 1개만
+  min_value   numeric not null default 0,
+  max_value   numeric not null default 36,
+  rounding    text not null default 'round' check (rounding in ('round','floor','ceil','one_decimal')),
+  age_basis   text not null default 'year_end' check (age_basis in ('year_end','event_date')), -- 나이 계산 기준
+  is_default  boolean not null default false,
+  updated_by  uuid references profiles,
+  updated_at  timestamptz not null default now()
+);
+create unique index one_default_policy on handicap_policies (club_id) where is_default;
+alter table events add constraint events_handicap_policy_fk foreign key (handicap_policy_id) references handicap_policies;
+
+create table member_fixed_handicaps (           -- base='fixed' 또는 규칙 op='set'에서 회원별 고정값
+  club_id  uuid references clubs on delete cascade,
+  user_id  uuid references profiles,
+  value    numeric not null,
+  set_by   uuid references profiles,
+  set_at   timestamptz not null default now(),
+  primary key (club_id, user_id)
+);
+
+create table handicap_snapshots (               -- 대회 시작 시 고정 (결과 재현성)
+  event_id    uuid references events on delete cascade,
+  user_id     uuid references profiles,
+  policy_id   uuid not null references handicap_policies,
+  base_value  numeric,
+  applied     jsonb not null default '[]',        -- [{"rule_id":"r1","label":"60세 이상","delta":-2}]
+  final_value numeric not null,
+  overridden_by uuid references profiles,         -- 운영진 수동 조정 시
+  override_reason text,
+  created_at  timestamptz not null default now(),
+  primary key (event_id, user_id)
+);
+
+-- (4) 시상 (FR-H01~H04)
+create table award_types (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  name        text not null,                            -- '메달리스트', '네트 1위', '롱기스트'
+  sport       sport_code,
+  method      text not null check (method in ('rank','stat','manual')),
+  criteria    jsonb not null default '{}',              -- {"metric":"gross","rank":1} / {"metric":"net","rank":2} / {"stat":"birdies","order":"desc"}
+  prize       text,                                     -- 상품 설명
+  prize_amount bigint,
+  currency    char(3) not null default 'KRW',
+  priority    int not null default 100,                 -- 작을수록 먼저 배정
+  group_key   text,                                     -- 상 묶음 ('순위상')
+  dedupe      jsonb not null default '{}',              -- {"max_per_event":1,"same_award_cooldown":{"unit":"months","value":6},"group_once_per_event":true,"max_per_year":2}
+  active      boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+create table award_grants (
+  id            uuid primary key default gen_random_uuid(),
+  club_id       uuid not null references clubs on delete cascade,
+  award_type_id uuid not null references award_types,
+  event_id      uuid references events on delete set null,
+  user_id       uuid not null references profiles,
+  status        text not null default 'granted' check (status in ('granted','revoked')),
+  basis         jsonb not null default '{}',            -- {"rank":2,"value":71,"passed_from":"<user_id>","skip_reasons":[{"user_id":"..","reason":"same_award_cooldown"}]}
+  granted_at    timestamptz not null default now(),
+  granted_by    uuid not null references profiles,
+  override_reason text                                   -- 운영진이 자동 결과를 바꾼 경우 필수
+);
+create index on award_grants (club_id, user_id, award_type_id, granted_at desc) where status = 'granted';
+create unique index one_grant_per_event_award on award_grants (event_id, award_type_id, user_id) where status = 'granted';
+
+-- (5) 찬조 (FR-H05)
+create table sponsorships (
+  id            uuid primary key default gen_random_uuid(),
+  club_id       uuid not null references clubs on delete cascade,
+  sponsor_user_id uuid references profiles,              -- 회원 찬조
+  sponsor_name  text,                                    -- 외부인 찬조
+  kind          text not null check (kind in ('cash','goods')),
+  amount        bigint,                                  -- 현금(최소 단위) 또는 물품 환산가(선택)
+  currency      char(3) not null default 'KRW',
+  item          text,                                    -- 물품명·수량
+  received_on   date not null,
+  event_id      uuid references events on delete set null,
+  award_type_id uuid references award_types on delete set null, -- 상품으로 쓴 경우
+  visibility    text not null default 'admins' check (visibility in ('admins','members')),
+  note          text,
+  recorded_by   uuid not null references profiles,
+  created_at    timestamptz not null default now(),
+  constraint sponsor_identity check (sponsor_user_id is not null or sponsor_name is not null),
+  constraint goods_or_cash check ((kind = 'cash' and amount is not null) or (kind = 'goods' and item is not null))
+);
+
+-- (6) 자주 쓰는 조편성 조건 (FR-B17)
+create table saved_group_constraints (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  label       text not null,                            -- '부부 함께', '회장·총무 분리'
+  constraint_def jsonb not null,                        -- {"type":"same"|"diff"|"fixed_group"|"captain","members":[...],"group_no":1}
+  active      boolean not null default true,
+  created_by  uuid references profiles,
+  created_at  timestamptz not null default now()
+);
+```
+
+- **명부 회원 생성**: Edge Function `roster-add`가 service role로 auth 사용자(로그인 수단 없음)를 만들고 `profiles.is_placeholder=true`, `club_members`에 추가. 그래서 출석·경기·시상·찬조 등 모든 테이블이 기존 `user_id` 구조 그대로 동작한다
+- **계정 연결(병합)**: `claim_roster_member(token)` — 로그인한 실제 계정이 이미 같은 클럽 회원이 아니면, 트랜잭션 안에서 명부 회원 id를 참조하는 **모든 테이블**의 `user_id`를 실제 계정으로 바꾸고(중복 키는 합침), `merged_into` 기록, 자리 계정은 비활성. 참조 테이블 목록은 마이그레이션의 `merge_member_references()` 함수 한 곳에서 관리하고 pgTAP이 "user_id 열을 가진 모든 테이블이 목록에 있는지" 검사한다
+- **경기 확정**: 참가자 중 명부 회원이 있으면 상대 확인 대신 운영진 확인으로 확정(`submit_*`에서 운영진 입력 = 즉시 확정 규칙과 동일)
+- **인수 수락(`accept_handover`)**: 트랜잭션으로 ① to_term 운영진의 `club_members.role` 적용(회장 owner) ② from_term 운영진 중 to_term에 없는 사람은 member로 ③ `club_settings.payer_user_id` 이관 안내 플래그 ④ from_term `closed`, to_term `active` ⑤ 감사 로그
+- **핸디 계산**: 순수 함수 `packages/core/handicap/policy.ts`(기준값 + 규칙 + combine + 상·하한 + 반올림, 나이는 age_basis로 계산). DB에는 스냅샷 결과만 저장
+- **시상 배정**: 순수 함수 `packages/core/awards/assign.ts` — 입력(대회 순위·통계, 시상 항목, 최근 수상 이력, 수동 지정) → 출력(배정 + 건너뛴 사유). 우선순위 순으로 배정하고 중복 방지 규칙에 걸리면 다음 후보로 승계
+
 ## 7. 규칙(룰북)
 
 ```sql
@@ -928,6 +1115,9 @@ create table analytics_events (
 | **P6 서버 전용** | player_ratings(쓰기), rating_events, xp_events, storage_usage, upload_reservations, club_subscriptions, billing_events, audit_logs, notifications(insert) | 클라이언트 쓰기 정책 없음 (service role·security definer만) |
 | **P7 운영진 읽기** | dues_payments(타인), no_shows, media_reports, storage_usage, local_rule_acks(집계) | `select using (is_club_admin(club_id) or user_id = auth.uid())` |
 | **P9 클럽 회원 상태** | club_members | 읽기: 같은 클럽 회원은 `status='active'` 행의 공개 열만(`removed_reason`은 운영진만 → 뷰 `club_members_public`로 노출), 본인 행은 항상. 쓰기: 본인 `display_name`(require_real_name이어도 가능), 나머지는 RPC(`leave_club`, `remove_member`, `approve_member`) |
+| **P11 명부·개인 항목** | roster_links, member_private, member_fixed_handicaps | 운영진 읽기·쓰기, member_private·member_fixed_handicaps는 본인 읽기 허용. roster_links는 운영진만 |
+| **P12 임기·인수인계** | club_terms, term_officers, handovers | 회원 읽기(club_terms, term_officers = 역대 운영진), handovers는 운영진만. 쓰기는 RPC 전용(`start_handover`, `accept_handover` 등) |
+| **P13 핸디·시상·찬조** | handicap_policies, handicap_snapshots, award_types, award_grants, sponsorships, saved_group_constraints | 회원 읽기(sponsorships는 `visibility='members'` 행 + 본인 찬조만, handicap_snapshots는 본인 행 + 운영진 전체), 쓰기는 운영진(award_grants는 RPC `confirm_awards` 전용) |
 | **P10 댓글** | comments, comment_reports | 읽기: 클럽 회원(`status='visible'` 행 + 본인 행, 운영진은 전체). `hidden_reason`은 운영진만(뷰 `comments_public`으로 노출). 쓰기 정책 없음 → RPC 전용. comment_reports 읽기: 운영진 + 본인 |
 | **P8 공식 데이터** | rule_sources, rule_articles, rule_synonyms, local_rule_templates, badges, titles, plans, xp_rules, level_thresholds | `select using (true)` (로그인 사용자), 쓰기 없음 |
 
