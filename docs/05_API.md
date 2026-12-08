@@ -55,7 +55,7 @@
 ### 2.1 클럽·가입
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
-| `create_club` | name, sport, region, country, template | club_id | 클럽 + 설정 + 기본 홈 레이아웃 + storage_usage(Free) + Owner 멤버십 생성 | A01, E03 |
+| `create_club` | name, sport, region, country, template, setup?{operation_mode, term_name, term_starts_on, titles[]} | club_id | 클럽 + 설정 + 기본 홈 레이아웃 + storage_usage(Free) + Owner 멤버십 + 기본 직책 + 첫 임기 생성. setup 생략 시 기본값 | A01, E03, A23 |
 | `create_invite` | club_id, expires_at?, max_uses? | {code, url} | `can_invite(club)` 검사 (운영진, 또는 `invite_policy='all_members'`면 회원) | A02, A13 |
 | `list_invites` | club_id | [{code, created_by, uses, max_uses, expires_at, revoked}] | 운영진은 전체, 회원은 본인 발급분 | A13 |
 | `revoke_invite` | invite_id | void | 운영진 또는 발급자 | A02 |
@@ -147,7 +147,11 @@
 | `update_member_private` | club_id, user_id, patch | void | 운영진(본인은 읽기만) | A21, B16 |
 | `create_roster_link` | club_id, user_id(명부), expires_in_days | {url} | 운영진 | A22 |
 | `claim_roster_member` | token | {club_id, merged: true} | 로그인 사용자. 기록 병합(트랜잭션), `ROSTER_CLAIM_INVALID` | A22 |
-| `create_term` / `set_term_officers` | club_id, name, starts_on / term_id, officers[{user_id, title, role}] | term_id / void | 운영진 | A23 |
+| `create_term` / `update_term` / `set_term_officers` | club_id, name, starts_on / term_id, patch / term_id, officers[{user_id, title_id}] | term_id / void / void | 운영진. 직책 이름은 지정 시점 스냅샷으로 저장 | A23 |
+| `upsert_club_title` | club_id, title{id?, name, role, sort_order} | title_id | 운영진. 회장 직책의 role 변경 불가 | A23 |
+| `reorder_club_titles` | club_id, title_ids[] | void | 운영진 | A23 |
+| `archive_club_title` | title_id | void | 운영진. 회장 직책은 `INVALID_STATE`. 현 임기에 배정된 사람이 있으면 다른 직책으로 바꾸라는 `INVALID_STATE` | A23 |
+| `get_term_summary` | club_id, term_id | {period, officers[], matches, events, tournaments, awards[], dues_total?, sponsorship_total?} | 회원. 회비·찬조 합계는 운영진(찬조는 공개분만 회원에게) | A25 |
 | `start_handover` | club_id, to_term_id | {handover_id, checklist} | Owner. 점검표 서버 계산. 진행 중이면 `HANDOVER_OPEN` | A24 |
 | `update_handover` | handover_id, checklist_acks, note | void | Owner | A24 |
 | Edge `club-export` | club_id, handover_id? | {path, expires_at} | 운영진. 엑셀(xlsx) + 사진 목록 생성, 서명 URL | A24 |

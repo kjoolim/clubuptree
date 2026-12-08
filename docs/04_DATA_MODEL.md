@@ -647,10 +647,25 @@ create table club_terms (
 );
 create unique index one_active_term on club_terms (club_id) where status = 'active';
 
+create table club_titles (                              -- 직책 목록, 클럽별 운영진 관리 (FR-A23)
+  id           uuid primary key default gen_random_uuid(),
+  club_id      uuid not null references clubs on delete cascade,
+  name         text not null,                           -- '회장', '총무', '경기이사', '고문'
+  role         club_role not null default 'admin',      -- 이 직책에 줄 앱 권한 (owner는 회장 직책만)
+  is_owner     boolean not null default false,          -- 회장 직책: 클럽당 1개, 보관 불가
+  sort_order   int not null default 0,
+  archived_at  timestamptz,                             -- 삭제 = 보관. 과거 임기 기록은 유지
+  created_at   timestamptz not null default now(),
+  check (is_owner = (role = 'owner'))
+);
+create unique index one_owner_title on club_titles (club_id) where is_owner;
+create unique index club_title_name on club_titles (club_id, name) where archived_at is null;
+
 create table term_officers (
   term_id   uuid references club_terms on delete cascade,
   user_id   uuid references profiles,
-  title     text not null,                              -- '회장', '총무', '경기이사'
+  title_id  uuid references club_titles,
+  title     text not null,                              -- 지정 당시 직책 이름 스냅샷 (이름 변경·보관과 무관하게 유지)
   role      club_role not null,                         -- 수락 시 적용될 앱 권한 (owner는 1명)
   primary key (term_id, user_id)
 );
@@ -781,6 +796,8 @@ create table saved_group_constraints (
 ```
 
 - **명부 회원 생성**: Edge Function `roster-add`가 service role로 auth 사용자(로그인 수단 없음)를 만들고 `profiles.is_placeholder=true`, `club_members`에 추가. 그래서 출석·경기·시상·찬조 등 모든 테이블이 기존 `user_id` 구조 그대로 동작한다
+- **기록 영구 보존 (FR-A25)**: 인수인계·임기·직책·설정 변경 RPC는 기록 테이블(경기·출석·핸디 스냅샷·시상·찬조·회비·사진·회칙 이력)을 수정·삭제하지 않는다. 조회 권한은 RLS가 `auth.uid()`의 **현재** 멤버십 역할로 판단하므로 인수 즉시 새 운영진이 지난 기록 전체를 보고, 이전 운영진은 일반 회원 범위로 바뀐다. 임기별 필터는 `club_terms.starts_on~ends_on` 기간으로 건다(기록 행에 term_id를 따로 두지 않음)
+- `create_club`은 회장(owner)·총무(admin)·경기이사(admin) 기본 직책과 첫 임기를 만든다
 - **계정 연결(병합)**: `claim_roster_member(token)` — 로그인한 실제 계정이 이미 같은 클럽 회원이 아니면, 트랜잭션 안에서 명부 회원 id를 참조하는 **모든 테이블**의 `user_id`를 실제 계정으로 바꾸고(중복 키는 합침), `merged_into` 기록, 자리 계정은 비활성. 참조 테이블 목록은 마이그레이션의 `merge_member_references()` 함수 한 곳에서 관리하고 pgTAP이 "user_id 열을 가진 모든 테이블이 목록에 있는지" 검사한다
 - **경기 확정**: 참가자 중 명부 회원이 있으면 상대 확인 대신 운영진 확인으로 확정(`submit_*`에서 운영진 입력 = 즉시 확정 규칙과 동일)
 - **인수 수락(`accept_handover`)**: 트랜잭션으로 ① to_term 운영진의 `club_members.role` 적용(회장 owner) ② from_term 운영진 중 to_term에 없는 사람은 member로 ③ `club_settings.payer_user_id` 이관 안내 플래그 ④ from_term `closed`, to_term `active` ⑤ 감사 로그
@@ -1116,7 +1133,7 @@ create table analytics_events (
 | **P7 운영진 읽기** | dues_payments(타인), no_shows, media_reports, storage_usage, local_rule_acks(집계) | `select using (is_club_admin(club_id) or user_id = auth.uid())` |
 | **P9 클럽 회원 상태** | club_members | 읽기: 같은 클럽 회원은 `status='active'` 행의 공개 열만(`removed_reason`은 운영진만 → 뷰 `club_members_public`로 노출), 본인 행은 항상. 쓰기: 본인 `display_name`(require_real_name이어도 가능), 나머지는 RPC(`leave_club`, `remove_member`, `approve_member`) |
 | **P11 명부·개인 항목** | roster_links, member_private, member_fixed_handicaps | 운영진 읽기·쓰기, member_private·member_fixed_handicaps는 본인 읽기 허용. roster_links는 운영진만 |
-| **P12 임기·인수인계** | club_terms, term_officers, handovers | 회원 읽기(club_terms, term_officers = 역대 운영진), handovers는 운영진만. 쓰기는 RPC 전용(`start_handover`, `accept_handover` 등) |
+| **P12 임기·인수인계** | club_terms, term_officers, club_titles, handovers | 회원 읽기(club_terms, term_officers = 역대 운영진, club_titles), handovers는 **현재** 운영진만(지난 인수인계 전부 포함, 이전 운영진은 인수 후 읽기 불가). 쓰기는 RPC 전용(`start_handover`, `accept_handover`, `upsert_club_title` 등) |
 | **P13 핸디·시상·찬조** | handicap_policies, handicap_snapshots, award_types, award_grants, sponsorships, saved_group_constraints | 회원 읽기(sponsorships는 `visibility='members'` 행 + 본인 찬조만, handicap_snapshots는 본인 행 + 운영진 전체), 쓰기는 운영진(award_grants는 RPC `confirm_awards` 전용) |
 | **P10 댓글** | comments, comment_reports | 읽기: 클럽 회원(`status='visible'` 행 + 본인 행, 운영진은 전체). `hidden_reason`은 운영진만(뷰 `comments_public`으로 노출). 쓰기 정책 없음 → RPC 전용. comment_reports 읽기: 운영진 + 본인 |
 | **P8 공식 데이터** | rule_sources, rule_articles, rule_synonyms, local_rule_templates, badges, titles, plans, xp_rules, level_thresholds | `select using (true)` (로그인 사용자), 쓰기 없음 |
