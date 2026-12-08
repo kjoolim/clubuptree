@@ -1,0 +1,375 @@
+# 08. 테스트 계획 (Codex용)
+
+- 기준: `01_PRD.md` v0.4, `02_IA_USER_FLOWS.md`, `04_DATA_MODEL.md`, `05_API.md`, `07_BACKLOG.md`
+- 담당: **Codex** = 테스트 작성·보강·실행·리포트, **Cursor** = 기능 구현과 기본 테스트. PR마다 Codex가 이 문서 기준으로 검증한다.
+- 테스트 ID: `TC-<영역>-<번호>` (예: `TC-CORE-ELO-01`). 테스트 코드의 `describe`/`it` 이름 앞에 붙여 추적한다.
+
+---
+
+## 1. 테스트 피라미드와 도구
+
+| 층 | 비중 | 도구 | 위치 | 실행 시점 |
+|---|---|---|---|---|
+| 도메인 로직 단위 | 가장 많음 | Vitest | `packages/core/**/*.test.ts` | 모든 PR |
+| DB 보안·함수 | 많음 | pgTAP | `supabase/tests/*.sql` | 모든 PR (CI에서 `supabase start`) |
+| 서버 함수 | 중간 | Deno test + 가짜 Provider | `supabase/functions/<fn>/*.test.ts` | 모든 PR |
+| 앱 컴포넌트·훅 | 중간 | Jest + React Native Testing Library | `apps/mobile/**/__tests__` | 모든 PR |
+| 웹 | 적음 | Vitest + Playwright(스모크) | `apps/web/**` | 모든 PR (스모크는 main) |
+| E2E | 적음, 핵심만 | Maestro | `apps/mobile/e2e/*.yaml` | main 머지, 배포 전 |
+| 수동 인수 테스트 | 파일럿 | 체크리스트(이 문서 8장) | – | 파일럿 배포 전·중 |
+
+### 1.1 CI 통과 기준 (PR 머지 조건)
+- lint·typecheck 오류 0
+- 전체 단위·pgTAP·Deno·Jest 통과
+- `packages/core` 분기 커버리지 ≥ 90%, 전체 앱 라인 커버리지는 측정만(기준 없음)
+- 다국어 누락 키 0 (ko·en)
+- 새 테이블이 있으면 해당 pgTAP 파일 존재 (스크립트로 검사)
+
+### 1.2 공통 원칙
+- 시간·난수·UUID는 주입한다. 테스트에서 `now = 2026-12-12T06:00:00Z`(토 15:00 KST) 같은 고정값 사용
+- 외부 서비스(R2, Expo Push, RevenueCat, Kakao)는 가짜 구현. 실제 호출은 staging 스모크에서만
+- 테스트 이름은 행동을 문장으로: `TC-DB-RLS-01 다른 클럽 회원은 일정을 볼 수 없다`
+- 버그를 고칠 때는 재현 테스트를 먼저 추가한다
+
+---
+
+## 2. 테스트 데이터 (fixtures)
+
+`supabase/tests/_fixtures.sql`과 `packages/core/test/fixtures.ts`에 같은 인물을 정의해 모든 층에서 재사용한다.
+
+| 키 | 역할 | 클럽 | 비고 |
+|---|---|---|---|
+| `owner_j` | Owner | 족구클럽 J | |
+| `admin_j` | Admin | J | |
+| `fac_j` | Member + 상시 진행자 | J | |
+| `mem_j1`~`mem_j10` | Member | J | 실력 점수 1350~1700 |
+| `prov_j` | Member, 배치 중(경기 3회) | J | |
+| `left_j` | 탈퇴(status=left) | J | 재가입 테스트 |
+| `banned_j` | 강퇴 + 재가입 차단 | J | |
+| `owner_g` | Owner | 골프클럽 G | |
+| `mem_g1`~`mem_g5` | Member | G | 라운드 기록 보유 |
+| `outsider` | 어느 클럽에도 없음 | – | RLS 차단 확인용 |
+| `multi` | J와 G 모두 Member | J, G | 클럽 전환 |
+
+클럽 설정 기본값: J = 족구 4인제·15점·3세트 2선승·듀스 17, 자동가입, 초대 운영진만, 편짜기 운영진만 / G = 골프, 승인제, 실명 필수
+
+---
+
+## 3. 도메인 로직 단위 테스트 (packages/core)
+
+### 3.1 족구 Elo — `rating/elo.ts` (T-030)
+| ID | 입력 | 기대 |
+|---|---|---|
+| TC-CORE-ELO-01 | A 평균 1500 vs B 1500, A 승, K=24, 가중 없음 | A 선수 +12.0, B 선수 −12.0 |
+| TC-CORE-ELO-02 | 1600 vs 1400, A 승, K=24 | A +5.8 |
+| TC-CORE-ELO-03 | 1400 vs 1600, A 승, K=24 | A +18.2 |
+| TC-CORE-ELO-04 | 1500 vs 1500, A 승, A 선수 경기 수 9(배치) | K=40 → +20.0 |
+| TC-CORE-ELO-05 | 같은 팀에 배치 선수(K40)와 일반 선수(K24), 패배, 1500 vs 1500 | 배치 −20.0, 일반 −12.0 (선수별 K) |
+| TC-CORE-ELO-06 | 1500 vs 1500, 세트 15:12·13:15·15:9, 가중 옵션 ON (15점·2선승) | 가중 0.6167 → 승팀 +7.4, 패팀 −7.4 |
+| TC-CORE-ELO-07 | 세트 득실 합이 기준 이상(예: 15:0, 15:0) | 가중 상한 1.0 |
+| TC-CORE-ELO-08 | 팀 인원 3인제·4인제 혼합 입력 | 평균으로 계산, 오류 없음 |
+| TC-CORE-ELO-09 | 결과 반올림 | 소수 첫째 자리, 승팀 합 + 패팀 합의 대칭(같은 K일 때 합 0) |
+
+### 3.2 골프 클럽 핸디캡 — `rating/handicap.ts` (T-040)
+차이값 = 총타수 − 파. 배열은 시간순(오래된 것 먼저).
+
+| ID | 차이값 | 기대 핸디캡 |
+|---|---|---|
+| TC-CORE-HCP-01 | [16, 20] (2라운드) | 배치 중(null) |
+| TC-CORE-HCP-02 | [16, 20, 18] | 14.0 (최저 1개 − 2.0) |
+| TC-CORE-HCP-03 | [16, 20, 18, 22, 15] | 15.0 |
+| TC-CORE-HCP-04 | [16, 20, 18, 22, 15, 19] | 14.5 (최저 2개 평균 − 1.0) |
+| TC-CORE-HCP-05 | [16, 20, 18, 22, 15, 19, 14, 21] | 14.5 (최저 2개 평균) |
+| TC-CORE-HCP-06 | 10~29 (20라운드) | 13.5 (최저 8개 평균) |
+| TC-CORE-HCP-07 | [5×5회] + 20~39 (25라운드) | 23.5 (최근 20개만 사용) |
+| TC-CORE-HCP-08 | 9홀 2개: 44(파36) + 46(파36) | 18홀 1개, 차이값 18 |
+| TC-CORE-HCP-09 | 9홀 1개만 | 합산 대기, 라운드 수에 포함 안 됨 |
+| TC-CORE-HCP-10 | 스크린 5회 + 필드 3회 | 스크린·필드 각각 계산, 서로 섞이지 않음 |
+| TC-CORE-HCP-11 | 멀리건 사용 라운드, `usesLocalRules=false` | 해당 라운드 제외 |
+| TC-CORE-HCP-12 | course_rating·slope 있음 | (113/slope) × (gross − rating) 공식 사용 |
+| TC-CORE-HCP-13 | 라운드 수 3·4·5·6·7·8·9·11·12·14·15·16·17·18·19·20 각 경계 | WHS 표의 개수·보정값 일치 (표 기반 파라미터 테스트) |
+
+### 3.3 자동 편짜기 — `teams/balance.ts` (T-031)
+| ID | 입력 | 기대 |
+|---|---|---|
+| TC-CORE-BAL-01 | 8명 1700·1650·…·1350(50 간격), 2팀, 시드 1 | 두 팀 합 6100으로 같음(평균 차이 0) |
+| TC-CORE-BAL-02 | 같은 입력·같은 시드 2회 | 결과 완전히 동일 |
+| TC-CORE-BAL-03 | 같은 입력·다른 시드 | 평균 차이는 같은 수준(±10 이내), 구성은 달라질 수 있음 |
+| TC-CORE-BAL-04 | 고정 조건 same(A,B) | A·B 같은 팀, 위반 0 |
+| TC-CORE-BAL-05 | 고정 조건 diff(A,B) + same(A,C) | A·C 같은 팀, B는 다른 팀 |
+| TC-CORE-BAL-06 | 서로 모순되는 조건 same(A,B)+diff(A,B) | 오류 `CONSTRAINT_CONFLICT` |
+| TC-CORE-BAL-07 | 최근 3경기 내내 같은 팀이던 쌍 4개 | 결과에서 반복 쌍 수 감소(가중치 w2 적용) |
+| TC-CORE-BAL-08 | 배치 중 선수 포함 | 클럽 평균 점수로 간주 |
+| TC-CORE-BAL-09 | 10명 → 3팀, 9명 → 2팀 | 인원 차이 최대 1명 |
+| TC-CORE-BAL-10 | 골프 조편성 11명, 조당 최대 4 | 4·4·3 구성, 조별 핸디캡 합 차이 최소 |
+| TC-CORE-BAL-11 | 40명 4팀 | 100ms 이내 (성능) |
+
+### 3.4 XP·레벨·배지 — `gamification/` (T-050, T-051)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-CORE-XP-01 | 같은 일정에 참석 응답 2번(참석→불참→참석) | rsvp XP는 1번만(+5) |
+| TC-CORE-XP-02 | 하루 경기 확정 6건 | 5건까지만 XP(+20×5) |
+| TC-CORE-XP-03 | 확인해주기 6회 | 5회까지만 |
+| TC-CORE-XP-04 | 레벨 경계 직전 + XP | 레벨업 이벤트 1회, 여러 레벨 동시 상승 시 최종 레벨 |
+| TC-CORE-XP-05 | 4주 연속 출석(주 단위, 사용자 타임존 기준) | +100, 3주 + 결석 1주 → 지급 안 함 |
+| TC-CORE-BDG-01 | 첫 경기 확정 | `first_match` 1회만 |
+| TC-CORE-BDG-02 | 골프 라이프 베스트 갱신 | `life_best` + 피드 이벤트, 동점은 갱신 아님 |
+| TC-CORE-BDG-03 | 10연승 후 패배 후 다시 10연승 | 배지는 1회, 피드는 2회 |
+
+### 3.5 용량 — `media/quota.ts` (T-070)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-CORE-Q-01 | used 4.0GB, reserved 0.5GB, 요청 0.6GB, 한도 5GB | 거부 `QUOTA_EXCEEDED`, remaining 0.5GB |
+| TC-CORE-Q-02 | 사용률 79.9% → 80.1% | 80% 알림 1회 |
+| TC-CORE-Q-03 | 이미 80% 알림 후 85% | 추가 알림 없음, 95%에서 1회 |
+| TC-CORE-Q-04 | 다운그레이드로 한도 < 사용량 | 업로드만 차단, 열람 허용 상태 |
+| TC-CORE-Q-05 | Free 플랜 영상 61초 / 201MB | `FILE_TOO_LARGE` |
+| TC-CORE-Q-06 | 플랜 + 애드온 2개 | 한도 = 기본 + 50GB×2 |
+
+### 3.6 규칙 검색·회칙 파서 — `rules/`, `bylaws/` (T-060, T-064)
+| ID | 입력 | 기대 |
+|---|---|---|
+| TC-CORE-RS-01 | "오비" | 정규화 → "OB" |
+| TC-CORE-RS-02 | "ㅇㅂ" | 초성 질의로 판별, "오비" 항목 매칭 |
+| TC-CORE-RS-03 | "해저드" | "페널티 구역" |
+| TC-CORE-RS-04 | "양파" | "더블파" |
+| TC-CORE-RS-05 | 공백·대소문자 섞인 " ob " | "OB" |
+| TC-CORE-BY-01 | "제1장 총칙\n제1조(목적) …\n제2조(명칭) …" | 장 1, 조 2, 제목 추출 |
+| TC-CORE-BY-02 | "제 3 조 (회비)" 띄어쓰기 변형 | 번호 3, 제목 "회비" |
+| TC-CORE-BY-03 | 조 번호가 빠지거나 중복 | 경고 목록 반환(저장은 사용자 확인 후) |
+| TC-CORE-BY-04 | 조 단위 비교(v1 → v2) | 추가·삭제·변경 조를 정확히 구분 |
+
+### 3.7 종목 규칙 모듈 — `sports/jokgu`, `sports/golf`
+| ID | 입력 | 기대 |
+|---|---|---|
+| TC-CORE-JK-01 | 세트 15:12 | 유효 |
+| TC-CORE-JK-02 | 세트 15:14 (듀스 ON, 2점 차 필요) | 무효 `VALIDATION_FAILED` |
+| TC-CORE-JK-03 | 세트 17:16 (듀스 상한 17) | 유효(상한 도달 시 1점 차 허용) |
+| TC-CORE-JK-04 | 세트 18:16 (상한 17) | 무효 |
+| TC-CORE-JK-05 | 2:0으로 끝났는데 3세트 입력 | 무효 |
+| TC-CORE-JK-06 | 4인제 클럽에 팀당 3명 | 무효(3인제 옵션 OFF) |
+| TC-CORE-GF-01 | 18홀 총타수 17 / 201 | 무효 |
+| TC-CORE-GF-02 | 홀별 합 ≠ 총타수 | 무효 |
+| TC-CORE-GF-03 | 동반자 4명(본인 포함 5) | 무효 |
+
+---
+
+## 4. DB 보안·함수 테스트 (pgTAP)
+
+### 4.1 RLS 패턴 매트릭스 (04_DATA_MODEL 12장)
+| ID | 패턴 | 검증 |
+|---|---|---|
+| TC-DB-RLS-01 | P1 | `outsider`는 J의 clubs·events·matches·player_ratings·albums를 0행 조회 |
+| TC-DB-RLS-02 | P1 | `multi`는 J·G 모두 조회, `mem_g1`은 J 조회 불가 |
+| TC-DB-RLS-03 | P2 | `mem_j1`의 events·notices·local_rules·bylaw_versions·home_layouts·club_settings 쓰기 거부, `admin_j`는 허용 |
+| TC-DB-RLS-04 | P3 | `mem_j1`이 `mem_j2`의 event_rsvps·match_confirmations·bylaw_ballots 쓰기 거부 |
+| TC-DB-RLS-05 | P5 | 참가하지 않은 경기 insert 거부(회원), 운영진은 허용 / `confirmed` 경기 update 거부 |
+| TC-DB-RLS-06 | P6 | player_ratings·rating_events·xp_events·storage_usage·club_subscriptions·audit_logs 클라이언트 insert/update/delete 전부 거부 |
+| TC-DB-RLS-07 | P7 | `mem_j1`은 타인 dues_payments·no_shows·media_reports 조회 불가, 본인 것은 조회 |
+| TC-DB-RLS-08 | P8 | 로그인 사용자 rule_articles·badges·plans 조회 가능, 쓰기 거부 |
+| TC-DB-RLS-09 | P9 | 같은 클럽 회원이 `removed_reason` 조회 불가, 운영진은 가능 / 본인 display_name 수정 가능 |
+| TC-DB-RLS-10 | 탈퇴자 | `left_j`는 J 데이터 조회 불가 |
+
+### 4.2 편짜기 권한 매트릭스 (FR-B27, `can_make_teams`)
+| 정책 \ 사용자 | admin_j | fac_j(상시) | 일정별 진행자 mem_j1 | mem_j2 | outsider |
+|---|---|---|---|---|---|
+| admins_only | ✅ | ❌ | ❌ | ❌ | ❌ |
+| admins_and_facilitators | ✅ | ✅ | ✅ (그 일정만) | ❌ | ❌ |
+| all_members | ✅ | ✅ | ✅ | ✅ | ❌ |
+- TC-DB-TEAM-01~15: 위 15칸 각각 `save_team_sheet` 성공/`FORBIDDEN`
+- TC-DB-TEAM-16: 일정별 진행자가 다른 일정의 편짜기 시도 → 거부
+- TC-DB-TEAM-17: `expected_version` 불일치 → `CONFLICT_VERSION`
+
+### 4.3 초대·가입·탈퇴 (FR-A02, A13~A15)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-DB-INV-01 | invite_policy=admins_only, 회원이 `create_invite` | `FORBIDDEN` |
+| TC-DB-INV-02 | invite_policy=all_members, 회원이 생성 | 성공, created_by 기록 |
+| TC-DB-INV-03 | 만료·폐기·사용 한도 초과 코드로 `accept_invite` | `INVITE_INVALID` |
+| TC-DB-INV-04 | 자동가입 클럽 | status=active, used_count+1 |
+| TC-DB-INV-05 | 승인제 클럽 | status=pending, 운영진 알림 1건 |
+| TC-DB-INV-06 | 실명 필수 클럽에 display_name 없이 가입 | `VALIDATION_FAILED` |
+| TC-DB-INV-07 | 회칙 동의 필수, version_id 없이 가입 | `VALIDATION_FAILED` / 동의 기록 생성 확인 |
+| TC-DB-INV-08 | `left_j` 재가입 | 같은 행 active 복원, xp·level 유지, `restored=true` |
+| TC-DB-INV-09 | `banned_j` 재가입 | `REJOIN_BLOCKED`, 차단 해제 후 성공 |
+| TC-DB-INV-10 | Owner `leave_club` | `OWNER_MUST_TRANSFER` / 넘긴 뒤 성공, 기존 Owner는 admin |
+| TC-DB-INV-11 | admin이 Owner 강퇴 | `FORBIDDEN` |
+| TC-DB-INV-12 | 강퇴 | audit_logs 1건, 본인 알림 문구에 사유 미포함 |
+| TC-DB-INV-13 | 이미 회원인 사람이 다시 초대 수락 | 상태 변화 없음, 오류 없음(멱등) |
+
+### 4.4 일정·참석·출석 (FR-A04~A11)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-DB-EV-01 | 정원 16, 16명 참석 후 17번째 | waitlist 1번 |
+| TC-DB-EV-02 | 참석자 1명 불참 전환 | 대기 1번 자동 승격 + 승격 알림 |
+| TC-DB-EV-03 | 마감 후 응답 | 거부(운영진은 허용) |
+| TC-DB-EV-04 | RRULE 매주 토요일 | 12주 인스턴스, KST 기준 같은 시각(UTC 저장) |
+| TC-DB-EV-05 | `confirm_attendance` | 응답 참석·실제 불참 → no_shows 생성, 출석 XP |
+| TC-DB-EV-06 | QR 토큰 만료(30초 경과) | 거부 |
+
+### 4.5 경기·레이팅 (FR-B01~B06, NFR-08)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-DB-MT-01 | 회원 입력 → 상대팀 1명 `confirm_match` | confirmed, rating_events 8행(4인제), player_ratings 갱신 |
+| TC-DB-MT-02 | 같은 팀원이 확인 | 확정 안 됨(상대팀만 유효) |
+| TC-DB-MT-03 | 운영진 입력 | 즉시 confirmed |
+| TC-DB-MT-04 | 48시간 경과 `auto_confirm_matches()` | confirmed / auto_confirm_hours=0이면 유지 |
+| TC-DB-MT-05 | 이의제기 → upheld / corrected / voided | 각각 상태·레이팅 반영 정확 |
+| TC-DB-MT-06 | 같은 idempotency_key로 2회 제출 | 1건만 생성 |
+| TC-DB-MT-07 | 확정 경기 수정 → `rebuild_ratings` | 전체를 처음부터 계산한 값과 일치 |
+| TC-DB-MT-08 | 경기 순서를 바꿔 입력(played_at 과거) | 재계산 결과가 시간순 계산과 일치 |
+| TC-DB-MT-09 | 탈퇴 회원 포함 경기 | 기록 유지, 랭킹 목록에서 제외, 상대 점수 불변 |
+| TC-DB-MT-10 | DB 함수 결과 = core 함수 결과 | 같은 입력 100건 무작위 비교(속성 기반) |
+| TC-DB-MT-11 | 골프 라운드 확정 | 해당 종류(스크린/필드) 핸디캡만 갱신 |
+
+### 4.6 규칙·회칙·홈
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-DB-RU-01 | `search_rules('오비')` | 로컬 결과가 공식보다 먼저, source 라벨 정확 |
+| TC-DB-RU-02 | 로컬 규칙 수정 | version+1, history 1건, 알림 생성 |
+| TC-DB-BY-01 | 회칙 활성 버전 2개 시도 | 고유 인덱스로 거부 |
+| TC-DB-BY-02 | 투표 마감, 찬성 60%(기준 50%), 정족수 충족 | passed, 새 버전 active, 이전 superseded |
+| TC-DB-BY-03 | 정족수 미달 | rejected |
+| TC-DB-BY-04 | 1인 2표 | 두 번째 표는 덮어쓰기(마감 전) / 마감 후 거부 |
+| TC-DB-HM-01 | 게시 레이아웃 2개 | 거부 / 되돌리기 시 직전 archived가 published |
+
+### 4.7 미디어·과금
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-DB-MD-01 | 동시 업로드 요청 2건이 남은 용량을 함께 넘김 | 하나만 예약 성공(행 잠금) |
+| TC-DB-MD-02 | 예약 만료 정리 | reserved_bytes 복구 |
+| TC-DB-MD-03 | 같은 해시 재업로드 | `DUPLICATE_MEDIA` |
+| TC-DB-MD-04 | 회원이 타인 미디어 삭제 | 거부, 운영진은 허용 |
+| TC-DB-BL-01 | 같은 웹훅 이벤트 2회 | 1회만 처리 |
+| TC-DB-BL-02 | BILLING_ISSUE → 7일 후 EXPIRATION | grace → expired, 한도 Free로 |
+
+---
+
+## 5. 서버 함수 테스트 (Deno)
+
+각 함수는 **성공 1개 + 05_API 오류 코드별 1개 이상**.
+
+| 함수 | 필수 케이스 |
+|---|---|
+| `media-upload-init` | 성공(URL·예약), UNAUTHENTICATED, FORBIDDEN(비회원), QUOTA_EXCEEDED, DAILY_LIMIT_EXCEEDED, DUPLICATE_MEDIA, FILE_TOO_LARGE, UNSUPPORTED_TYPE, 멱등키 재요청 시 같은 응답 |
+| `media-upload-complete` | 성공(크기 확인), HEAD 크기 불일치 → 실제 크기로 기록, 매직 바이트 불일치(확장자 위조) → 거부·삭제, 80% 임계 통과 시 알림 1건 |
+| `media-read-urls` | 회원 성공, 운영진 전용 앨범을 회원이 요청 → 해당 항목 제외, 100개 초과 → VALIDATION_FAILED |
+| `media-delete` | 본인·운영진 성공, 사용량 즉시 차감 |
+| `teams-balance` | 성공(시드 재현), 권한 정책별 FORBIDDEN, 모순 조건 |
+| `push-dispatch` | 방해금지 시간 이연, 묶음(확인 요청 3건 → 1건), 비활성 키 미발송, DeviceNotRegistered 토큰 삭제 |
+| `billing-webhook` | 서명 불일치 401, 멱등, 각 이벤트 상태 전이, 한도 재계산 |
+| `billing-status` | 결제자/비결제자 `can_pay`, 플래그 off 시 offerings 비움 |
+| `guest-rsvp` | 성공, 만료 토큰, IP 호출 제한 |
+| `share-card` | 비회원에게 최소 정보만(회원 이름 미포함) |
+
+---
+
+## 6. 앱 테스트 (Jest + RNTL)
+
+| ID | 대상 | 검증 |
+|---|---|---|
+| TC-APP-UI-01 | `src/ui` 전 컴포넌트 | 역할·라벨로 찾기 가능, 비활성·선택 상태가 `accessibilityState`에 반영, 라이트·다크 렌더 |
+| TC-APP-UI-02 | Button | 터치 영역 ≥ 48, loading 중 중복 탭 무시 |
+| TC-APP-UI-03 | 상태 표시(MatchCard 등) | 색만이 아니라 아이콘·문구가 함께 렌더 |
+| TC-APP-OB-01 | outbox | 오프라인 중 3건 → 온라인 시 순서대로 전송, 409 DUPLICATE는 성공 처리 |
+| TC-APP-EV-01 | 일정 상세 | 참석 탭 → 낙관적 업데이트 → 실패 시 원복 + 오류 문구 |
+| TC-APP-TM-01 | 편짜기 | 탭 배정으로 미배정 → 팀 이동, 평균·차이 재계산, 차이 50 이상 경고 표시 |
+| TC-APP-TM-02 | 편짜기 충돌 | CONFLICT_VERSION 응답 → "다른 사람이 먼저 수정했어요" 안내 |
+| TC-APP-JK-01 | 족구 입력 | 규칙 위반 세트 입력 시 저장 버튼 비활성 + 이유 문구 |
+| TC-APP-GF-01 | 골프 입력 | 숫자 패드 입력·지움, 파 대비 표시(+16) |
+| TC-APP-RL-01 | 규칙 검색 | "오비" 입력 → 동의어 안내 문구 표시 |
+| TC-APP-MD-01 | 업로드 큐 | 30장 선택 → 동시 3개, 실패 1장만 재시도 버튼 |
+| TC-APP-I18N-01 | 전 화면 | 영어 전환 시 하드코딩 한글 0 (스냅샷 대신 텍스트 검사) |
+| TC-APP-ST-01 | 목록 화면 | 빈 상태·로딩·오류·오프라인 4가지 렌더 |
+
+---
+
+## 7. E2E (Maestro, staging)
+
+| ID | 흐름 | 시나리오 | 성공 기준 |
+|---|---|---|---|
+| TC-E2E-01 | FLOW-01 가입 | 기기 A(총무)가 클럽 생성 → 초대 링크 → 기기 B가 링크로 설치 상태 진입 → 카카오(테스트 계정) 로그인 → 클럽 홈 | B 시작부터 홈까지 60초 이내, 탭 8회 이하 |
+| TC-E2E-02 | FLOW-02 참석 | A가 일정 생성 → B 푸시 탭 → 참석 | A 화면 참석 인원 실시간 +1 |
+| TC-E2E-03 | FLOW-04 족구 | 출석 확정 → 자동 편짜기 → 경기 입력 → 상대 확인 → 랭킹 | 랭킹 점수 변화, 기록 탭 확인 요청 소멸 |
+| TC-E2E-04 | FLOW-05 골프 | 스크린 라운드 입력 → 동반자 확인 → 핸디캡 | 3라운드 후 핸디캡 표시 |
+| TC-E2E-05 | FLOW-10 업로드 | 사진 10장 업로드, 중간에 비행기 모드 on/off | 실패분 재시도로 10장 완료, 사용량 증가 |
+| TC-E2E-06 | FLOW-14 탈퇴·재가입 | 탈퇴 → 새 링크로 재가입 | 레벨·점수 복원 |
+| TC-E2E-07 | 오프라인 경기 입력 | 비행기 모드에서 족구 결과 저장 → 복귀 | 1건만 서버 생성 |
+| TC-E2E-08 | 계정 삭제 | 앱에서 삭제 → 웹에서 로그인 시도 | 로그인 불가, 경기 기록은 "탈퇴한 회원" |
+
+---
+
+## 8. 비기능·수동 테스트
+
+### 8.1 성능 (NFR-05)
+| ID | 기준 |
+|---|---|
+| TC-NF-P-01 | 클럽 홈·일정 상세·랭킹 첫 로딩 2초 이내 (4G 시뮬레이션, 회원 100명·경기 1,000건 데이터) |
+| TC-NF-P-02 | 랭킹 쿼리 p95 300ms 이내 (DB EXPLAIN에 순차 스캔 없음) |
+| TC-NF-P-03 | 편짜기 40명 계산 100ms 이내 |
+
+### 8.2 보안
+| ID | 기준 |
+|---|---|
+| TC-NF-S-01 | 앱 번들·저장소에 service role 키·R2 키 없음 (CI 비밀값 스캐너) |
+| TC-NF-S-02 | 서명 URL 만료 후 접근 거부(업로드 10분, 읽기 1시간) |
+| TC-NF-S-03 | 업로드 이미지 EXIF 위치정보 제거 확인(표본 10장) |
+| TC-NF-S-04 | 공개 웹 페이지·공유 카드에 회원 이름·기록 미노출 |
+
+### 8.3 접근성·사용성 (UX-05, UX-09)
+| ID | 기준 |
+|---|---|
+| TC-NF-A-01 | VoiceOver·TalkBack으로 FLOW-01·02·04 완료 가능 |
+| TC-NF-A-02 | 시스템 글자 크기 최대(1.3배 이상)에서 핵심 10화면 잘림 없음 |
+| TC-NF-A-03 | 다크 테마 핵심 10화면 대비 기준 통과 |
+| TC-NF-A-04 | 50대 이상 회원 3명 관찰 테스트: 도움 없이 참석 응답·경기 확인 성공 |
+
+### 8.4 파일럿 인수 체크리스트 (배포 전, 운영진과 함께)
+**위시티 족구 동호회**
+- [ ] 단톡방에 초대 카드 공유 → 회원 10명 이상 가입
+- [ ] 토요일 정모 일정 생성 → 참석 응답 마감 알림 수신
+- [ ] 현장에서 QR 또는 명단 출석
+- [ ] 자동 편짜기 → 수동 조정 → 카톡 공유
+- [ ] 3게임 기록 → 상대팀 확인 → 랭킹 반영
+- [ ] 로컬 규칙(세트 점수·듀스) 등록 → 경기 입력에 반영
+- [ ] 사진 앨범 업로드
+
+**위시티 자이 굿샷**
+- [ ] 승인제 + 실명 필수로 가입 → 운영진 승인
+- [ ] 스크린 라운드 기록 → 동반자 확인
+- [ ] 3라운드 이상 회원의 클럽 핸디캡 표시
+- [ ] 월례회 조편성(자동·수동) → 일괄 입력 → 그로스/네트 순위 (P1)
+- [ ] 회칙 붙여넣기 → 조 분리 → 회원 동의
+- [ ] "오비"·"멀리건" 규칙 검색
+
+---
+
+## 9. 결함 관리
+
+| 등급 | 정의 | 처리 |
+|---|---|---|
+| S1 치명 | 데이터 유출, 권한 우회, 데이터 손실, 앱 실행 불가 | 즉시 수정, 배포 중단 |
+| S2 심각 | 핵심 흐름(가입·참석·경기 기록·확정) 실패, 점수 계산 오류 | 24시간 내 수정 |
+| S3 보통 | 우회 가능한 기능 오류, 표시 오류 | 다음 스프린트 |
+| S4 경미 | 문구·정렬·미세 디자인 | 백로그 |
+
+- 버그 이슈에는 재현 단계, 기대/실제, 화면 ID, 기기·OS, 클럽 설정을 적는다
+- S1·S2는 재현 테스트를 먼저 추가하고 고친다
+
+---
+
+## 10. Codex 작업 프롬프트 예시
+
+**PR 검증**
+```
+PR feat/T-033-teams를 검증해 줘.
+1. docs/08_TEST_PLAN.md에서 T-033과 관련된 TC(TC-CORE-BAL-*, TC-DB-TEAM-*, TC-APP-TM-*)를 찾아 구현 여부를 확인해.
+2. 빠진 테스트를 추가하고 전체 테스트를 실행해.
+3. 결과를 "통과/추가함/실패(원인)" 표로 PR 코멘트에 남겨. 실패는 고치지 말고 원인만 적어.
+```
+
+**회귀 실행 (주 1회 또는 배포 전)**
+```
+main 기준으로 전체 테스트와 Maestro E2E(TC-E2E-01~08)를 staging에서 실행하고,
+실패 항목을 결함 등급(S1~S4)과 함께 이슈로 만들어 줘.
+```
