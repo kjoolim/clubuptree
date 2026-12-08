@@ -17,9 +17,9 @@ export function TopBar({ notificationCount = 0, level = 1, clubColor }: Props) {
   const onBarMuted = clubColor ? "rgba(255,255,255,0.85)" : theme.colors.inkMuted;
   const notifLabel =
     notificationCount > 0
-      ? t("topBar.notificationsCount").replace("{{count}}", String(notificationCount))
+      ? t("topBar.notificationsCount", { count: notificationCount })
       : t("topBar.notifications");
-  const profileLabel = t("topBar.profileLevel").replace("{{level}}", String(level));
+  const profileLabel = t("topBar.profileLevel", { level });
 
   return (
     <View
