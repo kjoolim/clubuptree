@@ -207,5 +207,18 @@
       "pendingBody": "We will notify you when an admin approves",
       "failed": "Could not join"
     }
+  },
+  "roster": {
+    "title": "Roster members",
+    "badge": "Roster",
+    "error": "Could not add to roster",
+    "added": "Added {{count}}",
+    "namePlaceholder": "Name",
+    "addOne": "Add one",
+    "pastePlaceholder": "One name per line",
+    "addPaste": "Add from paste",
+    "claimTitle": "Claim roster account",
+    "claim": "Merge into my account",
+    "claimInvalid": "This claim link is invalid"
   }
 }

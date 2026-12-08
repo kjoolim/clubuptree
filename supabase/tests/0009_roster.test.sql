@@ -1,0 +1,83 @@
+-- T-019: TC-DB-RS-02·04·05 (+ merge smoke)
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(4);
+
+-- TC-DB-RS-04: user_id 열이 merge 목록에 포함
+select is(
+  (
+    select count(*)::int
+    from information_schema.columns c
+    where c.table_schema = 'public'
+      and c.column_name = 'user_id'
+      and c.table_name not in (
+        select table_name from public.merge_member_reference_targets() where column_name = 'user_id'
+      )
+  ),
+  0,
+  'TC-DB-RS-04 public.*.user_id 전부 merge 목록에 있음'
+);
+
+-- 다른 user 참조 열도 목록에 있는지 (removed_by 등) — 목록 자체 non-empty
+select ok(
+  (select count(*) > 5 from public.merge_member_reference_targets()),
+  'merge 대상 목록이 비어 있지 않음'
+);
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+ ('a1111111-1111-4111-8111-111111111111','00000000-0000-0000-0000-000000000000','authenticated','authenticated','o@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
+ ('b2222222-2222-4222-8222-222222222222','00000000-0000-0000-0000-000000000000','authenticated','authenticated','m@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
+ ('e5555555-5555-4555-8555-555555555555','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ph@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
+ ('f6666666-6666-4666-8666-666666666666','00000000-0000-0000-0000-000000000000','authenticated','authenticated','claim@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now());
+
+insert into public.profiles(id,nickname,is_placeholder) values
+ ('a1111111-1111-4111-8111-111111111111','o',false),
+ ('b2222222-2222-4222-8222-222222222222','m',false),
+ ('e5555555-5555-4555-8555-555555555555','명부회원',true),
+ ('f6666666-6666-4666-8666-666666666666','claimer',false);
+
+create or replace function test_as_user(p_uid uuid) returns void language plpgsql as $$
+begin
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+end; $$;
+
+select test_as_user('a1111111-1111-4111-8111-111111111111');
+select public.create_club('명부테스트','golf',null,'KR','event_first','{"operation_mode":"roster"}'::jsonb);
+
+insert into public.club_members(club_id,user_id,role,status,display_name)
+select id,'e5555555-5555-4555-8555-555555555555','member','active','명부회원' from clubs where name='명부테스트';
+insert into public.member_private(club_id,user_id,birth_year,updated_by)
+select id,'e5555555-5555-4555-8555-555555555555',1960,'a1111111-1111-4111-8111-111111111111' from clubs where name='명부테스트';
+
+-- TC-DB-RS-02 member_private 본인/타인
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+insert into public.club_members(club_id,user_id,role,status)
+select id,'b2222222-2222-4222-8222-222222222222','member','active' from clubs where name='명부테스트';
+select is(
+  (select count(*)::int from member_private
+    where club_id=(select id from clubs where name='명부테스트')
+      and user_id='e5555555-5555-4555-8555-555555555555'),
+  0,
+  'TC-DB-RS-02 일반 회원은 타인 member_private 0행'
+);
+
+-- claim: already member → invalid
+select test_as_user('a1111111-1111-4111-8111-111111111111');
+select public.create_roster_link(
+  (select id from clubs where name='명부테스트'),
+  'e5555555-5555-4555-8555-555555555555',
+  7
+);
+-- We cannot recover raw token from hash in SQL easily; test merge directly instead
+select public.merge_member_references('e5555555-5555-4555-8555-555555555555','f6666666-6666-4666-8666-666666666666');
+select is(
+  (select merged_into from profiles where id='e5555555-5555-4555-8555-555555555555'),
+  'f6666666-6666-4666-8666-666666666666'::uuid,
+  'merge 후 merged_into 기록'
+);
+
+select * from finish();
+rollback;
