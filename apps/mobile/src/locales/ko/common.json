@@ -118,5 +118,19 @@
         "failed": "클럽을 만들지 못했어요"
       }
     }
+  },
+  "invites": {
+    "title": "초대 링크",
+    "create": "초대 링크 만들기",
+    "empty": "아직 초대 링크가 없어요",
+    "revoked": "폐기됨",
+    "uses": "사용 {{uses}} / {{max}}",
+    "revoke": "폐기",
+    "shareBody": "회원 {{count}}명 · 클럽업트리에서 함께해요",
+    "errors": {
+      "load": "목록을 불러오지 못했어요",
+      "create": "초대를 만들지 못했어요",
+      "revoke": "폐기하지 못했어요"
+    }
   }
 }
