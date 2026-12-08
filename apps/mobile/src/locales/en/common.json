@@ -118,5 +118,19 @@
         "failed": "Could not create the club"
       }
     }
+  },
+  "invites": {
+    "title": "Invite links",
+    "create": "Create invite link",
+    "empty": "No invite links yet",
+    "revoked": "Revoked",
+    "uses": "Used {{uses}} / {{max}}",
+    "revoke": "Revoke",
+    "shareBody": "{{count}} members · Join on ClubUpTree",
+    "errors": {
+      "load": "Could not load invites",
+      "create": "Could not create invite",
+      "revoke": "Could not revoke"
+    }
   }
 }

@@ -73,6 +73,7 @@ function RootNavigator() {
         <Stack.Screen name="setup-profile" />
         <Stack.Screen name="start" />
         <Stack.Screen name="club/new" />
+        <Stack.Screen name="club/invites" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="+not-found" />
       </Stack>
