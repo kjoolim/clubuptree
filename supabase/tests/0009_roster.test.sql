@@ -1,7 +1,7 @@
--- T-019: TC-DB-RS-02·04·05 (+ merge smoke)
+-- T-019: TC-DB-RS-01·02·04·05 (+ merge smoke)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(6);
 
 -- TC-DB-RS-04: user_id 열이 merge 목록에 포함 (베이스 테이블만. 뷰는 원본 행을 갱신)
 select is(
@@ -51,6 +51,16 @@ end; $$;
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.create_club('명부테스트','golf',null,'KR','event_first','{"operation_mode":"roster"}'::jsonb);
 
+-- create_invite는 명부 클럽에서 거부되므로 코드 행만 직접 넣는다
+reset role;
+insert into public.invites (club_id, code, created_by)
+select id, 'RS0101', 'a1111111-1111-4111-8111-111111111111' from clubs where name='명부테스트';
+select test_as_user('f6666666-6666-4666-8666-666666666666');
+select throws_ok(
+  $$select public.accept_invite('RS0101')$$,
+  'P0001', 'INVITE_INVALID', 'TC-DB-RS-01 명부 운영은 초대 가입 불가'
+);
+
 reset role;
 insert into public.club_members(club_id,user_id,role,status,display_name)
 select id,'e5555555-5555-4555-8555-555555555555','member','active','명부회원' from clubs where name='명부테스트';
@@ -71,14 +81,23 @@ select is(
   'TC-DB-RS-02 일반 회원은 타인 member_private 0행'
 );
 
--- claim: already member → invalid
+-- TC-DB-RS-05: 이미 회원인 사람이 연결 링크를 쓰면 거부. 토큰은 반환 URL에 있다.
 select test_as_user('a1111111-1111-4111-8111-111111111111');
-select public.create_roster_link(
+create temporary table tmp_link (url text);
+insert into tmp_link
+select (public.create_roster_link(
   (select id from clubs where name='명부테스트'),
   'e5555555-5555-4555-8555-555555555555',
   7
+))->>'url';
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+select throws_ok(
+  'select public.claim_roster_member(' || quote_literal(substring((select url from tmp_link) from '[^/]+$')) || ')',
+  'P0001',
+  'ROSTER_CLAIM_INVALID',
+  'TC-DB-RS-05 이미 같은 클럽 회원'
 );
--- We cannot recover raw token from hash in SQL easily; test merge directly instead
+select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.merge_member_references('e5555555-5555-4555-8555-555555555555','f6666666-6666-4666-8666-666666666666');
 -- profiles RLS는 본인 행만 보이므로 검증은 role 리셋 후
 reset role;
