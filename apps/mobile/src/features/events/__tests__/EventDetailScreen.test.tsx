@@ -1,4 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider } from '../../../ui/theme';
 import { EventDetailScreen } from '../screens/EventDetailScreen';
@@ -26,6 +27,19 @@ jest.mock('../../../lib/supabase/client', () => ({
   }),
 }));
 
+function wrap(ui: React.ReactElement) {
+  return (
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <ThemeProvider>{ui}</ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
 describe('TC-APP-EV-01 EventDetailScreen', () => {
   beforeEach(() => {
     mockGet.mockReset();
@@ -48,11 +62,7 @@ describe('TC-APP-EV-01 EventDetailScreen', () => {
 
   it('참석 탭 실패 시 오류 문구를 보여 준다', async () => {
     mockRsvp.mockRejectedValue(new Error('fail'));
-    const screen = await render(
-      <ThemeProvider>
-        <EventDetailScreen />
-      </ThemeProvider>,
-    );
+    const screen = await render(wrap(<EventDetailScreen />));
     await waitFor(() => expect(screen.getByText('토요 정모')).toBeTruthy());
     await act(async () => {
       fireEvent.press(screen.getByLabelText('events.detail.going'));
