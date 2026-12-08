@@ -11,6 +11,7 @@ export default tseslint.config(
       "**/coverage/**",
       "**/web-build/**",
       "supabase/**",
+      "scripts/**",
     ],
   },
   eslint.configs.recommended,
