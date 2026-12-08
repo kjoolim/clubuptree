@@ -58,6 +58,18 @@ export function ClubScreen() {
 
       <Button label={t('events.list.title')} onPress={() => router.push('/events' as Href)} variant="secondary" accessibilityLabel={t('events.list.title')} />
       <Button label={t('notices.list.title')} onPress={() => router.push('/notices' as Href)} variant="secondary" accessibilityLabel={t('notices.list.title')} />
+      <Button
+        label={t('notifications.inbox.title')}
+        onPress={() => router.push('/notifications' as Href)}
+        variant="secondary"
+        accessibilityLabel={t('notifications.inbox.title')}
+      />
+      <Button
+        label={t('notifications.settings.title')}
+        onPress={() => router.push('/notifications/settings' as Href)}
+        variant="soft"
+        accessibilityLabel={t('notifications.settings.title')}
+      />
       <Button label={t('club.switch.title')} onPress={() => router.push('/club/switch' as Href)} accessibilityLabel={t('club.switch.title')} />
       <Button label={t('club.members.title')} onPress={() => router.push('/club/members' as Href)} accessibilityLabel={t('club.members.title')} />
       <Button
