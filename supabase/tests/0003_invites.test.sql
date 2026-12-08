@@ -33,6 +33,7 @@ update public.club_settings
 set invite_policy = 'admins_only'
 where club_id = (select id from public.clubs where name = '초대클럽');
 
+reset role;
 insert into public.club_members (club_id, user_id, role, status)
 select id, 'b2222222-2222-4222-8222-222222222222', 'member', 'active'
 from public.clubs where name = '초대클럽';
