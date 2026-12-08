@@ -2,6 +2,8 @@ import { Tabs } from 'expo-router';
 import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useNetInfo } from '../../src/lib/netinfo';
+import { OfflineBanner } from '../../src/lib/outbox';
 import { t } from '../../src/lib/i18n';
 import { TopBar } from '../../src/ui/TopBar';
 import { useTheme } from '../../src/ui/theme';
@@ -23,10 +25,12 @@ function TabLabel({ label, focused }: { label: string; focused: boolean }) {
 
 export default function TabsLayout() {
   const theme = useTheme();
+  const { isOffline } = useNetInfo();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.surface }} edges={['top']}>
       <TopBar />
+      <OfflineBanner visible={isOffline} />
       <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
         <Tabs
           screenOptions={{

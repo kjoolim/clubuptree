@@ -1,0 +1,64 @@
+import { Outbox } from '../outbox';
+import { createMemoryStorage } from '../storage';
+import type { OutboxItem } from '../types';
+
+describe('Outbox', () => {
+  it('같은 멱등키는 중복 enqueue를 무시한다', () => {
+    const storage = createMemoryStorage();
+    const outbox = new Outbox(storage, async () => undefined);
+
+    const first = outbox.enqueue({
+      id: '1',
+      idempotencyKey: 'rsvp-1',
+      type: 'rsvp',
+      payload: { status: 'going' },
+      now: 1000,
+    });
+    const second = outbox.enqueue({
+      id: '2',
+      idempotencyKey: 'rsvp-1',
+      type: 'rsvp',
+      payload: { status: 'going' },
+      now: 2000,
+    });
+
+    expect(second.id).toBe(first.id);
+    expect(outbox.list()).toHaveLength(1);
+  });
+
+  it('실패 후 flush하면 순서대로 재전송한다', async () => {
+    const sent: string[] = [];
+    let failOnce = true;
+    const storage = createMemoryStorage();
+    const outbox = new Outbox(storage, async (item: OutboxItem) => {
+      if (failOnce && item.id === 'a') {
+        failOnce = false;
+        throw new Error('network');
+      }
+      sent.push(item.id);
+    });
+
+    outbox.enqueue({
+      id: 'a',
+      idempotencyKey: 'k-a',
+      type: 'rsvp',
+      payload: {},
+      now: 1,
+    });
+    outbox.enqueue({
+      id: 'b',
+      idempotencyKey: 'k-b',
+      type: 'rsvp',
+      payload: {},
+      now: 2,
+    });
+
+    await outbox.flush();
+    expect(outbox.failedCount()).toBe(1);
+    expect(sent).toEqual(['b']);
+
+    await outbox.flush();
+    expect(sent).toEqual(['b', 'a']);
+    expect(outbox.list()).toHaveLength(0);
+  });
+});

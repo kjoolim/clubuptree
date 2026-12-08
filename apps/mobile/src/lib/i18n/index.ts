@@ -29,8 +29,8 @@ if (!i18n.isInitialized) {
 export { i18n };
 
 /** 간단 호출용 — 화면에서는 useTranslation도 사용 가능 */
-export function t(key: string): string {
-  return i18n.t(key);
+export function t(key: string, options?: Record<string, unknown>): string {
+  return i18n.t(key, options);
 }
 
 export async function setLocale(locale: 'ko' | 'en') {
