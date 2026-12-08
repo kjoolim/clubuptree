@@ -6,8 +6,6 @@ import { t } from "../../src/lib/i18n";
 import { TopBar } from "../../src/ui/TopBar";
 import { useTheme } from "../../src/ui/theme";
 
-const TAB_BAR_CONTENT_HEIGHT = 64;
-
 function TabIcon({ name, focused }: { name: "home" | "record" | "rank" | "club"; focused: boolean }) {
   const theme = useTheme();
   const color = focused ? theme.colors.brand : theme.colors.inkMuted;
@@ -24,9 +22,8 @@ function TabLabel({ label, focused }: { label: string; focused: boolean }) {
   return (
     <Text
       style={{
-        fontFamily: focused ? theme.text.label.fontFamily : theme.text.caption.fontFamily,
-        fontSize: 13,
-        lineHeight: 16,
+        ...theme.text.tabLabel,
+        fontFamily: focused ? theme.text.label.fontFamily : theme.text.tabLabel.fontFamily,
         color: focused ? theme.colors.brand : theme.colors.inkMuted,
         marginTop: 2,
       }}
@@ -39,7 +36,7 @@ function TabLabel({ label, focused }: { label: string; focused: boolean }) {
 export default function TabsLayout() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const tabBarHeight = TAB_BAR_CONTENT_HEIGHT + insets.bottom;
+  const tabBarHeight = theme.size.tabBar + insets.bottom;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>

@@ -1,16 +1,23 @@
 import { Pressable, Text, View } from "react-native";
 
 import { t } from "../lib/i18n";
+import { LevelAvatar } from "./LevelAvatar";
 import { useTheme } from "./theme";
 
 type Props = {
   notificationCount?: number;
   level?: number;
   clubColor?: string;
+  profileLabel?: string;
 };
 
-/** 상단 공통 바 — 목업 Main (클럽 전환 · 알림 · 프로필). IMPLEMENTATION_GUIDE §1·§5.1 */
-export function TopBar({ notificationCount = 0, level = 1, clubColor }: Props) {
+/** 상단 공통 바 — 목업 Main (클럽 전환 · 알림 · LevelAvatar). IMPLEMENTATION_GUIDE §5.1 */
+export function TopBar({
+  notificationCount = 0,
+  level = 1,
+  clubColor,
+  profileLabel = "나",
+}: Props) {
   const theme = useTheme();
   const barBg = clubColor ?? theme.colors.surface;
   const onBar = clubColor ? theme.colors.onBrand : theme.colors.ink;
@@ -19,7 +26,7 @@ export function TopBar({ notificationCount = 0, level = 1, clubColor }: Props) {
     notificationCount > 0
       ? t("topBar.notificationsCount", { count: notificationCount })
       : t("topBar.notifications");
-  const profileLabel = t("topBar.profileLevel", { level });
+  const a11yProfile = t("topBar.profileLevel", { level });
 
   return (
     <View
@@ -78,7 +85,7 @@ export function TopBar({ notificationCount = 0, level = 1, clubColor }: Props) {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={profileLabel}
+          accessibilityLabel={a11yProfile}
           style={{
             minWidth: theme.size.touchMin,
             minHeight: theme.size.touchMin,
@@ -86,40 +93,9 @@ export function TopBar({ notificationCount = 0, level = 1, clubColor }: Props) {
             justifyContent: "center",
           }}
         >
-          <View
-            style={{
-              width: theme.size.avatarMd + 8,
-              height: theme.size.avatarMd + 8,
-              borderRadius: theme.radius.pill,
-              borderWidth: 2,
-              borderColor: theme.colors.accent,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <View
-              style={{
-                width: theme.size.avatarMd,
-                height: theme.size.avatarMd,
-                borderRadius: theme.radius.pill,
-                backgroundColor: clubColor ? "rgba(255,255,255,0.25)" : theme.colors.brandSoft,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Text
-                style={{
-                  ...theme.text.caption,
-                  color: clubColor ? theme.colors.onBrand : theme.colors.brandText,
-                }}
-              >
-                {t("topBar.profileInitial")}
-              </Text>
-            </View>
-          </View>
+          <LevelAvatar label={profileLabel} level={level} accessibilityLabel={a11yProfile} />
         </Pressable>
       </View>
     </View>
   );
 }
-

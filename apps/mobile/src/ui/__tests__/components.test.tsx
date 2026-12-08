@@ -41,6 +41,7 @@ describe('UI 기본 컴포넌트', () => {
           <Button label="저장" />
           <Chip label="필터" selected />
           <Badge label="우리 클럽" variant="brand-soft" />
+          <Badge label="공식 규칙과 다르게 적용" variant="warning-soft" />
           <SegmentedControl
             options={[
               { value: 'a', label: '자동' },

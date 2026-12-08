@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useTheme } from './theme';
+import { useTheme } from "./theme";
 
 export type TabItem = {
   key: string;
@@ -14,15 +15,19 @@ type Props = {
   onChange: (key: string) => void;
 };
 
+/** 목업 하단 탭 — 높이 64 + 안전영역, tabLabel 13 (IMPLEMENTATION_GUIDE §4.2·§4.3) */
 export function TabBar({ items, activeKey, onChange }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <View
       accessibilityRole="tablist"
+      accessibilityLabel="하단 탭"
       style={{
-        flexDirection: 'row',
-        minHeight: theme.size.touchMin,
+        flexDirection: "row",
+        height: theme.size.tabBar + insets.bottom,
+        paddingBottom: insets.bottom,
         borderTopWidth: 1,
         borderTopColor: theme.colors.line,
         backgroundColor: theme.colors.surface,
@@ -40,15 +45,15 @@ export function TabBar({ items, activeKey, onChange }: Props) {
             style={{
               flex: 1,
               minHeight: theme.size.touchMin,
-              alignItems: 'center',
-              justifyContent: 'center',
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
             <Text
               style={{
-                ...theme.text.caption,
-                color: selected ? theme.colors.brandText : theme.colors.inkMuted,
-                fontFamily: selected ? theme.text.label.fontFamily : theme.text.caption.fontFamily,
+                ...theme.text.tabLabel,
+                fontFamily: selected ? theme.text.label.fontFamily : theme.text.tabLabel.fontFamily,
+                color: selected ? theme.colors.brand : theme.colors.inkMuted,
               }}
             >
               {item.label}
@@ -56,15 +61,15 @@ export function TabBar({ items, activeKey, onChange }: Props) {
             {item.badgeCount && item.badgeCount > 0 ? (
               <View
                 style={{
-                  position: 'absolute',
+                  position: "absolute",
                   top: theme.space[1],
-                  right: '30%',
+                  right: "28%",
                   minWidth: 16,
                   height: 16,
                   borderRadius: theme.radius.pill,
                   backgroundColor: theme.colors.danger,
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  alignItems: "center",
+                  justifyContent: "center",
                   paddingHorizontal: 4,
                 }}
               >
