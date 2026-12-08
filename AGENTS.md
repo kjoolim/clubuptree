@@ -9,6 +9,7 @@ Cursor(구현)와 Codex(테스트)가 이 저장소에서 일할 때 따르는 �
 | 어떤 화면·흐름인가 | `docs/02_IA_USER_FLOWS.md` (화면 ID `SCR-xxx`, 흐름 `FLOW-xx`, 웹 `WEB-xx`) |
 | 어떻게 짓는가 | `docs/03_ARCHITECTURE.md`, `docs/04_DATA_MODEL.md`, `docs/05_API.md` |
 | 어떻게 보이는가 | `docs/06_DESIGN_SYSTEM.md`, `docs/design/tokens.ts` |
+| 화면을 어떻게 그리는가 | **`docs/design/mockups/IMPLEMENTATION_GUIDE.md`** + 목업 이미지 `png/` + 소스 `source/` (화면 티켓 필수) |
 | 지금 할 일 | `docs/07_BACKLOG.md` (티켓 `T-xxx`) |
 
 문서와 코드가 다르면 **코드를 문서에 맞춘다.** 문서가 틀렸다고 판단되면 코드를 바꾸지 말고 PR 설명에 "문서 수정 제안"으로 적는다.
@@ -37,6 +38,7 @@ docs/            설계 문서
 9. **미디어는 서버를 거치지 않는다.** 서명 URL로 앱 ↔ R2 직접 전송. 업로드 전 용량 예약 필수.
 10. **공식 규칙 원문을 저장소에 넣지 않는다.** 요약 + 조항 번호 + 원문 링크만 (저작권).
 11. **웹앱 먼저.** 1차 출시는 웹앱(PWA)이다(ADR-07). 기능은 모바일 브라우저·카톡 인앱 브라우저에서 동작해야 완료이며, 플랫폼 차이는 `src/lib/platform/` 어댑터에서만 처리한다.
+12. **목업을 따른다.** 목업이 있는 화면은 `docs/design/mockups/IMPLEMENTATION_GUIDE.md`의 순서대로 이미지·소스를 확인하고, 영역 순서·문구·상태 표시·접근성 라벨을 목업과 같게 만든다. 값(색·크기)은 토큰으로 바꾼다. PR에 목업과 구현 캡처를 나란히 붙인다.
 
 ## 3. 작업 방식
 - **티켓 단위로 일한다.** 한 PR = 한 티켓(`T-xxx`). 브랜치 `feat/T-xxx-짧은-이름`, `fix/…`, `chore/…`
@@ -52,7 +54,9 @@ docs/            설계 문서
 | RLS·DB 함수 | pgTAP | `supabase/tests/*.sql` | 04_DATA_MODEL 12장 패턴별 필수 테스트 |
 | Edge Functions | Deno test | `supabase/functions/<fn>/*.test.ts` | 오류 코드(05_API 1.3) 경로마다 1개 이상 |
 | 앱 컴포넌트·훅 | Jest + RNTL | `apps/mobile/**/__tests__` | 접근성 라벨 쿼리(`getByRole`)로 작성 |
-| E2E | Maestro | `apps/mobile/e2e/*.yaml` | 02_IA의 FLOW 단위 |
+| E2E (1차 웹앱) | Playwright | `apps/mobile/e2e-web/*.spec.ts` | 02_IA의 FLOW 단위, 08_TEST_PLAN 7장 |
+| E2E (2차 네이티브) | Maestro | `apps/mobile/e2e/*.yaml` | 같은 시나리오 |
+| 화면 대조 | Playwright 캡처 | `artifacts/screens/` | 목업과 나란히 PR 코멘트 (IMPLEMENTATION_GUIDE 7장) |
 - 테스트 이름은 한국어 문장 허용: `it('상대팀 1명이 확인하면 확정된다')`
 - 시간·난수는 주입한다(테스트에서 고정). 편짜기는 시드 고정
 

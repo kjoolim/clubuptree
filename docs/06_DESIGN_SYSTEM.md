@@ -4,6 +4,7 @@
 - 화면 디자인: **ClubUpTree 핵심 화면 디자인** 캔버스 — 핵심 화면 10개 (390×844)
 - 코드 반영: `apps/mobile/src/ui/tokens.ts` (디자인 시스템의 `tokens.json`에서 생성, 원본 `docs/design/tokens.ts`)
 - 저장소 사본: 화면 이미지·소스 `docs/design/mockups/`, 디자인 시스템 `docs/design/design-system/`
+- **구현 지시서: `docs/design/mockups/IMPLEMENTATION_GUIDE.md`** (화면↔티켓 대응, 값→토큰 변환표, 화면별 사양, PR 체크리스트)
 
 ---
 

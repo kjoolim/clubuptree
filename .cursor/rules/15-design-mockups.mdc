@@ -1,0 +1,13 @@
+---
+description: 목업이 있는 화면을 구현할 때 목업 이미지·소스를 확인하고 반영한다
+globs: apps/mobile/src/features/**/screens/**, apps/mobile/app/**, apps/mobile/src/ui/**
+alwaysApply: false
+---
+- 화면·공용 컴포넌트를 만들거나 고치기 전에 `docs/design/mockups/IMPLEMENTATION_GUIDE.md`를 읽는다.
+- 1장 표에서 이 화면의 목업을 찾아 `docs/design/mockups/png/<화면>.png`(구조)와 `docs/design/mockups/source/<화면>.dc.html`(문구·라벨·목록 구조)을 **둘 다** 연다.
+- 따를 것: 영역 순서, 하단 고정 영역, 문구, 상태 표시(아이콘+글자+색), 팀 기호(●▲■◆), 접근성 라벨(aria-* → accessibility*).
+- 바꿀 것: hex·px 값 → 가이드 4장 변환표의 토큰, 예시 데이터 → 실제 데이터, 문구 → i18n 키(ko·en).
+- 가이드 5장의 "목업에 없는 상태"를 모두 구현한다(빈·로딩·오류·오프라인·권한 없음 등).
+- `.dc.html`을 코드로 복사·변환하지 않는다. 읽고 RN 컴포넌트로 다시 작성한다.
+- 목업과 다르게 해야 하면 구현을 바꾸기 전에 PR에 "목업 차이"와 이유를 적는다.
+- PR 설명에 가이드 6장 체크리스트를 붙이고, 390×844 캡처를 목업과 나란히 첨부한다.

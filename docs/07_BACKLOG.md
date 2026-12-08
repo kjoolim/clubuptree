@@ -4,6 +4,7 @@
 - 사용법: **티켓 하나 = Cursor 작업 하나 = PR 하나.** 위에서부터 순서대로 진행한다. `선행` 칸의 티켓이 머지된 뒤 시작한다.
 - 테스트: 각 티켓의 테스트는 같은 PR에 포함한다. Codex는 PR마다 ① 테스트 보강 ② DoD 검증 ③ 회귀 실행을 맡는다 (`08_TEST_PLAN.md`에서 상세화).
 - 우선순위: P0 = 파일럿 필수, P1 = 파일럿 중 추가, P2 = 정식 출시 이후
+- **목업 반영**: 목업이 있는 화면(SCR-101·102·106·201·202·203·205·301·411·420)의 티켓은 `docs/design/mockups/IMPLEMENTATION_GUIDE.md`를 따르고, 6장 체크리스트를 PR에 포함해야 완료다. 화면별 대응 티켓은 가이드 1장 표 참고.
 - **출시 형태 (PRD 4.0·4.3, ADR-07)**: 파일럿은 **웹앱(PWA)** 으로 배포한다. 모든 티켓은 웹에서 동작해야 완료다. 네이티브 전용 작업은 M10(2차)으로 모았다. 플랫폼별 차이는 `src/lib/platform/` 어댑터에서만 처리한다.
 
 ---
@@ -53,7 +54,7 @@
 | T-004 | Supabase 로컬 + 핵심 스키마 | 04 §1·2 | `supabase init`, 마이그레이션 `0001_core.sql`(타입, profiles, clubs, club_members, club_settings, invites, 권한 함수 `is_club_member`·`is_club_admin`·`can_invite`·`can_pay_for_club`, `club_directory` 뷰, RLS P1·P2·P3·P9), pgTAP: 다른 클럽 차단·운영진 쓰기·초대 권한 2종 | T-001 | P0 |
 | T-005 | CI | AGENTS §4 | GitHub Actions: lint, typecheck, Vitest, Jest, `supabase start` + 마이그레이션 + pgTAP. PR 필수 체크로 지정 | T-002~T-004 | P0 |
 | T-006 | 다국어 | 60-i18n | i18next + expo-localization, `ko`/`en` 네임스페이스, 누락 키 검사 스크립트(CI) | T-002 | P0 |
-| T-007 | UI 기본 컴포넌트 | 06 §3 | Button, Card, ListRow, Chip, Badge, SegmentedControl, Toggle, BottomActionBar, TabBar, EmptyState, Skeleton, Banner, ProgressBar, LevelAvatar. 각 컴포넌트 Jest 테스트(역할·라벨·선택 상태), 라이트·다크 렌더 | T-002, T-006 | P0 |
+| T-007 | UI 기본 컴포넌트 | 06 §3, 목업 가이드 1·4장 | 10개 목업 전체를 기준으로 Button, Card, ListRow, Chip, Badge, SegmentedControl, Toggle, BottomActionBar, TabBar, TopBar, EmptyState, Skeleton, Banner, ProgressBar, LevelAvatar, ScoreStepper, NumberPad, RankRow를 만든다. 토큰 추가: `warningSoft`·`onWarningSoft`(라이트·다크, 대비 4.5:1), `text.tabLabel`(13/16). 컴포넌트 카탈로그 화면(`/dev/ui`, 개발 빌드 전용)에서 목업과 대조한 캡처를 PR에 첨부. 각 컴포넌트 Jest 테스트(역할·라벨·선택 상태), 라이트·다크 렌더 | T-002, T-006 | P0 |
 | T-008 | 환경·오류 추적 | 03 §10·11 | `app.config.ts`에서 환경별 Supabase URL/anon key, Sentry(mobile) 연결, 릴리스 태그 | T-002 | P0 |
 | T-009 | 오프라인 아웃박스 | 03 §7·§15.2 | `src/lib/outbox`: `KeyValueStore` 어댑터(웹 IndexedDB, 네이티브 MMKV는 자리만), 순서 보장 전송, 멱등키, 재시도·실패 표시 훅, 오프라인 띠 컴포넌트. 단위 테스트(재전송·중복 무시, 가짜 저장소) | T-002 | P0 |
 
