@@ -140,6 +140,14 @@
       "joinSoon": "가입 처리는 다음 단계에서 연결돼요",
       "back": "초대 화면으로",
       "invalid": "초대가 만료되었거나 사용할 수 없어요"
+    },
+    "join": {
+      "title": "클럽 가입",
+      "displayName": "표시 이름(실명)",
+      "submit": "가입 신청",
+      "pendingTitle": "승인 대기",
+      "pendingBody": "운영진이 승인하면 알려드릴게요",
+      "failed": "가입하지 못했어요"
     }
   }
 }
