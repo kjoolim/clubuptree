@@ -3,12 +3,16 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(4);
 
--- TC-DB-RS-04: user_id 열이 merge 목록에 포함
+-- TC-DB-RS-04: user_id 열이 merge 목록에 포함 (베이스 테이블만. 뷰는 원본 행을 갱신)
 select is(
   (
     select count(*)::int
     from information_schema.columns c
+    join information_schema.tables t
+      on t.table_schema = c.table_schema
+     and t.table_name = c.table_name
     where c.table_schema = 'public'
+      and t.table_type = 'BASE TABLE'
       and c.column_name = 'user_id'
       and c.table_name not in (
         select table_name from public.merge_member_reference_targets() where column_name = 'user_id'
@@ -55,10 +59,10 @@ insert into public.member_private(club_id,user_id,birth_year,updated_by)
 select id,'e5555555-5555-4555-8555-555555555555',1960,'a1111111-1111-4111-8111-111111111111' from clubs where name='명부테스트';
 
 -- TC-DB-RS-02 member_private 본인/타인
-select test_as_user('b2222222-2222-4222-8222-222222222222');
 reset role;
 insert into public.club_members(club_id,user_id,role,status)
 select id,'b2222222-2222-4222-8222-222222222222','member','active' from clubs where name='명부테스트';
+select test_as_user('b2222222-2222-4222-8222-222222222222');
 select is(
   (select count(*)::int from member_private
     where club_id=(select id from clubs where name='명부테스트')
@@ -76,6 +80,8 @@ select public.create_roster_link(
 );
 -- We cannot recover raw token from hash in SQL easily; test merge directly instead
 select public.merge_member_references('e5555555-5555-4555-8555-555555555555','f6666666-6666-4666-8666-666666666666');
+-- profiles RLS는 본인 행만 보이므로 검증은 role 리셋 후
+reset role;
 select is(
   (select merged_into from profiles where id='e5555555-5555-4555-8555-555555555555'),
   'f6666666-6666-4666-8666-666666666666'::uuid,
