@@ -154,7 +154,27 @@
       "pick": "{{name}} 선택"
     },
     "settings": {
-      "title": "클럽 설정"
+      "title": "클럽 설정",
+      "error": "설정을 불러오지 못했어요",
+      "operationMode": "운영 방식",
+      "readonlyShare": "회원 공개 범위",
+      "shareNone": "없음",
+      "shareCards": "결과 카드",
+      "shareLink": "읽기 링크",
+      "joinMode": "가입 방식",
+      "joinAuto": "자동 가입",
+      "joinApproval": "승인제",
+      "invitePolicy": "초대 권한",
+      "inviteAdmins": "운영진만",
+      "inviteAll": "회원 모두",
+      "visibility": "클럽 공개 범위",
+      "visibilityP2": "P2 — 공개 클럽 검색은 이후 티켓",
+      "shortcuts": "바로가기",
+      "shortcutTitles": "직책·임기 (T-120)",
+      "shortcutHandicap": "핸디 정책 (T-046)",
+      "shortcutAwards": "시상 항목 (T-047)",
+      "shortcutSponsorship": "찬조 공개 (T-028)",
+      "shortcutHint": "각 항목은 해당 티켓에서 연결됩니다"
     }
   },
   "invites": {

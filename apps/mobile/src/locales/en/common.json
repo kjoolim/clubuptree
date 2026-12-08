@@ -154,7 +154,27 @@
       "pick": "Select {{name}}"
     },
     "settings": {
-      "title": "Club settings"
+      "title": "Club settings",
+      "error": "Could not load settings",
+      "operationMode": "Operating mode",
+      "readonlyShare": "Member visibility",
+      "shareNone": "None",
+      "shareCards": "Result cards",
+      "shareLink": "Read-only link",
+      "joinMode": "Join mode",
+      "joinAuto": "Auto",
+      "joinApproval": "Approval",
+      "invitePolicy": "Who can invite",
+      "inviteAdmins": "Admins only",
+      "inviteAll": "All members",
+      "visibility": "Club visibility",
+      "visibilityP2": "P2 — public club search comes later",
+      "shortcuts": "Shortcuts",
+      "shortcutTitles": "Titles & terms (T-120)",
+      "shortcutHandicap": "Handicap policy (T-046)",
+      "shortcutAwards": "Awards (T-047)",
+      "shortcutSponsorship": "Sponsorship (T-028)",
+      "shortcutHint": "Wired by their own tickets"
     }
   },
   "invites": {
