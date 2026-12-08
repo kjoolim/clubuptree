@@ -75,7 +75,8 @@ graph TD
 | SCR-101 | 클럽 홈 (블록 구성) | M | FR-E01, E02 | `/(tabs)/home` |
 | SCR-102 | 일정 상세 (참석 응답·참석자 목록) | M | FR-A04, A05 | `/event/[id]` |
 | SCR-103 | 공지 상세 | M | FR-A07 | `/notice/[id]` |
-| SCR-104 | 활동 피드 전체 | M | FR-C05 | `/feed` |
+| SCR-104 | 활동 피드 전체 | M | FR-C05, A19 | `/feed` |
+| SCR-105a | 댓글 전체 보기 (일정·경기·사진·피드 공용) | M | FR-A19 | `/comments/[type]/[id]` |
 | SCR-105 | 명예의 전당 | M | FR-B06, E02 | `/hall-of-fame` |
 | SCR-106 | 클럽 홈 편집 (블록 목록 + 미리보기) | A | FR-E01~E04 | `/club/edit-home` |
 
@@ -355,6 +356,14 @@ flowchart TD
 - 안내는 첫 참석 응답 직후 1번, 이후 7일 간격, [다음에]를 누르면 30일 숨김
 - 알림을 못 받는 회원도 앱 안 알림함과 카톡 공유 카드로 소식을 받는다 (FR-A18)
 
+### FLOW-17. 댓글 (FR-A19)
+- 표시 위치: 일정 상세(SCR-102) 참석 현황 아래, 경기 상세(SCR-204) 결과 아래, 사진 뷰어(SCR-421) 아래 시트, 활동 피드 항목(SCR-104) 펼침
+- 기본 표시: 최근 2개 + "댓글 n개 모두 보기" → SCR-105a
+- 입력: 한 줄 입력창 + [보내기]. `@` 입력 시 클럽 회원 표시 이름 자동완성
+- 내 댓글 길게 누르기 → 수정·삭제 / 타인 댓글 → 신고 / 운영진 → 숨기기
+- 숨겨진 댓글은 회원에게 "운영진이 숨긴 댓글이에요"로 표시, 삭제된 댓글은 "삭제된 댓글이에요"
+- 채팅이 아니므로 실시간 입력 중 표시·읽음 표시는 없다. 새 댓글은 화면을 열 때와 당겨서 새로고침할 때 불러온다
+
 ### FLOW-14. 클럽 나가기 · 강퇴 · 재가입
 ```mermaid
 flowchart TD
@@ -414,6 +423,9 @@ flowchart TD
 | `match.confirmed` | 확정 | 참가자 | SCR-204 | OFF |
 | `level.up` / `badge.earned` | 레벨업·배지 | 본인 | SCR-502 | ON |
 | `feed.reaction` | 내 피드에 리액션 | 본인 | SCR-104 | OFF |
+| `comment.mention` | 댓글에서 나를 언급 | 언급된 사람 | 해당 댓글 위치 | ON |
+| `comment.onMine` | 내 경기·내 사진·내 피드에 댓글 | 대상 주인 | 해당 댓글 위치 | ON |
+| `comment.participant` | 참석한 일정·참가한 경기에 댓글 | 참석자·참가자 | 해당 댓글 위치 | OFF |
 | `rules.changed` | 로컬룰 변경 | 전체 | 변경 비교 | ON |
 | `bylaws.vote_opened` / `bylaws.amended` | 회칙 투표·개정 | 전체 | SCR-418 / SCR-417 | ON |
 | `join.requested` | 가입 신청 | 운영진 | SCR-407 | ON |

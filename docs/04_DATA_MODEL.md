@@ -563,6 +563,43 @@ create table feed_reactions (
 
 ---
 
+## 6-1. 댓글 (FR-A19)
+
+```sql
+create type comment_target as enum ('event', 'match', 'media', 'feed');
+
+create table comments (
+  id           uuid primary key default gen_random_uuid(),
+  club_id      uuid not null references clubs on delete cascade,
+  target_type  comment_target not null,
+  target_id    uuid not null,                       -- events / matches / media / feed_items 의 id (RPC에서 같은 클럽인지 검증)
+  author_id    uuid not null references profiles,
+  body         text not null check (char_length(body) between 1 and 500),
+  mentions     uuid[] not null default '{}',        -- 언급된 회원 (RPC가 같은 클럽 활성 회원만 남김)
+  status       text not null default 'visible' check (status in ('visible','hidden','deleted')),
+  hidden_by    uuid references profiles,
+  hidden_reason text,                               -- 운영진만 열람
+  edited_at    timestamptz,
+  created_at   timestamptz not null default now()
+);
+create index on comments (target_type, target_id, created_at);
+create index on comments (club_id, created_at desc);
+
+create table comment_reports (
+  id         uuid primary key default gen_random_uuid(),
+  comment_id uuid not null references comments on delete cascade,
+  reporter   uuid not null references profiles,
+  reason     text not null,
+  status     text not null default 'open' check (status in ('open','hidden','dismissed')),
+  created_at timestamptz not null default now(),
+  unique (comment_id, reporter)
+);
+```
+- 쓰기는 RPC만(`add_comment`, `edit_comment`, `delete_comment`, `hide_comment`, `report_comment`): 대상이 같은 클럽인지, 대상 접근 권한(예: 운영진 전용 앨범 사진)이 있는지, 1인 1분 5개 제한을 검사한다
+- 삭제는 소프트 삭제(`status='deleted'`, 본문 비움). 계정 삭제 시 본문은 남기고 작성자를 "탈퇴한 회원"으로 표시
+- 대상 행이 지워지면(경기 void, 사진 삭제) 댓글은 목록에서 숨기고 30일 뒤 정리 작업이 삭제
+- 일정·경기의 댓글 수는 조회 시 집계(`count(*) filter (where status='visible')`), 필요하면 이후 캐시 열 추가
+
 ## 7. 규칙(룰북)
 
 ```sql
@@ -891,6 +928,7 @@ create table analytics_events (
 | **P6 서버 전용** | player_ratings(쓰기), rating_events, xp_events, storage_usage, upload_reservations, club_subscriptions, billing_events, audit_logs, notifications(insert) | 클라이언트 쓰기 정책 없음 (service role·security definer만) |
 | **P7 운영진 읽기** | dues_payments(타인), no_shows, media_reports, storage_usage, local_rule_acks(집계) | `select using (is_club_admin(club_id) or user_id = auth.uid())` |
 | **P9 클럽 회원 상태** | club_members | 읽기: 같은 클럽 회원은 `status='active'` 행의 공개 열만(`removed_reason`은 운영진만 → 뷰 `club_members_public`로 노출), 본인 행은 항상. 쓰기: 본인 `display_name`(require_real_name이어도 가능), 나머지는 RPC(`leave_club`, `remove_member`, `approve_member`) |
+| **P10 댓글** | comments, comment_reports | 읽기: 클럽 회원(`status='visible'` 행 + 본인 행, 운영진은 전체). `hidden_reason`은 운영진만(뷰 `comments_public`으로 노출). 쓰기 정책 없음 → RPC 전용. comment_reports 읽기: 운영진 + 본인 |
 | **P8 공식 데이터** | rule_sources, rule_articles, rule_synonyms, local_rule_templates, badges, titles, plans, xp_rules, level_thresholds | `select using (true)` (로그인 사용자), 쓰기 없음 |
 
 예시

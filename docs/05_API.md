@@ -127,6 +127,16 @@
 | `equip_title` | club_id, title_id | void | C03 |
 | `react_feed` | feed_id, emoji | void | C05 |
 
+### 2.8 댓글 (FR-A19)
+| 함수 | 인자 | 반환 | 설명 |
+|---|---|---|---|
+| `list_comments` | target_type, target_id, cursor?, limit(≤50) | [{id, author{id, display_name, level}, body, mentions, status, edited, created_at}], next_cursor | 숨김·삭제는 자리표시 문구로 반환(운영진에게만 원문) |
+| `add_comment` | target_type, target_id, body, mentions[], idempotency_key | comment | 대상·같은 클럽·접근 권한 검사, 1분 5개 초과 → `RATE_LIMITED`, 알림 생성(언급·주인·참가자, 10분 묶음) |
+| `edit_comment` | comment_id, body, mentions[] | comment | 작성자만, `edited_at` 기록. 새로 추가된 언급에만 알림 |
+| `delete_comment` | comment_id | void | 작성자 또는 운영진(소프트 삭제) |
+| `hide_comment` / `unhide_comment` | comment_id, reason? | void | 운영진, 감사 로그 |
+| `report_comment` | comment_id, reason | void | 같은 사람 중복 신고는 무시, 운영진 알림 |
+
 ---
 
 ## 3. Edge Functions
