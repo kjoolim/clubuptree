@@ -131,6 +131,15 @@
       "load": "목록을 불러오지 못했어요",
       "create": "초대를 만들지 못했어요",
       "revoke": "폐기하지 못했어요"
+    },
+    "landing": {
+      "title": "클럽 초대",
+      "meta": "{{sport}} · 회원 {{count}}명 {{region}}",
+      "join": "가입하기",
+      "loginThenJoin": "로그인하고 가입",
+      "joinSoon": "가입 처리는 다음 단계에서 연결돼요",
+      "back": "초대 화면으로",
+      "invalid": "초대가 만료되었거나 사용할 수 없어요"
     }
   }
 }

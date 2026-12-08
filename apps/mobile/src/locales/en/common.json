@@ -131,6 +131,15 @@
       "load": "Could not load invites",
       "create": "Could not create invite",
       "revoke": "Could not revoke"
+    },
+    "landing": {
+      "title": "Club invite",
+      "meta": "{{sport}} · {{count}} members {{region}}",
+      "join": "Join",
+      "loginThenJoin": "Sign in to join",
+      "joinSoon": "Join handling lands in the next ticket",
+      "back": "Back to invite",
+      "invalid": "This invite is expired or unavailable"
     }
   }
 }
