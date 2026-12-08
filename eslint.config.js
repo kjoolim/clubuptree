@@ -25,4 +25,11 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "warn",
     },
   },
+  {
+    files: ["apps/mobile/**/*.{ts,tsx}"],
+    rules: {
+      // expo-font asset loading uses require()
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 );
