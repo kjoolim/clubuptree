@@ -15,10 +15,18 @@
     "profileInitial": "나"
   },
   "screens": {
-    "home": { "empty": "클럽 홈이 곧 여기에 보여요" },
-    "record": { "empty": "경기 기록이 곧 여기에 보여요" },
-    "rank": { "empty": "랭킹이 곧 여기에 보여요" },
-    "club": { "empty": "클럽 메뉴가 곧 여기에 보여요" }
+    "home": {
+      "empty": "클럽 홈이 곧 여기에 보여요"
+    },
+    "record": {
+      "empty": "경기 기록이 곧 여기에 보여요"
+    },
+    "rank": {
+      "empty": "랭킹이 곧 여기에 보여요"
+    },
+    "club": {
+      "empty": "클럽 메뉴가 곧 여기에 보여요"
+    }
   },
   "notFound": {
     "title": "페이지 없음",
@@ -72,6 +80,43 @@
       "otpSendFailed": "인증번호를 보내지 못했어요",
       "otpInvalid": "인증번호가 맞지 않아요",
       "oauthFailed": "로그인을 시작하지 못했어요"
+    }
+  },
+  "club": {
+    "create": {
+      "cta": "클럽 만들기",
+      "inviteCodeSoon": "초대코드로 가입 (곧)",
+      "title": "클럽 만들기",
+      "step": {
+        "basics": "이름·종목·지역",
+        "template": "홈 템플릿",
+        "ops": "운영 설정 (건너뛰기 가능)"
+      },
+      "name": "클럽 이름",
+      "sport": "종목",
+      "sportJokgu": "족구",
+      "sportGolf": "골프",
+      "region": "지역",
+      "template": "템플릿",
+      "templates": {
+        "event": "일정 우선",
+        "ranking": "랭킹 우선",
+        "community": "소통 우선"
+      },
+      "opsMode": "운영 방식",
+      "modeInvite": "초대 가입",
+      "modeRoster": "명부 운영",
+      "defaultTitles": "기본 직책: 회장 · 총무 · 경기이사",
+      "termName": "첫 임기 이름",
+      "termStarts": "임기 시작일",
+      "next": "다음",
+      "back": "이전",
+      "submit": "만들고 시작",
+      "skipOps": "운영 설정 건너뛰기",
+      "errors": {
+        "name": "클럽 이름은 2~30자로 입력해 주세요",
+        "failed": "클럽을 만들지 못했어요"
+      }
     }
   }
 }
