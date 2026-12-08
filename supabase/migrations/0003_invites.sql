@@ -189,6 +189,7 @@ begin
 end;
 $$;
 
+revoke execute on function public.generate_invite_code() from public, anon, authenticated;
 grant execute on function public.create_invite(uuid, timestamptz, int) to authenticated;
 grant execute on function public.list_invites(uuid) to authenticated;
 grant execute on function public.revoke_invite(uuid) to authenticated;

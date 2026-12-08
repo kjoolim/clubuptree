@@ -290,6 +290,10 @@ create policy club_members_update_own_display_name on public.club_members
 grant usage on schema public to anon, authenticated, service_role;
 grant select on public.club_directory to anon, authenticated, service_role;
 grant select on public.club_members_public to authenticated, service_role;
+-- 클라이언트 RPC는 명시적 grant만. 기본 PUBLIC EXECUTE 제거.
+alter default privileges in schema public
+  revoke execute on functions from public, anon;
+revoke execute on function public.set_updated_at() from public, anon, authenticated;
 grant execute on function public.is_club_member(uuid) to authenticated, service_role;
 grant execute on function public.is_club_admin(uuid) to authenticated, service_role;
 grant execute on function public.can_invite(uuid) to authenticated, service_role;

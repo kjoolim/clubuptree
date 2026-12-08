@@ -77,43 +77,51 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  r record;
 begin
-  -- club_members: PK (club_id,user_id) — 대상이 이미 있으면 from 행 삭제, 없으면 갱신
-  update public.club_members f
-  set user_id = p_to
-  where f.user_id = p_from
-    and not exists (
-      select 1 from public.club_members t
-      where t.club_id = f.club_id and t.user_id = p_to
-    );
-  delete from public.club_members where user_id = p_from;
+  if p_from is null or p_to is null or p_from = p_to then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
 
-  update public.club_members set removed_by = p_to where removed_by = p_from;
-  update public.invites set created_by = p_to where created_by = p_from;
-  update public.term_officers set user_id = p_to where user_id = p_from
-    and not exists (
-      select 1 from public.term_officers t2
-      where t2.term_id = term_officers.term_id and t2.user_id = p_to
-    );
-  delete from public.term_officers where user_id = p_from;
-  update public.home_layouts set published_by = p_to where published_by = p_from;
-  update public.audit_logs set actor_id = p_to where actor_id = p_from;
-  update public.clubs set created_by = p_to where created_by = p_from;
-  update public.club_settings set payer_user_id = p_to where payer_user_id = p_from;
-
-  update public.roster_links set placeholder_id = p_to where placeholder_id = p_from;
-  update public.roster_links set created_by = p_to where created_by = p_from;
-  update public.roster_links set claimed_by = p_to where claimed_by = p_from;
-
-  update public.member_private f
-  set user_id = p_to
-  where f.user_id = p_from
-    and not exists (
-      select 1 from public.member_private t
-      where t.club_id = f.club_id and t.user_id = p_to
-    );
-  delete from public.member_private where user_id = p_from;
-  update public.member_private set updated_by = p_to where updated_by = p_from;
+  -- 대상 목록만 처리. 복합키 충돌 테이블만 특별 처리, 나머지는 동적 UPDATE.
+  for r in select * from public.merge_member_reference_targets() loop
+    if r.table_name = 'club_members' and r.column_name = 'user_id' then
+      update public.club_members f
+      set user_id = p_to
+      where f.user_id = p_from
+        and not exists (
+          select 1 from public.club_members t
+          where t.club_id = f.club_id and t.user_id = p_to
+        );
+      delete from public.club_members where user_id = p_from;
+    elsif r.table_name = 'term_officers' and r.column_name = 'user_id' then
+      update public.term_officers f
+      set user_id = p_to
+      where f.user_id = p_from
+        and not exists (
+          select 1 from public.term_officers t
+          where t.term_id = f.term_id and t.user_id = p_to
+        );
+      delete from public.term_officers where user_id = p_from;
+    elsif r.table_name = 'member_private' and r.column_name = 'user_id' then
+      update public.member_private f
+      set user_id = p_to
+      where f.user_id = p_from
+        and not exists (
+          select 1 from public.member_private t
+          where t.club_id = f.club_id and t.user_id = p_to
+        );
+      delete from public.member_private where user_id = p_from;
+    elsif r.table_name = 'profiles' and r.column_name = 'merged_into' then
+      update public.profiles set merged_into = p_to where merged_into = p_from;
+    else
+      execute format(
+        'update public.%I set %I = $1 where %I = $2',
+        r.table_name, r.column_name, r.column_name
+      ) using p_to, p_from;
+    end if;
+  end loop;
 
   update public.profiles
   set merged_into = p_to,
@@ -169,6 +177,7 @@ declare
   v_uid uuid := auth.uid();
   v_hash text := encode(extensions.digest(p_token, 'sha256'), 'hex');
   v_link public.roster_links%rowtype;
+  v_self public.club_members%rowtype;
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
@@ -179,18 +188,32 @@ begin
     raise exception 'ROSTER_CLAIM_INVALID' using errcode = 'P0001';
   end if;
   if exists (
-    select 1 from public.club_members
-    where club_id = v_link.club_id and user_id = v_uid and status = 'active'
-  ) then
-    raise exception 'ROSTER_CLAIM_INVALID' using errcode = 'P0001';
-  end if;
-  if exists (
     select 1 from public.profiles where id = v_uid and is_placeholder
   ) then
     raise exception 'ROSTER_CLAIM_INVALID' using errcode = 'P0001';
   end if;
 
+  select * into v_self
+  from public.club_members
+  where club_id = v_link.club_id and user_id = v_uid;
+
+  if found then
+    if v_self.status = 'active' then
+      raise exception 'ROSTER_CLAIM_INVALID' using errcode = 'P0001';
+    end if;
+    if v_self.rejoin_blocked then
+      raise exception 'REJOIN_BLOCKED' using errcode = 'P0001';
+    end if;
+    -- 비활성 행을 지워 명부 행(역할·표시 이름)이 merge 후 살아남게 한다
+    delete from public.club_members
+    where club_id = v_link.club_id and user_id = v_uid;
+  end if;
+
   perform public.merge_member_references(v_link.placeholder_id, v_uid);
+
+  update public.club_members
+  set status = 'active', left_at = null, removed_by = null, removed_reason = null, rejoin_blocked = false
+  where club_id = v_link.club_id and user_id = v_uid;
 
   update public.roster_links
   set claimed_by = v_uid, claimed_at = now()
@@ -238,7 +261,8 @@ begin
 end;
 $$;
 
-grant execute on function public.merge_member_reference_targets() to authenticated;
+revoke execute on function public.merge_member_reference_targets() from public, anon, authenticated;
+revoke execute on function public.merge_member_references(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.merge_member_references(uuid, uuid) to service_role;
 grant execute on function public.create_roster_link(uuid, uuid, int) to authenticated;
 grant execute on function public.claim_roster_member(text) to authenticated;

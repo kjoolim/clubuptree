@@ -259,6 +259,7 @@ begin
 end;
 $$;
 
+revoke execute on function public.default_home_blocks(text) from public, anon, authenticated;
 grant execute on function public.create_club(text, public.sport_code, text, char, text, jsonb)
   to authenticated;
 
