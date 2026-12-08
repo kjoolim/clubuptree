@@ -1,0 +1,197 @@
+import type { Session, User } from '@supabase/supabase-js';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+import { ensureProfile, fetchOwnProfile, updateProfile } from '../../features/auth/api';
+import { setLocale } from '../i18n';
+import { getSupabase } from '../supabase/client';
+import { consumeReturnTo, getOAuthRedirectTo, rememberReturnTo } from './redirect';
+import type { AuthProviderId, AuthState, Profile, SignInEmailResult } from './types';
+
+type AuthContextValue = AuthState & {
+  signInWithOAuth: (provider: AuthProviderId) => Promise<void>;
+  requestEmailOtp: (email: string) => Promise<SignInEmailResult>;
+  verifyEmailOtp: (email: string, token: string) => Promise<SignInEmailResult>;
+  signOut: () => Promise<void>;
+  saveProfileSetup: (input: { nickname: string; locale: string }) => Promise<void>;
+  refreshProfile: () => Promise<void>;
+  rememberReturnTo: typeof rememberReturnTo;
+  consumeReturnTo: typeof consumeReturnTo;
+  appleEnabled: boolean;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+function isAppleEnabled(): boolean {
+  return process.env.EXPO_PUBLIC_APPLE_AUTH === '1';
+}
+
+function needsSetup(profile: Profile | null): boolean {
+  if (!profile) return true;
+  // 자동 채운 기본 닉네임만 있으면 확인 화면으로
+  return profile.nickname === '회원';
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+
+  const hydrateProfile = useCallback(async (nextUser: User | null) => {
+    if (!nextUser) {
+      setProfile(null);
+      return;
+    }
+    const ensured = await ensureProfile(nextUser.id);
+    setProfile(ensured);
+    await setLocale(ensured.locale === 'en' ? 'en' : 'ko');
+  }, []);
+
+  useEffect(() => {
+    const supabase = getSupabase();
+    let mounted = true;
+
+    supabase.auth
+      .getSession()
+      .then(async ({ data }) => {
+        if (!mounted) return;
+        setSession(data.session);
+        setUser(data.session?.user ?? null);
+        try {
+          await hydrateProfile(data.session?.user ?? null);
+        } finally {
+          if (mounted) setReady(true);
+        }
+      })
+      .catch(() => {
+        if (mounted) setReady(true);
+      });
+
+    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, next) => {
+      setSession(next);
+      setUser(next?.user ?? null);
+      try {
+        await hydrateProfile(next?.user ?? null);
+      } catch {
+        setProfile(null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [hydrateProfile]);
+
+  const signInWithOAuth = useCallback(async (provider: AuthProviderId) => {
+    if (provider === 'email') return;
+    if (provider === 'apple' && !isAppleEnabled()) {
+      throw new Error('APPLE_AUTH_DISABLED');
+    }
+    const supabase = getSupabase();
+    const redirectTo = getOAuthRedirectTo();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: provider === 'kakao' ? 'kakao' : provider === 'google' ? 'google' : 'apple',
+      options: {
+        redirectTo,
+        skipBrowserRedirect: false,
+      },
+    });
+    if (error) throw error;
+  }, []);
+
+  const requestEmailOtp = useCallback(async (email: string): Promise<SignInEmailResult> => {
+    const trimmed = email.trim();
+    if (!trimmed || !trimmed.includes('@')) {
+      return { ok: false, messageKey: 'auth.errors.invalidEmail' };
+    }
+    const supabase = getSupabase();
+    const { error } = await supabase.auth.signInWithOtp({
+      email: trimmed,
+      options: { shouldCreateUser: true, emailRedirectTo: getOAuthRedirectTo() },
+    });
+    if (error) return { ok: false, messageKey: 'auth.errors.otpSendFailed' };
+    return { ok: true };
+  }, []);
+
+  const verifyEmailOtp = useCallback(
+    async (email: string, token: string): Promise<SignInEmailResult> => {
+      const supabase = getSupabase();
+      const { error } = await supabase.auth.verifyOtp({
+        email: email.trim(),
+        token: token.trim(),
+        type: 'email',
+      });
+      if (error) return { ok: false, messageKey: 'auth.errors.otpInvalid' };
+      return { ok: true };
+    },
+    [],
+  );
+
+  const signOut = useCallback(async () => {
+    const supabase = getSupabase();
+    await supabase.auth.signOut();
+    setProfile(null);
+  }, []);
+
+  const saveProfileSetup = useCallback(async (input: { nickname: string; locale: string }) => {
+    const next = await updateProfile({
+      nickname: input.nickname.trim().slice(0, 20),
+      locale: input.locale,
+    });
+    setProfile(next);
+    await setLocale(next.locale === 'en' ? 'en' : 'ko');
+  }, []);
+
+  const refreshProfile = useCallback(async () => {
+    const next = await fetchOwnProfile();
+    setProfile(next);
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      ready,
+      session,
+      user,
+      profile,
+      needsProfileSetup: needsSetup(profile),
+      signInWithOAuth,
+      requestEmailOtp,
+      verifyEmailOtp,
+      signOut,
+      saveProfileSetup,
+      refreshProfile,
+      rememberReturnTo,
+      consumeReturnTo,
+      appleEnabled: isAppleEnabled(),
+    }),
+    [
+      ready,
+      session,
+      user,
+      profile,
+      signInWithOAuth,
+      requestEmailOtp,
+      verifyEmailOtp,
+      signOut,
+      saveProfileSetup,
+      refreshProfile,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth는 AuthProvider 안에서만 쓸 수 있어요');
+  return ctx;
+}

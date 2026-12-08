@@ -27,5 +27,51 @@
   "outbox": {
     "offline": "You're offline. We'll retry when you're back",
     "failed": "{{count}} requests failed to send"
+  },
+  "auth": {
+    "logout": "Log out",
+    "login": {
+      "title": "Sign in to ClubUpTree",
+      "subtitle": "Start with Kakao, Google, or email — no password",
+      "kakao": "Continue with Kakao",
+      "google": "Continue with Google",
+      "apple": "Continue with Apple",
+      "emailSection": "Email code",
+      "emailPlaceholder": "email@example.com",
+      "sendOtp": "Send code",
+      "otpPlaceholder": "6-digit code",
+      "verifyOtp": "Verify and continue",
+      "under14": "You must be 14 or older to join"
+    },
+    "onboarding": {
+      "title": "A tree that grows with records",
+      "slide1": "Keep attendance, matches, and rankings in one place",
+      "slide2": "Join from a Kakao link and confirm in a tap",
+      "slide3": "Admins run the club with roster and settings",
+      "next": "Next",
+      "skip": "Skip",
+      "start": "Get started"
+    },
+    "setup": {
+      "title": "Confirm profile",
+      "subtitle": "Check your nickname and language",
+      "nickname": "Nickname",
+      "nicknamePlaceholder": "What should we call you?",
+      "language": "Language",
+      "langKo": "한국어",
+      "langEn": "English",
+      "save": "Confirm"
+    },
+    "start": {
+      "title": "Start a club",
+      "hello": "Welcome, {{name}}",
+      "goHome": "Go to home"
+    },
+    "errors": {
+      "invalidEmail": "Check the email address",
+      "otpSendFailed": "Could not send the code",
+      "otpInvalid": "That code does not match",
+      "oauthFailed": "Could not start sign-in"
+    }
   }
 }

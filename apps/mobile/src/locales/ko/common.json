@@ -27,5 +27,51 @@
   "outbox": {
     "offline": "오프라인이에요. 연결되면 다시 보낼게요",
     "failed": "보내지 못한 요청이 {{count}}개 있어요"
+  },
+  "auth": {
+    "logout": "로그아웃",
+    "login": {
+      "title": "클럽업트리 로그인",
+      "subtitle": "비밀번호 없이 카카오·Google·이메일로 시작해요",
+      "kakao": "카카오로 계속",
+      "google": "Google로 계속",
+      "apple": "Apple로 계속",
+      "emailSection": "이메일 인증번호",
+      "emailPlaceholder": "email@example.com",
+      "sendOtp": "인증번호 보내기",
+      "otpPlaceholder": "6자리 인증번호",
+      "verifyOtp": "인증하고 시작",
+      "under14": "만 14세 미만은 가입할 수 없어요"
+    },
+    "onboarding": {
+      "title": "기록이 자라는 나무",
+      "slide1": "출석·경기·랭킹을 한곳에서 남겨요",
+      "slide2": "카톡 링크로 바로 들어와 참석하고 확인할 수 있어요",
+      "slide3": "운영진은 명부와 설정으로 클럽을 키워 가요",
+      "next": "다음",
+      "skip": "건너뛰기",
+      "start": "시작하기"
+    },
+    "setup": {
+      "title": "프로필 확인",
+      "subtitle": "닉네임과 언어를 확인해 주세요",
+      "nickname": "닉네임",
+      "nicknamePlaceholder": "어떻게 불러드릴까요?",
+      "language": "언어",
+      "langKo": "한국어",
+      "langEn": "English",
+      "save": "확인"
+    },
+    "start": {
+      "title": "클럽 시작",
+      "hello": "{{name}}님, 환영해요",
+      "goHome": "홈으로 가기"
+    },
+    "errors": {
+      "invalidEmail": "이메일 주소를 확인해 주세요",
+      "otpSendFailed": "인증번호를 보내지 못했어요",
+      "otpInvalid": "인증번호가 맞지 않아요",
+      "oauthFailed": "로그인을 시작하지 못했어요"
+    }
   }
 }
