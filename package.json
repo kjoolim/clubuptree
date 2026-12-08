@@ -10,8 +10,10 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "node scripts/verify-workspace.mjs && pnpm -r --if-present test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "build:shared": "pnpm --filter @clubuptree/core build:shared"
   },
+
   "prettier": "@clubuptree/config/prettier",
   "devDependencies": {
     "@clubuptree/config": "workspace:*",

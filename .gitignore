@@ -45,6 +45,8 @@ android/
 # Supabase local
 supabase/.branches
 supabase/.temp
+# packages/core → Edge 공유 복사본 (pnpm build:shared)
+supabase/functions/_shared/core/
 
 # Test / tooling
 .maestro/
