@@ -1,0 +1,78 @@
+import { ActivityIndicator, Pressable, Text, type AccessibilityState } from 'react-native';
+
+import { useTheme } from './theme';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'danger-text';
+export type ButtonSize = 'md' | 'lg';
+
+type Props = {
+  label: string;
+  onPress?: () => void;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  disabled?: boolean;
+  loading?: boolean;
+  accessibilityLabel?: string;
+};
+
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  size = 'md',
+  disabled = false,
+  loading = false,
+  accessibilityLabel,
+}: Props) {
+  const theme = useTheme();
+  const height = size === 'lg' ? theme.size.buttonLg : theme.size.touchMin;
+  const isDisabled = disabled || loading;
+
+  const bg =
+    variant === 'primary'
+      ? theme.colors.brand
+      : variant === 'soft'
+        ? theme.colors.brandSoft
+        : 'transparent';
+  const color =
+    variant === 'primary'
+      ? theme.colors.onBrand
+      : variant === 'danger-text'
+        ? theme.colors.danger
+        : variant === 'soft'
+          ? theme.colors.brandText
+          : theme.colors.ink;
+  const borderWidth = variant === 'secondary' ? 1 : 0;
+
+  const accessibilityState: AccessibilityState = {
+    disabled: isDisabled,
+    busy: loading,
+  };
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={accessibilityState}
+      disabled={isDisabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: height,
+        paddingHorizontal: theme.space[4],
+        borderRadius: theme.radius.md,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: bg,
+        borderWidth,
+        borderColor: theme.colors.lineStrong,
+        opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
+      })}
+    >
+      {loading ? (
+        <ActivityIndicator color={color} />
+      ) : (
+        <Text style={{ ...theme.text.label, color }}>{label}</Text>
+      )}
+    </Pressable>
+  );
+}
