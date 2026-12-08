@@ -1,8 +1,8 @@
 import type { KeyValueStore } from "./types";
 
 /**
- * Native KeyValueStore placeholder — MMKV lands in T-009 / M10.
- * In-memory only so web-first M0 does not pull native native modules yet.
+ * Native KeyValueStore placeholder — MMKV는 M10(T-100+)에서 연결.
+ * 웹 우선 M0에서는 인메모리만 제공한다.
  */
 const memory = new Map<string, string>();
 

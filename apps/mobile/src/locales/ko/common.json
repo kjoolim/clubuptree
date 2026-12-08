@@ -23,5 +23,9 @@
   "notFound": {
     "title": "페이지 없음",
     "goHome": "홈으로"
+  },
+  "outbox": {
+    "offline": "오프라인이에요. 연결되면 다시 보낼게요",
+    "failed": "보내지 못한 요청이 {{count}}개 있어요"
   }
 }

@@ -1,22 +1,22 @@
+import { createStore, del, clear, get, set } from "idb-keyval";
+
 import type { KeyValueStore } from "./types";
 
-/**
- * Web KeyValueStore — IndexedDB via a tiny in-memory fallback until idb-keyval (T-009).
- * T-009 will replace the memory map with IndexedDB.
- */
-const memory = new Map<string, string>();
+const store = createStore("clubuptree", "kv");
 
+/** Web KeyValueStore — IndexedDB (idb-keyval). */
 export const keyValueStore: KeyValueStore = {
   async getItem(key) {
-    return memory.has(key) ? (memory.get(key) ?? null) : null;
+    const value = await get<string>(key, store);
+    return value ?? null;
   },
   async setItem(key, value) {
-    memory.set(key, value);
+    await set(key, value, store);
   },
   async removeItem(key) {
-    memory.delete(key);
+    await del(key, store);
   },
   async clear() {
-    memory.clear();
+    await clear(store);
   },
 };

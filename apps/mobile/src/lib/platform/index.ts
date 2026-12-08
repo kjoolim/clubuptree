@@ -19,3 +19,7 @@ export type {
 } from "./types";
 
 export { keyValueStore } from "./keyValueStore";
+
+export { useOnline } from "./useOnline";
+export { onlineMonitor } from "./online";
+export type { OnlineMonitor, OnlineStatus } from "./online.types";

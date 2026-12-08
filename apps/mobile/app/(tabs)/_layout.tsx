@@ -3,6 +3,8 @@ import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { t } from "../../src/lib/i18n";
+import { OfflineBanner } from "../../src/lib/outbox";
+import { useOnline } from "../../src/lib/platform";
 import { TopBar } from "../../src/ui/TopBar";
 import { useTheme } from "../../src/ui/theme";
 
@@ -37,12 +39,14 @@ export default function TabsLayout() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const tabBarHeight = theme.size.tabBar + insets.bottom;
+  const { isOnline } = useOnline();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <View style={{ paddingTop: insets.top, backgroundColor: theme.colors.surface }}>
         <TopBar />
       </View>
+      <OfflineBanner visible={!isOnline} />
       <View style={{ flex: 1 }}>
         <Tabs
           screenOptions={{
