@@ -108,7 +108,7 @@ describe('TC-CORE-HP 핸디 정책 (08 §3.6-1)', () => {
 
   it('TC-CORE-HP-09: age_basis event_date vs year_end', () => {
     const birthYear = 1963;
-    const rules = [{ id: 'r60', label: '60세 이상', when: { age_gte: 62 }, adjust: { op: 'add', value: 2 } }];
+    const rules = [{ id: 'r60', label: '60세 이상', when: { age_gte: 62 }, adjust: { op: 'add' as const, value: 2 } }];
     const m = {
       clubHandicapScreen: BASE_HANDICAP,
       birthYear,
