@@ -1,11 +1,13 @@
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 
+import { getSiteUrl } from '../env';
+
 const RETURN_TO_KEY = 'clubuptree:auth:returnTo';
 
 export function getOAuthRedirectTo(): string {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    return `${window.location.origin}/login`;
+  if (Platform.OS === 'web') {
+    return `${getSiteUrl()}/login`;
   }
   return Linking.createURL('login');
 }

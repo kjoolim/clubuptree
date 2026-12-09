@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
+import { pushEntryFor } from '../../../lib/platform/browserContext';
+import { getBrowserContext, openInExternalBrowser } from '../../../lib/platform/browserEnv';
 import { pushRegistrar } from '../../../lib/platform/pushRegistrar';
 import {
   getVapidPublicKey,
@@ -13,6 +15,7 @@ import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
+import { IosInstallGuide } from '../../install/IosInstallGuide';
 import {
   countPushSubscribers,
   getNotificationPrefs,
@@ -40,6 +43,7 @@ export function NotificationSettingsScreen() {
   const [error, setError] = useState(false);
   const [pushOn, setPushOn] = useState(false);
   const pushConfigurable = isVapidPublicKeyConfigured();
+  const [pushEntry] = useState(() => pushEntryFor(getBrowserContext()));
 
   useEffect(() => {
     if (!pushConfigurable) {
@@ -108,13 +112,24 @@ export function NotificationSettingsScreen() {
       {error ? <Banner tone="danger" message={t('notifications.settings.error')} /> : null}
 
       <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('notifications.settings.push')}</Text>
-      <Toggle
-        value={pushOn}
-        disabled={!pushConfigurable}
-        onValueChange={(v) => void togglePush(v)}
-        accessibilityLabel={t('notifications.settings.push')}
-      />
-      {!pushConfigurable ? (
+      {pushEntry === 'iosInstall' ? <IosInstallGuide /> : null}
+      {pushEntry === 'openExternal' ? (
+        <>
+          <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+            {t('install.kakao.pushBlocked')}
+          </Text>
+          <Button label={t('install.kakao.open')} variant="secondary" onPress={openInExternalBrowser} />
+        </>
+      ) : null}
+      {pushEntry === 'toggle' ? (
+        <Toggle
+          value={pushOn}
+          disabled={!pushConfigurable}
+          onValueChange={(v) => void togglePush(v)}
+          accessibilityLabel={t('notifications.settings.push')}
+        />
+      ) : null}
+      {pushEntry === 'toggle' && !pushConfigurable ? (
         <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
           {t('notifications.settings.pushUnavailable')}
         </Text>

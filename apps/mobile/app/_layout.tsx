@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
+import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
 import { AuthProvider } from '../src/lib/auth/AuthContext';
 import '../src/lib/i18n';
 import { initSentry } from '../src/lib/sentry';
@@ -61,6 +62,7 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      <KakaoInAppBanner />
       <Stack
         screenOptions={{
           headerShown: false,

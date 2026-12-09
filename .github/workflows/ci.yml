@@ -29,6 +29,12 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Fixture ↔ pgTAP drift check
+        run: |
+          node scripts/gen-handicap-pgtap.mjs
+          node scripts/gen-awards-pgtap.mjs
+          git diff --exit-code supabase/tests
+
       - name: Lint
         run: pnpm lint
 
@@ -40,6 +46,18 @@ jobs:
 
       - name: Unit tests (Vitest · Jest)
         run: pnpm test
+
+      - name: Web export smoke + bundle secret grep
+        env:
+          APP_ENV: production
+          REQUIRE_SUPABASE_ENV: '1'
+          EXPO_PUBLIC_SUPABASE_URL: https://ci-placeholder.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+        run: |
+          pnpm --filter @clubuptree/mobile export:web
+          test -f apps/mobile/dist/sw.js
+          test -f apps/mobile/dist/manifest.json
+          bash scripts/check-web-bundle.sh apps/mobile/dist
 
   deno-edge-tests:
     name: deno · edge function tests

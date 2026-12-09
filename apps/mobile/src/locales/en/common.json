@@ -322,6 +322,21 @@
     "goodsRow": "{{item}} · {{on}}",
     "finance": "{{year}} dues {{dues}} · sponsorship cash {{cash}} · goods {{goods}}"
   },
+  "install": {
+    "kakao": {
+      "message": "Opened inside KakaoTalk. Open in Safari or Chrome to get notifications",
+      "open": "Open in browser",
+      "dismiss": "Close",
+      "dismissLabel": "Close KakaoTalk notice",
+      "pushBlocked": "Notifications can't be turned on inside KakaoTalk. Turn them on in your browser"
+    },
+    "ios": {
+      "title": "Add to Home Screen to get notifications",
+      "step1": "Tap the [Share] button at the bottom of Safari",
+      "step2": "Tap [Add to Home Screen]",
+      "step3": "Open ClubUpTree from the home screen icon and turn on notifications"
+    }
+  },
   "notifications": {
     "inbox": {
       "title": "Notifications",

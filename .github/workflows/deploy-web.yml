@@ -1,0 +1,173 @@
+# Build once in GHA → vercel deploy --prebuilt
+# PR → preview, main → production (*.vercel.app; no custom domain yet)
+#
+# Required secrets (skip with notice if any missing):
+#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+# Build env (GitHub Variables — EXPO_PUBLIC_* only). Pilot needs just
+#   EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY (dev project, used by preview and
+#   production). Optional: EXPO_PUBLIC_VAPID_PUBLIC_KEY, EXPO_PUBLIC_SENTRY_DSN, EXPO_PUBLIC_SITE_URL.
+#   _STG/_PRD overrides only once those Supabase projects exist.
+
+name: Deploy web (Vercel)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-web-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: vercel · prebuilt deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # Public build-time values only. Unset vars arrive as "" — app.config.ts skips empties
+      # (firstNonEmpty) so pilot builds fall back to the dev EXPO_PUBLIC_SUPABASE_* pair.
+      APP_ENV: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'production' || 'staging' }}
+      REQUIRE_SUPABASE_ENV: '1'
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_SUPABASE_URL_STG: ${{ vars.EXPO_PUBLIC_SUPABASE_URL_STG }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY_STG: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY_STG }}
+      EXPO_PUBLIC_SUPABASE_URL_PRD: ${{ vars.EXPO_PUBLIC_SUPABASE_URL_PRD }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY_PRD: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY_PRD }}
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      EXPO_PUBLIC_SENTRY_DSN_STG: ${{ vars.EXPO_PUBLIC_SENTRY_DSN_STG }}
+      EXPO_PUBLIC_SENTRY_DSN_PRD: ${{ vars.EXPO_PUBLIC_SENTRY_DSN_PRD }}
+      EXPO_PUBLIC_SITE_URL: ${{ vars.EXPO_PUBLIC_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Vercel secrets
+        id: secrets
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::Skipping Vercel deploy — missing VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID secrets. Add them under Settings → Secrets and variables → Actions after creating the Vercel project."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.secrets.outputs.skip != 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - if: steps.secrets.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Install
+        run: pnpm install --frozen-lockfile
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Install Vercel CLI
+        run: npm install -g vercel@41
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Pull Vercel project settings
+        working-directory: apps/mobile
+        run: |
+          ENV_NAME=preview
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            ENV_NAME=production
+          fi
+          vercel pull --yes --environment="$ENV_NAME" --token="$VERCEL_TOKEN"
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Verify resolved Supabase env
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          npx expo config --type public --json > /tmp/expo-config.json
+          node -e '
+            const c = require("/tmp/expo-config.json");
+            const x = c.extra || {};
+            if (!x.supabaseUrl || !x.supabaseAnonKey) {
+              console.error("::error::Supabase URL/anon key resolved empty — set the EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY repo variables");
+              process.exit(1);
+            }
+            console.log("APP_ENV=" + x.appEnv + " supabaseUrl=" + x.supabaseUrl);
+          '
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Build (vercel build / Expo web)
+        working-directory: apps/mobile
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            vercel build --prod --token="$VERCEL_TOKEN"
+          else
+            vercel build --token="$VERCEL_TOKEN"
+          fi
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Bundle must not contain secrets
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          roots=()
+          [ -d dist ] && roots+=(dist)
+          [ -d .vercel/output ] && roots+=(.vercel/output)
+          if [ ${#roots[@]} -eq 0 ]; then
+            echo "::error::No dist or .vercel/output to scan"
+            exit 1
+          fi
+          bash ../../scripts/check-web-bundle.sh "${roots[@]}"
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Deploy prebuilt
+        working-directory: apps/mobile
+        id: deploy
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            url=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          else
+            url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $url"
+
+      - if: >-
+          steps.secrets.outputs.skip != 'true' &&
+          github.event_name == 'pull_request' &&
+          steps.deploy.outputs.url != ''
+        name: Comment preview URL on PR
+        continue-on-error: true
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = '${{ steps.deploy.outputs.url }}';
+            const body = `**Vercel preview:** ${url}`;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes('**Vercel preview:**'));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }

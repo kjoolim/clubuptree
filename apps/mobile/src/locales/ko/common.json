@@ -322,6 +322,21 @@
     "goodsRow": "{{item}} · {{on}}",
     "finance": "{{year}}년 회비 수납 {{dues}}원 · 찬조 현금 {{cash}}원 · 물품 {{goods}}건"
   },
+  "install": {
+    "kakao": {
+      "message": "카카오톡 안에서 열렸어요. 알림은 Safari나 Chrome에서 받을 수 있어요",
+      "open": "외부 브라우저로 열기",
+      "dismiss": "닫기",
+      "dismissLabel": "카카오톡 안내 닫기",
+      "pushBlocked": "카카오톡 안에서는 알림을 켤 수 없어요. 외부 브라우저에서 켜 주세요"
+    },
+    "ios": {
+      "title": "홈 화면에 추가하면 알림을 받을 수 있어요",
+      "step1": "Safari 아래쪽 [공유] 버튼을 눌러요",
+      "step2": "[홈 화면에 추가]를 눌러요",
+      "step3": "홈 화면의 클럽업트리 아이콘으로 열고 알림을 켜요"
+    }
+  },
   "notifications": {
     "inbox": {
       "title": "알림함",
