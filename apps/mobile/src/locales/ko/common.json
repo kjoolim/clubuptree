@@ -471,8 +471,8 @@
       "coursePlaceholder": "예: OO CC",
       "holesLabel": "홀 수",
       "holes": {
-        "18": "18홀",
-        "9": "9홀"
+        "9": "9홀",
+        "18": "18홀"
       },
       "par": "기준 타수(파)",
       "companions": "동반자",
@@ -682,6 +682,12 @@
       "error": "순위를 불러오지 못했어요",
       "share": "결과 공유",
       "shareTitle": "월례회 결과"
+    }
+  },
+  "golf": {
+    "kind": {
+      "screen": "스크린",
+      "field": "필드"
     }
   }
 }

@@ -471,8 +471,8 @@
       "coursePlaceholder": "e.g. Oak Hills",
       "holesLabel": "Holes",
       "holes": {
-        "18": "18 holes",
-        "9": "9 holes"
+        "9": "9 holes",
+        "18": "18 holes"
       },
       "par": "Par",
       "companions": "Playing partners",
@@ -682,6 +682,12 @@
       "error": "Could not load standings",
       "share": "Share results",
       "shareTitle": "Tournament results"
+    }
+  },
+  "golf": {
+    "kind": {
+      "screen": "Screen",
+      "field": "Field"
     }
   }
 }
