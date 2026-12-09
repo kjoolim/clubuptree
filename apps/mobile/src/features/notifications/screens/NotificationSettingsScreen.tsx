@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { pushRegistrar } from '../../../lib/platform/pushRegistrar';
+import {
+  getVapidPublicKey,
+  isVapidPublicKeyConfigured,
+} from '../../../lib/platform/vapidPublicKey';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { Toggle } from '../../../ui/Toggle';
@@ -35,6 +39,14 @@ export function NotificationSettingsScreen() {
   const [subscribers, setSubscribers] = useState<number | null>(null);
   const [error, setError] = useState(false);
   const [pushOn, setPushOn] = useState(false);
+  const pushConfigurable = isVapidPublicKeyConfigured();
+
+  useEffect(() => {
+    if (!pushConfigurable) {
+      // Side effect: surface misconfig in the console once on mount.
+      getVapidPublicKey();
+    }
+  }, [pushConfigurable]);
 
   useEffect(() => {
     void getNotificationPrefs()
@@ -98,9 +110,15 @@ export function NotificationSettingsScreen() {
       <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('notifications.settings.push')}</Text>
       <Toggle
         value={pushOn}
+        disabled={!pushConfigurable}
         onValueChange={(v) => void togglePush(v)}
         accessibilityLabel={t('notifications.settings.push')}
       />
+      {!pushConfigurable ? (
+        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+          {t('notifications.settings.pushUnavailable')}
+        </Text>
+      ) : null}
 
       <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('notifications.settings.keys')}</Text>
       {TOGGLE_KEYS.map((key) => (

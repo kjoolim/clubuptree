@@ -6,21 +6,27 @@ type Props = {
   value: boolean;
   onValueChange: (next: boolean) => void;
   accessibilityLabel: string;
+  disabled?: boolean;
 };
 
-export function Toggle({ value, onValueChange, accessibilityLabel }: Props) {
+export function Toggle({ value, onValueChange, accessibilityLabel, disabled = false }: Props) {
   const theme = useTheme();
 
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ checked: value }}
-      onPress={() => onValueChange(!value)}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      onPress={() => {
+        if (disabled) return;
+        onValueChange(!value);
+      }}
       style={{
         width: 52,
         height: theme.size.touchMin,
         justifyContent: 'center',
+        opacity: disabled ? 0.45 : 1,
       }}
     >
       <View

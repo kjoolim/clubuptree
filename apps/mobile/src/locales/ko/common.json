@@ -331,6 +331,7 @@
       "title": "알림 설정",
       "error": "알림 설정을 저장하지 못했어요",
       "push": "웹 푸시 받기",
+      "pushUnavailable": "VAPID 공개 키가 없어 웹 푸시를 켤 수 없어요",
       "keys": "알림 종류",
       "quiet": "방해금지 {{start}}시 ~ {{end}}시",
       "saveQuiet": "방해금지 저장",
