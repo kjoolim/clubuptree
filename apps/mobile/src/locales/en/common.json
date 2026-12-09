@@ -235,9 +235,26 @@
       "save": "Save",
       "error": "Could not save the event"
     },
+    "list": {
+      "title": "Events",
+      "empty": "No upcoming events",
+      "error": "Could not load events",
+      "going": "{{count}} going"
+    },
     "detail": {
-      "placeholderTitle": "Event",
-      "placeholderBody": "Detail and RSVP come in the next ticket ({{id}})"
+      "error": "Could not save your RSVP",
+      "goingCount": "Going {{count}} / {{capacity}}",
+      "waitlist": "Waitlist #{{pos}}",
+      "attendees": "Attendees",
+      "noAttendees": "No one has RSVP’d yet",
+      "going": "Going",
+      "notGoing": "Not going",
+      "maybe": "Maybe"
+    },
+    "next": {
+      "title": "Next event",
+      "empty": "No upcoming events",
+      "cta": "RSVP"
     }
   }
 }

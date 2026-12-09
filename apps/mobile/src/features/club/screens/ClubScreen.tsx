@@ -1,10 +1,12 @@
 import { useRouter, type Href } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Button } from '../../../ui/Button';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
+import { listClubEvents } from '../../events/rsvpApi';
 import { useClubStore } from '../clubStore';
 
 export function ClubScreen() {
@@ -13,12 +15,48 @@ export function ClubScreen() {
   const router = useRouter();
   const { activeClubId, clubs } = useClubStore();
   const active = clubs.find((c) => c.id === activeClubId);
+  const [nextEvent, setNextEvent] = useState<{ id: string; title: string; starts_at: string } | null>(null);
+
+  useEffect(() => {
+    if (!activeClubId) {
+      setNextEvent(null);
+      return;
+    }
+    void listClubEvents(activeClubId)
+      .then((rows) => {
+        const upcoming = rows
+          .filter((r) => new Date(r.starts_at).getTime() >= Date.now() - 60_000)
+          .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+        setNextEvent(upcoming ? { id: upcoming.id, title: upcoming.title, starts_at: upcoming.starts_at } : null);
+      })
+      .catch(() => setNextEvent(null));
+  }, [activeClubId]);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.space[4], gap: theme.space[3], justifyContent: 'center' }}>
       <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
         {active?.name ?? t('screens.club.empty')}
       </Text>
+
+      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.next.title')}</Text>
+      {nextEvent ? (
+        <View style={{ gap: theme.space[2] }}>
+          <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.ink }}>
+            {nextEvent.title}
+            {'\n'}
+            <Text style={{ color: theme.colors.inkMuted }}>{new Date(nextEvent.starts_at).toLocaleString()}</Text>
+          </Text>
+          <Button
+            label={t('events.next.cta')}
+            onPress={() => router.push(`/event/${nextEvent.id}` as Href)}
+            accessibilityLabel={t('events.next.cta')}
+          />
+        </View>
+      ) : (
+        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('events.next.empty')}</Text>
+      )}
+
+      <Button label={t('events.list.title')} onPress={() => router.push('/events' as Href)} variant="secondary" accessibilityLabel={t('events.list.title')} />
       <Button label={t('club.switch.title')} onPress={() => router.push('/club/switch' as Href)} accessibilityLabel={t('club.switch.title')} />
       <Button label={t('club.members.title')} onPress={() => router.push('/club/members' as Href)} accessibilityLabel={t('club.members.title')} />
       <Button

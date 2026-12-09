@@ -235,9 +235,26 @@
       "save": "저장",
       "error": "일정을 저장하지 못했어요"
     },
+    "list": {
+      "title": "일정",
+      "empty": "예정된 일정이 없어요",
+      "error": "일정을 불러오지 못했어요",
+      "going": "참석 {{count}}"
+    },
     "detail": {
-      "placeholderTitle": "일정",
-      "placeholderBody": "상세·참석 응답은 다음 단계에서 연결됩니다 ({{id}})"
+      "error": "참석 응답을 저장하지 못했어요",
+      "goingCount": "참석 {{count}} / {{capacity}}",
+      "waitlist": "대기 {{pos}}번이에요",
+      "attendees": "참석자",
+      "noAttendees": "아직 참석자가 없어요",
+      "going": "참석",
+      "notGoing": "불참",
+      "maybe": "미정"
+    },
+    "next": {
+      "title": "다음 일정",
+      "empty": "예정된 일정이 없어요",
+      "cta": "참석 응답"
     }
   }
 }
