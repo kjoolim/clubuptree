@@ -1,7 +1,7 @@
 -- T-035: TC-DB-MT-01 · 02 · 04 · 05 (+ hours=0, 명부)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(17);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -9,7 +9,8 @@ values
  ('d0000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','s1a@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
  ('d0000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','s1b@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
  ('d0000000-0000-4000-8000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','s2a@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
- ('d0000000-0000-4000-8000-000000000005','00000000-0000-0000-0000-000000000000','authenticated','authenticated','s2b@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now());
+ ('d0000000-0000-4000-8000-000000000005','00000000-0000-0000-0000-000000000000','authenticated','authenticated','s2b@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
+ ('d0000000-0000-4000-8000-000000000099','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ph@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now());
 
 insert into public.profiles(id, nickname) values
  ('d0000000-0000-4000-8000-000000000001','owner'),
@@ -18,6 +19,8 @@ insert into public.profiles(id, nickname) values
  ('d0000000-0000-4000-8000-000000000004','s2a'),
  ('d0000000-0000-4000-8000-000000000005','s2b');
 
+insert into public.profiles(id, nickname, is_placeholder) values
+ ('d0000000-0000-4000-8000-000000000099','명부자리', true);
 create or replace function test_as_user(p_uid uuid) returns void language plpgsql as $$
 begin
   execute 'set local role authenticated';
@@ -228,6 +231,39 @@ select is(
   (public.resolve_dispute((select id from tmp_d3), 'voided')->>'status'),
   'void',
   'TC-DB-MT-05 voided → void'
+);
+
+-- TC-DB-RS-06: 명부 포함 경기 — 비운영진 입력 시 auto_confirm 불가
+set local role postgres;
+update club_settings set auto_confirm_hours = 48 where club_id = (select id from tmp_club);
+insert into club_members(club_id,user_id,role,status) values
+ ((select id from tmp_club),'d0000000-0000-4000-8000-000000000099','member','active')
+on conflict do nothing;
+select test_as_user('d0000000-0000-4000-8000-000000000002');
+create temporary table tmp_rs06 as
+select public.submit_jokgu_match(jsonb_build_object(
+  'club_id', (select id from tmp_club),
+  'side1', jsonb_build_array('d0000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-000000000099'),
+  'side2', jsonb_build_array('d0000000-0000-4000-8000-000000000004','d0000000-0000-4000-8000-000000000005'),
+  'sets', jsonb_build_array(
+    jsonb_build_object('s1',15,'s2',3),
+    jsonb_build_object('s1',15,'s2',2)
+  )
+)) as id;
+
+select is(
+  (select auto_confirm_at is null from matches where id = (select id from tmp_rs06)),
+  true,
+  'TC-DB-RS-06 명부 포함 → auto_confirm_at null'
+);
+
+set local role postgres;
+update matches set auto_confirm_at = now() - interval '1 hour' where id = (select id from tmp_rs06);
+select public.auto_confirm_matches();
+select is(
+  (select status::text from matches where id = (select id from tmp_rs06)),
+  'pending',
+  'TC-DB-RS-06 시간 경과 후에도 pending 유지'
 );
 
 select * from finish();

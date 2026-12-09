@@ -19,6 +19,14 @@ begin
       and m.auto_confirm_at is not null
       and m.auto_confirm_at <= now()
       and s.auto_confirm_hours > 0
+      -- TC-DB-RS-06: 명부(placeholder) 참가 경기는 자동 확정 제외
+      and not exists (
+        select 1
+        from public.match_participants mp
+        join public.profiles p on p.id = mp.user_id
+        where mp.match_id = m.id
+          and p.is_placeholder
+      )
   ),
   upd as (
     update public.matches m
@@ -341,6 +349,7 @@ declare
   u uuid;
   v_entered_side int;
   v_notify uuid;
+  v_has_placeholder boolean := false;
 begin
   if v_uid is null then
     raise exception 'UNAUTHORIZED' using errcode = 'P0001';
@@ -367,6 +376,13 @@ begin
   select array_agg((x)::uuid) into v_side2
   from jsonb_array_elements_text(coalesce(p_payload->'side2', '[]'::jsonb)) as t(x);
   v_sets := coalesce(p_payload->'sets', '[]'::jsonb);
+
+  select exists (
+    select 1
+    from public.profiles p
+    where p.is_placeholder
+      and p.id = any(coalesce(v_side1, array[]::uuid[]) || coalesce(v_side2, array[]::uuid[]))
+  ) into v_has_placeholder;
 
   if coalesce(array_length(v_side1, 1), 0) < 1 or coalesce(array_length(v_side2, 1), 0) < 1 then
     raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
@@ -405,6 +421,7 @@ begin
     v_uid, v_admin, v_key,
     case
       when v_admin then null
+      when v_has_placeholder then null -- TC-DB-RS-06: 명부 포함은 운영진 확인 필요
       when coalesce(v_settings.auto_confirm_hours, 0) <= 0 then null
       else now() + make_interval(hours => v_settings.auto_confirm_hours)
     end
