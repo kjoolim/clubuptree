@@ -249,7 +249,30 @@
       "noAttendees": "No one has RSVP’d yet",
       "going": "Going",
       "notGoing": "Not going",
-      "maybe": "Maybe"
+      "maybe": "Maybe",
+      "attendance": "Take attendance"
+    },
+    "attendance": {
+      "title": "Attendance",
+      "roster": "Roster",
+      "qr": "Show QR",
+      "empty": "No one has RSVP’d going",
+      "toggle": "Mark {{name}} present",
+      "confirm": "Confirm attendance",
+      "confirmed": "{{attended}} present · {{noShows}} no-shows",
+      "error": "Could not save attendance",
+      "qrHint": "Members scan this code to check in. It refreshes every 30 seconds.",
+      "qrCode": "Attendance QR token",
+      "expires": "Expires {{at}}"
+    },
+    "scan": {
+      "title": "QR check-in",
+      "hint": "Enter or scan the token shown on the admin phone.",
+      "token": "Attendance token",
+      "placeholder": "Paste token",
+      "submit": "Check in",
+      "ok": "Checked in",
+      "error": "Check-in failed"
     },
     "next": {
       "title": "Next event",

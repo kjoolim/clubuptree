@@ -1,7 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { getSupabase } from '../../../lib/supabase/client';
 import { Banner } from '../../../ui/Banner';
@@ -118,6 +118,15 @@ export function EventDetailScreen() {
             ) : null}
             {error ? <Banner tone="danger" message={t('events.detail.error')} /> : null}
             <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.detail.attendees')}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('events.detail.attendance')}
+              onPress={() => router.push(`/event/${id}/attendance` as Href)}
+            >
+              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+                {t('events.detail.attendance')}
+              </Text>
+            </Pressable>
           </View>
         }
         renderItem={({ item }) => <ListRow title={item.name} />}
