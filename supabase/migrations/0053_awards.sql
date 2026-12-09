@@ -480,16 +480,73 @@ declare
   v_uid uuid := auth.uid();
   v_event public.events%rowtype;
   v_g jsonb;
+  v_type public.award_types%rowtype;
   v_type_id uuid;
   v_user_id uuid;
-  v_override jsonb;
   v_reason text;
   v_basis jsonb;
+  v_types jsonb;
+  v_gross jsonb;
+  v_net jsonb;
+  v_history jsonb;
+  v_manual jsonb := '[]'::jsonb;
+  v_auto jsonb;
+  v_auto_row jsonb;
+  v_auto_user uuid;
 begin
   if v_uid is null then raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001'; end if;
   select * into v_event from public.events where id = p_event_id;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0001'; end if;
   if not public.is_club_admin(v_event.club_id) then raise exception 'FORBIDDEN' using errcode = 'P0001'; end if;
+
+  -- 수동 항목은 클라이언트 지정을 assign 입력으로 사용 (자동 배정 비교 대상)
+  for v_g in select * from jsonb_array_elements(coalesce(p_grants, '[]'::jsonb)) loop
+    v_type_id := nullif(v_g->>'award_type_id', '')::uuid;
+    v_user_id := nullif(v_g->>'user_id', '')::uuid;
+    if v_type_id is null or v_user_id is null then
+      continue;
+    end if;
+    select * into v_type from public.award_types where id = v_type_id;
+    if found and v_type.method = 'manual' then
+      v_manual := v_manual || jsonb_build_array(jsonb_build_object(
+        'award_type_id', v_type_id::text,
+        'user_id', v_user_id::text
+      ));
+    end if;
+  end loop;
+
+  select coalesce(jsonb_agg(to_jsonb(t) order by t.priority, t.id), '[]'::jsonb)
+  into v_types
+  from public.award_types t
+  where t.club_id = v_event.club_id and t.active;
+
+  v_gross := coalesce((
+    select jsonb_agg(jsonb_build_object('user_id', s->>'user_id', 'rank', (s->>'rank')::int) order by (s->>'rank')::int)
+    from jsonb_array_elements(public.get_tournament_standings(p_event_id, 'gross')) s
+  ), '[]'::jsonb);
+  v_net := coalesce((
+    select jsonb_agg(jsonb_build_object('user_id', s->>'user_id', 'rank', (s->>'rank')::int) order by (s->>'rank')::int)
+    from jsonb_array_elements(public.get_tournament_standings(p_event_id, 'net')) s
+  ), '[]'::jsonb);
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'user_id', g.user_id::text,
+    'award_type_id', g.award_type_id::text,
+    'granted_at', g.granted_at
+  ) order by g.granted_at desc), '[]'::jsonb)
+  into v_history
+  from public.award_grants g
+  where g.club_id = v_event.club_id and g.status = 'granted';
+
+  v_auto := public._awards_assign(jsonb_build_object(
+    'event_date', coalesce(v_event.starts_at, now()),
+    'award_types', v_types,
+    'gross_standings', v_gross,
+    'net_standings', v_net,
+    'stats', '{}'::jsonb,
+    'history', v_history,
+    'manual', v_manual
+  ));
 
   for v_g in select * from jsonb_array_elements(coalesce(p_grants, '[]'::jsonb)) loop
     v_type_id := nullif(v_g->>'award_type_id', '')::uuid;
@@ -497,6 +554,27 @@ begin
     if v_type_id is null or v_user_id is null then
       continue;
     end if;
+
+    select * into v_type from public.award_types where id = v_type_id;
+    if not found or v_type.club_id <> v_event.club_id then
+      raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+    end if;
+
+    if not exists (
+      select 1 from public.club_members cm
+      where cm.club_id = v_event.club_id
+        and cm.user_id = v_user_id
+        and cm.status = 'active'
+    ) then
+      raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+    end if;
+
+    select a into v_auto_row
+    from jsonb_array_elements(coalesce(v_auto, '[]'::jsonb)) a
+    where a->>'award_type_id' = v_type_id::text
+    limit 1;
+
+    v_auto_user := nullif(v_auto_row->>'user_id', '')::uuid;
     v_reason := null;
     select nullif(trim(coalesce(o->>'reason', '')), '') into v_reason
     from jsonb_array_elements(coalesce(p_overrides, '[]'::jsonb)) o
@@ -506,7 +584,22 @@ begin
     if v_g ? 'override_reason' then
       v_reason := coalesce(nullif(trim(coalesce(v_g->>'override_reason', '')), ''), v_reason);
     end if;
-    v_basis := coalesce(v_g->'basis', '{}'::jsonb);
+
+    if v_auto_user is distinct from v_user_id then
+      if v_reason is null then
+        raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+      end if;
+      v_basis := jsonb_build_object(
+        'method', 'override',
+        'requested_user_id', v_user_id,
+        'auto_user_id', v_auto_user,
+        'auto_basis', coalesce(v_auto_row->'basis', '{}'::jsonb)
+      );
+    else
+      v_basis := coalesce(v_auto_row->'basis', '{}'::jsonb);
+      v_reason := null;
+    end if;
+
     insert into public.award_grants (
       club_id, award_type_id, event_id, user_id, basis, granted_by, override_reason
     ) values (

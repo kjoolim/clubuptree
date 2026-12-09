@@ -1,0 +1,132 @@
+{
+  "eventDate": "2025-06-15",
+  "grossStandings": [{ "user_id": "A", "rank": 1 }],
+  "netStandings": [
+    { "user_id": "A", "rank": 1 },
+    { "user_id": "B", "rank": 2 },
+    { "user_id": "C", "rank": 3 },
+    { "user_id": "D", "rank": 4 }
+  ],
+  "stdTypes": [
+    {
+      "id": "medalist",
+      "name": "메달리스트",
+      "method": "rank",
+      "criteria": { "metric": "gross", "rank": 1 },
+      "priority": 10
+    },
+    {
+      "id": "net1",
+      "name": "네트 1위",
+      "method": "rank",
+      "criteria": { "metric": "net", "rank": 1 },
+      "priority": 20,
+      "group_key": "순위상"
+    },
+    {
+      "id": "net2",
+      "name": "네트 2위",
+      "method": "rank",
+      "criteria": { "metric": "net", "rank": 2 },
+      "priority": 21,
+      "group_key": "순위상"
+    },
+    {
+      "id": "net3",
+      "name": "네트 3위",
+      "method": "rank",
+      "criteria": { "metric": "net", "rank": 3 },
+      "priority": 22,
+      "group_key": "순위상"
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-CORE-AW-01",
+      "title": "중복 방지 없음",
+      "dedupe": {},
+      "expectUsers": { "medalist": "A", "net1": "A", "net2": "B", "net3": "C" }
+    },
+    {
+      "id": "TC-CORE-AW-02",
+      "title": "대회 내 1인 1개",
+      "dedupe": { "max_per_event": 1 },
+      "expectUsers": { "medalist": "A", "net1": "B", "net2": "C", "net3": "D" },
+      "expectSkip": { "award": "net1", "user_id": "A", "reason": "max_per_event" }
+    },
+    {
+      "id": "TC-CORE-AW-03",
+      "title": "네트1 6개월 재수상 금지 + 대회 내 1개",
+      "dedupe": { "max_per_event": 1 },
+      "typeDedupe": {
+        "net1": {
+          "max_per_event": 1,
+          "same_award_cooldown": { "unit": "months", "value": 6 }
+        }
+      },
+      "history": [{ "user_id": "B", "award_type_id": "net1", "granted_at": "2025-03-01" }],
+      "expectUsers": { "medalist": "A", "net1": "C", "net2": "B", "net3": "D" },
+      "expectSkip": { "award": "net1", "user_id": "B", "reason": "same_award_cooldown" }
+    },
+    {
+      "id": "TC-CORE-AW-04",
+      "title": "묶음 순위상 대회 내 1개",
+      "dedupe": { "group_once_per_event": true },
+      "expectDistinctNet": true
+    },
+    {
+      "id": "TC-CORE-AW-05",
+      "title": "연 2회 상한",
+      "dedupe": { "max_per_year": 2 },
+      "history": [
+        { "user_id": "A", "award_type_id": "net2", "granted_at": "2025-01-10" },
+        { "user_id": "A", "award_type_id": "net3", "granted_at": "2025-02-10" }
+      ],
+      "expectNotUser": { "award": "medalist", "user_id": "A" },
+      "expectUsers": { "net1": "B" },
+      "expectSkip": { "award": "medalist", "user_id": "A", "reason": "max_per_year" }
+    },
+    {
+      "id": "TC-CORE-AW-06",
+      "title": "후보 부족",
+      "dedupe": {},
+      "extraTypes": [
+        {
+          "id": "net4",
+          "name": "네트 4위",
+          "method": "rank",
+          "criteria": { "metric": "net", "rank": 4 },
+          "priority": 23
+        }
+      ],
+      "netStandingsSlice": 3,
+      "expectUsers": { "net4": null },
+      "expectEmpty": "net4"
+    },
+    {
+      "id": "TC-CORE-AW-07",
+      "title": "수동 상 중복 경고·유지",
+      "dedupe": { "max_per_event": 1 },
+      "extraTypes": [
+        {
+          "id": "longest",
+          "name": "롱기스트",
+          "method": "manual",
+          "criteria": {},
+          "priority": 30,
+          "dedupe": { "max_per_event": 1 }
+        }
+      ],
+      "manual": [{ "award_type_id": "longest", "user_id": "A" }],
+      "expectUsers": { "longest": "A" },
+      "expectWarning": "longest",
+      "expectSkip": { "award": "longest", "user_id": "A", "reason": "max_per_event" }
+    },
+    {
+      "id": "TC-CORE-AW-08",
+      "title": "같은 입력 2회 동일",
+      "dedupe": { "max_per_event": 1 },
+      "idempotent": true
+    }
+  ]
+}

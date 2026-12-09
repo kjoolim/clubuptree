@@ -112,6 +112,7 @@
 | T-045 | 골프 통계·랭킹 | FR-B04, B14 | 랭킹 스크린/필드 토글, 평균 타수·베스트·최근 5라운드 | T-042 | P0 |
 | T-046 | 조건별 핸디 정책 | FR-B16, SCR-210·435, 04 §6-2 | handicap_policies·member_fixed_handicaps·handicap_snapshots, core `handicap/policy.ts`(기준값·가산/고정 규칙·합산 방식·상하한·반올림·나이 기준) + 테스트 벡터, 정책 편집 화면, 대회 핸디 미리보기·수동 조정(사유)·고정, 순위표에 적용 근거 표시. 월례회 네트 계산은 스냅샷 기준 | T-041, T-019 | P1 |
 | T-047 | 시상·중복 수상 방지 | FR-H01~H04, FLOW-20, SCR-211·436·437 | award_types·award_grants, core `awards/assign.ts`(우선순위 배정, 대회 내 개수 제한·기간 재수상 금지·묶음 중복 금지·연간 횟수, 다음 순위 승계, 건너뛴 사유) + 테스트, 시상 항목 관리, 시상 미리보기·확정(수동 변경 사유 필수), 수상 이력·다음 수상 가능일, 명예의 전당·피드 연동 | T-044, T-046 | P1 |
+| T-048 | 시상 취소(revoke_award) | FR-H03, 05_API §2.9 | RPC `revoke_award`(grant_id, reason): 운영진만, status=revoked + 감사 로그, 멱등. 앱 수상 이력에서 취소 UI. pgTAP: 비운영진 거부·사유 필수·감사 로그 | T-047 | P1 |
 
 ## M5. 성장
 
