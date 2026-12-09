@@ -9,9 +9,10 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   accessibilityLabel?: string;
+  disabled?: boolean;
 };
 
-export function SegmentedControl({ options, value, onChange, accessibilityLabel }: Props) {
+export function SegmentedControl({ options, value, onChange, accessibilityLabel, disabled = false }: Props) {
   const theme = useTheme();
 
   return (
@@ -23,6 +24,7 @@ export function SegmentedControl({ options, value, onChange, accessibilityLabel 
         padding: theme.space[1],
         borderRadius: theme.radius.pill,
         backgroundColor: theme.colors.surfaceAlt,
+        opacity: disabled ? 0.45 : 1,
       }}
     >
       {options.map((option) => {
@@ -33,7 +35,7 @@ export function SegmentedControl({ options, value, onChange, accessibilityLabel 
             accessibilityRole="tab"
             accessibilityLabel={option.label}
             accessibilityState={{ selected }}
-            onPress={() => onChange(option.value)}
+            onPress={() => { if (!disabled) onChange(option.value); }}
             style={{
               flex: 1,
               minHeight: theme.size.touchMin - theme.space[2],

@@ -8,7 +8,7 @@ const policyRowSchema = z.object({
   name: z.string(),
   base: z.enum(['club_screen', 'club_field', 'fixed', 'recent_avg']),
   recent_n: z.number().nullable().optional(),
-  rules: z.array(z.record(z.unknown())),
+  rules: z.array(z.record(z.string(), z.unknown())),
   combine: z.enum(['sum', 'best_one']),
   min_value: z.union([z.number(), z.string()]).transform(Number),
   max_value: z.union([z.number(), z.string()]).transform(Number),

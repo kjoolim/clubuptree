@@ -144,7 +144,7 @@ export function TournamentHandicapsScreen() {
                 keyboardType="numeric"
                 style={{
                   borderWidth: 1,
-                  borderColor: theme.colors.border,
+                  borderColor: theme.colors.line,
                   borderRadius: theme.radius.md,
                   padding: theme.space[2],
                   fontFamily: fontFamily.regular,
@@ -159,7 +159,7 @@ export function TournamentHandicapsScreen() {
                 placeholder={t('handicap.event.overrideReason')}
                 style={{
                   borderWidth: 1,
-                  borderColor: theme.colors.border,
+                  borderColor: theme.colors.line,
                   borderRadius: theme.radius.md,
                   padding: theme.space[2],
                   fontFamily: fontFamily.regular,

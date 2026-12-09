@@ -97,7 +97,7 @@ export function HandicapPolicyScreen() {
             placeholder={t('handicap.policy.name')}
             style={{
               borderWidth: 1,
-              borderColor: theme.colors.border,
+              borderColor: theme.colors.line,
               borderRadius: theme.radius.md,
               padding: theme.space[3],
               fontFamily: fontFamily.regular,
@@ -110,7 +110,7 @@ export function HandicapPolicyScreen() {
         <SegmentedControl
           accessibilityLabel={t('handicap.policy.combine')}
           value={combine}
-          onChange={setCombine}
+          onChange={(v) => setCombine(v as 'sum' | 'best_one')}
           disabled={!isAdmin}
           options={[
             { value: 'sum', label: t('handicap.policy.combineSum') },
@@ -122,7 +122,7 @@ export function HandicapPolicyScreen() {
         <SegmentedControl
           accessibilityLabel={t('handicap.policy.ageBasis')}
           value={ageBasis}
-          onChange={setAgeBasis}
+          onChange={(v) => setAgeBasis(v as 'year_end' | 'event_date')}
           disabled={!isAdmin}
           options={[
             { value: 'year_end', label: t('handicap.policy.ageYearEnd') },
@@ -140,7 +140,7 @@ export function HandicapPolicyScreen() {
           style={{
             minHeight: 200,
             borderWidth: 1,
-            borderColor: theme.colors.border,
+            borderColor: theme.colors.line,
             borderRadius: theme.radius.md,
             padding: theme.space[3],
             fontFamily: fontFamily.regular,
