@@ -16,6 +16,13 @@ const rowSchema = z.object({
   delta_30d: z.union([z.number(), z.string()]).transform((v) => Number(v)),
 });
 
+const recentRoundSchema = z.object({
+  match_id: z.string().uuid(),
+  played_at: z.string(),
+  gross: z.number(),
+  round_kind: z.enum(['screen', 'field']),
+});
+
 const statsSchema = z.object({
   rating_series: z.array(z.record(z.string(), z.unknown())),
   recent: z.array(z.record(z.string(), z.unknown())),
@@ -34,16 +41,23 @@ const statsSchema = z.object({
       })
       .nullable()
       .optional(),
+    avg_gross: z.union([z.number(), z.string(), z.null()]).transform((v) => (v == null ? null : Number(v))).optional(),
+    best_gross: z.union([z.number(), z.null()]).optional(),
+    recent_rounds: z.array(recentRoundSchema).optional(),
   }),
   head_to_head: z.array(z.record(z.string(), z.unknown())),
 });
 
+export type GolfRecentRound = z.infer<typeof recentRoundSchema>;
+
 export type LeaderboardRow = z.infer<typeof rowSchema>;
 export type MemberStats = z.infer<typeof statsSchema>;
 
+export type LeaderboardMetric = 'elo' | 'handicap_screen' | 'handicap_field';
+
 export async function getLeaderboard(
   clubId: string,
-  opts?: { metric?: 'elo'; seasonId?: string | null; limit?: number; offset?: number },
+  opts?: { metric?: LeaderboardMetric; seasonId?: string | null; limit?: number; offset?: number },
 ): Promise<LeaderboardRow[]> {
   const { data, error } = await getSupabase().rpc('get_leaderboard', {
     p_club_id: clubId,
@@ -60,11 +74,13 @@ export async function getMemberStats(
   clubId: string,
   userId: string,
   sport: 'jokgu' | 'golf' = 'jokgu',
+  metric?: LeaderboardMetric,
 ): Promise<MemberStats> {
   const { data, error } = await getSupabase().rpc('get_member_stats', {
     p_club_id: clubId,
     p_user_id: userId,
     p_sport: sport,
+    p_metric: metric ?? null,
   });
   if (error) throw error;
   return statsSchema.parse(data);

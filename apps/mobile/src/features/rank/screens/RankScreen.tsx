@@ -12,10 +12,21 @@ import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
-import { getLeaderboard, listSeasons, type LeaderboardRow, type SeasonRow } from '../api';
+import {
+  getLeaderboard,
+  listSeasons,
+  type LeaderboardMetric,
+  type LeaderboardRow,
+  type SeasonRow,
+} from '../api';
 
 function formatDelta(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
+}
+
+function formatRatingValue(value: number, metric: LeaderboardMetric): string {
+  if (metric === 'elo') return String(Math.round(value));
+  return value.toFixed(1);
 }
 
 export function RankScreen() {
@@ -28,7 +39,15 @@ export function RankScreen() {
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
   const [seasons, setSeasons] = useState<SeasonRow[]>([]);
   const [filter, setFilter] = useState<'all' | 'season'>('all');
+  const [handicapKind, setHandicapKind] = useState<'screen' | 'field'>('screen');
   const [error, setError] = useState(false);
+
+  const isGolf = club?.sport === 'golf';
+  const metric: LeaderboardMetric = isGolf
+    ? handicapKind === 'screen'
+      ? 'handicap_screen'
+      : 'handicap_field'
+    : 'elo';
 
   const activeSeason = useMemo(
     () => seasons.find((s) => !s.closed_at) ?? seasons[0] ?? null,
@@ -42,8 +61,8 @@ export function RankScreen() {
     setSeasons(seasonList);
     const open = seasonList.find((s) => !s.closed_at) ?? null;
     const seasonId = filter === 'season' ? open?.id ?? seasonList[0]?.id ?? null : null;
-    setRows(await getLeaderboard(clubId, { seasonId }));
-  }, [clubId, filter]);
+    setRows(await getLeaderboard(clubId, { seasonId, metric }));
+  }, [clubId, filter, metric]);
 
   useEffect(() => {
     void reload().catch(() => setError(true));
@@ -82,6 +101,17 @@ export function RankScreen() {
                 { value: 'season', label: t('rank.filterSeason') },
               ]}
             />
+            {isGolf ? (
+              <SegmentedControl
+                accessibilityLabel={t('rank.handicapKind.label')}
+                value={handicapKind}
+                onChange={(v) => setHandicapKind(v as 'screen' | 'field')}
+                options={[
+                  { value: 'screen', label: t('rank.handicapKind.screen') },
+                  { value: 'field', label: t('rank.handicapKind.field') },
+                ]}
+              />
+            ) : null}
             {filter === 'season' && activeSeason ? (
               <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
                 {activeSeason.name}
@@ -109,10 +139,12 @@ export function RankScreen() {
                   <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('rank.my')}</Text>
                   <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
                     {mine.provisional
-                      ? t('rank.provisional', { n: mine.games, min: 10 })
+                      ? isGolf
+                        ? t('rank.provisionalGolf', { n: mine.games, min: 3 })
+                        : t('rank.provisional', { n: mine.games, min: 10 })
                       : t('rank.myLine', {
                           rank: mine.rank ?? '–',
-                          value: Math.round(mine.value),
+                          value: formatRatingValue(mine.value, metric),
                           delta: formatDelta(mine.delta_30d),
                         })}
                   </Text>
@@ -156,14 +188,16 @@ export function RankScreen() {
               title={`${rankLabel}  ${item.user.nickname ?? ''}`}
               subtitle={
                 item.provisional
-                  ? t('rank.provisional', { n: item.games, min: 10 })
+                  ? isGolf
+                    ? t('rank.provisionalGolf', { n: item.games, min: 3 })
+                    : t('rank.provisional', { n: item.games, min: 10 })
                   : t('rank.rowMeta', {
                       games: item.games,
-                      value: Math.round(item.value),
+                      value: formatRatingValue(item.value, metric),
                       delta: formatDelta(item.delta_30d),
                     })
               }
-              value={String(Math.round(item.value))}
+              value={formatRatingValue(item.value, metric)}
               onPress={() => router.push(`/rank/member/${item.user.id}` as Href)}
               accessibilityLabel={item.user.nickname ?? item.user.id}
             />

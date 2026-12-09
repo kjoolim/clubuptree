@@ -613,6 +613,12 @@
     "my": "My rank",
     "myLine": "#{{rank}} · {{value}} · 30d {{delta}}",
     "provisional": "Provisional · {{n}}/{{min}} games",
+    "provisionalGolf": "Provisional · {{n}}/{{min}} rounds",
+    "handicapKind": {
+      "label": "Handicap basis",
+      "screen": "Screen",
+      "field": "Field"
+    },
     "list": "Standings",
     "rowMeta": "{{games}} games · {{value}} · {{delta}}",
     "howItWorks": "How is skill rating calculated?",
@@ -630,7 +636,15 @@
       "record": "{{wins}}W {{losses}}L · {{rate}}% win rate",
       "bestPartner": "Best partner {{name}} · {{rate}}% together",
       "series": "Rating trend",
-      "seriesCount": "{{n}} rating events"
+      "seriesCount": "{{n}} rating events",
+      "golfRecord": "{{games}} rounds · avg {{avg}} · best {{best}}",
+      "recentRounds": "Last 5 rounds",
+      "recentRoundsEmpty": "No confirmed rounds yet",
+      "roundLine": "{{date}} · {{kind}} · {{gross}} strokes",
+      "roundKind": {
+        "screen": "Screen",
+        "field": "Field"
+      }
     },
     "homeTop3": "Top 3",
     "filterAll": "All time",

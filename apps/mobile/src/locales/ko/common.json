@@ -613,6 +613,12 @@
     "my": "내 순위",
     "myLine": "{{rank}}위 · {{value}} · 30일 {{delta}}",
     "provisional": "배치 중 · {{n}}/{{min}}경기",
+    "provisionalGolf": "배치 중 · {{n}}/{{min}}라운드",
+    "handicapKind": {
+      "label": "핸디 기준",
+      "screen": "스크린",
+      "field": "필드"
+    },
     "list": "순위",
     "rowMeta": "{{games}}경기 · {{value}} · {{delta}}",
     "howItWorks": "실력 점수는 어떻게 계산되나요?",
@@ -630,7 +636,15 @@
       "record": "{{wins}}승 {{losses}}패 · 승률 {{rate}}%",
       "bestPartner": "베스트 파트너 {{name}} · 함께할 때 승률 {{rate}}%",
       "series": "점수 추이",
-      "seriesCount": "기록 {{n}}건"
+      "seriesCount": "기록 {{n}}건",
+      "golfRecord": "{{games}}라운드 · 평균 {{avg}}타 · 베스트 {{best}}타",
+      "recentRounds": "최근 5라운드",
+      "recentRoundsEmpty": "확정된 라운드가 없어요",
+      "roundLine": "{{date}} · {{kind}} · {{gross}}타",
+      "roundKind": {
+        "screen": "스크린",
+        "field": "필드"
+      }
     },
     "homeTop3": "랭킹 Top 3",
     "filterAll": "전체",
