@@ -1,5 +1,8 @@
 # main 푸시 → clubuptree-dev 에 db push + functions deploy
 # 필수 Secrets (없으면 잡 실패): SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, SUPABASE_DB_PASSWORD
+#
+# db push는 직접 DB 호스트(IPv6)가 아니라 Supavisor 세션 풀러(IPv4) URL로 연결한다.
+# GitHub-hosted runner에는 IPv6가 없어 직접 호스트 연결이 실패한다.
 
 name: Deploy clubuptree-dev
 
@@ -53,19 +56,36 @@ jobs:
         with:
           version: 3.5.0
 
-      # CLI 3.5+: link has no --password; db push targets local unless --remote
+      # CLI 3.5+: link has no --password; used for project metadata / functions
       - name: Link clubuptree-dev
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
 
-      - name: db push (linked remote)
+      # Direct DB host is IPv6-only; GH runners lack IPv6 → use session pooler (IPv4).
+      # CLI 3.5: --remote=<url> accepts a postgres URL; --password is unused for URLs.
+      - name: db push via session pooler (IPv4)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: >
-          supabase db push --remote
-          --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
-          --yes
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          REGION=$(curl -fsS \
+            -H "Authorization: Bearer ${SUPABASE_ACCESS_TOKEN}" \
+            "https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}" \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin).get("region") or "")')
+          if [ -z "$REGION" ]; then
+            echo "::error::Could not resolve project region from Management API"
+            exit 1
+          fi
+          echo "pooler region=${REGION}"
+          ENC_PW=$(python3 -c 'import os,urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')
+          DB_URL="postgresql://postgres.${SUPABASE_PROJECT_REF}:${ENC_PW}@aws-0-${REGION}.pooler.supabase.com:5432/postgres"
+          echo "::add-mask::${ENC_PW}"
+          echo "::add-mask::${DB_URL}"
+          echo "Pushing migrations via Supavisor session pooler (IPv4)…"
+          supabase db push --remote="${DB_URL}" --yes
 
       - name: functions deploy (all)
         env:
