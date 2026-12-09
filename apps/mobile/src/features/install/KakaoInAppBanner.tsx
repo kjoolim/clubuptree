@@ -46,7 +46,7 @@ export function KakaoInAppBanner() {
           </Text>
         </Pressable>
       </View>
-      <Button label={t('install.kakao.open')} onPress={openInExternalBrowser} />
+      <Button label={t('install.kakao.open')} variant="secondary" onPress={openInExternalBrowser} />
     </View>
   );
 }
