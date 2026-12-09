@@ -46,3 +46,5 @@ export {
   validateJokguMatch,
 } from './sports/jokgu.js';
 export type { JokguRules, JokguSetScore, JokguValidation } from './sports/jokgu.js';
+export { rankTournamentStandings } from './tournament/standings.js';
+export type { StandingRow, StandingRowInput } from './tournament/standings.js';

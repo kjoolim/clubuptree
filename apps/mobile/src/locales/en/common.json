@@ -410,7 +410,9 @@
       "maybe": "Maybe",
       "attendance": "Take attendance",
       "teams": "Make teams",
-      "groups": "Golf groups"
+      "groups": "Golf groups",
+      "standings": "Tournament standings",
+      "bulkResults": "Bulk score entry"
     },
     "attendance": {
       "title": "Attendance",
@@ -470,8 +472,8 @@
       "coursePlaceholder": "e.g. Oak Hills",
       "holesLabel": "Holes",
       "holes": {
-        "18": "18 holes",
-        "9": "9 holes"
+        "9": "9 holes",
+        "18": "18 holes"
       },
       "par": "Par",
       "companions": "Playing partners",
@@ -642,5 +644,51 @@
     "seasonClose": "Close & archive",
     "seasonChampion": "Season champion",
     "seasonRange": "{{start}} – {{end}}"
+  },
+  "tournament": {
+    "bulk": {
+      "title": "Bulk score entry",
+      "hint": "Enter gross scores per attendee; each round is confirmed immediately.",
+      "adminOnly": "Only admins can enter bulk scores.",
+      "roundKind": "Round type",
+      "course": "Course",
+      "coursePlaceholder": "e.g. Oak Valley",
+      "holes": "Holes",
+      "par": "Par",
+      "colName": "Name",
+      "colGross": "Gross",
+      "submit": "Save & confirm",
+      "saved": "Saved {{count}} round(s)",
+      "viewStandings": "View standings",
+      "error": {
+        "load": "Could not load event",
+        "save": "Could not save",
+        "validation": "Check your inputs",
+        "forbidden": "Not allowed"
+      }
+    },
+    "standings": {
+      "title": "Tournament standings",
+      "mode": {
+        "gross": "Gross",
+        "net": "Net"
+      },
+      "colName": "Name",
+      "colGross": "G",
+      "colNet": "N",
+      "grossShort": "G {{n}}",
+      "handicapSource": "HCP {{value}} ({{metric}})",
+      "netStubHint": "Net uses club handicap (screen/field) for now. Tournament snapshots ship in T-046.",
+      "empty": "No confirmed scores yet",
+      "error": "Could not load standings",
+      "share": "Share results",
+      "shareTitle": "Tournament results"
+    }
+  },
+  "golf": {
+    "kind": {
+      "screen": "Screen",
+      "field": "Field"
+    }
   }
 }
