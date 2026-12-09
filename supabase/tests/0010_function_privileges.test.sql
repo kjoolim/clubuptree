@@ -57,7 +57,10 @@ insert into allow_list(sig) values
   ('delete_sponsorship(p_id uuid)'),
   ('list_club_sponsorships(p_club_id uuid, p_year integer)'),
   ('sponsorship_summary(p_club_id uuid, p_year integer)'),
-  ('club_finance_summary(p_club_id uuid, p_year integer)');
+  ('club_finance_summary(p_club_id uuid, p_year integer)'),
+  ('can_make_teams(p_event uuid)'),
+  ('save_team_sheet(p_payload jsonb)'),
+  ('finalize_team_sheet(p_sheet_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
