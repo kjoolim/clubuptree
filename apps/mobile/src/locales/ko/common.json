@@ -240,7 +240,9 @@
     "refresh": "새로고침",
     "noClub": "클럽을 선택해 주세요",
     "jokguCard": "족구 · {{side}}팀 확인 요청",
-    "jokguRow": "족구 경기"
+    "jokguRow": "족구 경기",
+    "golfCard": "골프 · 동반자 확인 요청",
+    "golfRow": "골프 라운드"
   },
   "push": {
     "match": {
@@ -453,6 +455,53 @@
         "DEUCE_CAP": "듀스 상한을 넘었어요",
         "INVALID_SCORE": "점수가 올바르지 않아요",
         "SERIES_OVER": "이미 끝난 경기에 세트가 더 있어요"
+      }
+    },
+    "golf": {
+      "title": "골프 라운드 입력",
+      "ruleBanner": "동반자에게 확인 요청이 가면 확정 후 핸디캡이 반영돼요",
+      "roundKind": "라운드 유형",
+      "kind": {
+        "screen": "스크린",
+        "field": "필드"
+      },
+      "course": "코스명",
+      "coursePlaceholder": "예: OO CC",
+      "holesLabel": "홀 수",
+      "holes": {
+        "18": "18홀",
+        "9": "9홀"
+      },
+      "par": "기준 타수(파)",
+      "companions": "동반자",
+      "me": "나",
+      "addCompanion": "+ 추가",
+      "soloHint": "동반자 없이도 저장할 수 있어요",
+      "companionScoresHint": "동반자를 탭해서 각자 타수를 입력하세요",
+      "myScore": "내 타수",
+      "vsPar": "{{sign}}{{n}}",
+      "evenPar": "이븐",
+      "grossRange": "타수는 18~200 사이여야 해요",
+      "padClear": "지움",
+      "padHoles": "홀별",
+      "holeByHole": "홀별 타수",
+      "hole": "{{n}}홀",
+      "mulligan": "멀리건 사용",
+      "mulliganHint": "로컬 규칙이 적용된 라운드로 기록돼요",
+      "saveAndRequest": "저장하고 동반자에게 확인 요청",
+      "saveSolo": "저장하면 확인 절차 없이 기록돼요",
+      "fixHint": "코스·타수를 입력하면 저장할 수 있어요",
+      "error": "라운드를 저장하지 못했어요",
+      "validationFailed": "입력값이 올바르지 않아요",
+      "pendingTitle": "확인 대기 중",
+      "pendingBody": "동반자에게 확인 요청을 보냈어요",
+      "viewMatch": "경기 보기",
+      "backToRecord": "기록 탭으로",
+      "reason": {
+        "course": "코스명을 입력해 주세요",
+        "par": "기준 타수(파)를 확인해 주세요",
+        "gross": "모든 플레이어의 타수를 입력해 주세요",
+        "noClub": "클럽을 선택해 주세요"
       }
     },
     "detail": {

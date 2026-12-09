@@ -240,7 +240,9 @@
     "refresh": "Refresh",
     "noClub": "Pick a club first",
     "jokguCard": "Jokgu · team {{side}} confirm",
-    "jokguRow": "Jokgu match"
+    "jokguRow": "Jokgu match",
+    "golfCard": "Golf · confirm with partners",
+    "golfRow": "Golf round"
   },
   "push": {
     "match": {
@@ -453,6 +455,53 @@
         "DEUCE_CAP": "Over the deuce cap",
         "INVALID_SCORE": "Invalid score",
         "SERIES_OVER": "Extra set after the match ended"
+      }
+    },
+    "golf": {
+      "title": "Record golf round",
+      "ruleBanner": "After partners confirm, your club handicap updates",
+      "roundKind": "Round type",
+      "kind": {
+        "screen": "Screen",
+        "field": "Field"
+      },
+      "course": "Course",
+      "coursePlaceholder": "e.g. Oak Hills",
+      "holesLabel": "Holes",
+      "holes": {
+        "18": "18 holes",
+        "9": "9 holes"
+      },
+      "par": "Par",
+      "companions": "Playing partners",
+      "me": "Me",
+      "addCompanion": "+ Add",
+      "soloHint": "You can save without partners",
+      "companionScoresHint": "Tap a partner to enter their score",
+      "myScore": "My score",
+      "vsPar": "{{sign}}{{n}}",
+      "evenPar": "Even",
+      "grossRange": "Score must be between 18 and 200",
+      "padClear": "Clear",
+      "padHoles": "By hole",
+      "holeByHole": "Score by hole",
+      "hole": "Hole {{n}}",
+      "mulligan": "Mulligan used",
+      "mulliganHint": "Recorded as a local-rules round",
+      "saveAndRequest": "Save and ask partners to confirm",
+      "saveSolo": "Saved without partner confirmation",
+      "fixHint": "Enter course and scores to save",
+      "error": "Couldn’t save the round",
+      "validationFailed": "Some fields aren’t valid",
+      "pendingTitle": "Waiting for confirmation",
+      "pendingBody": "We sent a confirm request to your partners",
+      "viewMatch": "View match",
+      "backToRecord": "Back to Record",
+      "reason": {
+        "course": "Enter a course name",
+        "par": "Check par",
+        "gross": "Enter a score for every player",
+        "noClub": "Pick a club first"
       }
     },
     "detail": {

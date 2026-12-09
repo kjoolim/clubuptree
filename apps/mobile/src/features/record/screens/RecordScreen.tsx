@@ -36,6 +36,7 @@ export function RecordScreen() {
   const theme = useTheme();
   const { user } = useAuth();
   const clubId = useClubStore((s) => s.activeClubId);
+  const clubSport = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.sport ?? 'jokgu');
   const [rows, setRows] = useState<Enriched[]>([]);
   const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -90,7 +91,7 @@ export function RecordScreen() {
   }
 
   function goRecord() {
-    router.push('/match/new/jokgu');
+    router.push(clubSport === 'golf' ? '/match/new/golf' : '/match/new/jokgu');
   }
 
   if (!clubId) {
@@ -139,7 +140,9 @@ export function RecordScreen() {
                   >
                     <Pressable onPress={() => router.push(`/match/${m.id}`)}>
                       <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-                        {t('record.jokguCard', { side: m.mySide ?? 2 })}
+                        {m.sport === 'golf'
+                          ? t('record.golfCard')
+                          : t('record.jokguCard', { side: m.mySide ?? 2 })}
                       </Text>
                       <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
                         {new Date(m.played_at).toLocaleString()}
@@ -215,7 +218,7 @@ export function RecordScreen() {
               }}
             >
               <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-                {t('record.jokguRow')}
+                {item.sport === 'golf' ? t('record.golfRow') : t('record.jokguRow')}
               </Text>
               <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
                 {waiting
