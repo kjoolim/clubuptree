@@ -465,6 +465,15 @@
     // },
   },
 
+  // Per-function Edge settings. push-dispatch is called by pg_cron with
+  // Authorization: Bearer <PUSH_DISPATCH_SECRET> (not a JWT); gateway JWT
+  // verify would 401 before the handler. roster-add keeps default verify_jwt.
+  "functions": {
+    "push-dispatch": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
