@@ -568,14 +568,6 @@ begin
     raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
   end if;
 
-  if not exists (
-    select 1
-    from jsonb_array_elements(v_scores) e
-    where (e->>'user_id')::uuid = v_uid
-  ) then
-    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
-  end if;
-
   if exists (
     select 1
     from (
@@ -597,6 +589,15 @@ begin
 
   select * into v_settings from public.club_settings where club_id = v_club;
   v_admin := public.is_club_admin(v_club);
+
+  -- 일반 회원은 본인 스코어 필수. 운영진은 대신 입력 가능(월례회·대리 입력).
+  if not v_admin and not exists (
+    select 1
+    from jsonb_array_elements(v_scores) e
+    where (e->>'user_id')::uuid = v_uid
+  ) then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
 
   select exists (
     select 1
