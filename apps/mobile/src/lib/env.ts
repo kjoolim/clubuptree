@@ -7,6 +7,7 @@ type Extra = {
   supabaseUrl?: string;
   supabaseAnonKey?: string;
   sentryDsn?: string;
+  siteUrl?: string;
   release?: string;
 };
 
@@ -32,4 +33,18 @@ export function getSentryDsn(): string | undefined {
 
 export function getReleaseTag(): string {
   return extra().release ?? `clubuptree@${Constants.expoConfig?.version ?? '0.0.0'}`;
+}
+
+/** Auth redirect / share base URL. Prefer EXPO_PUBLIC_SITE_URL; on web fall back to window.location.origin. */
+export function getSiteUrl(): string {
+  const configured =
+    process.env.EXPO_PUBLIC_SITE_URL?.trim() ||
+    extra().siteUrl?.trim() ||
+    process.env.EXPO_PUBLIC_APP_ORIGIN?.trim() ||
+    '';
+  if (configured) return configured.replace(/\/$/, '');
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin;
+  }
+  return 'http://localhost:8081';
 }

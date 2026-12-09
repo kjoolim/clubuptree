@@ -13,6 +13,7 @@ function resolveAppEnv(): AppEnv {
 }
 
 function envFor(appEnv: AppEnv) {
+  const siteUrl = process.env.EXPO_PUBLIC_SITE_URL ?? "";
   if (appEnv === "staging") {
     return {
       supabaseUrl:
@@ -22,6 +23,7 @@ function envFor(appEnv: AppEnv) {
         process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
         "",
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN_STG ?? process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
+      siteUrl,
     };
   }
   if (appEnv === "production") {
@@ -33,12 +35,14 @@ function envFor(appEnv: AppEnv) {
         process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
         "",
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN_PRD ?? process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
+      siteUrl,
     };
   }
   return {
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321",
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "local-anon-key",
     sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
+    siteUrl: siteUrl || process.env.EXPO_PUBLIC_APP_ORIGIN || "http://localhost:8081",
   };
 }
 
@@ -110,6 +114,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       supabaseUrl: env.supabaseUrl,
       supabaseAnonKey: env.supabaseAnonKey,
       sentryDsn: env.sentryDsn,
+      siteUrl: env.siteUrl,
     },
   };
 };

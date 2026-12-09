@@ -29,6 +29,12 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Fixture ↔ pgTAP drift check
+        run: |
+          node scripts/gen-handicap-pgtap.mjs
+          node scripts/gen-awards-pgtap.mjs
+          git diff --exit-code supabase/tests
+
       - name: Lint
         run: pnpm lint
 
