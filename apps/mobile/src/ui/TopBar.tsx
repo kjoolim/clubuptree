@@ -1,5 +1,7 @@
+import { useRouter, type Href } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import { useClubStore } from "../features/club/clubStore";
 import { t } from "../lib/i18n";
 import { LevelAvatar } from "./LevelAvatar";
 import { useTheme } from "./theme";
@@ -19,6 +21,10 @@ export function TopBar({
   profileLabel = "나",
 }: Props) {
   const theme = useTheme();
+  const router = useRouter();
+  const { activeClubId, clubs } = useClubStore();
+  const activeClub = clubs.find((c) => c.id === activeClubId);
+  const clubLabel = activeClub?.name?.trim() || t("topBar.clubPlaceholder");
   const barBg = clubColor ?? theme.colors.surface;
   const onBar = clubColor ? theme.colors.onBrand : theme.colors.ink;
   const onBarMuted = clubColor ? "rgba(255,255,255,0.85)" : theme.colors.inkMuted;
@@ -45,15 +51,22 @@ export function TopBar({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("topBar.clubSwitch")}
+        onPress={() => router.push("/club/switch" as Href)}
         style={{
           minHeight: theme.size.touchMin,
           flexDirection: "row",
           alignItems: "center",
           gap: theme.space[1],
           paddingRight: theme.space[3],
+          maxWidth: "58%",
         }}
       >
-        <Text style={{ ...theme.text.bodyStrong, color: onBar }}>{t("topBar.clubPlaceholder")}</Text>
+        <Text
+          numberOfLines={1}
+          style={{ ...theme.text.bodyStrong, color: onBar, flexShrink: 1 }}
+        >
+          {clubLabel}
+        </Text>
         <Text style={{ ...theme.text.caption, color: onBarMuted }}>▾</Text>
       </Pressable>
 
@@ -61,6 +74,7 @@ export function TopBar({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={notifLabel}
+          onPress={() => router.push("/notifications" as Href)}
           style={{
             minWidth: theme.size.touchMin,
             minHeight: theme.size.touchMin,
