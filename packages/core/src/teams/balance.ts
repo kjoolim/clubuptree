@@ -14,13 +14,36 @@ export type TeamConstraint =
   | { type: 'fix_team'; playerId: string; teamIndex: number }
   | { type: 'captain'; playerId: string };
 
+/** 함께 묶기: members 전원이 같은 조 (findConstraintConflicts용 pair 확장) */
+export type TogetherConstraint = { type: 'together'; members: string[] };
+
+export type TeamConstraintInput = TeamConstraint | TogetherConstraint;
+
+/** 다인원 together → 인접 same 쌍으로 펼침 */
+export function expandTeamConstraints(input: TeamConstraintInput[]): TeamConstraint[] {
+  const out: TeamConstraint[] = [];
+  for (const c of input) {
+    if (c.type === 'together') {
+      const members = c.members.filter((id, i, arr) => arr.indexOf(id) === i);
+      for (let i = 0; i < members.length - 1; i++) {
+        const a = members[i]!;
+        const b = members[i + 1]!;
+        out.push({ type: 'same', players: [a, b] });
+      }
+    } else {
+      out.push(c);
+    }
+  }
+  return out;
+}
+
 export type RecentPair = { a: string; b: string; count: number };
 
 export type BalanceInput = {
   players: BalancePlayer[];
   teamCount: number;
   seed: number;
-  constraints?: TeamConstraint[];
+  constraints?: TeamConstraintInput[];
   /** 최근 같은 팀이었던 쌍 (패널티) */
   recentPairs?: RecentPair[];
   /** 배치 중 선수에 쓸 클럽 평균 (기본: 비배치 선수 평균) */
@@ -45,6 +68,8 @@ export type BalanceResult = {
   cost: number;
   recentPairHits: number;
   constraintViolations: number;
+  /** team index → 조장 player id (captain 제약이 있을 때) */
+  captainsByTeam: Record<number, string>;
 };
 
 export class ConstraintConflictError extends Error {
@@ -407,7 +432,8 @@ export function balanceTeams(input: BalanceInput): BalanceResult {
     throw new Error('선수 수가 팀 수보다 적어요');
   }
 
-  const conflicts = findConstraintConflicts(players, constraints, maxTeamSize);
+  const expanded = expandTeamConstraints(constraints);
+  const conflicts = findConstraintConflicts(players, expanded, maxTeamSize);
   if (conflicts.length > 0) {
     throw new ConstraintConflictError(conflicts);
   }
@@ -437,10 +463,20 @@ export function balanceTeams(input: BalanceInput): BalanceResult {
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 
-  let teams = snakeSeed(sorted, teamCount, sizes, constraints, rng);
-  teams = localSearch(teams, ratingById, recent, constraints, w1, w2, maxSwaps, rng);
+  let teams = snakeSeed(sorted, teamCount, sizes, expanded, rng);
+  teams = localSearch(teams, ratingById, recent, expanded, w1, w2, maxSwaps, rng);
 
-  const scored = assignmentCost(teams, ratingById, recent, constraints, w1, w2);
+  const scored = assignmentCost(teams, ratingById, recent, expanded, w1, w2);
+  const captainsByTeam: Record<number, string> = {};
+  for (const c of expanded) {
+    if (c.type !== 'captain') continue;
+    for (let ti = 0; ti < teams.length; ti++) {
+      if (teams[ti]!.includes(c.playerId)) {
+        captainsByTeam[ti] = c.playerId;
+        break;
+      }
+    }
+  }
   const resultTeams: BalancedTeam[] = teams.map((playerIds, index) => {
     const sum = playerIds.reduce((s, id) => s + (ratingById.get(id) ?? 0), 0);
     return {
@@ -457,5 +493,6 @@ export function balanceTeams(input: BalanceInput): BalanceResult {
     cost: scored.cost,
     recentPairHits: scored.recentHits,
     constraintViolations: scored.violations,
+    captainsByTeam,
   };
 }

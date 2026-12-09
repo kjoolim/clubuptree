@@ -175,3 +175,124 @@ describe('TC-CORE-BAL 자동 편짜기', () => {
     expect(ms).toBeLessThan(100);
   });
 });
+
+function sameChain(ids: string[]) {
+  return ids.slice(0, -1).map((id, i) => ({
+    type: 'same' as const,
+    players: [id, ids[i + 1]!] as [string, string],
+  }));
+}
+
+describe('TC-CORE-GRP 골프 조편성', () => {
+  it('TC-CORE-GRP-01: 12명 3조·4인, same(A,B) → 같은 조·위반 0', () => {
+    const twelve = playersFromRatings([
+      36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14,
+    ]);
+    const r = balanceTeams({
+      players: twelve,
+      teamCount: 3,
+      seed: 5,
+      maxTeamSize: 4,
+      constraints: [{ type: 'same', players: ['A', 'B'] }],
+    });
+    expect(r.teams).toHaveLength(3);
+    expect(r.teams.every((t) => t.playerIds.length <= 4)).toBe(true);
+    const teamOf = new Map<string, number>();
+    r.teams.forEach((t) => t.playerIds.forEach((id) => teamOf.set(id, t.index)));
+    expect(teamOf.get('A')).toBe(teamOf.get('B'));
+    expect(r.constraintViolations).toBe(0);
+    expect(r.spread).toBeLessThan(6);
+  });
+
+  it('TC-CORE-GRP-02: diff(회장,총무)+fix_team(회장→0)', () => {
+    const players: BalancePlayer[] = [
+      { id: 'pres', rating: 20 },
+      { id: 'treas', rating: 20 },
+      ...playersFromRatings([30, 28, 26, 24, 22, 20, 18, 16, 14, 12]),
+    ];
+    const r = balanceTeams({
+      players,
+      teamCount: 3,
+      seed: 2,
+      maxTeamSize: 4,
+      constraints: [
+        { type: 'diff', players: ['pres', 'treas'] },
+        { type: 'fix_team', playerId: 'pres', teamIndex: 0 },
+      ],
+    });
+    const teamOf = new Map<string, number>();
+    r.teams.forEach((t) => t.playerIds.forEach((id) => teamOf.set(id, t.index)));
+    expect(teamOf.get('pres')).toBe(0);
+    expect(teamOf.get('treas')).not.toBe(0);
+    expect(r.constraintViolations).toBe(0);
+  });
+
+  it('TC-CORE-GRP-03: 함께 5인 chain · 조당 4 → CONSTRAINT_CONFLICT', () => {
+    const five = playersFromRatings([36, 32, 28, 24, 20]);
+    expect(() =>
+      balanceTeams({
+        players: five,
+        teamCount: 3,
+        seed: 1,
+        maxTeamSize: 4,
+        constraints: sameChain(['A', 'B', 'C', 'D', 'E']),
+      }),
+    ).toThrow(ConstraintConflictError);
+    expect(() =>
+      balanceTeams({
+        players: five,
+        teamCount: 3,
+        seed: 1,
+        maxTeamSize: 4,
+        constraints: [{ type: 'together', members: ['A', 'B', 'C', 'D', 'E'] }],
+      }),
+    ).toThrow(ConstraintConflictError);
+  });
+
+  it('TC-CORE-GRP-04: same(A,B)+diff(A,B) → 충돌 2건', () => {
+    const four = playersFromRatings([30, 28, 26, 24]);
+    try {
+      balanceTeams({
+        players: four,
+        teamCount: 2,
+        seed: 1,
+        maxTeamSize: 4,
+        constraints: [
+          { type: 'same', players: ['A', 'B'] },
+          { type: 'diff', players: ['A', 'B'] },
+        ],
+      });
+      expect.fail('should throw');
+    } catch (e) {
+      expect(e).toBeInstanceOf(ConstraintConflictError);
+      const err = e as ConstraintConflictError;
+      expect(err.conflicts).toHaveLength(2);
+      const types = err.conflicts.map((c) => c.type).sort();
+      expect(types).toEqual(['diff', 'same']);
+    }
+  });
+
+  it('TC-CORE-GRP-05: 11명 4·4·3, 조장 각 조 1명', () => {
+    const eleven = playersFromRatings([
+      36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16,
+    ]);
+    const r = balanceTeams({
+      players: eleven,
+      teamCount: 3,
+      seed: 3,
+      maxTeamSize: 4,
+      constraints: [
+        { type: 'captain', playerId: 'A' },
+        { type: 'captain', playerId: 'E' },
+        { type: 'captain', playerId: 'K' },
+      ],
+    });
+    const sizes = r.teams.map((t) => t.playerIds.length).sort((a, b) => b - a);
+    expect(sizes).toEqual([4, 4, 3]);
+    const captainTeams = new Set(Object.keys(r.captainsByTeam).map(Number));
+    expect(captainTeams.size).toBe(3);
+    expect(r.captainsByTeam[0]).toBe('A');
+    expect(r.captainsByTeam[1]).toBe('E');
+    expect(r.captainsByTeam[2]).toBe('K');
+  });
+});

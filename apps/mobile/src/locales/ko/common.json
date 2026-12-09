@@ -408,7 +408,8 @@
       "notGoing": "불참",
       "maybe": "미정",
       "attendance": "출석 체크",
-      "teams": "편짜기"
+      "teams": "편짜기",
+      "groups": "골프 조편성"
     },
     "attendance": {
       "title": "출석 체크",
@@ -558,6 +559,48 @@
     "forbidden": "이 일정 편짜기 권한이 없어요",
     "conflict": "다른 사람이 먼저 수정했어요. 다시 불러왔어요",
     "error": "편성을 저장하지 못했어요"
+  },
+  "groups": {
+    "title": "골프 조편성",
+    "attending": "출석 {{count}}명",
+    "groupCount": "{{count}}조",
+    "hint": "회원을 탭한 뒤 조를 고르세요. 자동은 핸디 평균을 맞춥니다",
+    "mode": {
+      "auto": "자동",
+      "manual": "수동",
+      "draft": "드래프트"
+    },
+    "groupLabel": "{{n}}조",
+    "avg": "평균 핸디 {{avg}} · {{count}}명",
+    "captain": "조장",
+    "unassigned": "미배정",
+    "moveTo": "{{n}}조로",
+    "reshuffle": "다시 섞기",
+    "finalize": "조편성 확정하고 공유",
+    "balance": {
+      "good": "조 평균 핸디 차 {{n}} · 균형 좋음",
+      "warn": "조 평균 핸디 차 {{n}} · 조금 기울었어요"
+    },
+    "shareMessage": "{{title}} 조편성 · 핸디 차 {{spread}}",
+    "forbidden": "이 일정 조편성 권한이 없어요",
+    "conflict": "다른 사람이 먼저 수정했어요. 다시 불러왔어요",
+    "constraintConflict": "조건이 서로 맞지 않거나 한 조에 넣을 수 없어요",
+    "error": "조편성을 저장하지 못했어요",
+    "constraints": {
+      "title": "고정 조건",
+      "add": {
+        "same": "+ 함께",
+        "diff": "+ 분리",
+        "fix_team": "+ 조 고정",
+        "captain": "+ 조장"
+      },
+      "line": {
+        "same": "함께: {{a}} · {{b}}",
+        "diff": "분리: {{a}} · {{b}}",
+        "fix_team": "{{name}} → {{n}}조",
+        "captain": "조장: {{name}}"
+      }
+    }
   },
   "rank": {
     "title": "{{sport}} 랭킹",

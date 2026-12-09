@@ -408,7 +408,8 @@
       "notGoing": "Not going",
       "maybe": "Maybe",
       "attendance": "Take attendance",
-      "teams": "Make teams"
+      "teams": "Make teams",
+      "groups": "Golf groups"
     },
     "attendance": {
       "title": "Attendance",
@@ -558,6 +559,48 @@
     "forbidden": "You can’t make teams for this event",
     "conflict": "Someone else saved first. Reloaded.",
     "error": "Couldn’t save the teams"
+  },
+  "groups": {
+    "title": "Golf groups",
+    "attending": "{{count}} attending",
+    "groupCount": "{{count}} groups",
+    "hint": "Tap a member, then pick a group. Auto balances average handicap.",
+    "mode": {
+      "auto": "Auto",
+      "manual": "Manual",
+      "draft": "Draft"
+    },
+    "groupLabel": "Group {{n}}",
+    "avg": "avg hdcp {{avg}} · {{count}}",
+    "captain": "Captain",
+    "unassigned": "Unassigned",
+    "moveTo": "To group {{n}}",
+    "reshuffle": "Shuffle again",
+    "finalize": "Confirm & share",
+    "balance": {
+      "good": "Handicap gap {{n}} · balanced",
+      "warn": "Handicap gap {{n}} · a bit uneven"
+    },
+    "shareMessage": "{{title}} groups · gap {{spread}}",
+    "forbidden": "You can’t make groups for this event",
+    "conflict": "Someone else saved first. Reloaded.",
+    "constraintConflict": "Constraints conflict or won’t fit in a group",
+    "error": "Couldn’t save groups",
+    "constraints": {
+      "title": "Fixed rules",
+      "add": {
+        "same": "+ Together",
+        "diff": "+ Apart",
+        "fix_team": "+ Lock group",
+        "captain": "+ Captain"
+      },
+      "line": {
+        "same": "Together: {{a}} · {{b}}",
+        "diff": "Apart: {{a}} · {{b}}",
+        "fix_team": "{{name}} → group {{n}}",
+        "captain": "Captain: {{name}}"
+      }
+    }
   },
   "rank": {
     "title": "{{sport}} ranking",
