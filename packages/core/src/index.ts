@@ -11,6 +11,19 @@ export {
 } from './rating/elo.js';
 export type { EloSide, SetScore } from './rating/elo.js';
 export {
+  combineNineHoleDifferentials,
+  computeClubHandicap,
+  handicapFromDifferentials,
+  roundDifferential,
+  whsSelection,
+} from './rating/handicap.js';
+export type {
+  GolfRoundInput,
+  GolfRoundKind,
+  HandicapComputeOptions,
+  HandicapResult,
+} from './rating/handicap.js';
+export {
   balanceTeams,
   createRng,
   findConstraintConflicts,
