@@ -372,7 +372,8 @@
       "going": "Going",
       "notGoing": "Not going",
       "maybe": "Maybe",
-      "attendance": "Take attendance"
+      "attendance": "Take attendance",
+      "teams": "Make teams"
     },
     "attendance": {
       "title": "Attendance",
@@ -401,5 +402,30 @@
       "empty": "No upcoming events",
       "cta": "RSVP"
     }
+  },
+  "teams": {
+    "title": "Teams · {{games}} game",
+    "attending": "{{count}} attending",
+    "presence": "Also viewing: {{names}}",
+    "hint": "Tap a member, then pick a team",
+    "mode": {
+      "auto": "Auto",
+      "manual": "Manual",
+      "draft": "Draft"
+    },
+    "teamLabel": "Team {{n}}",
+    "avg": "avg {{avg}} · {{count}}",
+    "unassigned": "Unassigned",
+    "moveTo": "To team {{n}}",
+    "reshuffle": "Shuffle again",
+    "finalize": "Confirm & share",
+    "balance": {
+      "good": "Avg gap {{n}} · balanced",
+      "warn": "Avg gap {{n}} · a bit uneven"
+    },
+    "shareMessage": "{{title}} teams · gap {{spread}}",
+    "forbidden": "You can’t make teams for this event",
+    "conflict": "Someone else saved first. Reloaded.",
+    "error": "Couldn’t save the teams"
   }
 }
