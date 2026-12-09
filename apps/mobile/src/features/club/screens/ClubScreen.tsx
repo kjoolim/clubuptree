@@ -116,6 +116,12 @@ export function ClubScreen() {
         accessibilityLabel={t('club.settings.title')}
       />
       <Button
+        label={t('handicap.policy.title')}
+        onPress={() => router.push('/club/handicap-policy' as Href)}
+        variant="secondary"
+        accessibilityLabel={t('handicap.policy.title')}
+      />
+      <Button
         label={t('roster.title')}
         onPress={() => router.push('/club/roster' as Href)}
         variant="secondary"

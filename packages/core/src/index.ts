@@ -48,3 +48,22 @@ export {
 export type { JokguRules, JokguSetScore, JokguValidation } from './sports/jokgu.js';
 export { rankTournamentStandings } from './tournament/standings.js';
 export type { StandingRow, StandingRowInput } from './tournament/standings.js';
+export {
+  computeAge,
+  computeMemberHandicap,
+  standardTestPolicy,
+} from './handicap/policy.js';
+export type {
+  AgeBasis,
+  AppliedHandicapRule,
+  HandicapCombine,
+  HandicapComputeContext,
+  HandicapComputeResult,
+  HandicapMemberInput,
+  HandicapPolicy,
+  HandicapPolicyBase,
+  HandicapRounding,
+  HandicapRule,
+  HandicapRuleAdjust,
+  HandicapRuleWhen,
+} from './handicap/policy.js';

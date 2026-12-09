@@ -78,9 +78,6 @@ export function TournamentStandingsScreen() {
                 { value: 'net', label: t('tournament.standings.mode.net') },
               ]}
             />
-            {mode === 'net' ? (
-              <Banner tone="info" message={t('tournament.standings.netStubHint')} />
-            ) : null}
             {error ? <Banner tone="danger" message={t('tournament.standings.error')} /> : null}
             <View style={{ flexDirection: 'row', paddingVertical: theme.space[2], borderBottomWidth: 1, borderColor: theme.colors.line }}>
               <Text style={{ width: 40, fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>#</Text>
@@ -99,6 +96,9 @@ export function TournamentStandingsScreen() {
               {mode === 'net' && item.handicap_metric ? (
                 <Text style={{ fontFamily: fontFamily.regular, fontSize: theme.text.caption.fontSize, color: theme.colors.inkMuted }}>
                   {t('tournament.standings.handicapSource', { metric: item.handicap_metric, value: item.handicap })}
+                  {item.handicap_applied?.length
+                    ? ` · ${item.handicap_applied.map((a) => `${a.label}(+${a.delta})`).join(', ')}`
+                    : ''}
                 </Text>
               ) : null}
             </View>

@@ -1,0 +1,92 @@
+{
+  "referenceDate": "2025-06-01",
+  "baseHandicap": 18.4,
+  "stdRules": [
+    { "id": "r60", "label": "60세 이상", "when": { "age_gte": 60 }, "adjust": { "op": "add", "value": 2 } },
+    { "id": "r70", "label": "70세 이상", "when": { "age_gte": 70 }, "adjust": { "op": "add", "value": 4 } }
+  ],
+  "cases": [
+    {
+      "id": "TC-CORE-HP-01",
+      "title": "만 55세 → 규칙 미적용",
+      "policy": { "combine": "sum", "rules": ["r60"] },
+      "member": { "age": 55 },
+      "expect": { "finalValue": 18, "appliedCount": 0 }
+    },
+    {
+      "id": "TC-CORE-HP-02",
+      "title": "만 63세, best_one 기본 → 20",
+      "policy": { "combine": "best_one", "rules": ["r60", "r70"] },
+      "member": { "age": 63 },
+      "expect": { "finalValue": 20 }
+    },
+    {
+      "id": "TC-CORE-HP-03",
+      "title": "만 72세, sum → 24",
+      "policy": { "combine": "sum", "rules": ["r60", "r70"] },
+      "member": { "age": 72 },
+      "expect": { "finalValue": 24 }
+    },
+    {
+      "id": "TC-CORE-HP-04",
+      "title": "만 72세, best_one → 22",
+      "policy": { "combine": "best_one", "rules": ["r60", "r70"] },
+      "member": { "age": 72 },
+      "expect": { "finalValue": 22 }
+    },
+    {
+      "id": "TC-CORE-HP-05",
+      "title": "여성 63세, sum → 25",
+      "policy": {
+        "combine": "sum",
+        "rules": ["r60"],
+        "extraRules": [
+          { "id": "rf", "label": "여성", "when": { "gender": "female" }, "adjust": { "op": "add", "value": 5 } }
+        ]
+      },
+      "member": { "age": 63, "gender": "female" },
+      "expect": { "finalValue": 25 }
+    },
+    {
+      "id": "TC-CORE-HP-06",
+      "title": "태그 신입 고정 20 + 60세 가산 → 22",
+      "policy": {
+        "combine": "sum",
+        "rules": ["r60"],
+        "extraRules": [
+          { "id": "new", "label": "신입", "when": { "tag": "신입" }, "adjust": { "op": "set", "value": 20 } }
+        ]
+      },
+      "member": { "age": 63, "tags": ["신입"] },
+      "expect": { "finalValue": 22 }
+    },
+    {
+      "id": "TC-CORE-HP-07",
+      "title": "상한 36",
+      "policy": {
+        "combine": "sum",
+        "rules": [],
+        "extraRules": [
+          { "id": "rf", "label": "여성", "when": { "gender": "female" }, "adjust": { "op": "add", "value": 5 } }
+        ]
+      },
+      "member": { "clubHandicapScreen": 34, "gender": "female", "omitBirth": true },
+      "expect": { "finalValue": 36 }
+    },
+    {
+      "id": "TC-CORE-HP-08",
+      "title": "출생연도 없음 → 경고",
+      "policy": { "combine": "sum", "rules": ["r60", "r70"] },
+      "member": { "omitBirth": true },
+      "expect": { "finalValue": 18, "appliedCount": 0, "warnings": ["나이 정보 없음"] }
+    },
+    {
+      "id": "TC-CORE-HP-09",
+      "title": "age_basis event_date vs year_end",
+      "special": "age_basis",
+      "member": { "birthYear": 1963, "birthMonth": 12, "birthDay": 31 },
+      "rule": { "id": "r60", "label": "60세 이상", "when": { "age_gte": 62 }, "adjust": { "op": "add", "value": 2 } },
+      "expect": { "yearEndFinal": 20, "eventDateFinal": 18, "yearEndAge": 62, "eventDateAge": 61 }
+    }
+  ]
+}

@@ -12,7 +12,9 @@
     "./rules/*": "./src/rules/*.ts",
     "./bylaws/*": "./src/bylaws/*.ts",
     "./sports/*": "./src/sports/*.ts",
-    "./schemas/*": "./src/schemas/*.ts"
+    "./schemas/*": "./src/schemas/*.ts",
+    "./handicap/*": "./src/handicap/*.ts",
+    "./tournament/*": "./src/tournament/*.ts"
   },
   "scripts": {
     "build:shared": "node ../../scripts/copy-core-to-shared.mjs",

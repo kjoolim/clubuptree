@@ -160,15 +160,26 @@ export function EventDetailScreen() {
                   </Text>
                 </Pressable>
                 {isAdmin ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('events.detail.bulkResults')}
-                    onPress={() => router.push(`/event/${id}/bulk-results` as Href)}
-                  >
-                    <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                      {t('events.detail.bulkResults')}
-                    </Text>
-                  </Pressable>
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('handicap.event.title')}
+                      onPress={() => router.push(`/tournament/${id}/handicaps` as Href)}
+                    >
+                      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+                        {t('handicap.event.title')}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('events.detail.bulkResults')}
+                      onPress={() => router.push(`/event/${id}/bulk-results` as Href)}
+                    >
+                      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+                        {t('events.detail.bulkResults')}
+                      </Text>
+                    </Pressable>
+                  </>
                 ) : null}
               </>
             ) : null}
