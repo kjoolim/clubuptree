@@ -221,6 +221,34 @@
     "claim": "Merge into my account",
     "claimInvalid": "This claim link is invalid"
   },
+  "homeBlock": {
+    "pinned_notice": "Pinned notices"
+  },
+  "notices": {
+    "list": {
+      "title": "Notices",
+      "empty": "No notices yet",
+      "error": "Could not load notices",
+      "readCount": "{{count}} reads",
+      "pinnedTitle": "[Pinned] {{title}}"
+    },
+    "editor": {
+      "title": "Write notice",
+      "name": "Title",
+      "body": "Body",
+      "pin": "Pin to top",
+      "save": "Publish",
+      "error": "Could not save the notice"
+    },
+    "detail": {
+      "error": "Could not load the notice",
+      "pinned": "Pinned",
+      "readCount": "{{count}} reads"
+    },
+    "pinned": {
+      "empty": "No pinned notices"
+    }
+  },
   "events": {
     "editor": {
       "title": "Create event",

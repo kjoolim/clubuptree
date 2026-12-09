@@ -35,7 +35,12 @@ insert into allow_list(sig) values
   ('get_event_detail(p_event_id uuid)'),
   ('issue_attendance_qr(p_event_id uuid)'),
   ('check_in_qr(p_token text)'),
-  ('confirm_attendance(p_event_id uuid, p_user_ids uuid[])');
+  ('confirm_attendance(p_event_id uuid, p_user_ids uuid[])'),
+  ('upsert_notice(p_notice jsonb)'),
+  ('list_club_notices(p_club_id uuid)'),
+  ('list_pinned_notices(p_club_id uuid)'),
+  ('get_notice_detail(p_notice_id uuid)'),
+  ('mark_notice_read(p_notice_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
