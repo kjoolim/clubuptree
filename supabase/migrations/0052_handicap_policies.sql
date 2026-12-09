@@ -882,3 +882,30 @@ begin
   where id = p_from;
 end;
 $$;
+
+-- composite-key 목록 (PK/UNIQUE 열 가드)
+create or replace function public.merge_member_composite_key_targets()
+returns table(table_name text, column_name text)
+language sql
+immutable
+as $$
+  values
+    ('club_members', 'user_id'),
+    ('term_officers', 'user_id'),
+    ('member_private', 'user_id'),
+    ('event_facilitators', 'user_id'),
+    ('event_rsvps', 'user_id'),
+    ('attendance', 'user_id'),
+    ('no_shows', 'user_id'),
+    ('notice_reads', 'user_id'),
+    ('notification_prefs', 'user_id'),
+    ('dues_payments', 'user_id'),
+    ('profiles', 'merged_into'),
+    ('team_slots', 'user_id'),
+    ('match_participants', 'user_id'),
+    ('match_confirmations', 'user_id'),
+    ('player_ratings', 'user_id'),
+    ('golf_scores', 'user_id'),
+    ('member_fixed_handicaps', 'user_id'),
+    ('handicap_snapshots', 'user_id')
+$$;
