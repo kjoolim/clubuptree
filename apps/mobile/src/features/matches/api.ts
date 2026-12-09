@@ -67,6 +67,36 @@ export async function submitJokguMatch(payload: {
   return idSchema.parse(data);
 }
 
+export async function submitGolfRound(payload: {
+  club_id: string;
+  event_id?: string;
+  played_at?: string;
+  round_kind: 'screen' | 'field';
+  course_name: string;
+  holes: 9 | 18;
+  par: number;
+  scores: {
+    user_id: string;
+    gross: number;
+    hole_scores?: number[];
+    mulligans_used?: number;
+  }[];
+  local_rules_applied?: { rule_id: string; value?: unknown }[];
+  idempotency_key: string;
+}): Promise<string> {
+  const { data, error } = await getSupabase().rpc('submit_golf_round', { p_payload: payload });
+  if (error) {
+    const msg = error.message ?? '';
+    if (msg.includes('VALIDATION_FAILED')) {
+      const e = new Error('VALIDATION_FAILED');
+      e.name = 'VALIDATION_FAILED';
+      throw e;
+    }
+    throw error;
+  }
+  return idSchema.parse(data);
+}
+
 export async function confirmMatch(matchId: string): Promise<{ status: string }> {
   const { data, error } = await getSupabase().rpc('confirm_match', { p_match_id: matchId });
   if (error) throw error;
