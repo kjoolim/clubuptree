@@ -127,6 +127,15 @@ export function EventDetailScreen() {
                 {t('events.detail.attendance')}
               </Text>
             </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('events.detail.teams')}
+              onPress={() => router.push(`/event/${id}/teams` as Href)}
+            >
+              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+                {t('events.detail.teams')}
+              </Text>
+            </Pressable>
           </View>
         }
         renderItem={({ item }) => <ListRow title={item.name} />}

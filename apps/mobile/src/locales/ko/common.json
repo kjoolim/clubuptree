@@ -372,7 +372,8 @@
       "going": "참석",
       "notGoing": "불참",
       "maybe": "미정",
-      "attendance": "출석 체크"
+      "attendance": "출석 체크",
+      "teams": "편짜기"
     },
     "attendance": {
       "title": "출석 체크",
@@ -401,5 +402,30 @@
       "empty": "예정된 일정이 없어요",
       "cta": "참석 응답"
     }
+  },
+  "teams": {
+    "title": "편짜기 · {{games}}게임",
+    "attending": "출석 {{count}}명",
+    "presence": "함께 보는 중: {{names}}",
+    "hint": "회원을 탭한 뒤 팀을 고르세요",
+    "mode": {
+      "auto": "자동",
+      "manual": "수동",
+      "draft": "드래프트"
+    },
+    "teamLabel": "{{n}}팀",
+    "avg": "평균 {{avg}} · {{count}}명",
+    "unassigned": "미배정",
+    "moveTo": "{{n}}팀으로",
+    "reshuffle": "다시 섞기",
+    "finalize": "편성 확정하고 공유",
+    "balance": {
+      "good": "팀 평균 차이 {{n}}점 · 균형 좋음",
+      "warn": "팀 평균 차이 {{n}}점 · 조금 기울었어요"
+    },
+    "shareMessage": "{{title}} 편성 · 평균 차이 {{spread}}점",
+    "forbidden": "이 일정 편짜기 권한이 없어요",
+    "conflict": "다른 사람이 먼저 수정했어요. 다시 불러왔어요",
+    "error": "편성을 저장하지 못했어요"
   }
 }
