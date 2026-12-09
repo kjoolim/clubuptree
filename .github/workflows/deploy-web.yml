@@ -73,20 +73,7 @@ jobs:
 
       - if: steps.secrets.outputs.skip != 'true'
         name: Install Vercel CLI
-        run: npm install -g vercel@latest
-
-      - if: steps.secrets.outputs.skip != 'true'
-        name: Diagnose Vercel access (no secret values printed)
-        run: |
-          echo "ORG_ID prefix: ${VERCEL_ORG_ID:0:5} (expect team_), PROJECT_ID prefix: ${VERCEL_PROJECT_ID:0:4} (expect prj_)"
-          code=$(curl -s -o /tmp/me.json -w '%{http_code}' -H "Authorization: Bearer $VERCEL_TOKEN" https://api.vercel.com/v2/user)
-          echo "token /v2/user -> HTTP $code"
-          code=$(curl -s -o /tmp/p.json -w '%{http_code}' -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_ID?teamId=$VERCEL_ORG_ID")
-          echo "project with teamId -> HTTP $code"; jq -r '.error.code // .name // empty' /tmp/p.json || true
-          code=$(curl -s -o /tmp/p2.json -w '%{http_code}' -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/projects/clubuptree-mobile?teamId=$VERCEL_ORG_ID")
-          echo "project by name with teamId -> HTTP $code"; jq -r '.error.code // ("id prefix " + (.id[0:4]) + ", match=" + ((.id == env.VERCEL_PROJECT_ID)|tostring))' /tmp/p2.json || true
-          code=$(curl -s -o /tmp/t.json -w '%{http_code}' -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v2/teams")
-          echo "teams -> HTTP $code"; jq -r '.teams[]? | "team id prefix " + .id[0:5] + ", match=" + ((.id == env.VERCEL_ORG_ID)|tostring)' /tmp/t.json || true
+        run: npm install -g vercel@68.9.0
 
       - if: steps.secrets.outputs.skip != 'true'
         name: Pull Vercel project settings
