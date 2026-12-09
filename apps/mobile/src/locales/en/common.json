@@ -19,7 +19,7 @@
       "empty": "Club home will appear here soon"
     },
     "record": {
-      "empty": "Match records will appear here soon"
+      "empty": "No matches yet"
     },
     "rank": {
       "empty": "Rankings will appear here soon"
@@ -221,7 +221,38 @@
     "claim": "Merge into my account",
     "claimInvalid": "This claim link is invalid"
   },
+  "record": {
+    "title": "Record",
+    "pending": {
+      "title": "{{n}} confirm requests"
+    },
+    "confirm": "Looks right",
+    "dispute": "Dispute",
+    "waiting": "Waiting for opponent · {{hours}}h left",
+    "waitingNoAuto": "Waiting for opponent",
+    "confirmed": "Confirmed",
+    "disputed": "Disputed",
+    "recent": "Recent matches",
+    "cta": "Record a match",
+    "firstCta": "Record first match",
+    "empty": "No matches yet",
+    "error": "Couldn’t load records",
+    "refresh": "Refresh",
+    "noClub": "Pick a club first",
+    "jokguCard": "Jokgu · team {{side}} confirm",
+    "jokguRow": "Jokgu match"
+  },
   "push": {
+    "match": {
+      "confirm_request": {
+        "title": "Confirm match",
+        "body": "Please review the result"
+      },
+      "disputed": {
+        "title": "Match disputed",
+        "body": "Admin review needed"
+      }
+    },
     "notice": {
       "created": {
         "title": "New notice",
@@ -420,6 +451,28 @@
         "INVALID_SCORE": "Invalid score",
         "SERIES_OVER": "Extra set after the match ended"
       }
+    },
+    "detail": {
+      "title": "Match detail",
+      "error": "Couldn’t load the match",
+      "score": "{{a}} : {{b}}",
+      "side": "Team {{n}} · {{count}}",
+      "setRow": "Set {{n}} {{s1}}–{{s2}}",
+      "openDispute": "Resolve dispute",
+      "reason": "Dispute reason",
+      "submitDispute": "Submit dispute",
+      "cancel": "Cancel"
+    },
+    "dispute": {
+      "title": "Resolve dispute",
+      "error": "Couldn’t resolve",
+      "done": "Done · {{status}}",
+      "reason": "Reason: {{reason}}",
+      "none": "No open dispute",
+      "hint": "Admins only",
+      "upheld": "Keep result",
+      "corrected": "Flip scores & confirm",
+      "voided": "Void"
     }
   },
   "teams": {

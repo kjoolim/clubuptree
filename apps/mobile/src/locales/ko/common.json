@@ -19,7 +19,7 @@
       "empty": "클럽 홈이 곧 여기에 보여요"
     },
     "record": {
-      "empty": "경기 기록이 곧 여기에 보여요"
+      "empty": "아직 경기 기록이 없어요"
     },
     "rank": {
       "empty": "랭킹이 곧 여기에 보여요"
@@ -221,7 +221,38 @@
     "claim": "내 계정으로 이어받기",
     "claimInvalid": "연결 링크가 유효하지 않아요"
   },
+  "record": {
+    "title": "기록",
+    "pending": {
+      "title": "확인 요청 {{n}}건"
+    },
+    "confirm": "결과 맞아요",
+    "dispute": "이의제기",
+    "waiting": "상대 확인을 기다리는 중 · {{hours}}시간 남음",
+    "waitingNoAuto": "상대 확인을 기다리는 중",
+    "confirmed": "확정됨",
+    "disputed": "이의제기 중",
+    "recent": "최근 경기",
+    "cta": "경기 기록하기",
+    "firstCta": "첫 경기 기록하기",
+    "empty": "아직 경기 기록이 없어요",
+    "error": "기록을 불러오지 못했어요",
+    "refresh": "새로고침",
+    "noClub": "클럽을 선택해 주세요",
+    "jokguCard": "족구 · {{side}}팀 확인 요청",
+    "jokguRow": "족구 경기"
+  },
   "push": {
+    "match": {
+      "confirm_request": {
+        "title": "경기 확인 요청",
+        "body": "결과를 확인해 주세요"
+      },
+      "disputed": {
+        "title": "경기 이의제기",
+        "body": "운영진 판정이 필요해요"
+      }
+    },
     "notice": {
       "created": {
         "title": "새 공지",
@@ -420,6 +451,28 @@
         "INVALID_SCORE": "점수가 올바르지 않아요",
         "SERIES_OVER": "이미 끝난 경기에 세트가 더 있어요"
       }
+    },
+    "detail": {
+      "title": "경기 상세",
+      "error": "경기를 불러오지 못했어요",
+      "score": "{{a}} : {{b}}",
+      "side": "{{n}}팀 {{count}}명",
+      "setRow": "{{n}}세트 {{s1}}–{{s2}}",
+      "openDispute": "이의제기 판정하기",
+      "reason": "이의 사유",
+      "submitDispute": "이의제기 보내기",
+      "cancel": "취소"
+    },
+    "dispute": {
+      "title": "이의제기 판정",
+      "error": "판정하지 못했어요",
+      "done": "처리됨 · {{status}}",
+      "reason": "사유: {{reason}}",
+      "none": "열린 이의제기가 없어요",
+      "hint": "운영진만 판정할 수 있어요",
+      "upheld": "원안 유지",
+      "corrected": "점수 뒤집어 확정",
+      "voided": "무효"
     }
   },
   "teams": {
