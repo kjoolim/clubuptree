@@ -64,13 +64,13 @@ select is(
   '같은 클럽 회원은 clubs를 읽는다'
 );
 
--- 4. 일반 회원 운영진 쓰기 거부 (settings)
-update public.club_settings
-set auto_confirm_hours = 1
-where club_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
-select is(
-  (select auto_confirm_hours from public.club_settings where club_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  48,
+-- 4. 일반 회원 운영진 쓰기 거부 (settings) — RPC 전용이라 table UPDATE grant 없음 → 42501
+select throws_ok(
+  $$update public.club_settings
+    set auto_confirm_hours = 1
+    where club_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
+  '42501',
+  null,
   '일반 회원은 club_settings를 수정하지 못한다'
 );
 
@@ -83,11 +83,10 @@ select throws_ok(
   '일반 회원은 invites를 만들지 못한다'
 );
 
--- 6. 운영진 invites 작성
+-- 6. 운영진 invites 작성 (클라이언트의 create_invite RPC)
 select test_as_user('11111111-1111-1111-1111-111111111111');
 select lives_ok(
-  $$insert into public.invites (club_id, code, created_by)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'ADMIN1', '11111111-1111-1111-1111-111111111111')$$,
+  $$select public.create_invite('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')$$,
   '운영진은 invites를 만든다'
 );
 
@@ -130,13 +129,14 @@ select is(
   '다른 클럽 회원은 club_members를 읽지 못한다'
 );
 
--- 12. 본인 display_name 수정
+-- 12. 본인 display_name 수정 (클라이언트의 set_display_name RPC)
 select test_as_user('22222222-2222-2222-2222-222222222222');
 select lives_ok(
-  $$update public.club_members
-    set display_name = '표시이름'
-    where club_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-      and user_id = '22222222-2222-2222-2222-222222222222'$$,
+  $$select public.set_display_name(
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    '22222222-2222-2222-2222-222222222222',
+    '표시이름'
+  )$$,
   '본인은 display_name을 수정할 수 있다'
 );
 

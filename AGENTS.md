@@ -60,6 +60,7 @@ docs/            설계 문서
 - 테스트 이름은 한국어 문장 허용: `it('상대팀 1명이 확인하면 확정된다')`
 - 시간·난수는 주입한다(테스트에서 고정). 편짜기는 시드 고정
 - public 스키마에 함수를 새로 만들면 `supabase/tests/0010_function_privileges.test.sql` allow-list와 `0010_function_privileges.sql`(또는 후속 권한 마이그레이션)의 grant를 함께 갱신한다. authenticated EXECUTE 집합이 allow-list와 정확히 같아야 한다.
+- 새 테이블 마이그레이션에는 `authenticated`/`anon`에 대한 table `grant`를 직접 적는다. 플랫폼 기본 grant에 의존하지 말고, RLS·클라이언트 직접 접근에 필요한 연산만 허용한다(RPC 전용 쓰기는 grant하지 않음).
 
 ## 5. 코드 스타일
 - ESLint + Prettier(기본값, 100열). `any` 금지(불가피하면 `// reason:` 주석)
