@@ -63,7 +63,10 @@ jobs:
       - name: Link clubuptree-dev
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+        run: >
+          supabase link
+          --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          --yes
 
       # Session pooler URI from secret (IPv4). Do not echo the URL.
       - name: db push via session pooler (IPv4)
@@ -75,7 +78,11 @@ jobs:
           echo "::add-mask::${SUPABASE_DB_URL}"
           supabase db push --remote="${SUPABASE_DB_URL}" --yes
 
+      # CLI 3.5: non-interactive Actions need --yes; --project-ref deprecated → --remote
       - name: functions deploy (all)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+        run: >
+          supabase functions deploy
+          --remote="${{ secrets.SUPABASE_PROJECT_REF }}"
+          --yes
