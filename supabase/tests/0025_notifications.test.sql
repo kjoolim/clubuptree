@@ -103,16 +103,18 @@ select public.update_notification_prefs(
   jsonb_build_object('quiet_start', 0, 'quiet_end', 0, 'disabled_keys', '[]'::jsonb)
 );
 reset role;
+create temporary table tmp_quiet as
+select public.enqueue_notification(
+  'b2222222-2222-4222-8222-222222222222',
+  (select club_id from tmp_club),
+  'notice.created',
+  't', 'b', '{}'::jsonb, '/notice/y', 'quiet-test', now()
+) as nid;
 select ok(
   (
-    select scheduled_at > now() + interval '10 minutes'
-    from notifications
-    where id = public.enqueue_notification(
-      'b2222222-2222-4222-8222-222222222222',
-      (select club_id from tmp_club),
-      'notice.created',
-      't', 'b', '{}'::jsonb, '/notice/y', 'quiet-test', now()
-    )
+    select n.scheduled_at > now() + interval '10 minutes'
+    from notifications n
+    join tmp_quiet q on q.nid = n.id
   ),
   '방해금지 시 scheduled_at 이연'
 );
