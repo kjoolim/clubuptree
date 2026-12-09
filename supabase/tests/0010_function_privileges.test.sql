@@ -47,7 +47,11 @@ insert into allow_list(sig) values
   ('update_notification_prefs(p_patch jsonb)'),
   ('list_my_notifications(p_limit integer)'),
   ('mark_notification_read(p_notification_id uuid)'),
-  ('count_push_subscribers(p_club_id uuid)');
+  ('count_push_subscribers(p_club_id uuid)'),
+  ('upsert_dues_item(p_item jsonb)'),
+  ('list_club_dues(p_club_id uuid)'),
+  ('set_dues_payment(p_item_id uuid, p_user_id uuid, p_paid boolean, p_memo text)'),
+  ('send_dues_reminders(p_item_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
