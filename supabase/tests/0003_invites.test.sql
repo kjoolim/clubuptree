@@ -28,10 +28,10 @@ $$;
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.create_club('초대클럽', 'jokgu', null, 'KR', 'event_first', null);
-
-update public.club_settings
-set invite_policy = 'admins_only'
-where club_id = (select id from public.clubs where name = '초대클럽');
+select public.update_club_settings(
+  (select id from public.clubs where name = '초대클럽'),
+  '{"invite_policy":"admins_only"}'::jsonb
+);
 
 reset role;
 insert into public.club_members (club_id, user_id, role, status)
@@ -49,9 +49,10 @@ select throws_ok(
 
 -- TC-DB-INV-02
 select test_as_user('a1111111-1111-4111-8111-111111111111');
-update public.club_settings
-set invite_policy = 'all_members'
-where club_id = (select id from public.clubs where name = '초대클럽');
+select public.update_club_settings(
+  (select id from public.clubs where name = '초대클럽'),
+  '{"invite_policy":"all_members"}'::jsonb
+);
 
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select lives_ok(
