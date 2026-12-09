@@ -32,11 +32,11 @@ create temporary table tmp_club as select id from clubs where name='골프핸디
 set local role postgres;
 insert into club_members(club_id,user_id,role,status) values
  ((select id from tmp_club),'e0000000-0000-4000-8000-000000000002','member','active'),
- ((select id from tmp_club),'e0000000-0000-4000-8000-000000000003','member','active');
+ ((select id from tmp_club),'e0000000-0000-4000-8000-000000000003','member','active'),
+ ((select id from tmp_club),'e0000000-0000-4000-8000-000000000099','member','active');
 update club_settings set auto_confirm_hours = 48 where club_id = (select id from tmp_club);
 
-select test_as_user('e0000000-0000-4000-8000-000000000001');
-
+-- helper는 postgres로 생성 (authenticated는 public 스키마 생성 불가)
 create or replace function test_golf_submit(p_gross int, p_kind text default 'screen', p_key uuid default null) returns uuid
 language plpgsql as $$
 declare v_id uuid;
@@ -58,6 +58,8 @@ begin
   ));
   return v_id;
 end; $$;
+
+select test_as_user('e0000000-0000-4000-8000-000000000001');
 
 create temporary table tmp_m1 as select test_golf_submit(16) as id;
 
