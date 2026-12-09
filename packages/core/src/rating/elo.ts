@@ -2,6 +2,8 @@
 
 export type EloSide = 'us' | 'them';
 
+export type SetScore = { us: number; them: number };
+
 export function expectedScore(ratingUs: number, ratingThem: number): number {
   return 1 / (1 + 10 ** ((ratingThem - ratingUs) / 400));
 }
@@ -13,7 +15,8 @@ export function eloK(gamesPlayed: number): number {
 
 /**
  * 세트 마진 가중치 (옵션).
- * margin_weight = 0.5 + 0.5 × min(1, setPointDiffSum / (pointsPerSet × setsToWin))
+ * 세트득실차합 = |Σ(우리득점 − 상대득점)| (부호 합의 절대값)
+ * margin_weight = 0.5 + 0.5 × min(1, 세트득실차합 / (pointsPerSet × setsToWin))
  */
 export function marginWeight(input: {
   setPointDiffSum: number;
@@ -24,6 +27,16 @@ export function marginWeight(input: {
   if (denom <= 0) return 1;
   const ratio = Math.min(1, Math.abs(input.setPointDiffSum) / denom);
   return 0.5 + 0.5 * ratio;
+}
+
+/** 세트 점수 배열에서 부호 합(우리 − 상대)을 구해 가중치 계산 */
+export function marginWeightFromSets(
+  sets: SetScore[],
+  pointsPerSet: number,
+  setsToWin: number,
+): number {
+  const setPointDiffSum = sets.reduce((sum, s) => sum + (s.us - s.them), 0);
+  return marginWeight({ setPointDiffSum, pointsPerSet, setsToWin });
 }
 
 export function round1(n: number): number {
