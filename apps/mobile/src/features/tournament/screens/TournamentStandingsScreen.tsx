@@ -112,7 +112,7 @@ export function TournamentStandingsScreen() {
             <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
               {t('tournament.standings.empty')}
             </Text>
-          ) : null
+          ) : undefined
         }
       />
       <BottomActionBar

@@ -130,7 +130,7 @@ export function BulkResultsScreen() {
           <Banner tone="danger" message={t(`tournament.bulk.error.${errorKey}` as const)} />
         ) : null}
         {savedCount != null ? (
-          <Banner tone="success" message={t('tournament.bulk.saved', { count: savedCount })} />
+          <Banner tone="info" message={t('tournament.bulk.saved', { count: savedCount })} />
         ) : null}
 
         <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('tournament.bulk.roundKind')}</Text>

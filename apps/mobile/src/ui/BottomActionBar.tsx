@@ -8,6 +8,7 @@ type Action = {
   label: string;
   onPress: () => void;
   variant?: "primary" | "secondary" | "soft" | "danger-text";
+  disabled?: boolean;
 };
 
 type Props = {
@@ -45,6 +46,7 @@ export function BottomActionBar({ hint, actions }: Props) {
               onPress={action.onPress}
               variant={action.variant ?? (index === 0 ? "primary" : "secondary")}
               size="lg"
+              disabled={action.disabled}
             />
           </View>
         ))}
