@@ -123,12 +123,7 @@ jobs:
             echo "::error::No dist or .vercel/output to scan"
             exit 1
           fi
-          if grep -RInE --include='*.js' --include='*.mjs' --include='*.cjs' --include='*.html' \
-            -e 'service_role' -e 'sb_secret_' -e 'PRIVATE' "${roots[@]}"; then
-            echo "::error::Forbidden secret-like strings found in web bundle (service_role / sb_secret_ / PRIVATE)"
-            exit 1
-          fi
-          echo "Bundle secret grep OK"
+          bash ../../scripts/check-web-bundle.sh "${roots[@]}"
 
       - if: steps.secrets.outputs.skip != 'true'
         name: Deploy prebuilt
