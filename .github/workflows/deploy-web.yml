@@ -3,9 +3,10 @@
 #
 # Required secrets (skip with notice if any missing):
 #   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
-# Build env (GitHub Variables / Environment vars — EXPO_PUBLIC_* only):
-#   APP_ENV, EXPO_PUBLIC_SUPABASE_URL(_STG/_PRD), EXPO_PUBLIC_SUPABASE_ANON_KEY(_STG/_PRD),
-#   EXPO_PUBLIC_VAPID_PUBLIC_KEY, EXPO_PUBLIC_SENTRY_DSN(_STG/_PRD), EXPO_PUBLIC_SITE_URL
+# Build env (GitHub Variables — EXPO_PUBLIC_* only). Pilot needs just
+#   EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY (dev project, used by preview and
+#   production). Optional: EXPO_PUBLIC_VAPID_PUBLIC_KEY, EXPO_PUBLIC_SENTRY_DSN, EXPO_PUBLIC_SITE_URL.
+#   _STG/_PRD overrides only once those Supabase projects exist.
 
 name: Deploy web (Vercel)
 
@@ -27,6 +28,21 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # Public build-time values only. Unset vars arrive as "" — app.config.ts skips empties
+      # (firstNonEmpty) so pilot builds fall back to the dev EXPO_PUBLIC_SUPABASE_* pair.
+      APP_ENV: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'production' || 'staging' }}
+      REQUIRE_SUPABASE_ENV: '1'
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_SUPABASE_URL_STG: ${{ vars.EXPO_PUBLIC_SUPABASE_URL_STG }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY_STG: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY_STG }}
+      EXPO_PUBLIC_SUPABASE_URL_PRD: ${{ vars.EXPO_PUBLIC_SUPABASE_URL_PRD }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY_PRD: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY_PRD }}
+      EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
+      EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
+      EXPO_PUBLIC_SENTRY_DSN_STG: ${{ vars.EXPO_PUBLIC_SENTRY_DSN_STG }}
+      EXPO_PUBLIC_SENTRY_DSN_PRD: ${{ vars.EXPO_PUBLIC_SENTRY_DSN_PRD }}
+      EXPO_PUBLIC_SITE_URL: ${{ vars.EXPO_PUBLIC_SITE_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -70,21 +86,24 @@ jobs:
           vercel pull --yes --environment="$ENV_NAME" --token="$VERCEL_TOKEN"
 
       - if: steps.secrets.outputs.skip != 'true'
+        name: Verify resolved Supabase env
+        working-directory: apps/mobile
+        run: |
+          set -euo pipefail
+          npx expo config --type public --json > /tmp/expo-config.json
+          node -e '
+            const c = require("/tmp/expo-config.json");
+            const x = c.extra || {};
+            if (!x.supabaseUrl || !x.supabaseAnonKey) {
+              console.error("::error::Supabase URL/anon key resolved empty — set the EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY repo variables");
+              process.exit(1);
+            }
+            console.log("APP_ENV=" + x.appEnv + " supabaseUrl=" + x.supabaseUrl);
+          '
+
+      - if: steps.secrets.outputs.skip != 'true'
         name: Build (vercel build / Expo web)
         working-directory: apps/mobile
-        env:
-          APP_ENV: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'production' || 'staging' }}
-          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
-          EXPO_PUBLIC_SUPABASE_URL_STG: ${{ vars.EXPO_PUBLIC_SUPABASE_URL_STG }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY_STG: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY_STG }}
-          EXPO_PUBLIC_SUPABASE_URL_PRD: ${{ vars.EXPO_PUBLIC_SUPABASE_URL_PRD }}
-          EXPO_PUBLIC_SUPABASE_ANON_KEY_PRD: ${{ vars.EXPO_PUBLIC_SUPABASE_ANON_KEY_PRD }}
-          EXPO_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.EXPO_PUBLIC_VAPID_PUBLIC_KEY }}
-          EXPO_PUBLIC_SENTRY_DSN: ${{ vars.EXPO_PUBLIC_SENTRY_DSN }}
-          EXPO_PUBLIC_SENTRY_DSN_STG: ${{ vars.EXPO_PUBLIC_SENTRY_DSN_STG }}
-          EXPO_PUBLIC_SENTRY_DSN_PRD: ${{ vars.EXPO_PUBLIC_SENTRY_DSN_PRD }}
-          EXPO_PUBLIC_SITE_URL: ${{ vars.EXPO_PUBLIC_SITE_URL }}
         run: |
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
             vercel build --prod --token="$VERCEL_TOKEN"

@@ -2,7 +2,7 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 
 const bundleId = "app.clubuptree.mobile";
 
-type AppEnv = "local" | "staging" | "production";
+export type AppEnv = "local" | "staging" | "production";
 
 function resolveAppEnv(): AppEnv {
   const raw = process.env.APP_ENV ?? process.env.EAS_BUILD_PROFILE ?? "local";
@@ -12,43 +12,50 @@ function resolveAppEnv(): AppEnv {
   return raw === "local" || raw === "staging" || raw === "production" ? raw : "local";
 }
 
-function envFor(appEnv: AppEnv) {
-  const siteUrl = process.env.EXPO_PUBLIC_SITE_URL ?? "";
-  if (appEnv === "staging") {
+/** GitHub Actions passes unset `vars.X` as "", so `??` would pick the empty value. */
+export function firstNonEmpty(...values: (string | undefined)[]): string {
+  for (const v of values) {
+    const trimmed = v?.trim();
+    if (trimmed) return trimmed;
+  }
+  return "";
+}
+
+export function envFor(appEnv: AppEnv, e: NodeJS.ProcessEnv = process.env) {
+  const siteUrl = firstNonEmpty(e.EXPO_PUBLIC_SITE_URL);
+  if (appEnv === "local") {
     return {
-      supabaseUrl:
-        process.env.EXPO_PUBLIC_SUPABASE_URL_STG ?? process.env.EXPO_PUBLIC_SUPABASE_URL ?? "",
-      supabaseAnonKey:
-        process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY_STG ??
-        process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
-        "",
-      sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN_STG ?? process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
-      siteUrl,
+      supabaseUrl: firstNonEmpty(e.EXPO_PUBLIC_SUPABASE_URL, "http://127.0.0.1:54321"),
+      supabaseAnonKey: firstNonEmpty(e.EXPO_PUBLIC_SUPABASE_ANON_KEY, "local-anon-key"),
+      sentryDsn: firstNonEmpty(e.EXPO_PUBLIC_SENTRY_DSN),
+      siteUrl: firstNonEmpty(siteUrl, e.EXPO_PUBLIC_APP_ORIGIN, "http://localhost:8081"),
     };
   }
-  if (appEnv === "production") {
-    return {
-      supabaseUrl:
-        process.env.EXPO_PUBLIC_SUPABASE_URL_PRD ?? process.env.EXPO_PUBLIC_SUPABASE_URL ?? "",
-      supabaseAnonKey:
-        process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY_PRD ??
-        process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ??
-        "",
-      sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN_PRD ?? process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
-      siteUrl,
-    };
-  }
+  const suffix = appEnv === "staging" ? "_STG" : "_PRD";
   return {
-    supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321",
-    supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "local-anon-key",
-    sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
-    siteUrl: siteUrl || process.env.EXPO_PUBLIC_APP_ORIGIN || "http://localhost:8081",
+    supabaseUrl: firstNonEmpty(
+      e[`EXPO_PUBLIC_SUPABASE_URL${suffix}`],
+      e.EXPO_PUBLIC_SUPABASE_URL,
+    ),
+    supabaseAnonKey: firstNonEmpty(
+      e[`EXPO_PUBLIC_SUPABASE_ANON_KEY${suffix}`],
+      e.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+    ),
+    sentryDsn: firstNonEmpty(e[`EXPO_PUBLIC_SENTRY_DSN${suffix}`], e.EXPO_PUBLIC_SENTRY_DSN),
+    siteUrl,
   };
 }
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const appEnv = resolveAppEnv();
   const env = envFor(appEnv);
+  if (appEnv !== "local" && process.env.REQUIRE_SUPABASE_ENV === "1") {
+    if (!env.supabaseUrl || !env.supabaseAnonKey) {
+      throw new Error(
+        `Supabase URL/anon key is empty for APP_ENV=${appEnv}. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.`,
+      );
+    }
+  }
   const version = "0.1.0";
   const release = `clubuptree@${version}+${appEnv}`;
 
