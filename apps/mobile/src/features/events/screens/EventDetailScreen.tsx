@@ -9,6 +9,7 @@ import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { ListRow } from '../../../ui/ListRow';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
+import { useClubStore } from '../../club/clubStore';
 import { getEventDetail, rsvpEvent, type RsvpStatus } from '../rsvpApi';
 
 type Detail = Awaited<ReturnType<typeof getEventDetail>>;
@@ -17,6 +18,8 @@ export function EventDetailScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const clubRole = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.role);
+  const isAdmin = clubRole === 'owner' || clubRole === 'admin';
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -145,6 +148,30 @@ export function EventDetailScreen() {
                 {t('events.detail.groups')}
               </Text>
             </Pressable>
+            {ev.kind === 'tournament' ? (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('events.detail.standings')}
+                  onPress={() => router.push(`/tournament/${id}` as Href)}
+                >
+                  <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+                    {t('events.detail.standings')}
+                  </Text>
+                </Pressable>
+                {isAdmin ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('events.detail.bulkResults')}
+                    onPress={() => router.push(`/event/${id}/bulk-results` as Href)}
+                  >
+                    <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+                      {t('events.detail.bulkResults')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : null}
           </View>
         }
         renderItem={({ item }) => <ListRow title={item.name} />}

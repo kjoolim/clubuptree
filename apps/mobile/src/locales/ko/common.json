@@ -409,7 +409,9 @@
       "maybe": "미정",
       "attendance": "출석 체크",
       "teams": "편짜기",
-      "groups": "골프 조편성"
+      "groups": "골프 조편성",
+      "standings": "월례회 순위",
+      "bulkResults": "성적 일괄 입력"
     },
     "attendance": {
       "title": "출석 체크",
@@ -641,5 +643,45 @@
     "seasonClose": "시즌 종료·박제",
     "seasonChampion": "시즌 챔피언",
     "seasonRange": "{{start}} ~ {{end}}"
+  },
+  "tournament": {
+    "bulk": {
+      "title": "성적 일괄 입력",
+      "hint": "참석자별 그로스 타수를 입력하면 경기가 확정됩니다.",
+      "adminOnly": "운영진만 일괄 입력할 수 있어요.",
+      "roundKind": "라운드 유형",
+      "course": "코스명",
+      "coursePlaceholder": "예: OO CC",
+      "holes": "홀 수",
+      "par": "파",
+      "colName": "이름",
+      "colGross": "타수",
+      "submit": "저장·확정",
+      "saved": "{{count}}건 저장됐어요",
+      "viewStandings": "순위표 보기",
+      "error": {
+        "load": "일정을 불러오지 못했어요",
+        "save": "저장하지 못했어요",
+        "validation": "입력값을 확인해 주세요",
+        "forbidden": "권한이 없어요"
+      }
+    },
+    "standings": {
+      "title": "월례회 순위",
+      "mode": {
+        "gross": "그로스",
+        "net": "네트"
+      },
+      "colName": "이름",
+      "colGross": "G",
+      "colNet": "N",
+      "grossShort": "G {{n}}",
+      "handicapSource": "핸디 {{value}} ({{metric}})",
+      "netStubHint": "네트는 클럽 핸디캡(스크린/필드) 기준입니다. T-046 이후 대회 스냅샷으로 바뀝니다.",
+      "empty": "확정된 스코어가 없어요",
+      "error": "순위를 불러오지 못했어요",
+      "share": "결과 공유",
+      "shareTitle": "월례회 결과"
+    }
   }
 }
