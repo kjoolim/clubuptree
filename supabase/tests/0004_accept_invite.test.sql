@@ -28,7 +28,10 @@ end; $$;
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.create_club('가입클럽','jokgu',null,'KR','event_first',null);
-update public.club_settings set join_mode='auto' where club_id=(select id from clubs where name='가입클럽');
+select public.update_club_settings(
+  (select id from clubs where name='가입클럽'),
+  '{"join_mode":"auto"}'::jsonb
+);
 
 create temporary table tmp_codes (label text primary key, code char(6));
 insert into tmp_codes
@@ -59,7 +62,10 @@ select throws_ok(
 );
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
-update public.club_settings set require_real_name=true where club_id=(select id from clubs where name='가입클럽');
+select public.update_club_settings(
+  (select id from clubs where name='가입클럽'),
+  '{"require_real_name":true}'::jsonb
+);
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select throws_ok(
   $$select public.accept_invite((select code from tmp_codes where label='auto'), null, null)$$,
@@ -67,8 +73,14 @@ select throws_ok(
 );
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
+select public.update_club_settings(
+  (select id from clubs where name='가입클럽'),
+  '{"require_real_name":false}'::jsonb
+);
+-- require_bylaw_consent는 update_club_settings allow-list 밖 → 테스트 픽스처만 슈퍼유저
+reset role;
 update public.club_settings
-set require_real_name=false, require_bylaw_consent=true
+set require_bylaw_consent=true
 where club_id=(select id from clubs where name='가입클럽');
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select throws_ok(
@@ -76,7 +88,7 @@ select throws_ok(
   'P0001', 'VALIDATION_FAILED', 'TC-DB-INV-07 회칙 버전 없이'
 );
 
-select test_as_user('a1111111-1111-4111-8111-111111111111');
+reset role;
 update public.club_settings set require_bylaw_consent=false where club_id=(select id from clubs where name='가입클럽');
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select is(
@@ -86,7 +98,10 @@ select is(
 );
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
-update public.club_settings set join_mode='approval' where club_id=(select id from clubs where name='가입클럽');
+select public.update_club_settings(
+  (select id from clubs where name='가입클럽'),
+  '{"join_mode":"approval"}'::jsonb
+);
 insert into tmp_codes
 select 'pending', (public.create_invite((select id from clubs where name='가입클럽')))->>'code';
 select test_as_user('e7777777-7777-4777-8777-777777777777');
@@ -116,7 +131,6 @@ select is(
   'xp 유지'
 );
 
-select test_as_user('a1111111-1111-4111-8111-111111111111');
 reset role;
 insert into club_members(club_id,user_id,role,status,rejoin_blocked)
 select id,'d4444444-4444-4444-8444-444444444444','member','banned',true from clubs where name='가입클럽';
@@ -133,7 +147,10 @@ select throws_ok(
 );
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
-update public.club_settings set join_mode='auto' where club_id=(select id from clubs where name='가입클럽');
+select public.update_club_settings(
+  (select id from clubs where name='가입클럽'),
+  '{"join_mode":"auto"}'::jsonb
+);
 reset role;
 update public.club_members set rejoin_blocked=false
 where user_id='d4444444-4444-4444-8444-444444444444';
