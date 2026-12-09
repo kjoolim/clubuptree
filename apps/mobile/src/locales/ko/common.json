@@ -658,6 +658,35 @@
     "seasonChampion": "시즌 챔피언",
     "seasonRange": "{{start}} ~ {{end}}"
   },
+  "handicap": {
+    "policy": {
+      "title": "핸디 정책",
+      "defaultName": "기본 정책",
+      "hint": "월례회 네트 계산에 쓸 기준값·조건별 가산 규칙을 정합니다.",
+      "name": "정책 이름",
+      "combine": "가산 규칙 겹칠 때",
+      "combineSum": "모두 합산",
+      "combineBest": "가장 큰 1개",
+      "ageBasis": "나이 계산 기준",
+      "ageYearEnd": "연말 기준",
+      "ageEvent": "대회일 기준",
+      "rules": "규칙 (JSON)",
+      "save": "저장",
+      "error": "정책을 저장하지 못했어요"
+    },
+    "event": {
+      "title": "대회 핸디",
+      "hint": "정책을 고른 뒤 미리보기하고, 필요하면 수동 조정 후 고정하세요.",
+      "policy": "정책 선택",
+      "noPolicy": "클럽에 핸디 정책이 없어요. 먼저 핸디 정책 화면에서 만드세요.",
+      "row": "기준 {{base}} → 적용 {{final}} ({{applied}})",
+      "none": "조정 없음",
+      "overrideValue": "수동 핸디 (비우면 자동값)",
+      "overrideReason": "조정 사유",
+      "freeze": "핸디 고정",
+      "error": "핸디를 불러오거나 고정하지 못했어요"
+    }
+  },
   "tournament": {
     "bulk": {
       "title": "성적 일괄 입력",

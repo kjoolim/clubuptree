@@ -658,6 +658,35 @@
     "seasonChampion": "Season champion",
     "seasonRange": "{{start}} – {{end}}"
   },
+  "handicap": {
+    "policy": {
+      "title": "Handicap policy",
+      "defaultName": "Default policy",
+      "hint": "Set base handicap and conditional adjustments for monthly net scoring.",
+      "name": "Policy name",
+      "combine": "When multiple adds match",
+      "combineSum": "Sum all",
+      "combineBest": "Largest one",
+      "ageBasis": "Age basis",
+      "ageYearEnd": "Year end",
+      "ageEvent": "Event date",
+      "rules": "Rules (JSON)",
+      "save": "Save",
+      "error": "Could not save policy"
+    },
+    "event": {
+      "title": "Tournament handicaps",
+      "hint": "Pick a policy, preview, optionally override, then freeze.",
+      "policy": "Policy",
+      "noPolicy": "No club policy yet. Create one under Handicap policy first.",
+      "row": "Base {{base}} → final {{final}} ({{applied}})",
+      "none": "No adjustments",
+      "overrideValue": "Manual handicap (empty = auto)",
+      "overrideReason": "Override reason",
+      "freeze": "Freeze handicaps",
+      "error": "Could not load or freeze handicaps"
+    }
+  },
   "tournament": {
     "bulk": {
       "title": "Bulk score entry",

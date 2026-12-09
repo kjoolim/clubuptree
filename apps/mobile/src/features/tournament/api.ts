@@ -11,6 +11,15 @@ const standingRowSchema = z.object({
   gross: z.number(),
   handicap: z.union([z.number(), z.string()]).transform((v) => Number(v)),
   handicap_metric: z.string().optional(),
+  handicap_applied: z
+    .array(
+      z.object({
+        rule_id: z.string(),
+        label: z.string(),
+        delta: z.union([z.number(), z.string()]).transform((v) => Number(v)),
+      }),
+    )
+    .optional(),
   net: z.number(),
 });
 

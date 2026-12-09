@@ -52,6 +52,7 @@ export async function getEventDetail(eventId: string) {
         capacity: z.number().nullable().optional(),
         rsvp_deadline: z.string().nullable().optional(),
         kind: z.string(),
+        handicap_policy_id: z.string().uuid().nullable().optional(),
       }),
       my_rsvp: z
         .object({
