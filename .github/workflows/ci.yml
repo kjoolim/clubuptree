@@ -81,6 +81,17 @@ jobs:
         with:
           version: 9.15.0
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Copy core → Edge _shared
+        run: pnpm --filter @clubuptree/core run build:shared
+
       - uses: supabase/setup-cli@v3
         with:
           version: 3.5.0
