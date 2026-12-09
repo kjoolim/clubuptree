@@ -1,0 +1,153 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ScrollView, Text, View } from 'react-native';
+
+import { pushRegistrar } from '../../../lib/platform/pushRegistrar';
+import { Banner } from '../../../ui/Banner';
+import { Button } from '../../../ui/Button';
+import { Toggle } from '../../../ui/Toggle';
+import { useTheme } from '../../../ui/theme';
+import { fontFamily } from '../../../ui/tokens';
+import { useClubStore } from '../../club/clubStore';
+import {
+  countPushSubscribers,
+  getNotificationPrefs,
+  registerPushToken,
+  updateNotificationPrefs,
+} from '../api';
+
+const TOGGLE_KEYS = [
+  'event.created',
+  'event.deadline',
+  'event.waitlist_promoted',
+  'notice.created',
+  'match.confirm_request',
+  'dues.reminder',
+] as const;
+
+export function NotificationSettingsScreen() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { activeClubId } = useClubStore();
+  const [disabled, setDisabled] = useState<string[]>([]);
+  const [quietStart, setQuietStart] = useState(22);
+  const [quietEnd, setQuietEnd] = useState(8);
+  const [subscribers, setSubscribers] = useState<number | null>(null);
+  const [error, setError] = useState(false);
+  const [pushOn, setPushOn] = useState(false);
+
+  useEffect(() => {
+    void getNotificationPrefs()
+      .then((p) => {
+        setDisabled(p.disabled_keys);
+        setQuietStart(p.quiet_start);
+        setQuietEnd(p.quiet_end);
+      })
+      .catch(() => setError(true));
+  }, []);
+
+  useEffect(() => {
+    if (!activeClubId) return;
+    void countPushSubscribers(activeClubId)
+      .then(setSubscribers)
+      .catch(() => setSubscribers(null));
+  }, [activeClubId]);
+
+  async function toggleKey(key: string, enabled: boolean) {
+    const next = enabled ? disabled.filter((k) => k !== key) : [...new Set([...disabled, key])];
+    setDisabled(next);
+    try {
+      await updateNotificationPrefs({ disabled_keys: next });
+    } catch {
+      setError(true);
+    }
+  }
+
+  async function togglePush(next: boolean) {
+    setError(false);
+    try {
+      if (next) {
+        const sub = await pushRegistrar.register();
+        if (!sub) {
+          setError(true);
+          return;
+        }
+        await registerPushToken({
+          token: sub.endpoint,
+          platform: 'web',
+          web_keys: sub.keys,
+          user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : undefined,
+        });
+        setPushOn(true);
+      } else {
+        await pushRegistrar.unregister();
+        setPushOn(false);
+      }
+    } catch {
+      setError(true);
+    }
+  }
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], backgroundColor: theme.colors.bg }}>
+      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
+        {t('notifications.settings.title')}
+      </Text>
+      {error ? <Banner tone="danger" message={t('notifications.settings.error')} /> : null}
+
+      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('notifications.settings.push')}</Text>
+      <Toggle
+        value={pushOn}
+        onValueChange={(v) => void togglePush(v)}
+        accessibilityLabel={t('notifications.settings.push')}
+      />
+
+      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('notifications.settings.keys')}</Text>
+      {TOGGLE_KEYS.map((key) => (
+        <View key={key} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space[3] }}>
+          <Text style={{ flex: 1, fontFamily: fontFamily.regular, color: theme.colors.ink }}>
+            {t(`notifications.keys.${key}`)}
+          </Text>
+          <Toggle
+            value={!disabled.includes(key)}
+            onValueChange={(v) => void toggleKey(key, v)}
+            accessibilityLabel={t(`notifications.keys.${key}`)}
+          />
+        </View>
+      ))}
+
+      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+        {t('notifications.settings.quiet', { start: quietStart, end: quietEnd })}
+      </Text>
+      <Button
+        label={t('notifications.settings.saveQuiet')}
+        variant="secondary"
+        onPress={() => void updateNotificationPrefs({ quiet_start: quietStart, quiet_end: quietEnd }).catch(() => setError(true))}
+        accessibilityLabel={t('notifications.settings.saveQuiet')}
+      />
+
+      {subscribers !== null ? (
+        <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+          {t('notifications.settings.subscribers', { count: subscribers })}
+        </Text>
+      ) : null}
+
+      {/* unregister helper for tests / cleanup */}
+      <Button
+        label={t('notifications.settings.unregister')}
+        variant="soft"
+        onPress={() =>
+          void (async () => {
+            try {
+              await pushRegistrar.unregister();
+              setPushOn(false);
+            } catch {
+              setError(true);
+            }
+          })()
+        }
+        accessibilityLabel={t('notifications.settings.unregister')}
+      />
+    </ScrollView>
+  );
+}

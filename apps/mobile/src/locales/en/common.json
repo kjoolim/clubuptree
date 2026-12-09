@@ -221,6 +221,40 @@
     "claim": "Merge into my account",
     "claimInvalid": "This claim link is invalid"
   },
+  "push": {
+    "notice": {
+      "created": {
+        "title": "New notice",
+        "body": "{{title}}"
+      }
+    }
+  },
+  "notifications": {
+    "inbox": {
+      "title": "Notifications",
+      "empty": "No notifications",
+      "error": "Could not load notifications",
+      "unread": "Unread"
+    },
+    "settings": {
+      "title": "Notification settings",
+      "error": "Could not save notification settings",
+      "push": "Enable web push",
+      "keys": "Notification types",
+      "quiet": "Quiet hours {{start}}:00 – {{end}}:00",
+      "saveQuiet": "Save quiet hours",
+      "subscribers": "{{count}} members receiving push",
+      "unregister": "Unregister push"
+    },
+    "keys": {
+      "event.created": "New event",
+      "event.deadline": "RSVP deadline soon",
+      "event.waitlist_promoted": "Waitlist promoted",
+      "notice.created": "Notice",
+      "match.confirm_request": "Match confirm request",
+      "dues.reminder": "Dues reminder"
+    }
+  },
   "homeBlock": {
     "pinned_notice": "Pinned notices"
   },

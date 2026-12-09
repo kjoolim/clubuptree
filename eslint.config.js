@@ -12,6 +12,7 @@ export default tseslint.config(
       "**/web-build/**",
       "supabase/**",
       "scripts/**",
+      "apps/mobile/public/sw.js",
     ],
   },
   eslint.configs.recommended,

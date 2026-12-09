@@ -221,6 +221,40 @@
     "claim": "내 계정으로 이어받기",
     "claimInvalid": "연결 링크가 유효하지 않아요"
   },
+  "push": {
+    "notice": {
+      "created": {
+        "title": "새 공지",
+        "body": "{{title}}"
+      }
+    }
+  },
+  "notifications": {
+    "inbox": {
+      "title": "알림함",
+      "empty": "알림이 없어요",
+      "error": "알림을 불러오지 못했어요",
+      "unread": "읽지 않음"
+    },
+    "settings": {
+      "title": "알림 설정",
+      "error": "알림 설정을 저장하지 못했어요",
+      "push": "웹 푸시 받기",
+      "keys": "알림 종류",
+      "quiet": "방해금지 {{start}}시 ~ {{end}}시",
+      "saveQuiet": "방해금지 저장",
+      "subscribers": "알림 받는 회원 {{count}}명",
+      "unregister": "푸시 구독 해제"
+    },
+    "keys": {
+      "event.created": "일정 생성",
+      "event.deadline": "참석 마감 임박",
+      "event.waitlist_promoted": "대기 승격",
+      "notice.created": "공지",
+      "match.confirm_request": "경기 확인 요청",
+      "dues.reminder": "회비 리마인드"
+    }
+  },
   "homeBlock": {
     "pinned_notice": "고정 공지"
   },

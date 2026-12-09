@@ -40,7 +40,14 @@ insert into allow_list(sig) values
   ('list_club_notices(p_club_id uuid)'),
   ('list_pinned_notices(p_club_id uuid)'),
   ('get_notice_detail(p_notice_id uuid)'),
-  ('mark_notice_read(p_notice_id uuid)');
+  ('mark_notice_read(p_notice_id uuid)'),
+  ('register_push_token(p_token text, p_platform text, p_web_keys jsonb, p_user_agent text)'),
+  ('unregister_push_token(p_token text)'),
+  ('get_notification_prefs()'),
+  ('update_notification_prefs(p_patch jsonb)'),
+  ('list_my_notifications(p_limit integer)'),
+  ('mark_notification_read(p_notification_id uuid)'),
+  ('count_push_subscribers(p_club_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
