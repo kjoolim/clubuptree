@@ -74,6 +74,7 @@ select throws_ok(
   '회원 upsert 불가'
 );
 
+reset role;
 select ok(
   exists (
     select 1 from public.merge_member_reference_targets() t

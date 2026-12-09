@@ -39,7 +39,7 @@ const groupsBalanceResultSchema = z.object({
 const savedConstraintSchema = z.object({
   id: z.string().uuid(),
   label: z.string(),
-  constraint_def: z.record(z.unknown()),
+  constraint_def: z.record(z.string(), z.unknown()),
 });
 
 export type TeamSlotInput = {
