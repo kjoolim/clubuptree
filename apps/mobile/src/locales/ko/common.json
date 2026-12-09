@@ -227,7 +227,30 @@
         "title": "새 공지",
         "body": "{{title}}"
       }
+    },
+    "dues": {
+      "reminder": {
+        "title": "회비 미납 안내",
+        "body": "{{title}} · {{amount}}원"
+      }
     }
+  },
+  "dues": {
+    "title": "회비 장부",
+    "itemTitle": "항목 이름",
+    "amount": "금액",
+    "create": "항목 만들기",
+    "list": "회비 항목",
+    "empty": "등록된 회비 항목이 없어요",
+    "error": "회비를 처리하지 못했어요",
+    "refresh": "새로고침",
+    "back": "목록으로",
+    "remind": "미납 리마인드",
+    "reminded": "{{count}}명에게 리마인드를 보냈어요",
+    "paidSummary": "납부 {{paid}} / {{total}} · {{amount}}원",
+    "myPaid": "내 납부: 완료",
+    "myUnpaid": "내 납부: 미납",
+    "toggle": "{{name}} 납부"
   },
   "notifications": {
     "inbox": {

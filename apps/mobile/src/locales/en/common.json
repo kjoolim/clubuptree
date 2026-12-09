@@ -227,7 +227,30 @@
         "title": "New notice",
         "body": "{{title}}"
       }
+    },
+    "dues": {
+      "reminder": {
+        "title": "Dues reminder",
+        "body": "{{title}} · {{amount}}"
+      }
     }
+  },
+  "dues": {
+    "title": "Dues ledger",
+    "itemTitle": "Item title",
+    "amount": "Amount",
+    "create": "Create item",
+    "list": "Dues items",
+    "empty": "No dues items yet",
+    "error": "Could not update dues",
+    "refresh": "Refresh",
+    "back": "Back to list",
+    "remind": "Remind unpaid",
+    "reminded": "Sent reminder to {{count}} members",
+    "paidSummary": "Paid {{paid}} / {{total}} · {{amount}}",
+    "myPaid": "My status: paid",
+    "myUnpaid": "My status: unpaid",
+    "toggle": "Mark {{name}} paid"
   },
   "notifications": {
     "inbox": {
