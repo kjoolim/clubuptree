@@ -258,9 +258,9 @@ function snakeSeed(
     }
   }
 
-  // fixed_team 먼저
+  // form_team 먼저
   for (const c of constraints) {
-    if (c.type === 'fixed_team') {
+    if (c.type === 'fix_team') {
       const g = [...findGroup(c.playerId)];
       for (const id of g) {
         if (teamOf.has(id)) continue;
