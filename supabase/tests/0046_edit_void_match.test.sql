@@ -72,7 +72,7 @@ select lives_ok(
 );
 
 select is(
-  (select result from match_participants
+  (select result::int from match_participants
    where match_id = (select id from tmp_m)
      and user_id = 'b1000000-0000-4000-8000-000000000004'),
   1,
