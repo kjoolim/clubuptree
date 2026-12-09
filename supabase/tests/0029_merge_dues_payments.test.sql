@@ -13,8 +13,8 @@ select is(
       from pg_constraint c
       join pg_class rel on rel.oid = c.conrelid
       join pg_namespace nsp on nsp.oid = rel.relnamespace
-      join unnest(c.conkey) as attnum on true
-      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = attnum
+      join lateral unnest(c.conkey) with ordinality as cols(attnum, ord) on true
+      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = cols.attnum
       where c.contype in ('p', 'u')
         and nsp.nspname = 'public'
         and rel.relname = t.table_name
