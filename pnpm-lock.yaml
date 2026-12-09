@@ -29,6 +29,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@clubuptree/core':
+        specifier: workspace:^
+        version: link:../../packages/core
       '@sentry/react-native':
         specifier: ^8.38.0
         version: 8.38.0(@babel/core@7.29.17)(@expo/config-types@58.0.3)(@expo/config@58.0.13(typescript@5.9.3))(@expo/env@2.6.0)(dotenv@17.4.2)(expo-router@58.0.34)(expo@58.1.1)(metro-config@0.88.1)(metro-resolver@0.88.1)(metro@0.88.1)(open@8.4.2)(promise@8.3.0)(react-native@0.88.1(@babel/core@7.29.17)(@react-native/metro-config@0.88.1(@babel/core@7.29.17))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(rollup@4.70.0)

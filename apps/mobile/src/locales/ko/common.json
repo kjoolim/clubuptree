@@ -403,6 +403,25 @@
       "cta": "참석 응답"
     }
   },
+  "match": {
+    "jokgu": {
+      "title": "족구 경기 입력",
+      "ruleBanner": "{{points}}점제 · 듀스 상한 {{cap}}",
+      "set": "{{n}}세트",
+      "side1": "1팀",
+      "side2": "2팀",
+      "save": "저장",
+      "adminConfirm": "운영진 입력이면 바로 확정돼요",
+      "fixHint": "규칙에 맞게 세트를 입력하면 저장할 수 있어요",
+      "error": "경기를 저장하지 못했어요",
+      "reason": {
+        "SET_INCOMPLETE": "세트가 아직 끝나지 않았어요",
+        "DEUCE_CAP": "듀스 상한을 넘었어요",
+        "INVALID_SCORE": "점수가 올바르지 않아요",
+        "SERIES_OVER": "이미 끝난 경기에 세트가 더 있어요"
+      }
+    }
+  },
   "teams": {
     "title": "편짜기 · {{games}}게임",
     "attending": "출석 {{count}}명",
