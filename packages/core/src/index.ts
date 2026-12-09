@@ -5,7 +5,8 @@ export {
   eloK,
   expectedScore,
   marginWeight,
+  marginWeightFromSets,
   round1,
   teamAverage,
 } from './rating/elo.js';
-export type { EloSide } from './rating/elo.js';
+export type { EloSide, SetScore } from './rating/elo.js';
