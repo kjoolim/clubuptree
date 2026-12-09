@@ -530,6 +530,16 @@
       "series": "점수 추이",
       "seriesCount": "기록 {{n}}건"
     },
-    "homeTop3": "랭킹 Top 3"
+    "homeTop3": "랭킹 Top 3",
+    "filterAll": "전체",
+    "filterSeason": "시즌",
+    "seasonsTitle": "시즌 기록",
+    "seasonsEmpty": "시즌이 없어요",
+    "seasonOpen": "진행 중",
+    "seasonClosed": "종료 · 박제",
+    "seasonCreate": "시즌 시작",
+    "seasonClose": "시즌 종료·박제",
+    "seasonChampion": "시즌 챔피언",
+    "seasonRange": "{{start}} ~ {{end}}"
   }
 }

@@ -66,7 +66,9 @@ insert into allow_list(sig) values
   ('dispute_match(p_match_id uuid, p_reason text)'),
   ('resolve_dispute(p_dispute_id uuid, p_resolution text, p_corrected_payload jsonb)'),
   ('get_leaderboard(p_club_id uuid, p_metric rating_metric, p_season_id uuid, p_limit integer, p_offset integer)'),
-  ('get_member_stats(p_club_id uuid, p_user_id uuid, p_sport sport_code)');
+  ('get_member_stats(p_club_id uuid, p_user_id uuid, p_sport sport_code)'),
+  ('create_season(p_club_id uuid, p_name text, p_starts_on date)'),
+  ('close_season(p_season_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

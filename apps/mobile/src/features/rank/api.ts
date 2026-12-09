@@ -69,3 +69,40 @@ export async function getMemberStats(
   if (error) throw error;
   return statsSchema.parse(data);
 }
+
+const seasonSchema = z.object({
+  id: z.string().uuid(),
+  club_id: z.string().uuid(),
+  name: z.string(),
+  starts_on: z.string(),
+  ends_on: z.string(),
+  closed_at: z.string().nullable().optional(),
+  final_standings: z.record(z.string(), z.unknown()).nullable().optional(),
+});
+
+export type SeasonRow = z.infer<typeof seasonSchema>;
+
+export async function listSeasons(clubId: string): Promise<SeasonRow[]> {
+  const { data, error } = await getSupabase()
+    .from('seasons')
+    .select('id, club_id, name, starts_on, ends_on, closed_at, final_standings')
+    .eq('club_id', clubId)
+    .order('starts_on', { ascending: false });
+  if (error) throw error;
+  return z.array(seasonSchema).parse(data ?? []);
+}
+
+export async function createSeason(clubId: string, name?: string): Promise<string> {
+  const { data, error } = await getSupabase().rpc('create_season', {
+    p_club_id: clubId,
+    p_name: name ?? null,
+    p_starts_on: null,
+  });
+  if (error) throw error;
+  return z.string().uuid().parse(data);
+}
+
+export async function closeSeason(seasonId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('close_season', { p_season_id: seasonId });
+  if (error) throw error;
+}

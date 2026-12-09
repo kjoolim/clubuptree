@@ -8,10 +8,11 @@ import { Banner } from '../../../ui/Banner';
 import { EmptyState } from '../../../ui/EmptyState';
 import { LevelAvatar } from '../../../ui/LevelAvatar';
 import { ListRow } from '../../../ui/ListRow';
+import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
-import { getLeaderboard, type LeaderboardRow } from '../api';
+import { getLeaderboard, listSeasons, type LeaderboardRow, type SeasonRow } from '../api';
 
 function formatDelta(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
@@ -25,13 +26,24 @@ export function RankScreen() {
   const clubs = useClubStore((s) => s.clubs);
   const club = clubs.find((c) => c.id === clubId);
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
+  const [seasons, setSeasons] = useState<SeasonRow[]>([]);
+  const [filter, setFilter] = useState<'all' | 'season'>('all');
   const [error, setError] = useState(false);
+
+  const activeSeason = useMemo(
+    () => seasons.find((s) => !s.closed_at) ?? seasons[0] ?? null,
+    [seasons],
+  );
 
   const reload = useCallback(async () => {
     if (!clubId) return;
     setError(false);
-    setRows(await getLeaderboard(clubId));
-  }, [clubId]);
+    const seasonList = await listSeasons(clubId);
+    setSeasons(seasonList);
+    const open = seasonList.find((s) => !s.closed_at) ?? null;
+    const seasonId = filter === 'season' ? open?.id ?? seasonList[0]?.id ?? null : null;
+    setRows(await getLeaderboard(clubId, { seasonId }));
+  }, [clubId, filter]);
 
   useEffect(() => {
     void reload().catch(() => setError(true));
@@ -61,6 +73,20 @@ export function RankScreen() {
             >
               {t('rank.title', { sport: club?.sport === 'golf' ? t('rank.sport.golf') : t('rank.sport.jokgu') })}
             </Text>
+            <SegmentedControl
+              accessibilityLabel={t('rank.filterSeason')}
+              value={filter}
+              onChange={(v) => setFilter(v as 'all' | 'season')}
+              options={[
+                { value: 'all', label: t('rank.filterAll') },
+                { value: 'season', label: t('rank.filterSeason') },
+              ]}
+            />
+            {filter === 'season' && activeSeason ? (
+              <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+                {activeSeason.name}
+              </Text>
+            ) : null}
             {error ? <Banner tone="danger" message={t('rank.error')} /> : null}
             {mine ? (
               <Pressable
@@ -78,10 +104,7 @@ export function RankScreen() {
                   alignItems: 'center',
                 }}
               >
-                <LevelAvatar
-                  label={(mine.user.nickname ?? '?').slice(0, 1)}
-                  level={club?.level ?? 1}
-                />
+                <LevelAvatar label={(mine.user.nickname ?? '?').slice(0, 1)} level={club?.level ?? 1} />
                 <View style={{ flex: 1, gap: theme.space[1] }}>
                   <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('rank.my')}</Text>
                   <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
@@ -105,19 +128,26 @@ export function RankScreen() {
           error ? (
             <View />
           ) : (
-            <EmptyState message={t('rank.empty')} actionLabel={t('rank.refresh')} onAction={() => void reload().catch(() => setError(true))} />
+            <EmptyState
+              message={t('rank.empty')}
+              actionLabel={t('rank.refresh')}
+              onAction={() => void reload().catch(() => setError(true))}
+            />
           )
         }
         ListFooterComponent={
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/rank/how-it-works' as Href)}
-            style={{ paddingVertical: theme.space[4] }}
-          >
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText, textAlign: 'center' }}>
-              {t('rank.howItWorks')}
-            </Text>
-          </Pressable>
+          <View style={{ gap: theme.space[2], paddingVertical: theme.space[4] }}>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/rank/seasons' as Href)}>
+              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText, textAlign: 'center' }}>
+                {t('rank.seasonsTitle')}
+              </Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/rank/how-it-works' as Href)}>
+              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText, textAlign: 'center' }}>
+                {t('rank.howItWorks')}
+              </Text>
+            </Pressable>
+          </View>
         }
         renderItem={({ item }) => {
           const rankLabel = item.provisional ? '–' : String(item.rank ?? '–');
