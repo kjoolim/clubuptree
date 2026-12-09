@@ -23,9 +23,11 @@ select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.create_club('시상클럽','golf',null,'KR','event_first',null);
 create temporary table tmp_club as select id as club_id from clubs where name='시상클럽';
 
+set local role postgres;
 insert into club_members(club_id,user_id,role,status)
 select club_id,'b2222222-2222-4222-8222-222222222222','member','active' from tmp_club;
 
+select test_as_user('a1111111-1111-4111-8111-111111111111');
 create temporary table tmp_type as
 select public.upsert_award_type(jsonb_build_object(
   'club_id', (select club_id from tmp_club),
