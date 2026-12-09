@@ -61,7 +61,10 @@ insert into allow_list(sig) values
   ('can_make_teams(p_event uuid)'),
   ('save_team_sheet(p_payload jsonb)'),
   ('finalize_team_sheet(p_sheet_id uuid)'),
-  ('submit_jokgu_match(p_payload jsonb)');
+  ('submit_jokgu_match(p_payload jsonb)'),
+  ('confirm_match(p_match_id uuid)'),
+  ('dispute_match(p_match_id uuid, p_reason text)'),
+  ('resolve_dispute(p_dispute_id uuid, p_resolution text, p_corrected_payload jsonb)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
