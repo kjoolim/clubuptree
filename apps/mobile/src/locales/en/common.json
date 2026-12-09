@@ -530,6 +530,16 @@
       "series": "Rating trend",
       "seriesCount": "{{n}} rating events"
     },
-    "homeTop3": "Top 3"
+    "homeTop3": "Top 3",
+    "filterAll": "All time",
+    "filterSeason": "Season",
+    "seasonsTitle": "Season archive",
+    "seasonsEmpty": "No seasons yet",
+    "seasonOpen": "In progress",
+    "seasonClosed": "Closed · archived",
+    "seasonCreate": "Start season",
+    "seasonClose": "Close & archive",
+    "seasonChampion": "Season champion",
+    "seasonRange": "{{start}} – {{end}}"
   }
 }
