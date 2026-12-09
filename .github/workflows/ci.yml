@@ -53,7 +53,7 @@ jobs:
           deno-version: v2.x
 
       - name: Deno test (Edge Functions)
-        run: deno test --allow-env supabase/functions
+        run: deno test --allow-env --allow-net supabase/functions
 
   supabase-pgtap:
     name: supabase · migrations · pgTAP
