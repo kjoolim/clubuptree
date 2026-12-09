@@ -14,6 +14,7 @@
     "test": "jest"
   },
   "dependencies": {
+    "@clubuptree/core": "workspace:^",
     "@sentry/react-native": "^8.38.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.108.7",

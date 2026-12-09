@@ -60,7 +60,8 @@ insert into allow_list(sig) values
   ('club_finance_summary(p_club_id uuid, p_year integer)'),
   ('can_make_teams(p_event uuid)'),
   ('save_team_sheet(p_payload jsonb)'),
-  ('finalize_team_sheet(p_sheet_id uuid)');
+  ('finalize_team_sheet(p_sheet_id uuid)'),
+  ('submit_jokgu_match(p_payload jsonb)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

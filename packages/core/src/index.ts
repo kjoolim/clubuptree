@@ -24,3 +24,9 @@ export type {
   RecentPair,
   TeamConstraint,
 } from './teams/balance.js';
+export {
+  isCompleteSet,
+  matchWinnerSide,
+  validateJokguMatch,
+} from './sports/jokgu.js';
+export type { JokguRules, JokguSetScore, JokguValidation } from './sports/jokgu.js';

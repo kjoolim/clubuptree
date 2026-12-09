@@ -403,6 +403,25 @@
       "cta": "RSVP"
     }
   },
+  "match": {
+    "jokgu": {
+      "title": "Jokgu match",
+      "ruleBanner": "{{points}} pts · deuce cap {{cap}}",
+      "set": "Set {{n}}",
+      "side1": "Team 1",
+      "side2": "Team 2",
+      "save": "Save",
+      "adminConfirm": "Admin entry confirms immediately",
+      "fixHint": "Enter valid sets to enable save",
+      "error": "Couldn’t save the match",
+      "reason": {
+        "SET_INCOMPLETE": "A set isn’t finished yet",
+        "DEUCE_CAP": "Over the deuce cap",
+        "INVALID_SCORE": "Invalid score",
+        "SERIES_OVER": "Extra set after the match ended"
+      }
+    }
+  },
   "teams": {
     "title": "Teams · {{games}} game",
     "attending": "{{count}} attending",
