@@ -233,6 +233,12 @@ begin
   if v_match.sport is distinct from 'jokgu' then
     return; -- 골프 핸디캡은 T-041
   end if;
+
+  -- 동시 확정·rebuild와 레이팅 경합 방지 (클럽+metric 단위 트랜잭션 잠금)
+  perform pg_advisory_xact_lock(
+    hashtextextended(v_match.club_id::text || ':elo', 0)
+  );
+
   -- 이미 반영된 경기는 건너뜀 (rebuild가 먼저 지움)
   if exists (
     select 1 from public.rating_events re where re.match_id = p_match_id and re.metric = 'elo'
@@ -316,6 +322,11 @@ begin
   if p_metric is distinct from 'elo' then
     raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
   end if;
+
+  -- apply_match_rating과 동일 키로 직렬화 (중첩 호출 시 같은 트랜잭션에서 재진입 가능)
+  perform pg_advisory_xact_lock(
+    hashtextextended(p_club_id::text || ':' || p_metric::text, 0)
+  );
 
   delete from public.rating_events
   where club_id = p_club_id and metric = p_metric;
