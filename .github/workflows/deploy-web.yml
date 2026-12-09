@@ -73,7 +73,7 @@ jobs:
 
       - if: steps.secrets.outputs.skip != 'true'
         name: Install Vercel CLI
-        run: npm install -g vercel@41
+        run: npm install -g vercel@latest
 
       - if: steps.secrets.outputs.skip != 'true'
         name: Diagnose Vercel access (no secret values printed)
