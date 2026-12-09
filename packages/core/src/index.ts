@@ -67,3 +67,22 @@ export type {
   HandicapRuleAdjust,
   HandicapRuleWhen,
 } from './handicap/policy.js';
+export {
+  assignAwards,
+  standardTestAwardTypes,
+  STANDARD_GROSS_STANDINGS,
+  STANDARD_NET_STANDINGS,
+} from './awards/assign.js';
+export type {
+  AssignAwardsInput,
+  AssignAwardsResult,
+  AwardAssignment,
+  AwardDedupe,
+  AwardHistoryEntry,
+  AwardTypeInput,
+  ManualAwardPick,
+  SkippedCandidate,
+  SkipReasonCode,
+  StandingLine,
+  StatLine,
+} from './awards/assign.js';

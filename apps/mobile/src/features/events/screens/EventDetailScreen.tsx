@@ -179,6 +179,15 @@ export function EventDetailScreen() {
                         {t('events.detail.bulkResults')}
                       </Text>
                     </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('awards.preview.title')}
+                      onPress={() => router.push(`/tournament/${id}/awards` as Href)}
+                    >
+                      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+                        {t('awards.preview.title')}
+                      </Text>
+                    </Pressable>
                   </>
                 ) : null}
               </>

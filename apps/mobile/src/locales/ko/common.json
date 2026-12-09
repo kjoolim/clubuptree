@@ -733,5 +733,54 @@
       "screen": "스크린",
       "field": "필드"
     }
+  },
+  "awards": {
+    "types": {
+      "title": "시상 항목",
+      "defaultName": "새 시상",
+      "hint": "산출 방식과 중복 수상 방지 규칙을 정합니다.",
+      "name": "시상 이름",
+      "method": "산출 방식",
+      "methodRank": "순위",
+      "methodStat": "기록",
+      "methodManual": "수동",
+      "priority": "우선순위 (작을수록 먼저)",
+      "groupKey": "상 묶음 키 (선택)",
+      "criteria": "기준 (JSON)",
+      "dedupe": "중복 방지 (JSON)",
+      "save": "시상 항목 추가",
+      "list": "등록된 시상",
+      "row": "{{method}} · 우선순위 {{priority}} · 묶음 {{group}}",
+      "empty": "시상 항목이 없어요",
+      "error": "시상 항목을 저장하지 못했어요"
+    },
+    "preview": {
+      "title": "시상 미리보기·확정",
+      "hint": "우선순위와 중복 방지 규칙으로 자동 배정됩니다. 결과를 바꿀 때는 사유를 남겨 주세요.",
+      "winner": "수상: {{name}}",
+      "none": "해당자 없음",
+      "skipped": "건너뜀",
+      "overrideReason": "수동 변경 사유",
+      "refresh": "다시 계산",
+      "confirm": "시상 확정",
+      "confirmed": "시상이 확정됐어요",
+      "empty": "미리보기가 비어 있어요 — 시상 항목을 먼저 만드세요",
+      "error": "시상을 불러오거나 확정하지 못했어요"
+    },
+    "skip": {
+      "max_per_event": "{{name}} (대회 내 한도)",
+      "same_award_cooldown": "{{name}} (재수상 제한)",
+      "group_once_per_event": "{{name}} (묶음 한도)",
+      "max_per_year": "{{name}} (연간 상한)"
+    },
+    "history": {
+      "title": "수상 이력",
+      "hint": "확정된 수상 내역입니다. 다음 수상 가능일은 운영진만 볼 수 있어요.",
+      "row": "{{date}} · 다음 가능 {{next}}",
+      "empty": "수상 기록이 없어요",
+      "error": "이력을 불러오지 못했어요",
+      "export": "CSV 내보내기",
+      "exportTitle": "수상 이력"
+    }
   }
 }
