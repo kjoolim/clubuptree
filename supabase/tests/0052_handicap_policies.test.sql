@@ -53,12 +53,14 @@ select public.upsert_event(jsonb_build_object(
   'handicap_policy_id', (select pid from tmp_policy)
 )) as eid;
 
+set local role postgres;
 update events set handicap_policy_id = (select pid from tmp_policy)
 where id = (select eid from tmp_event);
 
 insert into event_rsvps(event_id,user_id,status)
 select eid,'f1000000-0000-4000-8000-000000000002','going' from tmp_event;
 
+select test_as_user('f1000000-0000-4000-8000-000000000001');
 select lives_ok(
   format($q$select public.freeze_handicap_snapshot(%L::uuid)$q$, (select eid from tmp_event)),
   'freeze_handicap_snapshot'
@@ -84,8 +86,10 @@ values (
   'f1000000-0000-4000-8000-000000000001',
   now()
 );
-insert into golf_rounds(match_id,round_kind,course_name,holes,par,played_at)
-values ('f2000000-0000-4000-8000-000000000099','screen','Test',18,72,now());
+insert into golf_rounds(match_id,round_kind,course_name,holes,par)
+values ('f2000000-0000-4000-8000-000000000099','screen','Test',18,72);
+insert into match_participants(match_id,user_id,side,result)
+values ('f2000000-0000-4000-8000-000000000099','f1000000-0000-4000-8000-000000000002',1,null);
 insert into golf_scores(match_id,user_id,gross)
 values ('f2000000-0000-4000-8000-000000000099','f1000000-0000-4000-8000-000000000002',90);
 
