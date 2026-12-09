@@ -233,6 +233,20 @@
         "title": "Dues reminder",
         "body": "{{title}} · {{amount}}"
       }
+    },
+    "event": {
+      "created": {
+        "title": "New event",
+        "body": "{{title}}"
+      },
+      "deadline": {
+        "title": "RSVP deadline soon",
+        "body": "{{title}}"
+      },
+      "waitlist_promoted": {
+        "title": "Promoted from waitlist",
+        "body": "{{title}}"
+      }
     }
   },
   "dues": {

@@ -1,7 +1,7 @@
 -- T-025: 회비 항목·납부 체크·미납 리마인드
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.email,
@@ -79,6 +79,26 @@ select is(
   (select count(*)::int from notifications where key='dues.reminder') >= 1,
   true,
   'dues.reminder 알림 생성'
+);
+
+-- TC-DB-RLS-07: 회원은 타인 dues_payments 조회 불가
+select test_as_user('a1111111-1111-4111-8111-111111111111');
+select public.set_dues_payment(
+  (select item_id from tmp_item),
+  'a1111111-1111-4111-8111-111111111111',
+  true,
+  null
+);
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+select is(
+  (
+    select count(*)::int from dues_payments p
+    join dues_items i on i.id = p.item_id
+    where i.club_id = (select club_id from tmp_club)
+      and p.user_id = 'a1111111-1111-4111-8111-111111111111'
+  ),
+  0,
+  'TC-DB-RLS-07 회원은 타인 dues_payments 0행'
 );
 
 select * from finish();

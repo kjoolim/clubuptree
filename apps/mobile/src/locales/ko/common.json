@@ -233,6 +233,20 @@
         "title": "회비 미납 안내",
         "body": "{{title}} · {{amount}}원"
       }
+    },
+    "event": {
+      "created": {
+        "title": "새 일정",
+        "body": "{{title}}"
+      },
+      "deadline": {
+        "title": "참석 마감 임박",
+        "body": "{{title}}"
+      },
+      "waitlist_promoted": {
+        "title": "대기에서 참석으로",
+        "body": "{{title}}"
+      }
     }
   },
   "dues": {
