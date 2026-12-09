@@ -2,6 +2,7 @@
   "buildCommand": "cd ../.. && pnpm --filter @clubuptree/mobile export:web",
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "outputDirectory": "dist",
+  "git": { "deploymentEnabled": false },
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     {

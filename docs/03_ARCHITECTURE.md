@@ -385,7 +385,7 @@ clubuptree/
 | 빌드 | `vercel build`가 `apps/mobile/vercel.json`의 명령(`pnpm --filter @clubuptree/mobile export:web`)으로 한 번 빌드 |
 | 번들 검사 | `scripts/check-web-bundle.sh`: `service_role`, `sb_secret_<키>`, `PRIVATE`가 번들에 있으면 실패 |
 | 배포 | `vercel deploy --prebuilt` (빌드 결과만 업로드). PR이면 미리보기 주소를 PR 코멘트로 남김 |
-- Vercel 쪽 Git 자동 빌드는 끈다(같은 커밋을 두 번 빌드하지 않도록). Vercel 프로젝트 Root Directory는 `apps/mobile`
+- Vercel 쪽 Git 자동 배포는 `vercel.json`의 `"git": { "deploymentEnabled": false }`로 끈다. Vercel 자체 빌드에는 GitHub Variables가 없어 Supabase URL이 빈 번들이 production을 덮어쓸 수 있기 때문. Vercel 프로젝트 Root Directory는 `apps/mobile`
 - 일반 CI(`ci.yml`)도 웹 export와 번들 검사를 매 PR 실행해, Vercel 비밀값이 없어도 빌드 깨짐을 잡는다
 - Hobby 미리보기 주소는 기본으로 Vercel 로그인 보호(Deployment Protection)가 켜져 있다. 휴대폰 테스트는 production 주소로 하거나 보호를 끈다
 
