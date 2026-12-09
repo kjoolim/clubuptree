@@ -28,7 +28,8 @@ insert into allow_list(sig) values
   ('update_club_settings(p_club_id uuid, p_patch jsonb)'),
   ('create_roster_link(p_club_id uuid, p_user_id uuid, p_expires_in_days integer)'),
   ('claim_roster_member(p_token text)'),
-  ('update_member_private(p_club_id uuid, p_user_id uuid, p_patch jsonb)');
+  ('update_member_private(p_club_id uuid, p_user_id uuid, p_patch jsonb)'),
+  ('upsert_event(p_event jsonb)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

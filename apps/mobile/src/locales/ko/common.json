@@ -220,5 +220,24 @@
     "claimTitle": "명부 계정 연결",
     "claim": "내 계정으로 이어받기",
     "claimInvalid": "연결 링크가 유효하지 않아요"
+  },
+  "events": {
+    "editor": {
+      "title": "일정 만들기",
+      "name": "제목",
+      "starts": "시작 일시",
+      "startsHint": "형식 YYYY-MM-DDTHH:mm (기기 로컬)",
+      "place": "장소",
+      "capacity": "정원",
+      "weekly": "반복",
+      "weeklyOff": "없음",
+      "weeklyOn": "매주 같은 요일",
+      "save": "저장",
+      "error": "일정을 저장하지 못했어요"
+    },
+    "detail": {
+      "placeholderTitle": "일정",
+      "placeholderBody": "상세·참석 응답은 다음 단계에서 연결됩니다 ({{id}})"
+    }
   }
 }

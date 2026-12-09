@@ -40,6 +40,12 @@ export function ClubScreen() {
         />
       ) : null}
       <Button
+        label={t('events.editor.title')}
+        onPress={() => router.push('/event/new' as Href)}
+        variant="secondary"
+        accessibilityLabel={t('events.editor.title')}
+      />
+      <Button
         label={t('club.membership.title')}
         onPress={() => router.push('/club/membership' as Href)}
         variant="secondary"
