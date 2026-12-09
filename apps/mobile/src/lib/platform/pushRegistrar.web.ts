@@ -1,4 +1,5 @@
 import type { PushRegistrar, PushSubscriptionPayload } from './types';
+import { getVapidPublicKey } from './vapidPublicKey';
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -26,7 +27,7 @@ export const pushRegistrar: PushRegistrar = {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !('PushManager' in window)) {
       return null;
     }
-    const vapid = process.env.EXPO_PUBLIC_VAPID_PUBLIC_KEY;
+    const vapid = getVapidPublicKey();
     if (!vapid) return null;
 
     const reg = await navigator.serviceWorker.register('/sw.js');

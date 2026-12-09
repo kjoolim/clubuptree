@@ -331,6 +331,7 @@
       "title": "Notification settings",
       "error": "Could not save notification settings",
       "push": "Enable web push",
+      "pushUnavailable": "Web push is disabled — EXPO_PUBLIC_VAPID_PUBLIC_KEY is missing",
       "keys": "Notification types",
       "quiet": "Quiet hours {{start}}:00 – {{end}}:00",
       "saveQuiet": "Save quiet hours",
