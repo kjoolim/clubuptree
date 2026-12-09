@@ -110,7 +110,7 @@ export function RecordScreen() {
       <FlatList
         data={recent}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: theme.space[4], paddingBottom: theme.space[24], gap: theme.space[3] }}
+        contentContainerStyle={{ padding: theme.space[4], paddingBottom: theme.space[8] * 3, gap: theme.space[3] }}
         ListHeaderComponent={
           <View style={{ gap: theme.space[3], marginBottom: theme.space[2] }}>
             <Text
