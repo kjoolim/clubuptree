@@ -399,7 +399,9 @@ for each row execute function public.on_match_confirmed_after();
 
 create trigger matches_on_insert_after
 after insert on public.matches
-for each row execute function public.on_match_confirmed_after();-- ── save_team_sheet ────────────────────────────────────────
+for each row execute function public.on_match_confirmed_after();
+
+-- ── save_team_sheet ────────────────────────────────────────
 create or replace function public.save_team_sheet(p_payload jsonb)
 returns jsonb
 language plpgsql
@@ -681,7 +683,7 @@ grant select on table public.seasons to authenticated;
 grant select on table public.player_ratings to authenticated;
 grant select on table public.rating_events to authenticated;
 
--- 함수 grants
+-- 함수 grants (트리거·내부 Elo 헬퍼는 클라이언트 비공개)
 revoke all on function public.can_make_teams(uuid) from public, anon, authenticated;
 revoke all on function public.save_team_sheet(jsonb) from public, anon, authenticated;
 revoke all on function public.finalize_team_sheet(uuid) from public, anon, authenticated;
@@ -690,9 +692,207 @@ revoke all on function public.rebuild_ratings(uuid, public.rating_metric) from p
 revoke all on function public._elo_expected(numeric, numeric) from public, anon, authenticated;
 revoke all on function public._elo_k(int) from public, anon, authenticated;
 revoke all on function public._elo_margin_weight(uuid, int, int) from public, anon, authenticated;
+revoke all on function public.on_match_confirmed_before() from public, anon, authenticated;
+revoke all on function public.on_match_confirmed_after() from public, anon, authenticated;
+revoke all on function public.on_match_insert_before() from public, anon, authenticated;
 
 grant execute on function public.can_make_teams(uuid) to authenticated, service_role;
 grant execute on function public.save_team_sheet(jsonb) to authenticated;
 grant execute on function public.finalize_team_sheet(uuid) to authenticated;
 grant execute on function public.apply_match_rating(uuid) to service_role;
 grant execute on function public.rebuild_ratings(uuid, public.rating_metric) to service_role;
+
+-- merge 대상: 새 profiles FK 열 (TC-DB-RS-04)
+create or replace function public.merge_member_reference_targets()
+returns table(table_name text, column_name text)
+language sql
+immutable
+as $$
+  values
+    ('club_members', 'user_id'),
+    ('club_members', 'removed_by'),
+    ('invites', 'created_by'),
+    ('term_officers', 'user_id'),
+    ('home_layouts', 'published_by'),
+    ('audit_logs', 'actor_id'),
+    ('clubs', 'created_by'),
+    ('club_settings', 'payer_user_id'),
+    ('roster_links', 'placeholder_id'),
+    ('roster_links', 'created_by'),
+    ('roster_links', 'claimed_by'),
+    ('member_private', 'user_id'),
+    ('member_private', 'updated_by'),
+    ('profiles', 'merged_into'),
+    ('events', 'created_by'),
+    ('event_facilitators', 'user_id'),
+    ('event_rsvps', 'user_id'),
+    ('attendance', 'user_id'),
+    ('attendance', 'checked_by'),
+    ('no_shows', 'user_id'),
+    ('notices', 'created_by'),
+    ('notice_reads', 'user_id'),
+    ('push_tokens', 'user_id'),
+    ('notification_prefs', 'user_id'),
+    ('notifications', 'user_id'),
+    ('dues_items', 'created_by'),
+    ('dues_payments', 'user_id'),
+    ('dues_payments', 'marked_by'),
+    ('sponsorships', 'sponsor_user_id'),
+    ('sponsorships', 'recorded_by'),
+    ('team_sheets', 'created_by'),
+    ('team_sheets', 'updated_by'),
+    ('team_slots', 'user_id'),
+    ('matches', 'entered_by'),
+    ('match_participants', 'user_id'),
+    ('match_confirmations', 'user_id'),
+    ('match_disputes', 'opened_by'),
+    ('match_disputes', 'resolved_by'),
+    ('player_ratings', 'user_id')
+$$;
+
+revoke execute on function public.merge_member_reference_targets() from public, anon, authenticated;
+
+create or replace function public.merge_member_composite_key_targets()
+returns table(table_name text, column_name text)
+language sql
+immutable
+as $$
+  values
+    ('club_members', 'user_id'),
+    ('term_officers', 'user_id'),
+    ('member_private', 'user_id'),
+    ('event_facilitators', 'user_id'),
+    ('event_rsvps', 'user_id'),
+    ('attendance', 'user_id'),
+    ('no_shows', 'user_id'),
+    ('notice_reads', 'user_id'),
+    ('notification_prefs', 'user_id'),
+    ('dues_payments', 'user_id'),
+    ('profiles', 'merged_into'),
+    ('team_slots', 'user_id'),
+    ('match_participants', 'user_id'),
+    ('match_confirmations', 'user_id'),
+    ('player_ratings', 'user_id')
+$$;
+
+revoke execute on function public.merge_member_composite_key_targets() from public, anon, authenticated;
+
+create or replace function public.merge_member_references(
+  p_from uuid,
+  p_to uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+begin
+  if p_from is null or p_to is null or p_from = p_to then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+
+  for r in select * from public.merge_member_reference_targets() loop
+    if r.table_name = 'club_members' and r.column_name = 'user_id' then
+      update public.club_members f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.club_members t where t.club_id = f.club_id and t.user_id = p_to);
+      delete from public.club_members where user_id = p_from;
+    elsif r.table_name = 'term_officers' and r.column_name = 'user_id' then
+      update public.term_officers f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.term_officers t where t.term_id = f.term_id and t.user_id = p_to);
+      delete from public.term_officers where user_id = p_from;
+    elsif r.table_name = 'member_private' and r.column_name = 'user_id' then
+      update public.member_private f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.member_private t where t.club_id = f.club_id and t.user_id = p_to);
+      delete from public.member_private where user_id = p_from;
+    elsif r.table_name = 'event_facilitators' and r.column_name = 'user_id' then
+      update public.event_facilitators f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.event_facilitators t where t.event_id = f.event_id and t.user_id = p_to);
+      delete from public.event_facilitators where user_id = p_from;
+    elsif r.table_name = 'event_rsvps' and r.column_name = 'user_id' then
+      update public.event_rsvps f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.event_rsvps t where t.event_id = f.event_id and t.user_id = p_to);
+      delete from public.event_rsvps where user_id = p_from;
+    elsif r.table_name = 'attendance' and r.column_name = 'user_id' then
+      update public.attendance f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.attendance t where t.event_id = f.event_id and t.user_id = p_to);
+      delete from public.attendance where user_id = p_from;
+    elsif r.table_name = 'no_shows' and r.column_name = 'user_id' then
+      update public.no_shows f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.no_shows t where t.event_id = f.event_id and t.user_id = p_to);
+      delete from public.no_shows where user_id = p_from;
+    elsif r.table_name = 'notice_reads' and r.column_name = 'user_id' then
+      update public.notice_reads f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.notice_reads t where t.notice_id = f.notice_id and t.user_id = p_to);
+      delete from public.notice_reads where user_id = p_from;
+    elsif r.table_name = 'notification_prefs' and r.column_name = 'user_id' then
+      delete from public.notification_prefs where user_id = p_from
+        and exists (select 1 from public.notification_prefs t where t.user_id = p_to);
+      update public.notification_prefs set user_id = p_to where user_id = p_from;
+    elsif r.table_name = 'dues_payments' and r.column_name = 'user_id' then
+      update public.dues_payments t
+      set paid = (t.paid or f.paid),
+          paid_at = case
+            when (t.paid or f.paid) and not (t.paid and f.paid) then
+              case when f.paid then f.paid_at else t.paid_at end
+            when t.paid and f.paid then coalesce(t.paid_at, f.paid_at)
+            else null end,
+          memo = case when f.paid and not t.paid then f.memo when t.paid and not f.paid then t.memo else coalesce(t.memo, f.memo) end,
+          marked_by = case when f.paid and not t.paid then f.marked_by when t.paid then t.marked_by else coalesce(t.marked_by, f.marked_by) end
+      from public.dues_payments f
+      where f.user_id = p_from and t.user_id = p_to and t.item_id = f.item_id;
+      delete from public.dues_payments f using public.dues_payments t
+      where f.user_id = p_from and t.user_id = p_to and t.item_id = f.item_id;
+      update public.dues_payments set user_id = p_to where user_id = p_from;
+    elsif r.table_name = 'team_slots' and r.column_name = 'user_id' then
+      update public.team_slots f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.team_slots t where t.sheet_id = f.sheet_id and t.user_id = p_to);
+      delete from public.team_slots where user_id = p_from;
+    elsif r.table_name = 'match_participants' and r.column_name = 'user_id' then
+      update public.match_participants f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.match_participants t where t.match_id = f.match_id and t.user_id = p_to);
+      delete from public.match_participants where user_id = p_from;
+    elsif r.table_name = 'match_confirmations' and r.column_name = 'user_id' then
+      update public.match_confirmations f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.match_confirmations t where t.match_id = f.match_id and t.user_id = p_to);
+      delete from public.match_confirmations where user_id = p_from;
+    elsif r.table_name = 'player_ratings' and r.column_name = 'user_id' then
+      delete from public.player_ratings f
+      where f.user_id = p_from
+        and exists (
+          select 1 from public.player_ratings t
+          where t.club_id = f.club_id and t.user_id = p_to and t.metric = f.metric
+        );
+      update public.player_ratings set user_id = p_to where user_id = p_from;
+    elsif r.table_name = 'profiles' and r.column_name = 'merged_into' then
+      update public.profiles set merged_into = p_to where merged_into = p_from;
+    else
+      execute format(
+        'update public.%I set %I = $1 where %I = $2',
+        r.table_name, r.column_name, r.column_name
+      ) using p_to, p_from;
+    end if;
+  end loop;
+
+  update public.profiles
+  set merged_into = p_to,
+      is_placeholder = false,
+      deleted_at = coalesce(deleted_at, now())
+  where id = p_from;
+end;
+$$;
+
+revoke execute on function public.merge_member_references(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.merge_member_references(uuid, uuid) to service_role;

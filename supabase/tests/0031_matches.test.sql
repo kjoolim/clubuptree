@@ -173,12 +173,13 @@ select throws_ok(
   'P6 player_ratings insert 거부'
 );
 
--- Elo apply + rebuild (service_role / postgres)
+-- Elo apply + rebuild (postgres). 참가자 먼저 넣은 뒤 confirmed로 전환
 set local role postgres;
 reset role;
 
 create temporary table tmp_match as
 select gen_random_uuid() as id;
+grant select on tmp_match to authenticated;
 
 insert into matches (
   id, club_id, sport, event_id, played_at, status, entered_by, entered_as_admin
@@ -188,7 +189,7 @@ insert into matches (
   'jokgu',
   (select id from tmp_ev where title='정모A'),
   now() - interval '1 hour',
-  'confirmed',
+  'pending',
   'a0000000-0000-4000-8000-000000000001',
   true
 );
@@ -199,6 +200,7 @@ insert into match_participants(match_id, user_id, side, result) values
  ((select id from tmp_match),'a0000000-0000-4000-8000-000000000003',2,0),
  ((select id from tmp_match),'a0000000-0000-4000-8000-000000000004',2,0);
 
+update matches set status = 'confirmed' where id = (select id from tmp_match);
 select is(
   (select count(*)::int from rating_events where match_id = (select id from tmp_match)),
   4,
