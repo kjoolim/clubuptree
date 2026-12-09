@@ -732,5 +732,54 @@
       "screen": "Screen",
       "field": "Field"
     }
+  },
+  "awards": {
+    "types": {
+      "title": "Award types",
+      "defaultName": "New award",
+      "hint": "Define how each prize is calculated and duplicate-win rules.",
+      "name": "Award name",
+      "method": "Method",
+      "methodRank": "Rank",
+      "methodStat": "Stat",
+      "methodManual": "Manual",
+      "priority": "Priority (lower first)",
+      "groupKey": "Bundle key (optional)",
+      "criteria": "Criteria (JSON)",
+      "dedupe": "Duplicate rules (JSON)",
+      "save": "Add award type",
+      "list": "Configured awards",
+      "row": "{{method}} · priority {{priority}} · bundle {{group}}",
+      "empty": "No award types yet",
+      "error": "Could not save award types"
+    },
+    "preview": {
+      "title": "Award preview & confirm",
+      "hint": "Auto assignment respects priority and duplicate rules. Override reason is required when you change a result.",
+      "winner": "Winner: {{name}}",
+      "none": "No recipient",
+      "skipped": "Skipped",
+      "overrideReason": "Override reason (if changed)",
+      "refresh": "Recalculate",
+      "confirm": "Confirm awards",
+      "confirmed": "Awards confirmed",
+      "empty": "No preview rows — add award types first",
+      "error": "Could not load or confirm awards"
+    },
+    "skip": {
+      "max_per_event": "{{name}} (max per event)",
+      "same_award_cooldown": "{{name}} (cooldown)",
+      "group_once_per_event": "{{name}} (bundle limit)",
+      "max_per_year": "{{name}} (yearly cap)"
+    },
+    "history": {
+      "title": "Award history",
+      "hint": "Past grants. Next eligible date is visible to admins only.",
+      "row": "{{date}} · next eligible {{next}}",
+      "empty": "No awards recorded yet",
+      "error": "Could not load history",
+      "export": "Export CSV",
+      "exportTitle": "Award history"
+    }
   }
 }
