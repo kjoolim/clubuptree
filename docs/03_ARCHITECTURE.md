@@ -320,6 +320,7 @@ clubuptree/
 | ADR-05 | 구독은 RevenueCat | 스토어 직접 연동 | iOS·Android 영수증·웹훅 통합, 개발량 감소 |
 | ADR-06 | 웹 랜딩 별도(Next.js) | Expo Web | 게스트 응답·OG 이미지·유니버설 링크 파일을 가볍게 제공 |
 | ADR-07 | **1차 웹앱(PWA), 2차 네이티브** | 처음부터 네이티브 | 파일럿은 설치 없는 카톡 링크 진입·즉시 배포가 중요. iPhone 웹 푸시는 홈 화면 추가가 필요하므로 알림 단계화(FR-A18)로 보완하고, 전환 조건(PRD 4.3) 충족 시 같은 코드로 스토어 출시 |
+| ADR-08 | **웹앱 호스팅은 Vercel** (GitHub Actions에서 빌드 → `vercel deploy --prebuilt`) | Cloudflare Pages, Firebase Hosting, Netlify | 서울 `icn1` 엣지로 한국 3사 모두 한 자리 ms, PR 미리보기가 매끄러움. Cloudflare는 커스텀 도메인 시 KT가 LA로 우회하는 보고, Netlify는 무료 플랜이 서울 밖. 파일럿(수익 없음)은 Hobby, 회비 결제·광고가 붙으면 Pro로 전환(Hobby 약관은 비상업 전용). 상세는 15.6 |
 
 ---
 
@@ -371,3 +372,51 @@ clubuptree/
 2. 유니버설 링크·앱 링크 검증 파일 활성화 (14장)
 3. 스토어 등록(개인정보 라벨·데이터 안전·계정 삭제 웹 링크)
 4. 결제: 앱 안에서는 스토어 인앱 구독, 웹앱은 웹 결제 유지 (`BillingProvider` 두 구현)
+
+### 15.6 웹앱 호스팅 (ADR-08, Vercel)
+**주소.** 파일럿은 Vercel 기본 주소 `https://<프로젝트>.vercel.app` 하나만 쓴다. 커스텀 도메인 `app.<도메인>`(15.1)은 도메인을 정한 뒤 CNAME으로 붙이고, 붙인 뒤 KT 회선에서 `x-vercel-id`가 `icn1`로 시작하는지 확인한다.
+
+**배포 흐름** (`.github/workflows/deploy-web.yml`)
+| 단계 | 내용 |
+|---|---|
+| 트리거 | PR → preview 배포, `main` push → production 배포 |
+| 비밀값 확인 | `VERCEL_TOKEN`·`VERCEL_ORG_ID`·`VERCEL_PROJECT_ID` 중 하나라도 없으면 안내만 남기고 건너뜀(CI 실패 아님) |
+| env 확인 | `npx expo config`로 최종 Supabase URL·키를 계산해 비어 있으면 실패. `REQUIRE_SUPABASE_ENV=1`이면 `app.config.ts`도 같은 조건에서 실패 |
+| 빌드 | `vercel build`가 `apps/mobile/vercel.json`의 명령(`pnpm --filter @clubuptree/mobile export:web`)으로 한 번 빌드 |
+| 번들 검사 | `scripts/check-web-bundle.sh`: `service_role`, `sb_secret_<키>`, `PRIVATE`가 번들에 있으면 실패 |
+| 배포 | `vercel deploy --prebuilt` (빌드 결과만 업로드). PR이면 미리보기 주소를 PR 코멘트로 남김 |
+- Vercel 쪽 Git 자동 빌드는 끈다(같은 커밋을 두 번 빌드하지 않도록). Vercel 프로젝트 Root Directory는 `apps/mobile`
+- 일반 CI(`ci.yml`)도 웹 export와 번들 검사를 매 PR 실행해, Vercel 비밀값이 없어도 빌드 깨짐을 잡는다
+- Hobby 미리보기 주소는 기본으로 Vercel 로그인 보호(Deployment Protection)가 켜져 있다. 휴대폰 테스트는 production 주소로 하거나 보호를 끈다
+
+**헤더·라우팅** (`apps/mobile/vercel.json`)
+| 경로 | 설정 | 이유 |
+|---|---|---|
+| 모든 경로 | 없는 파일은 `/index.html`로 rewrite (SPA 폴백) | `web.output: "single"`이라 `/club/123` 같은 주소를 새로고침해도 열려야 함. Vercel은 실제 파일을 먼저 찾으므로 `sw.js`·번들은 그대로 나감 |
+| `/sw.js` | `Cache-Control: no-cache, max-age=0`, `Content-Type: application/javascript` | 서비스 워커 갱신을 바로 감지. 파일이 빠지면 폴백 HTML이 나가 등록이 실패하므로 배포 후 `curl -I /sw.js`로 확인 |
+| `/manifest.json` | `Content-Type: application/manifest+json` | 설치 가능 판정 |
+| `/_expo/static/*` | `public, max-age=31536000, immutable` | 파일명이 해시 |
+
+**환경 변수** (`EXPO_PUBLIC_*`는 번들에 그대로 들어가므로 공개 값만)
+| 변수 | 위치 | 비고 |
+|---|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | GitHub Actions Variables | 파일럿은 이 두 개만 필수. preview·production 모두 dev Supabase 사용 |
+| `EXPO_PUBLIC_VAPID_PUBLIC_KEY`, `EXPO_PUBLIC_SENTRY_DSN` | GitHub Actions Variables | 선택. 없으면 웹 푸시·Sentry가 꺼짐 |
+| `EXPO_PUBLIC_SITE_URL` | GitHub Actions Variables | 선택. 로그인 `redirectTo` 기준 주소. 비우면 `window.location.origin` (미리보기에 맞음) |
+| `*_STG`, `*_PRD` 변형 | GitHub Actions Variables | stg·prd Supabase 프로젝트를 만든 뒤에만. 비어 있으면 기본 변수로 대체(`firstNonEmpty`) — GitHub는 없는 변수를 빈 문자열로 넘기므로 `??`를 쓰지 않는다 |
+| `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions Secrets | 업로드 전용 |
+| `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` | Supabase Edge Function secrets만 | 웹 빌드·Vercel 환경변수에 넣지 않는다 |
+- PR 빌드는 `APP_ENV=staging`, `main`은 `production`. Supabase Auth URL 설정에 Site URL(production 주소)과 Redirect URLs(`https://<프로젝트>.vercel.app/**`, 미리보기 와일드카드, `http://localhost:8081/**`)을 등록한다
+
+**CI 드리프트 검사.** `packages/core` 픽스처에서 생성하는 pgTAP 테스트(`scripts/gen-handicap-pgtap.mjs`, `gen-awards-pgtap.mjs`)를 CI에서 다시 생성하고 `git diff --exit-code supabase/tests`로 커밋된 파일과 다르면 실패한다.
+
+**Metro와 `packages/core`.** core는 Deno·NodeNext 호환을 위해 `./x.js` 지정자로 `.ts`를 가져온다. `apps/mobile/metro.config.js`가 core 안의 상대 `.js` 지정자를 확장자 없이 다시 해석한다.
+
+**카카오톡 인앱·iPhone 처리** (FR-A17, FLOW-16, SCR-508·509, `src/lib/platform/browserContext.ts`·`browserEnv.*.ts`)
+| 상황 | 감지 | 표시 |
+|---|---|---|
+| 카카오톡 인앱 브라우저 | User-Agent에 `KAKAOTALK` | 화면 위 안내 띠 "외부 브라우저로 열기" + [닫기]. 회원이 버튼을 눌렀을 때만 `kakaotalk://web/openExternal?url=…`로 한 번 이동하고, 자동 이동·반복 호출은 하지 않는다(카카오 운영정책). 알림 설정 화면도 토글 대신 같은 버튼 |
+| iPhone, 홈 화면 미추가 | iPhone/iPad UA(터치되는 Mac UA 포함) + `display-mode: standalone`도 `navigator.standalone`도 아님 | 알림 설정 화면에서 웹 푸시 토글 대신 3단계 안내(공유 → 홈 화면에 추가 → 아이콘으로 열고 알림 켜기) |
+| 그 외 (Android Chrome, 홈 화면 아이콘으로 연 iPhone) | — | 웹 푸시 토글 |
+- 서비스 워커·푸시 초기화는 `'serviceWorker' in navigator`·`'PushManager' in window`로 감싼다(iOS 카카오톡은 WKWebView라 `serviceWorker`가 없음)
+- 노출 빈도 규칙(첫 참석 응답 직후 1회, 7일 간격, 닫으면 30일 숨김)과 Android 설치 버튼은 T-097에서 `InstallPrompt` 어댑터로 마무리한다
