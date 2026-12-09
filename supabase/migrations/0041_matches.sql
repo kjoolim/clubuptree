@@ -1,5 +1,5 @@
 -- T-032: 편짜기·경기·레이팅 스키마 (docs/04 §4·5)
--- 번호 0031: main 0030_push_dispatch_cron 이후
+-- 번호 0041: main 0040_push_dispatch_cron 이후
 
 -- ── 편짜기 ─────────────────────────────────────────────────
 create table public.team_sheets (
