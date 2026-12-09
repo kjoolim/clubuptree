@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';

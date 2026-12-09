@@ -56,9 +56,11 @@ export function MatchDetailScreen() {
     setParts(p);
     setSets(s);
     setOpenDisputeId(d?.id ?? null);
-    if (s.length >= 2) {
-      setSet1(`${s[0].side1}-${s[0].side2}`);
-      setSet2(`${s[1].side1}-${s[1].side2}`);
+    const first = s[0];
+    const second = s[1];
+    if (first && second) {
+      setSet1(`${first.side1}-${first.side2}`);
+      setSet2(`${second.side1}-${second.side2}`);
     }
   }, [id]);
 
