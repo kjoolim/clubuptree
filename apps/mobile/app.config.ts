@@ -21,7 +21,7 @@ export function firstNonEmpty(...values: (string | undefined)[]): string {
   return "";
 }
 
-export function envFor(appEnv: AppEnv, e: NodeJS.ProcessEnv = process.env) {
+export function envFor(appEnv: AppEnv, e: Record<string, string | undefined> = process.env) {
   const siteUrl = firstNonEmpty(e.EXPO_PUBLIC_SITE_URL);
   if (appEnv === "local") {
     return {

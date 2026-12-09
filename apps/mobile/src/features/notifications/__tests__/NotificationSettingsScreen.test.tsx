@@ -1,0 +1,64 @@
+import { render } from '@testing-library/react-native';
+
+import { ThemeProvider } from '../../../ui/theme';
+import { NotificationSettingsScreen } from '../screens/NotificationSettingsScreen';
+
+const mockGetBrowserContext = jest.fn();
+
+jest.mock('../../../lib/platform/browserEnv', () => ({
+  getBrowserContext: () => mockGetBrowserContext(),
+  openInExternalBrowser: jest.fn(),
+}));
+
+jest.mock('../../../lib/platform/vapidPublicKey', () => ({
+  getVapidPublicKey: () => 'vapid',
+  isVapidPublicKeyConfigured: () => true,
+}));
+
+jest.mock('../../club/clubStore', () => ({
+  useClubStore: () => ({ activeClubId: null }),
+}));
+
+jest.mock('../api', () => ({
+  countPushSubscribers: jest.fn(),
+  getNotificationPrefs: jest.fn(() => new Promise(() => undefined)),
+  registerPushToken: jest.fn(),
+  updateNotificationPrefs: jest.fn(),
+}));
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+function renderScreen() {
+  return render(
+    <ThemeProvider>
+      <NotificationSettingsScreen />
+    </ThemeProvider>,
+  );
+}
+
+describe('SCR-508 알림 켜기 진입점', () => {
+  it('홈 화면에 추가하지 않은 iPhone에서는 토글 대신 3단계 설치 안내를 보여준다', async () => {
+    mockGetBrowserContext.mockReturnValue({ kakaoInApp: false, ios: true, standalone: false });
+    const { getByText, queryByRole } = await renderScreen();
+    expect(getByText('install.ios.title')).toBeTruthy();
+    expect(getByText('install.ios.step1')).toBeTruthy();
+    expect(getByText('install.ios.step3')).toBeTruthy();
+    expect(queryByRole('switch', { name: 'notifications.settings.push' })).toBeNull();
+  });
+
+  it('홈 화면 아이콘으로 연 iPhone에서는 알림 토글을 보여준다', async () => {
+    mockGetBrowserContext.mockReturnValue({ kakaoInApp: false, ios: true, standalone: true });
+    const { getByRole, queryByText } = await renderScreen();
+    expect(getByRole('switch', { name: 'notifications.settings.push' })).toBeTruthy();
+    expect(queryByText('install.ios.title')).toBeNull();
+  });
+
+  it('카카오톡 인앱에서는 외부 브라우저로 열기 버튼을 보여준다', async () => {
+    mockGetBrowserContext.mockReturnValue({ kakaoInApp: true, ios: true, standalone: false });
+    const { getByRole, queryByRole } = await renderScreen();
+    expect(getByRole('button', { name: 'install.kakao.open' })).toBeTruthy();
+    expect(queryByRole('switch', { name: 'notifications.settings.push' })).toBeNull();
+  });
+});
