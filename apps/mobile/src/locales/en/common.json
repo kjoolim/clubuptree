@@ -22,7 +22,7 @@
       "empty": "No matches yet"
     },
     "rank": {
-      "empty": "Rankings will appear here soon"
+      "empty": "No rankings yet"
     },
     "club": {
       "empty": "Club menu will appear here soon"
@@ -347,7 +347,9 @@
     }
   },
   "homeBlock": {
-    "pinned_notice": "Pinned notices"
+    "pinned_notice": "Pinned notices",
+    "ranking_top3": "Top 3",
+    "ranking_top3_empty": "Record matches to build a ranking"
   },
   "notices": {
     "list": {
@@ -499,5 +501,35 @@
     "forbidden": "You can’t make teams for this event",
     "conflict": "Someone else saved first. Reloaded.",
     "error": "Couldn’t save the teams"
+  },
+  "rank": {
+    "title": "{{sport}} ranking",
+    "sport": {
+      "jokgu": "Jokgu",
+      "golf": "Golf"
+    },
+    "my": "My rank",
+    "myLine": "#{{rank}} · {{value}} · 30d {{delta}}",
+    "provisional": "Provisional · {{n}}/{{min}} games",
+    "list": "Standings",
+    "rowMeta": "{{games}} games · {{value}} · {{delta}}",
+    "howItWorks": "How is skill rating calculated?",
+    "empty": "No rankings yet",
+    "error": "Couldn’t load rankings",
+    "refresh": "Refresh",
+    "noClub": "Pick a club first",
+    "how": {
+      "title": "About skill rating",
+      "body": "Jokgu skill rating updates from expected win chance vs the opposing team average and the actual result. It moves faster early, then slows as games accumulate.",
+      "provisional": "Under 10 games shows as provisional with – instead of a rank number."
+    },
+    "member": {
+      "title": "Player stats",
+      "record": "{{wins}}W {{losses}}L · {{rate}}% win rate",
+      "bestPartner": "Best partner {{name}} · {{rate}}% together",
+      "series": "Rating trend",
+      "seriesCount": "{{n}} rating events"
+    },
+    "homeTop3": "Top 3"
   }
 }

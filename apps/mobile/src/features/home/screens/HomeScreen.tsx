@@ -9,24 +9,30 @@ import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
 import { listPinnedNotices } from '../../notices/api';
+import { getLeaderboard, type LeaderboardRow } from '../../rank/api';
 
 type Pinned = Awaited<ReturnType<typeof listPinnedNotices>>[number];
 
-/** SCR-101 클럽 홈 — pinned_notice 블록 (T-023). 전체 블록 편집은 T-066 */
+/** SCR-101 클럽 홈 — pinned_notice + ranking_top3 블록 (T-023·T-036). 전체 블록 편집은 T-066 */
 export function HomeScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { activeClubId } = useClubStore();
   const [pinned, setPinned] = useState<Pinned[]>([]);
+  const [top3, setTop3] = useState<LeaderboardRow[]>([]);
 
   useEffect(() => {
     if (!activeClubId) {
       setPinned([]);
+      setTop3([]);
       return;
     }
     void listPinnedNotices(activeClubId)
       .then(setPinned)
       .catch(() => setPinned([]));
+    void getLeaderboard(activeClubId, { limit: 10 })
+      .then((rows) => setTop3(rows.filter((r) => !r.provisional).slice(0, 3)))
+      .catch(() => setTop3([]));
   }, [activeClubId]);
 
   return (
@@ -59,6 +65,39 @@ export function HomeScreen() {
         onPress={() => router.push('/notices' as Href)}
         variant="secondary"
         accessibilityLabel={t('notices.list.title')}
+      />
+
+      <Text
+        accessibilityRole="header"
+        style={{
+          fontFamily: fontFamily.bold,
+          fontSize: theme.text.title.fontSize,
+          color: theme.colors.ink,
+          marginTop: theme.space[2],
+        }}
+      >
+        {t('homeBlock.ranking_top3')}
+      </Text>
+      {top3.length === 0 ? (
+        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+          {t('homeBlock.ranking_top3_empty')}
+        </Text>
+      ) : (
+        top3.map((row) => (
+          <ListRow
+            key={row.user.id}
+            title={`${row.rank ?? '–'}  ${row.user.nickname ?? ''}`}
+            value={String(Math.round(row.value))}
+            onPress={() => router.push(`/rank/member/${row.user.id}` as Href)}
+            accessibilityLabel={row.user.nickname ?? row.user.id}
+          />
+        ))
+      )}
+      <Button
+        label={t('tabs.rank')}
+        onPress={() => router.push('/(tabs)/rank' as Href)}
+        variant="secondary"
+        accessibilityLabel={t('tabs.rank')}
       />
     </View>
   );
