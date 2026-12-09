@@ -62,6 +62,7 @@ insert into allow_list(sig) values
   ('save_team_sheet(p_payload jsonb)'),
   ('finalize_team_sheet(p_sheet_id uuid)'),
   ('submit_jokgu_match(p_payload jsonb)'),
+  ('submit_golf_round(p_payload jsonb)'),
   ('confirm_match(p_match_id uuid)'),
   ('dispute_match(p_match_id uuid, p_reason text)'),
   ('resolve_dispute(p_dispute_id uuid, p_resolution text, p_corrected_payload jsonb)'),
