@@ -1,6 +1,10 @@
-// T-024: push-dispatch — due notifications → Web Push (VAPID) / mark sent; 410 → delete token
+// push-dispatch — Web Push (VAPID + aes128gcm) · 재시도 · PUSH_DISPATCH_SECRET 전용 인증
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-import { canSendWebPush, groupDueNotifications, shouldDeletePushToken } from './group.ts';
+
+import { checkPushDispatchAuth } from './auth.ts';
+import { canSendWebPush, groupDueNotifications } from './group.ts';
+import { classifyTokenStatus, decideNotificationPush } from './result.ts';
+import { sendWebPush } from './send.ts';
 
 type DueRow = {
   id: string;
@@ -13,6 +17,7 @@ type DueRow = {
   params: Record<string, unknown>;
   deeplink: string;
   scheduled_at: string;
+  retry_count: number;
 };
 
 type TokenRow = {
@@ -26,16 +31,20 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'METHOD_NOT_ALLOWED' }), { status: 405 });
   }
 
-  const cronSecret = Deno.env.get('PUSH_DISPATCH_SECRET');
-  const auth = req.headers.get('Authorization') ?? '';
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-  if (cronSecret) {
-    if (auth !== `Bearer ${cronSecret}` && auth !== `Bearer ${serviceKey}`) {
-      return new Response(JSON.stringify({ error: 'FORBIDDEN' }), { status: 403 });
-    }
+  const auth = checkPushDispatchAuth(
+    req.headers.get('Authorization'),
+    Deno.env.get('PUSH_DISPATCH_SECRET'),
+  );
+  if (!auth.ok) {
+    return new Response(JSON.stringify({ error: auth.error }), { status: auth.status });
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!supabaseUrl || !serviceKey) {
+    return new Response(JSON.stringify({ error: 'SERVER_MISCONFIGURED' }), { status: 500 });
+  }
+
   const admin = createClient(supabaseUrl, serviceKey);
 
   const { data: dueRaw, error: dueErr } = await admin.rpc('list_due_notifications', { p_limit: 100 });
@@ -51,17 +60,16 @@ Deno.serve(async (req) => {
   }
 
   const groups = groupDueNotifications(due);
-
   const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY');
   const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY');
   const vapidSubject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:ops@clubuptree.app';
 
-  let sent = 0;
-  const allIds: string[] = [];
+  let sentGroups = 0;
 
   for (const [, rows] of groups) {
     const primary = rows[0]!;
-    for (const r of rows) allIds.push(r.id);
+    const ids = rows.map((r) => r.id);
+    const maxRetry = Math.max(...rows.map((r) => r.retry_count ?? 0));
 
     const { data: tokens } = await admin
       .from('push_tokens')
@@ -69,50 +77,66 @@ Deno.serve(async (req) => {
       .eq('user_id', primary.user_id);
 
     const tokenRows = (tokens ?? []) as TokenRow[];
-    if (tokenRows.length === 0) {
-      sent += 1;
-      continue;
-    }
+    let anySent = false;
 
     for (const t of tokenRows) {
       if (
-        canSendWebPush({
+        !canSendWebPush({
           vapidPublic,
           vapidPrivate,
           platform: t.platform,
           webKeys: t.web_keys,
         })
       ) {
-        try {
-          const res = await fetch(t.token, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              TTL: '60',
-              Authorization: `vapid t=${vapidPublic}, k=${vapidSubject}`,
-            },
-            body: JSON.stringify({
-              title_key: primary.title_key,
-              body_key: primary.body_key,
-              params: primary.params,
-              deeplink: primary.deeplink,
-              count: rows.length,
-            }),
-          });
-          if (shouldDeletePushToken(res.status)) {
-            await admin.rpc('delete_push_token_service', { p_token: t.token });
-          }
-        } catch {
-          // ignore per-token errors
+        continue;
+      }
+
+      try {
+        const result = await sendWebPush({
+          endpoint: t.token,
+          p256dh: t.web_keys!.p256dh!,
+          auth: t.web_keys!.auth!,
+          payload: {
+            title_key: primary.title_key,
+            body_key: primary.body_key,
+            params: primary.params,
+            deeplink: primary.deeplink,
+            count: rows.length,
+          },
+          vapidPublic: vapidPublic!,
+          vapidPrivate: vapidPrivate!,
+          vapidSubject,
+        });
+
+        const classified = classifyTokenStatus(result.status);
+        if (classified.kind === 'sent') {
+          anySent = true;
+        } else if (classified.kind === 'delete_token') {
+          await admin.rpc('delete_push_token_service', { p_token: t.token });
         }
+      } catch {
+        // 네트워크 등 → 재시도로 처리
       }
     }
-    sent += 1;
+
+    const decision = decideNotificationPush({
+      tokenCount: tokenRows.length,
+      anySent,
+      currentRetryCount: maxRetry,
+    });
+
+    if (decision.action === 'mark_sent') {
+      await admin.rpc('mark_notifications_sent', { p_ids: ids });
+      sentGroups += 1;
+    } else if (decision.action === 'increment_retry') {
+      await admin.rpc('increment_notification_retries', { p_ids: ids });
+    } else {
+      await admin.rpc('mark_notifications_failed', { p_ids: ids });
+    }
   }
 
-  await admin.rpc('mark_notifications_sent', { p_ids: allIds });
-
-  return new Response(JSON.stringify({ processed: due.length, sent, groups: groups.size }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return new Response(
+    JSON.stringify({ processed: due.length, sent: sentGroups, groups: groups.size }),
+    { headers: { 'Content-Type': 'application/json' } },
+  );
 });
