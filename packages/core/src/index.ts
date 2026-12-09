@@ -10,3 +10,17 @@ export {
   teamAverage,
 } from './rating/elo.js';
 export type { EloSide, SetScore } from './rating/elo.js';
+export {
+  balanceTeams,
+  createRng,
+  findConstraintConflicts,
+  ConstraintConflictError,
+} from './teams/balance.js';
+export type {
+  BalanceInput,
+  BalancePlayer,
+  BalanceResult,
+  BalancedTeam,
+  RecentPair,
+  TeamConstraint,
+} from './teams/balance.js';
