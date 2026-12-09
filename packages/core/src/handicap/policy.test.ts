@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -5,130 +8,126 @@ import {
   computeMemberHandicap,
   standardTestPolicy,
   type HandicapPolicy,
+  type HandicapRule,
 } from './policy.js';
 
-const BASE_HANDICAP = 18.4;
+type Fixture = {
+  referenceDate: string;
+  baseHandicap: number;
+  stdRules: HandicapRule[];
+  cases: Array<{
+    id: string;
+    title: string;
+    special?: string;
+    policy?: {
+      combine?: HandicapPolicy['combine'];
+      rules?: string[];
+      extraRules?: HandicapRule[];
+      ageBasis?: HandicapPolicy['ageBasis'];
+    };
+    member?: {
+      age?: number;
+      gender?: 'male' | 'female' | 'other';
+      tags?: string[];
+      clubHandicapScreen?: number;
+      omitBirth?: boolean;
+      birthYear?: number;
+      birthMonth?: number;
+      birthDay?: number;
+    };
+    rule?: HandicapRule;
+    expect: Record<string, unknown>;
+  }>;
+};
 
-const stdRules: HandicapPolicy['rules'] = [
-  { id: 'r60', label: '60세 이상', when: { age_gte: 60 }, adjust: { op: 'add', value: 2 } },
-  { id: 'r70', label: '70세 이상', when: { age_gte: 70 }, adjust: { op: 'add', value: 4 } },
-];
+const fixturePath = join(dirname(fileURLToPath(import.meta.url)), '../../fixtures/handicap-policy.json');
+const fixture = JSON.parse(readFileSync(fixturePath, 'utf8')) as Fixture;
 
-function member(age: number, extra: Record<string, unknown> = {}) {
-  const birthYear = 2025 - age;
+const stdById = new Map(fixture.stdRules.map((r) => [r.id, r]));
+
+function resolveRules(policy: NonNullable<Fixture['cases'][0]['policy']>): HandicapRule[] {
+  const fromStd = (policy.rules ?? []).map((id) => {
+    const r = stdById.get(id);
+    if (!r) throw new Error(`unknown std rule ${id}`);
+    return r;
+  });
+  return [...fromStd, ...(policy.extraRules ?? [])];
+}
+
+function memberFromCase(m: NonNullable<Fixture['cases'][0]['member']>) {
+  if (m.omitBirth) {
+    return {
+      clubHandicapScreen: m.clubHandicapScreen ?? fixture.baseHandicap,
+      gender: m.gender ?? ('male' as const),
+      tags: m.tags ?? ([] as string[]),
+    };
+  }
+  if (m.birthYear != null) {
+    return {
+      clubHandicapScreen: fixture.baseHandicap,
+      birthYear: m.birthYear,
+      birthMonth: m.birthMonth ?? 6,
+      birthDay: m.birthDay ?? 15,
+      gender: m.gender ?? ('male' as const),
+      tags: m.tags ?? ([] as string[]),
+    };
+  }
+  const age = m.age ?? 55;
   return {
-    clubHandicapScreen: BASE_HANDICAP,
-    birthYear,
+    clubHandicapScreen: m.clubHandicapScreen ?? fixture.baseHandicap,
+    birthYear: 2025 - age,
     birthMonth: 6,
     birthDay: 15,
-    gender: 'male' as const,
-    tags: [] as string[],
-    ...extra,
+    gender: m.gender ?? ('male' as const),
+    tags: m.tags ?? ([] as string[]),
   };
 }
 
-describe('TC-CORE-HP 핸디 정책 (08 §3.6-1)', () => {
-  it('TC-CORE-HP-01: 만 55세 → 규칙 미적용', () => {
-    const policy = standardTestPolicy({ rules: [stdRules[0]!], combine: 'sum' });
-    const r = computeMemberHandicap(policy, member(55), { referenceDate: '2025-06-01' });
-    expect(r.finalValue).toBe(18);
-    expect(r.applied).toHaveLength(0);
-  });
+describe('TC-CORE-HP 핸디 정책 (08 §3.6-1) — fixtures/handicap-policy.json', () => {
+  for (const c of fixture.cases) {
+    it(`${c.id}: ${c.title}`, () => {
+      if (c.special === 'age_basis') {
+        const m = memberFromCase(c.member!);
+        const rule = c.rule!;
+        const yearEnd = computeMemberHandicap(
+          standardTestPolicy({ rules: [rule], ageBasis: 'year_end' }),
+          m,
+          { referenceDate: fixture.referenceDate },
+        );
+        const eventDate = computeMemberHandicap(
+          standardTestPolicy({ rules: [rule], ageBasis: 'event_date' }),
+          m,
+          { referenceDate: fixture.referenceDate },
+        );
+        expect(computeAge(m, 'year_end', { referenceDate: fixture.referenceDate })).toBe(
+          c.expect.yearEndAge,
+        );
+        expect(computeAge(m, 'event_date', { referenceDate: fixture.referenceDate })).toBe(
+          c.expect.eventDateAge,
+        );
+        expect(yearEnd.finalValue).toBe(c.expect.yearEndFinal);
+        expect(eventDate.finalValue).toBe(c.expect.eventDateFinal);
+        return;
+      }
 
-  it('TC-CORE-HP-02: 만 63세, best_one 기본 → 20', () => {
-    const policy = standardTestPolicy({ rules: stdRules });
-    const r = computeMemberHandicap(policy, member(63), { referenceDate: '2025-06-01' });
-    expect(r.finalValue).toBe(20);
-  });
-
-  it('TC-CORE-HP-03: 만 72세, sum → 24', () => {
-    const policy = standardTestPolicy({ rules: stdRules, combine: 'sum' });
-    const r = computeMemberHandicap(policy, member(72), { referenceDate: '2025-06-01' });
-    expect(r.finalValue).toBe(24);
-  });
-
-  it('TC-CORE-HP-04: 만 72세, best_one → 22', () => {
-    const policy = standardTestPolicy({ rules: stdRules });
-    const r = computeMemberHandicap(policy, member(72), { referenceDate: '2025-06-01' });
-    expect(r.finalValue).toBe(22);
-  });
-
-  it('TC-CORE-HP-05: 여성 63세, sum → 25', () => {
-    const policy = standardTestPolicy({
-      rules: [
-        stdRules[0]!,
-        { id: 'rf', label: '여성', when: { gender: 'female' }, adjust: { op: 'add', value: 5 } },
-      ],
-      combine: 'sum',
+      const rules = resolveRules(c.policy!);
+      const policy = standardTestPolicy({
+        rules,
+        combine: c.policy!.combine ?? 'best_one',
+        ageBasis: c.policy!.ageBasis ?? 'year_end',
+      });
+      const r = computeMemberHandicap(policy, memberFromCase(c.member!), {
+        referenceDate: fixture.referenceDate,
+      });
+      expect(r.finalValue).toBe(c.expect.finalValue);
+      if (c.expect.appliedCount != null) {
+        expect(r.applied).toHaveLength(c.expect.appliedCount as number);
+      }
+      if (Array.isArray(c.expect.warnings)) {
+        for (const w of c.expect.warnings as string[]) {
+          expect(r.warnings).toContain(w);
+        }
+      }
     });
-    const r = computeMemberHandicap(policy, member(63, { gender: 'female' }), {
-      referenceDate: '2025-06-01',
-    });
-    expect(r.finalValue).toBe(25);
-  });
-
-  it("TC-CORE-HP-06: 태그 신입 고정 20 + 60세 가산 → 22", () => {
-    const policy = standardTestPolicy({
-      rules: [
-        { id: 'new', label: '신입', when: { tag: '신입' }, adjust: { op: 'set', value: 20 } },
-        stdRules[0]!,
-      ],
-      combine: 'sum',
-    });
-    const r = computeMemberHandicap(policy, member(63, { tags: ['신입'] }), {
-      referenceDate: '2025-06-01',
-    });
-    expect(r.finalValue).toBe(22);
-  });
-
-  it('TC-CORE-HP-07: 상한 36', () => {
-    const policy = standardTestPolicy({
-      rules: [{ id: 'rf', label: '여성', when: { gender: 'female' }, adjust: { op: 'add', value: 5 } }],
-      combine: 'sum',
-    });
-    const r = computeMemberHandicap(
-      policy,
-      { clubHandicapScreen: 34, gender: 'female', tags: [] },
-      { referenceDate: '2025-06-01' },
-    );
-    expect(r.finalValue).toBe(36);
-  });
-
-  it('TC-CORE-HP-08: 출생연도 없음 → 경고', () => {
-    const policy = standardTestPolicy({ rules: stdRules, combine: 'sum' });
-    const r = computeMemberHandicap(
-      policy,
-      { clubHandicapScreen: BASE_HANDICAP, tags: [] },
-      { referenceDate: '2025-06-01' },
-    );
-    expect(r.finalValue).toBe(18);
-    expect(r.warnings).toContain('나이 정보 없음');
-    expect(r.applied).toHaveLength(0);
-  });
-
-  it('TC-CORE-HP-09: age_basis event_date vs year_end', () => {
-    const birthYear = 1963;
-    const rules = [{ id: 'r60', label: '60세 이상', when: { age_gte: 62 }, adjust: { op: 'add' as const, value: 2 } }];
-    const m = {
-      clubHandicapScreen: BASE_HANDICAP,
-      birthYear,
-      birthMonth: 12,
-      birthDay: 31,
-      tags: [] as string[],
-    };
-    const yearEnd = computeMemberHandicap(
-      standardTestPolicy({ rules, ageBasis: 'year_end' }),
-      m,
-      { referenceDate: '2025-06-01' },
-    );
-    const eventDate = computeMemberHandicap(
-      standardTestPolicy({ rules, ageBasis: 'event_date' }),
-      m,
-      { referenceDate: '2025-06-01' },
-    );
-    expect(computeAge(m, 'year_end', { referenceDate: '2025-06-01' })).toBe(62);
-    expect(computeAge(m, 'event_date', { referenceDate: '2025-06-01' })).toBe(61);
-    expect(yearEnd.finalValue).toBe(20);
-    expect(eventDate.finalValue).toBe(18);
-  });
+  }
 });

@@ -54,11 +54,14 @@ create policy handicap_policies_select on public.handicap_policies
   for select using (public.is_club_member(club_id));
 create policy member_fixed_handicaps_select on public.member_fixed_handicaps
   for select using (public.is_club_member(club_id));
+-- 회원은 본인 행만, 운영진은 클럽 전체 (applied·base·override 민감 필드 보호).
+-- 순위표는 get_tournament_standings(security definer)가 final_value만 반환.
 create policy handicap_snapshots_select on public.handicap_snapshots
   for select using (
-    exists (
+    user_id = auth.uid()
+    or exists (
       select 1 from public.events e
-      where e.id = event_id and public.is_club_member(e.club_id)
+      where e.id = event_id and public.is_club_admin(e.club_id)
     )
   );
 
@@ -102,6 +105,149 @@ as $$
     when 'one_decimal' then round(p_value, 1)
     else round(p_value)
   end;
+$$;
+
+
+create or replace function public._handicap_compute_pure(
+  p_policy jsonb,
+  p_member jsonb,
+  p_ref timestamptz
+)
+returns jsonb
+language plpgsql
+immutable
+set search_path = public
+as $$
+declare
+  v_base numeric := 0;
+  v_work numeric;
+  v_rule jsonb;
+  v_when jsonb;
+  v_adj jsonb;
+  v_age int;
+  v_matched jsonb := '[]'::jsonb;
+  v_applied jsonb := '[]'::jsonb;
+  v_add_total numeric := 0;
+  v_best_add numeric := null;
+  v_best_rule jsonb := null;
+  v_warnings text[] := '{}';
+  v_set numeric := null;
+  v_raw numeric;
+  v_final numeric;
+  v_orig_base numeric;
+  v_gender text := nullif(p_member->>'gender', '');
+  v_tags text[] := coalesce(
+    (select array_agg(x) from jsonb_array_elements_text(coalesce(p_member->'tags', '[]'::jsonb)) t(x)),
+    '{}'
+  );
+  v_birth smallint := nullif(p_member->>'birth_year', '')::smallint;
+  v_combine text := coalesce(p_policy->>'combine', 'best_one');
+  v_rounding text := coalesce(p_policy->>'rounding', 'round');
+  v_age_basis text := coalesce(p_policy->>'age_basis', 'year_end');
+  v_min numeric := coalesce((p_policy->>'min_value')::numeric, 0);
+  v_max numeric := coalesce((p_policy->>'max_value')::numeric, 36);
+  v_base_kind text := coalesce(p_policy->>'base', 'club_screen');
+begin
+  case v_base_kind
+    when 'club_field' then v_base := coalesce((p_member->>'club_handicap_field')::numeric, 0);
+    when 'fixed' then v_base := coalesce((p_member->>'fixed_handicap')::numeric, 0);
+    when 'recent_avg' then v_base := coalesce((p_member->>'recent_avg_handicap')::numeric, 0);
+    else v_base := coalesce((p_member->>'club_handicap_screen')::numeric, 0);
+  end case;
+  v_orig_base := v_base;
+
+  for v_rule in select * from jsonb_array_elements(coalesce(p_policy->'rules', '[]'::jsonb)) loop
+    v_when := v_rule->'when';
+    if v_when ? 'age_gte' or v_when ? 'age_lt' then
+      v_age := (
+        select case
+          when v_birth is null then null
+          else (
+            extract(year from case when v_age_basis = 'year_end'
+              then make_timestamptz(extract(year from p_ref)::int, 12, 31, 23, 59, 59, 'UTC')
+              else p_ref end)::int - v_birth
+            - case
+              when extract(month from case when v_age_basis = 'year_end'
+                    then make_timestamptz(extract(year from p_ref)::int, 12, 31, 23, 59, 59, 'UTC')
+                    else p_ref end) * 100
+                   + extract(day from case when v_age_basis = 'year_end'
+                    then make_timestamptz(extract(year from p_ref)::int, 12, 31, 23, 59, 59, 'UTC')
+                    else p_ref end)
+                 < coalesce(nullif(p_member->>'birth_month','')::int, 1) * 100
+                   + coalesce(nullif(p_member->>'birth_day','')::int, 1)
+              then 1 else 0 end
+          )
+        end
+      );
+      if v_age is null then
+        if not ('나이 정보 없음' = any (v_warnings)) then
+          v_warnings := array_append(v_warnings, '나이 정보 없음');
+        end if;
+        continue;
+      end if;
+      if v_when ? 'age_gte' and v_age < (v_when->>'age_gte')::int then continue; end if;
+      if v_when ? 'age_lt' and v_age >= (v_when->>'age_lt')::int then continue; end if;
+    end if;
+    if v_when ? 'gender' and v_gender is distinct from (v_when->>'gender') then continue; end if;
+    if v_when ? 'tag' and not ((v_when->>'tag') = any (v_tags)) then continue; end if;
+    v_matched := v_matched || jsonb_build_array(v_rule);
+  end loop;
+
+  for v_rule in select * from jsonb_array_elements(v_matched) loop
+    v_adj := v_rule->'adjust';
+    if v_adj->>'op' = 'set' and v_set is null then
+      v_set := (v_adj->>'value')::numeric;
+    end if;
+  end loop;
+
+  v_work := coalesce(v_set, v_base);
+
+  if v_set is not null then
+    v_applied := v_applied || jsonb_build_array(jsonb_build_object(
+      'rule_id', (select r->>'id' from jsonb_array_elements(v_matched) r where r->'adjust'->>'op' = 'set' limit 1),
+      'label', (select r->>'label' from jsonb_array_elements(v_matched) r where r->'adjust'->>'op' = 'set' limit 1),
+      'delta', v_set - v_orig_base
+    ));
+  end if;
+
+  for v_rule in select * from jsonb_array_elements(v_matched) loop
+    v_adj := v_rule->'adjust';
+    if v_adj->>'op' <> 'add' then continue; end if;
+    if v_combine = 'best_one' then
+      if v_best_add is null or (v_adj->>'value')::numeric > v_best_add then
+        v_best_add := (v_adj->>'value')::numeric;
+        v_best_rule := v_rule;
+      end if;
+    else
+      v_add_total := v_add_total + (v_adj->>'value')::numeric;
+      v_applied := v_applied || jsonb_build_array(jsonb_build_object(
+        'rule_id', v_rule->>'id',
+        'label', v_rule->>'label',
+        'delta', (v_adj->>'value')::numeric
+      ));
+    end if;
+  end loop;
+
+  if v_combine = 'best_one' and v_best_rule is not null then
+    v_add_total := v_best_add;
+    v_applied := v_applied || jsonb_build_array(jsonb_build_object(
+      'rule_id', v_best_rule->>'id',
+      'label', v_best_rule->>'label',
+      'delta', v_best_add
+    ));
+  end if;
+
+  v_raw := v_work + v_add_total;
+  v_raw := least(v_max, greatest(v_min, v_raw));
+  v_final := public._handicap_round_value(v_raw, v_rounding);
+
+  return jsonb_build_object(
+    'base_value', v_orig_base,
+    'applied', v_applied,
+    'final_value', v_final,
+    'warnings', to_jsonb(v_warnings)
+  );
+end;
 $$;
 
 create or replace function public._handicap_compute_one(
@@ -417,7 +563,8 @@ $$;
 
 create or replace function public.freeze_handicap_snapshot(
   p_event_id uuid,
-  p_overrides jsonb default '[]'::jsonb
+  p_overrides jsonb default '[]'::jsonb,
+  p_reason text default null
 )
 returns void
 language plpgsql
@@ -434,6 +581,9 @@ declare
   v_user uuid;
   v_final numeric;
   v_reason text;
+  v_has_snap boolean;
+  v_freeze_reason text := nullif(trim(coalesce(p_reason, '')), '');
+  v_lock_days int := 7;
 begin
   if v_uid is null then raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001'; end if;
   select * into v_event from public.events where id = p_event_id;
@@ -444,6 +594,46 @@ begin
   end if;
   select * into v_policy from public.handicap_policies where id = v_event.handicap_policy_id;
   if not found then raise exception 'NOT_FOUND' using errcode = 'P0001'; end if;
+
+  -- 시상 확정 후에는 재고정 불가 (0053 award_grants가 있을 때만)
+  if to_regclass('public.award_grants') is not null then
+    if exists (
+      select 1 from public.award_grants g
+      where g.event_id = p_event_id and g.status = 'granted'
+    ) then
+      raise exception 'INVALID_STATE' using errcode = 'P0001';
+    end if;
+  end if;
+
+  -- 대회일 + N일 지나면 재고정 불가
+  if v_event.starts_at + make_interval(days => v_lock_days) < now() then
+    select exists(
+      select 1 from public.handicap_snapshots hs where hs.event_id = p_event_id
+    ) into v_has_snap;
+    if v_has_snap then
+      raise exception 'INVALID_STATE' using errcode = 'P0001';
+    end if;
+  end if;
+
+  select exists(
+    select 1 from public.handicap_snapshots hs where hs.event_id = p_event_id
+  ) into v_has_snap;
+
+  -- 기존 스냅샷이 있으면 재고정 사유 필수 + 감사 로그
+  if v_has_snap then
+    if v_freeze_reason is null then
+      raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+    end if;
+    insert into public.audit_logs (club_id, actor_id, action, target, before, after)
+    values (
+      v_event.club_id,
+      v_uid,
+      'handicap.refreeze',
+      'event:' || p_event_id::text,
+      (select jsonb_agg(to_jsonb(hs)) from public.handicap_snapshots hs where hs.event_id = p_event_id),
+      jsonb_build_object('reason', v_freeze_reason, 'overrides', coalesce(p_overrides, '[]'::jsonb))
+    );
+  end if;
 
   v_preview := public.get_handicap_preview(p_event_id, v_policy.id);
 
@@ -535,7 +725,8 @@ begin
         when pu.round_kind = 'screen' then 'handicap_screen'
         else 'handicap_field'
       end as handicap_metric,
-      hs.applied as handicap_applied
+      -- applied/base/override는 순위표에 노출하지 않음 (미리보기 RPC·본인 스냅샷만)
+      null::jsonb as handicap_applied
     from per_user pu
     left join public.handicap_snapshots hs
       on hs.event_id = p_event_id and hs.user_id = pu.user_id
@@ -554,7 +745,6 @@ begin
       r.gross,
       r.handicap,
       r.handicap_metric,
-      r.handicap_applied,
       (r.gross - round(r.handicap))::int as net
     from rated r
     join public.profiles p on p.id = r.user_id
@@ -591,7 +781,6 @@ begin
         'gross', r.gross,
         'handicap', r.handicap,
         'handicap_metric', r.handicap_metric,
-        'handicap_applied', coalesce(r.handicap_applied, '[]'::jsonb),
         'net', r.net
       )
       order by r.rank, r.gross, r.user_id
@@ -687,12 +876,13 @@ $$;
 revoke all on function public.upsert_handicap_policy(jsonb) from public, anon, authenticated;
 revoke all on function public.set_member_fixed_handicap(uuid, uuid, numeric) from public, anon, authenticated;
 revoke all on function public.get_handicap_preview(uuid, uuid) from public, anon, authenticated;
-revoke all on function public.freeze_handicap_snapshot(uuid, jsonb) from public, anon, authenticated;
+revoke all on function public._handicap_compute_pure(jsonb, jsonb, timestamptz) from public, anon, authenticated;
+revoke all on function public.freeze_handicap_snapshot(uuid, jsonb, text) from public, anon, authenticated;
 
 grant execute on function public.upsert_handicap_policy(jsonb) to authenticated;
 grant execute on function public.set_member_fixed_handicap(uuid, uuid, numeric) to authenticated;
 grant execute on function public.get_handicap_preview(uuid, uuid) to authenticated;
-grant execute on function public.freeze_handicap_snapshot(uuid, jsonb) to authenticated;
+grant execute on function public.freeze_handicap_snapshot(uuid, jsonb, text) to authenticated;
 revoke all on function public.set_event_handicap_policy(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.set_event_handicap_policy(uuid, uuid) to authenticated;
 
@@ -909,3 +1099,4 @@ as $$
     ('member_fixed_handicaps', 'user_id'),
     ('handicap_snapshots', 'user_id')
 $$;
+

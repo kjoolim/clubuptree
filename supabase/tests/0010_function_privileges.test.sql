@@ -80,7 +80,7 @@ insert into allow_list(sig) values
   ('upsert_handicap_policy(p_policy jsonb)'),
   ('set_member_fixed_handicap(p_club_id uuid, p_user_id uuid, p_value numeric)'),
   ('get_handicap_preview(p_event_id uuid, p_policy_id uuid)'),
-  ('freeze_handicap_snapshot(p_event_id uuid, p_overrides jsonb)'),
+  ('freeze_handicap_snapshot(p_event_id uuid, p_overrides jsonb, p_reason text)'),
   ('set_event_handicap_policy(p_event_id uuid, p_policy_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);

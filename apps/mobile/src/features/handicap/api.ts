@@ -86,10 +86,12 @@ export async function setEventHandicapPolicy(eventId: string, policyId: string):
 export async function freezeHandicapSnapshot(
   eventId: string,
   overrides: { user_id: string; value: number; reason?: string }[] = [],
+  reason?: string,
 ): Promise<void> {
   const { error } = await getSupabase().rpc('freeze_handicap_snapshot', {
     p_event_id: eventId,
     p_overrides: overrides,
+    p_reason: reason ?? null,
   });
   if (error) throw error;
 }
