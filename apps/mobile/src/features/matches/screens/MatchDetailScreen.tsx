@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -8,13 +8,16 @@ import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
+import { useClubStore } from '../../club/clubStore';
 import {
   confirmMatch,
   disputeMatch,
+  editConfirmedMatch,
   getMatch,
   getOpenDispute,
   listJokguSets,
   listMatchParticipants,
+  voidMatch,
   type JokguSet,
   type MatchParticipant,
   type MatchRow,
@@ -25,14 +28,21 @@ export function MatchDetailScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
+  const clubs = useClubStore((s) => s.clubs);
   const [match, setMatch] = useState<MatchRow | null>(null);
   const [parts, setParts] = useState<MatchParticipant[]>([]);
   const [sets, setSets] = useState<JokguSet[]>([]);
   const [reason, setReason] = useState('');
   const [showDispute, setShowDispute] = useState(false);
+  const [mode, setMode] = useState<'none' | 'edit' | 'void'>('none');
+  const [set1, setSet1] = useState('');
+  const [set2, setSet2] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [openDisputeId, setOpenDisputeId] = useState<string | null>(null);
+
+  const club = clubs.find((c) => c.id === match?.club_id);
+  const isAdmin = club?.role === 'owner' || club?.role === 'admin';
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -46,6 +56,10 @@ export function MatchDetailScreen() {
     setParts(p);
     setSets(s);
     setOpenDisputeId(d?.id ?? null);
+    if (s.length >= 2) {
+      setSet1(`${s[0].side1}-${s[0].side2}`);
+      setSet2(`${s[1].side1}-${s[1].side2}`);
+    }
   }, [id]);
 
   useEffect(() => {
@@ -71,6 +85,12 @@ export function MatchDetailScreen() {
   const wins1 = sets.filter((s) => s.side1 > s.side2).length;
   const wins2 = sets.filter((s) => s.side2 > s.side1).length;
 
+  function parseSet(raw: string): { s1: number; s2: number } | null {
+    const m = raw.trim().match(/^(\d+)\s*[-:]\s*(\d+)$/);
+    if (!m) return null;
+    return { s1: Number(m[1]), s2: Number(m[2]) };
+  }
+
   async function onConfirm() {
     if (!id) return;
     setBusy(true);
@@ -92,6 +112,44 @@ export function MatchDetailScreen() {
     try {
       await disputeMatch(id, reason.trim());
       setShowDispute(false);
+      await reload();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onSaveEdit() {
+    if (!id || !reason.trim()) return;
+    const a = parseSet(set1);
+    const b = parseSet(set2);
+    if (!a || !b) {
+      setError(true);
+      return;
+    }
+    setBusy(true);
+    setError(false);
+    try {
+      await editConfirmedMatch(id, { sets: [a, b] }, reason.trim());
+      setMode('none');
+      setReason('');
+      await reload();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onVoid() {
+    if (!id || !reason.trim()) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await voidMatch(id, reason.trim());
+      setMode('none');
+      setReason('');
       await reload();
     } catch {
       setError(true);
@@ -142,22 +200,64 @@ export function MatchDetailScreen() {
               ? t('record.confirmed')
               : match.status === 'disputed'
                 ? t('record.disputed')
-                : match.status}
+                : match.status === 'void'
+                  ? t('match.dispute.voided')
+                  : match.status}
         </Text>
         {match.status === 'disputed' && openDisputeId ? (
-          <Pressable onPress={() => router.push(`/match/${id}/dispute`)}>
+          <Pressable onPress={() => router.push(`/match/${id}/dispute` as Href)}>
             <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
               {t('match.detail.openDispute')}
             </Text>
           </Pressable>
         ) : null}
-        {showDispute ? (
+        {showDispute || mode !== 'none' ? (
           <View style={{ gap: theme.space[2] }}>
+            {mode === 'edit' ? (
+              <>
+                <TextInput
+                  accessibilityLabel={t('match.detail.set1')}
+                  value={set1}
+                  onChangeText={setSet1}
+                  placeholder={t('match.detail.set1')}
+                  placeholderTextColor={theme.colors.inkMuted}
+                  style={{
+                    minHeight: theme.size.touchMin,
+                    borderWidth: 1,
+                    borderColor: theme.colors.lineStrong,
+                    borderRadius: theme.radius.sm,
+                    paddingHorizontal: theme.space[3],
+                    fontFamily: fontFamily.regular,
+                    color: theme.colors.ink,
+                  }}
+                />
+                <TextInput
+                  accessibilityLabel={t('match.detail.set2')}
+                  value={set2}
+                  onChangeText={setSet2}
+                  placeholder={t('match.detail.set2')}
+                  placeholderTextColor={theme.colors.inkMuted}
+                  style={{
+                    minHeight: theme.size.touchMin,
+                    borderWidth: 1,
+                    borderColor: theme.colors.lineStrong,
+                    borderRadius: theme.radius.sm,
+                    paddingHorizontal: theme.space[3],
+                    fontFamily: fontFamily.regular,
+                    color: theme.colors.ink,
+                  }}
+                />
+              </>
+            ) : null}
             <TextInput
-              accessibilityLabel={t('match.detail.reason')}
+              accessibilityLabel={
+                mode === 'void' ? t('match.detail.voidReason') : mode === 'edit' ? t('match.detail.editReason') : t('match.detail.reason')
+              }
               value={reason}
               onChangeText={setReason}
-              placeholder={t('match.detail.reason')}
+              placeholder={
+                mode === 'void' ? t('match.detail.voidReason') : mode === 'edit' ? t('match.detail.editReason') : t('match.detail.reason')
+              }
               placeholderTextColor={theme.colors.inkMuted}
               style={{
                 minHeight: theme.size.touchMin,
@@ -170,27 +270,39 @@ export function MatchDetailScreen() {
               }}
             />
             <BottomActionBar
-              actions={[
-                { label: t('match.detail.submitDispute'), onPress: () => void onDispute(), variant: 'primary' },
-                { label: t('match.detail.cancel'), onPress: () => setShowDispute(false), variant: 'secondary' },
-              ]}
+              actions={
+                mode === 'edit'
+                  ? [
+                      { label: t('match.detail.saveEdit'), onPress: () => void onSaveEdit(), variant: 'primary' },
+                      { label: t('match.detail.cancel'), onPress: () => setMode('none'), variant: 'secondary' },
+                    ]
+                  : mode === 'void'
+                    ? [
+                        { label: t('match.detail.confirmVoid'), onPress: () => void onVoid(), variant: 'primary' },
+                        { label: t('match.detail.cancel'), onPress: () => setMode('none'), variant: 'secondary' },
+                      ]
+                    : [
+                        { label: t('match.detail.submitDispute'), onPress: () => void onDispute(), variant: 'primary' },
+                        { label: t('match.detail.cancel'), onPress: () => setShowDispute(false), variant: 'secondary' },
+                      ]
+              }
             />
           </View>
         ) : null}
       </View>
-      {canConfirm && !showDispute ? (
+      {canConfirm && !showDispute && mode === 'none' ? (
         <BottomActionBar
           actions={[
-            {
-              label: t('record.confirm'),
-              onPress: () => void onConfirm(),
-              variant: 'primary',
-            },
-            {
-              label: t('record.dispute'),
-              onPress: () => setShowDispute(true),
-              variant: 'danger-text',
-            },
+            { label: t('record.confirm'), onPress: () => void onConfirm(), variant: 'primary' },
+            { label: t('record.dispute'), onPress: () => setShowDispute(true), variant: 'danger-text' },
+          ]}
+        />
+      ) : null}
+      {isAdmin && match.status === 'confirmed' && mode === 'none' && !showDispute ? (
+        <BottomActionBar
+          actions={[
+            { label: t('match.detail.edit'), onPress: () => setMode('edit'), variant: 'secondary' },
+            { label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' },
           ]}
         />
       ) : null}

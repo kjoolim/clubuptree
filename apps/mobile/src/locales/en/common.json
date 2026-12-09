@@ -463,7 +463,15 @@
       "openDispute": "Resolve dispute",
       "reason": "Dispute reason",
       "submitDispute": "Submit dispute",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "edit": "Edit confirmed match",
+      "void": "Void match",
+      "editReason": "Edit reason",
+      "voidReason": "Void reason",
+      "saveEdit": "Save edit",
+      "confirmVoid": "Confirm void",
+      "set1": "Set 1 (team1-team2)",
+      "set2": "Set 2 (team1-team2)"
     },
     "dispute": {
       "title": "Resolve dispute",

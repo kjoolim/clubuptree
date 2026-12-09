@@ -463,7 +463,15 @@
       "openDispute": "이의제기 판정하기",
       "reason": "이의 사유",
       "submitDispute": "이의제기 보내기",
-      "cancel": "취소"
+      "cancel": "취소",
+      "edit": "확정 경기 수정",
+      "void": "경기 무효",
+      "editReason": "수정 사유",
+      "voidReason": "무효 사유",
+      "saveEdit": "수정 저장",
+      "confirmVoid": "무효 처리",
+      "set1": "1세트 점수 (팀1-팀2)",
+      "set2": "2세트 점수 (팀1-팀2)"
     },
     "dispute": {
       "title": "이의제기 판정",

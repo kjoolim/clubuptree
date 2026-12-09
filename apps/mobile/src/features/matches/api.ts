@@ -147,3 +147,24 @@ export async function getOpenDispute(matchId: string): Promise<MatchDispute | nu
   if (!data) return null;
   return disputeSchema.parse(data);
 }
+
+export async function editConfirmedMatch(
+  matchId: string,
+  payload: { sets: { s1: number; s2: number }[]; played_at?: string },
+  reason: string,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('edit_confirmed_match', {
+    p_match_id: matchId,
+    p_payload: payload,
+    p_reason: reason,
+  });
+  if (error) throw error;
+}
+
+export async function voidMatch(matchId: string, reason: string): Promise<void> {
+  const { error } = await getSupabase().rpc('void_match', {
+    p_match_id: matchId,
+    p_reason: reason,
+  });
+  if (error) throw error;
+}
