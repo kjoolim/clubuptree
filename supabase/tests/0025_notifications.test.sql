@@ -1,7 +1,7 @@
 -- T-024: 알림 enqueue·disabled_keys·알림함
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.email,
@@ -95,6 +95,28 @@ select is(
   public.count_push_subscribers((select club_id from tmp_club)),
   0,
   '구독자 0명'
+);
+
+-- 방해금지 이연 (push-dispatch 전제)
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+select public.update_notification_prefs(
+  jsonb_build_object('quiet_start', 0, 'quiet_end', 0, 'disabled_keys', '[]'::jsonb)
+);
+reset role;
+create temporary table tmp_quiet as
+select public.enqueue_notification(
+  'b2222222-2222-4222-8222-222222222222',
+  (select club_id from tmp_club),
+  'notice.created',
+  't', 'b', '{}'::jsonb, '/notice/y', 'quiet-test', now()
+) as nid;
+select ok(
+  (
+    select n.scheduled_at > now() + interval '10 minutes'
+    from notifications n
+    join tmp_quiet q on q.nid = n.id
+  ),
+  '방해금지 시 scheduled_at 이연'
 );
 
 select * from finish();

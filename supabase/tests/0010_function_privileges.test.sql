@@ -51,7 +51,13 @@ insert into allow_list(sig) values
   ('upsert_dues_item(p_item jsonb)'),
   ('list_club_dues(p_club_id uuid)'),
   ('set_dues_payment(p_item_id uuid, p_user_id uuid, p_paid boolean, p_memo text)'),
-  ('send_dues_reminders(p_item_id uuid)');
+  ('send_dues_reminders(p_item_id uuid)'),
+  ('add_sponsorship(p_item jsonb)'),
+  ('update_sponsorship(p_id uuid, p_patch jsonb)'),
+  ('delete_sponsorship(p_id uuid)'),
+  ('list_club_sponsorships(p_club_id uuid, p_year integer)'),
+  ('sponsorship_summary(p_club_id uuid, p_year integer)'),
+  ('club_finance_summary(p_club_id uuid, p_year integer)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

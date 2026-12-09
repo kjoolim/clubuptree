@@ -1,5 +1,6 @@
 // T-024: push-dispatch — due notifications → Web Push (VAPID) / mark sent; 410 → delete token
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { canSendWebPush, groupDueNotifications, shouldDeletePushToken } from './group.ts';
 
 type DueRow = {
   id: string;
@@ -25,7 +26,6 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'METHOD_NOT_ALLOWED' }), { status: 405 });
   }
 
-  // cron / internal secret
   const cronSecret = Deno.env.get('PUSH_DISPATCH_SECRET');
   const auth = req.headers.get('Authorization') ?? '';
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -50,19 +50,11 @@ Deno.serve(async (req) => {
     });
   }
 
-  // group_key 묶음: 같은 user+group_key 는 대표 1건만 푸시, 전부 sent 처리
-  const groups = new Map<string, DueRow[]>();
-  for (const row of due) {
-    const g = `${row.user_id}::${row.group_key ?? row.id}`;
-    const list = groups.get(g) ?? [];
-    list.push(row);
-    groups.set(g, list);
-  }
+  const groups = groupDueNotifications(due);
 
   const vapidPublic = Deno.env.get('VAPID_PUBLIC_KEY');
   const vapidPrivate = Deno.env.get('VAPID_PRIVATE_KEY');
   const vapidSubject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:ops@clubuptree.app';
-  const canWebPush = Boolean(vapidPublic && vapidPrivate);
 
   let sent = 0;
   const allIds: string[] = [];
@@ -78,16 +70,20 @@ Deno.serve(async (req) => {
 
     const tokenRows = (tokens ?? []) as TokenRow[];
     if (tokenRows.length === 0) {
-      // 인앱 알림함만 — 푸시 없이 sent 처리
       sent += 1;
       continue;
     }
 
     for (const t of tokenRows) {
-      if (t.platform === 'web' && canWebPush && t.web_keys?.p256dh && t.web_keys?.auth) {
+      if (
+        canSendWebPush({
+          vapidPublic,
+          vapidPrivate,
+          platform: t.platform,
+          webKeys: t.web_keys,
+        })
+      ) {
         try {
-          // 최소 구현: Web Push 라이브러리 없이 endpoint POST 시도.
-          // 운영에서는 web-push / VAPID 서명 필수. 실패(410) 시 토큰 삭제.
           const res = await fetch(t.token, {
             method: 'POST',
             headers: {
@@ -103,14 +99,13 @@ Deno.serve(async (req) => {
               count: rows.length,
             }),
           });
-          if (res.status === 410 || res.status === 404) {
+          if (shouldDeletePushToken(res.status)) {
             await admin.rpc('delete_push_token_service', { p_token: t.token });
           }
         } catch {
           // ignore per-token errors
         }
       }
-      // ios/android Expo Push는 2차 네이티브 티켓
     }
     sent += 1;
   }
