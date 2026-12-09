@@ -252,6 +252,29 @@
     "myUnpaid": "내 납부: 미납",
     "toggle": "{{name}} 납부"
   },
+  "sponsorships": {
+    "title": "찬조 내역",
+    "sponsorName": "찬조자 이름",
+    "amount": "금액",
+    "item": "물품·수량",
+    "kindCash": "현금",
+    "kindGoods": "물품",
+    "visAdmins": "운영진만",
+    "visMembers": "회원 공개",
+    "create": "찬조 등록",
+    "list": "올해 찬조",
+    "empty": "찬조 내역이 없어요",
+    "error": "찬조를 처리하지 못했어요",
+    "refresh": "새로고침",
+    "export": "CSV 내보내기",
+    "exportTitle": "찬조 CSV",
+    "exported": "내보내기를 준비했어요",
+    "delete": "삭제",
+    "unknown": "이름 없음",
+    "cashRow": "{{amount}}원 · {{on}}",
+    "goodsRow": "{{item}} · {{on}}",
+    "finance": "{{year}}년 회비 수납 {{dues}}원 · 찬조 현금 {{cash}}원 · 물품 {{goods}}건"
+  },
   "notifications": {
     "inbox": {
       "title": "알림함",

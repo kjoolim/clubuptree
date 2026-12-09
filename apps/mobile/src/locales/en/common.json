@@ -252,6 +252,29 @@
     "myUnpaid": "My status: unpaid",
     "toggle": "Mark {{name}} paid"
   },
+  "sponsorships": {
+    "title": "Sponsorships",
+    "sponsorName": "Sponsor name",
+    "amount": "Amount",
+    "item": "Goods / qty",
+    "kindCash": "Cash",
+    "kindGoods": "Goods",
+    "visAdmins": "Admins only",
+    "visMembers": "Members",
+    "create": "Add sponsorship",
+    "list": "This year",
+    "empty": "No sponsorships yet",
+    "error": "Could not update sponsorships",
+    "refresh": "Refresh",
+    "export": "Export CSV",
+    "exportTitle": "Sponsorships CSV",
+    "exported": "Export ready",
+    "delete": "Delete",
+    "unknown": "Unnamed",
+    "cashRow": "{{amount}} · {{on}}",
+    "goodsRow": "{{item}} · {{on}}",
+    "finance": "{{year}} dues {{dues}} · sponsorship cash {{cash}} · goods {{goods}}"
+  },
   "notifications": {
     "inbox": {
       "title": "Notifications",
