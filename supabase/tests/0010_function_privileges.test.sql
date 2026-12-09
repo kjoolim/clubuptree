@@ -71,7 +71,10 @@ insert into allow_list(sig) values
   ('create_season(p_club_id uuid, p_name text, p_starts_on date)'),
   ('close_season(p_season_id uuid)'),
   ('edit_confirmed_match(p_match_id uuid, p_payload jsonb, p_reason text)'),
-  ('void_match(p_match_id uuid, p_reason text)');
+  ('void_match(p_match_id uuid, p_reason text)'),
+  ('list_saved_group_constraints(p_club_id uuid)'),
+  ('upsert_saved_group_constraint(p_item jsonb)'),
+  ('delete_saved_group_constraint(p_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

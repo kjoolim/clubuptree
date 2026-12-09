@@ -26,6 +26,7 @@ export type {
 export {
   balanceTeams,
   createRng,
+  expandTeamConstraints,
   findConstraintConflicts,
   ConstraintConflictError,
 } from './teams/balance.js';
@@ -36,6 +37,8 @@ export type {
   BalancedTeam,
   RecentPair,
   TeamConstraint,
+  TeamConstraintInput,
+  TogetherConstraint,
 } from './teams/balance.js';
 export {
   isCompleteSet,
