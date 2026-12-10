@@ -1,3 +1,4 @@
+import type { JokguRules } from '@clubuptree/core';
 import { z } from 'zod';
 
 import { getSupabase } from '../../lib/supabase/client';
@@ -44,27 +45,136 @@ export type MatchParticipant = z.infer<typeof participantSchema>;
 export type JokguSet = z.infer<typeof setSchema>;
 export type MatchDispute = z.infer<typeof disputeSchema>;
 
-export async function submitJokguMatch(payload: {
-  club_id: string;
-  event_id?: string;
-  team_sheet_id?: string;
-  played_at?: string;
-  side1: string[];
-  side2: string[];
-  sets: { s1: number; s2: number }[];
-  idempotency_key: string;
-}): Promise<string> {
+export const jokguMatchPayloadSchema = z.object({
+  club_id: z.string().uuid(),
+  event_id: z.string().uuid().optional(),
+  team_sheet_id: z.string().uuid().optional(),
+  played_at: z.string().optional(),
+  side1: z.array(z.string().uuid()).min(1),
+  side2: z.array(z.string().uuid()).min(1),
+  sets: z.array(z.object({ s1: z.number().int(), s2: z.number().int() })).min(1),
+  idempotency_key: z.string().uuid(),
+});
+
+export type JokguMatchPayload = z.infer<typeof jokguMatchPayloadSchema>;
+
+/** 다시 보내도 결과가 같은 서버 거절 (05_API 1.3). 이 코드면 아웃박스에서 재시도하지 않는다 */
+export const PERMANENT_MATCH_ERRORS = ['VALIDATION_FAILED', 'FORBIDDEN', 'UNAUTHORIZED'] as const;
+
+export async function submitJokguMatch(payload: JokguMatchPayload): Promise<string> {
   const { data, error } = await getSupabase().rpc('submit_jokgu_match', { p_payload: payload });
   if (error) {
     const msg = error.message ?? '';
-    if (msg.includes('VALIDATION_FAILED')) {
-      const e = new Error('VALIDATION_FAILED');
-      e.name = 'VALIDATION_FAILED';
-      throw e;
-    }
-    throw error;
+    const code = PERMANENT_MATCH_ERRORS.find((c) => msg.includes(c));
+    const e = new Error(code ?? (msg || 'NETWORK'));
+    e.name = code ?? 'NETWORK';
+    throw e;
   }
   return idSchema.parse(data);
+}
+
+const jokguSettingsSchema = z.object({
+  jokgu_players: z.number().int(),
+  jokgu_sets_to_win: z.number().int(),
+  jokgu_points_per_set: z.number().int(),
+  jokgu_deuce_cap: z.number().int().nullable(),
+});
+
+export type JokguClubRules = {
+  rules: JokguRules;
+  playersPerSide: number;
+};
+
+/** 클럽 세트 규칙 (FR-B20). 서버 submit_jokgu_match도 같은 값으로 검증한다 */
+export async function getJokguClubRules(clubId: string): Promise<JokguClubRules> {
+  const { data, error } = await getSupabase()
+    .from('club_settings')
+    .select('jokgu_players,jokgu_sets_to_win,jokgu_points_per_set,jokgu_deuce_cap')
+    .eq('club_id', clubId)
+    .single();
+  if (error) throw error;
+  const s = jokguSettingsSchema.parse(data);
+  return {
+    rules: {
+      pointsPerSet: s.jokgu_points_per_set,
+      setsToWin: s.jokgu_sets_to_win,
+      deuceCap: s.jokgu_deuce_cap,
+    },
+    playersPerSide: s.jokgu_players,
+  };
+}
+
+const jokguSheetSchema = z.object({
+  id: z.string().uuid(),
+  event_id: z.string().uuid(),
+  team_count: z.number().int(),
+  events: z.object({ title: z.string(), starts_at: z.string() }),
+  team_slots: z.array(z.object({ user_id: z.string().uuid(), team_no: z.number().int() })),
+});
+
+export type JokguTeamSheet = {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  teamCount: number;
+  /** 팀 번호(1부터) → 회원 id */
+  teams: Record<number, string[]>;
+};
+
+/**
+ * 족구 편성 불러오기. eventId가 있으면 그 일정의 편성, 없으면 [from, to) 사이에 시작하는
+ * 일정의 가장 최근 편성 (오늘 편성).
+ */
+export async function findJokguTeamSheet(input: {
+  clubId: string;
+  eventId?: string;
+  from: string;
+  to: string;
+}): Promise<JokguTeamSheet | null> {
+  let query = getSupabase()
+    .from('team_sheets')
+    .select('id,event_id,team_count,events!inner(title,starts_at),team_slots(user_id,team_no)')
+    .eq('club_id', input.clubId)
+    .eq('kind', 'jokgu_teams');
+  query = input.eventId
+    ? query.eq('event_id', input.eventId)
+    : query.gte('events.starts_at', input.from).lt('events.starts_at', input.to);
+  const { data, error } = await query
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const sheet = jokguSheetSchema.parse(data);
+  const teams: Record<number, string[]> = {};
+  for (const slot of sheet.team_slots) {
+    (teams[slot.team_no] ??= []).push(slot.user_id);
+  }
+  return {
+    id: sheet.id,
+    eventId: sheet.event_id,
+    eventTitle: sheet.events.title,
+    teamCount: sheet.team_count,
+    teams,
+  };
+}
+
+const ratingSchema = z.object({ user_id: z.string().uuid(), value: z.coerce.number() });
+
+/** 회원별 실력 점수(elo). 기록이 없는 회원은 빠진다 */
+export async function listEloRatings(clubId: string): Promise<Record<string, number>> {
+  const { data, error } = await getSupabase()
+    .from('player_ratings')
+    .select('user_id,value')
+    .eq('club_id', clubId)
+    .eq('metric', 'elo');
+  if (error) throw error;
+  return Object.fromEntries(
+    z
+      .array(ratingSchema)
+      .parse(data ?? [])
+      .map((r) => [r.user_id, r.value]),
+  );
 }
 
 export async function submitGolfRound(payload: {

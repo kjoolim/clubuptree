@@ -1,139 +1,697 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { ELO_INITIAL_RATING, teamAverage } from '@clubuptree/core';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
-import { validateJokguMatch } from '@clubuptree/core';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { useClubStore } from '../../club/clubStore';
+import { useAuth } from '../../../lib/auth/AuthContext';
+import { deviceTimeZone } from '../../../lib/datetime';
+import { useOnline } from '../../../lib/platform';
+import { newUuid } from '../../../lib/uuid';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { Button } from '../../../ui/Button';
+import { Card } from '../../../ui/Card';
+import { Chip } from '../../../ui/Chip';
+import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
-import { submitJokguMatch } from '../api';
+import { listClubMembers } from '../../club/membersApi';
+import { useClubStore } from '../../club/clubStore';
+import { OUTBOX_JOKGU_MATCH, useAppOutbox } from '../../sync/appOutbox';
+import {
+  findJokguTeamSheet,
+  getJokguClubRules,
+  listEloRatings,
+  PERMANENT_MATCH_ERRORS,
+  submitJokguMatch,
+  type JokguClubRules,
+  type JokguMatchPayload,
+  type JokguTeamSheet,
+} from '../api';
+import {
+  assignmentFromTeams,
+  bumpScore,
+  checkTeams,
+  confirmTarget,
+  removeSet,
+  scoreState,
+  setWinner,
+  sideMembers,
+  todayRange,
+  toggleSide,
+  type SetRow,
+  type Side,
+  type SideAssignment,
+} from '../jokguForm';
 
-type SetRow = { s1: number; s2: number };
+type Loaded = JokguClubRules & {
+  members: { user_id: string; name: string }[];
+  ratings: Record<string, number>;
+  sheet: JokguTeamSheet | null;
+};
 
+type Source = 'today' | 'event' | 'manual';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** SCR-202 족구 경기 입력 (FR-B20, FLOW-04). 목업 JokguInput · IMPLEMENTATION_GUIDE §5.6 */
 export function JokguInputScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const { eventId, side1, side2 } = useLocalSearchParams<{
-    eventId?: string;
-    side1?: string;
-    side2?: string;
-  }>();
+  const { user } = useAuth();
+  const { isOnline } = useOnline();
+  const { outbox, enqueue } = useAppOutbox();
+  const params = useLocalSearchParams<{ eventId?: string }>();
+  const eventId = params.eventId && UUID_RE.test(params.eventId) ? params.eventId : undefined;
   const clubId = useClubStore((s) => s.activeClubId);
-  const [sets, setSets] = useState<SetRow[]>([
-    { s1: 0, s2: 0 },
-    { s1: 0, s2: 0 },
-  ]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const isAdmin = useClubStore((s) => {
+    const role = s.clubs.find((c) => c.id === s.activeClubId)?.role;
+    return role === 'owner' || role === 'admin';
+  });
 
-  const team1 = (side1 ?? '').split(',').filter(Boolean);
-  const team2 = (side2 ?? '').split(',').filter(Boolean);
+  const [data, setData] = useState<Loaded | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [step, setStep] = useState<'teams' | 'score'>('teams');
+  const [source, setSource] = useState<Source>('manual');
+  const [assignment, setAssignment] = useState<SideAssignment>({});
+  const [form, setForm] = useState<{ sets: SetRow[]; active: number }>({
+    sets: [{ s1: 0, s2: 0 }],
+    active: 0,
+  });
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [queued, setQueued] = useState(false);
 
-  const rules = { pointsPerSet: 15, setsToWin: 2, deuceCap: 17 as number | null };
-  const validation = useMemo(
-    () =>
-      validateJokguMatch(
-        sets.map((s, i) => ({ setNo: i + 1, side1: s.s1, side2: s.s2 })),
-        rules,
-      ),
-    [sets],
+  const load = useCallback(async () => {
+    if (!clubId) return;
+    setLoadError(false);
+    try {
+      const range = todayRange(new Date(), deviceTimeZone());
+      const [rules, members, ratings, sheet] = await Promise.all([
+        getJokguClubRules(clubId),
+        listClubMembers(clubId),
+        listEloRatings(clubId),
+        findJokguTeamSheet({ clubId, eventId, ...range }),
+      ]);
+      setData({
+        ...rules,
+        members: members
+          .map((m) => ({ user_id: m.user_id, name: m.name }))
+          .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
+        ratings,
+        sheet,
+      });
+      const side1 = sheet?.teams[1] ?? [];
+      const side2 = sheet?.teams[2] ?? [];
+      if (side1.length > 0 && side2.length > 0) {
+        setAssignment(assignmentFromTeams(side1, side2));
+        setSource(eventId ? 'event' : 'today');
+        setStep('score');
+      } else {
+        setStep('teams');
+      }
+    } catch {
+      setLoadError(true);
+    }
+  }, [clubId, eventId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const nameOf = useMemo(() => {
+    const map = new Map((data?.members ?? []).map((m) => [m.user_id, m.name]));
+    return (id: string) => map.get(id) ?? t('match.jokgu.unknownMember');
+  }, [data?.members, t]);
+
+  const sideLabel = (side: Side) => t(side === 1 ? 'match.jokgu.side1' : 'match.jokgu.side2');
+  const sideMark = (side: Side) =>
+    t(side === 1 ? 'match.jokgu.side1Mark' : 'match.jokgu.side2Mark');
+
+  function close() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/record' as Href);
+  }
+
+  const header = (
+    <View
+      style={{
+        minHeight: theme.size.touchMin,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.space[2],
+        paddingHorizontal: theme.space[2],
+        backgroundColor: theme.colors.surface,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.line,
+      }}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('match.jokgu.close')}
+        onPress={close}
+        style={{
+          minWidth: theme.size.touchMin,
+          minHeight: theme.size.touchMin,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text style={{ ...theme.text.title, color: theme.colors.ink }}>✕</Text>
+      </Pressable>
+      <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
+        {t('match.jokgu.title')}
+      </Text>
+    </View>
   );
 
-  function bump(index: number, side: 's1' | 's2', delta: number) {
-    setSets((prev) =>
-      prev.map((row, i) =>
-        i === index ? { ...row, [side]: Math.max(0, row[side] + delta) } : row,
-      ),
+  const steps = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
+      <Text
+        style={{
+          ...theme.text.label,
+          color: step === 'teams' ? theme.colors.ink : theme.colors.brandText,
+        }}
+      >
+        {step === 'teams'
+          ? t('match.jokgu.stepTeams')
+          : t('match.jokgu.stepDone', { step: t('match.jokgu.stepTeams') })}
+      </Text>
+      <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>—</Text>
+      <Text
+        style={{
+          ...theme.text.label,
+          color: step === 'score' ? theme.colors.ink : theme.colors.inkMuted,
+        }}
+      >
+        {t('match.jokgu.stepScore')}
+      </Text>
+      <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>—</Text>
+      <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+        {t('match.jokgu.stepSave')}
+      </Text>
+    </View>
+  );
+
+  if (queued) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+        {header}
+        <View style={{ padding: theme.space[4], gap: theme.space[3] }}>
+          <Card emphasized accessibilityLabel={t('match.jokgu.queuedTitle')}>
+            <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>
+              {t('match.jokgu.queuedTitle')}
+            </Text>
+            <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+              {t('match.jokgu.queuedBody')}
+            </Text>
+          </Card>
+          <Button
+            label={t('match.jokgu.backToRecord')}
+            size="lg"
+            onPress={() => router.replace('/record' as Href)}
+          />
+        </View>
+      </View>
     );
   }
 
+  if (loadError || !data) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+        {header}
+        <View style={{ padding: theme.space[4], gap: theme.space[3] }}>
+          {loadError ? (
+            <>
+              <Banner tone="danger" message={t('match.jokgu.loadError')} />
+              <Button label={t('match.jokgu.retry')} onPress={() => void load()} />
+            </>
+          ) : (
+            <>
+              <Skeleton height={theme.size.touchMin} />
+              <Skeleton height={theme.size.touchMin * 3} />
+              <Skeleton height={theme.size.touchMin * 5} />
+            </>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  const { rules, playersPerSide, sheet } = data;
+  const side1 = sideMembers(assignment, 1);
+  const side2 = sideMembers(assignment, 2);
+
+  if (step === 'teams') {
+    const check = checkTeams(assignment, playersPerSide);
+    const sheetTeamNos = sheet
+      ? Object.keys(sheet.teams)
+          .map(Number)
+          .sort((a, b) => a - b)
+      : [];
+    const pickSheetTeam = (side: Side, teamNo: number) => {
+      const members = sheet?.teams[teamNo] ?? [];
+      const next: SideAssignment = {};
+      for (const [id, s] of Object.entries(assignment)) if (s !== side) next[id] = s;
+      for (const id of members) next[id] = side;
+      setAssignment(next);
+    };
+    const isSheetTeamOn = (side: Side, teamNo: number) => {
+      const members = sheet?.teams[teamNo] ?? [];
+      const current = side === 1 ? side1 : side2;
+      return (
+        members.length > 0 &&
+        members.length === current.length &&
+        members.every((id) => assignment[id] === side)
+      );
+    };
+
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+        {header}
+        <ScrollView
+          contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {steps}
+          <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>
+            {t('match.jokgu.selectTitle')}
+          </Text>
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {t('match.jokgu.selectHint', { max: playersPerSide })}
+          </Text>
+
+          {sheet && sheetTeamNos.length >= 2 ? (
+            <Card accessibilityLabel={t('match.jokgu.fromSheet')}>
+              <View style={{ gap: theme.space[2] }}>
+                <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+                  {t('match.jokgu.fromSheet')}
+                </Text>
+                {([1, 2] as const).map((side) => (
+                  <View
+                    key={side}
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      gap: theme.space[2],
+                    }}
+                  >
+                    <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                      {t('match.jokgu.asSide', { side: sideLabel(side) })}
+                    </Text>
+                    {sheetTeamNos.map((no) => (
+                      <Chip
+                        key={no}
+                        label={t('match.jokgu.sheetTeam', { n: no })}
+                        accessibilityLabel={`${t('match.jokgu.sheetTeam', { n: no })} ${t('match.jokgu.asSide', { side: sideLabel(side) })}`}
+                        selected={isSheetTeamOn(side, no)}
+                        onPress={() => pickSheetTeam(side, no)}
+                      />
+                    ))}
+                  </View>
+                ))}
+              </View>
+            </Card>
+          ) : null}
+
+          <Card>
+            <View style={{ gap: theme.space[1] }}>
+              {data.members.map((m, index) => (
+                <View
+                  key={m.user_id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: theme.space[2],
+                    paddingVertical: theme.space[1],
+                    borderTopWidth: index === 0 ? 0 : 1,
+                    borderTopColor: theme.colors.line,
+                  }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}
+                  >
+                    {m.name}
+                    {m.user_id === user?.id ? ` · ${t('match.jokgu.me')}` : ''}
+                  </Text>
+                  {([1, 2] as const).map((side) => (
+                    <Chip
+                      key={side}
+                      label={sideMark(side)}
+                      accessibilityLabel={t('match.jokgu.assign', {
+                        name: m.name,
+                        team: sideLabel(side),
+                      })}
+                      selected={assignment[m.user_id] === side}
+                      onPress={() => setAssignment((prev) => toggleSide(prev, m.user_id, side))}
+                    />
+                  ))}
+                </View>
+              ))}
+            </View>
+          </Card>
+        </ScrollView>
+        <BottomActionBar
+          hint={
+            check.ok
+              ? t('match.jokgu.selectCount', { n1: side1.length, n2: side2.length })
+              : check.reason === 'tooMany'
+                ? t('match.jokgu.tooMany', { max: playersPerSide })
+                : t('match.jokgu.needBoth')
+          }
+          actions={[
+            {
+              label: t('match.jokgu.next'),
+              disabled: !check.ok,
+              onPress: () => {
+                const fromSheet =
+                  sheetTeamNos.some((no) => isSheetTeamOn(1, no)) &&
+                  sheetTeamNos.some((no) => isSheetTeamOn(2, no));
+                setSource(fromSheet ? (eventId ? 'event' : 'today') : 'manual');
+                setStep('score');
+              },
+            },
+          ]}
+        />
+      </View>
+    );
+  }
+
+  const score = scoreState(form.sets, rules);
+  const target = confirmTarget(assignment, user?.id, isAdmin);
+  const hint = !score.validation.ok
+    ? t(`match.jokgu.reason.${score.validation.reason}`)
+    : target.kind === 'admin'
+      ? t('match.jokgu.adminConfirm')
+      : target.kind === 'side'
+        ? t('match.jokgu.confirmTarget', { team: sideLabel(target.side) })
+        : t('match.jokgu.confirmBoth');
+  const saveLabel =
+    score.winner != null
+      ? t('match.jokgu.saveAs', {
+          team: sideLabel(score.winner),
+          score:
+            score.winner === 1 ? `${score.wins1}:${score.wins2}` : `${score.wins2}:${score.wins1}`,
+        })
+      : t('match.jokgu.save');
+  const formatAvg = (ids: string[]) =>
+    ids.length === 0
+      ? '—'
+      : Math.round(
+          teamAverage(ids.map((id) => data.ratings[id] ?? ELO_INITIAL_RATING)),
+        ).toLocaleString(i18n.language);
+  const totalSets = rules.setsToWin * 2 - 1;
+
   async function onSave() {
-    if (!clubId || !validation.ok) return;
-    setBusy(true);
-    setError(null);
+    if (!clubId || score.winner == null || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    const key = newUuid();
+    const payload: JokguMatchPayload = {
+      club_id: clubId,
+      ...(sheet || eventId ? { event_id: sheet?.eventId ?? eventId } : {}),
+      ...(source !== 'manual' && sheet ? { team_sheet_id: sheet.id } : {}),
+      played_at: new Date().toISOString(),
+      side1,
+      side2,
+      sets: form.sets,
+      idempotency_key: key,
+    };
     try {
-      const key = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
-      await submitJokguMatch({
-        club_id: clubId,
-        event_id: eventId,
-        side1: team1,
-        side2: team2,
-        sets,
-        idempotency_key: key,
-      });
-      router.back();
+      await enqueue({ id: key, idempotencyKey: key, type: OUTBOX_JOKGU_MATCH, payload });
+      if (!isOnline) {
+        setQueued(true);
+        return;
+      }
+      try {
+        const matchId = await submitJokguMatch(payload);
+        await outbox.remove(key);
+        router.replace(`/match/${matchId}` as Href);
+      } catch (e) {
+        const name = e instanceof Error ? e.name : '';
+        if ((PERMANENT_MATCH_ERRORS as readonly string[]).includes(name)) {
+          await outbox.remove(key);
+          setSaveError(
+            name === 'VALIDATION_FAILED' ? t('match.jokgu.errorRejected') : t('match.jokgu.error'),
+          );
+        } else {
+          setQueued(true);
+        }
+      }
     } catch {
-      setError(t('match.jokgu.error'));
+      setSaveError(t('match.jokgu.error'));
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
 
-  return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.space[4], gap: theme.space[3] }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-        {t('match.jokgu.title')}
-      </Text>
-      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-        {t('match.jokgu.ruleBanner', { points: 15, cap: 17 })}
-      </Text>
-      {error ? <Banner tone="danger" message={error} /> : null}
-      {!validation.ok ? (
-        <Banner tone="warning" message={t(`match.jokgu.reason.${validation.reason}`)} />
-      ) : null}
-      {sets.map((row, index) => (
-        <View
-          key={index}
+  const teamCard = (side: Side, ids: string[]) => {
+    const names = ids.map(nameOf);
+    const avg = formatAvg(ids);
+    const mine = !!user?.id && ids.includes(user.id);
+    return (
+      <View style={{ flex: 1 }}>
+        <Card
+          accessibilityLabel={t('match.jokgu.teamCardLabel', {
+            team: sideLabel(side),
+            names: names.join(', '),
+            avg,
+          })}
+        >
+          <View style={{ gap: theme.space[1] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.space[1] }}>
+              <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>
+                {sideMark(side)}
+              </Text>
+              {mine ? (
+                <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                  {t('match.jokgu.me')}
+                </Text>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: theme.space[2] }}>
+              {names.map((name, i) => (
+                <Text key={i} style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+                  {name}
+                </Text>
+              ))}
+            </View>
+            <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+              {t('match.jokgu.avg', { avg })}
+            </Text>
+          </View>
+        </Card>
+      </View>
+    );
+  };
+
+  const stepperButton = (side: Side, delta: 1 | -1) => {
+    const label = t(delta === 1 ? 'match.jokgu.plus' : 'match.jokgu.minus', {
+      team: sideLabel(side),
+    });
+    const plus = delta === 1;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={() => setForm((prev) => bumpScore(prev, side, delta, rules))}
+        style={{
+          width: theme.size.buttonLg,
+          height: theme.size.buttonLg,
+          borderRadius: theme.radius.sm,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: plus ? 0 : 1,
+          borderColor: theme.colors.lineStrong,
+          backgroundColor: plus ? theme.colors.brandSoft : theme.colors.surface,
+        }}
+      >
+        <Text
           style={{
-            borderWidth: 1,
-            borderColor: theme.colors.line,
-            borderRadius: theme.radius.md,
-            padding: theme.space[3],
-            gap: theme.space[2],
+            ...theme.text.title,
+            color: plus ? theme.colors.brandText : theme.colors.ink,
           }}
         >
-          <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-            {t('match.jokgu.set', { n: index + 1 })}
-          </Text>
-          {(['s1', 's2'] as const).map((side) => (
-            <View key={side} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[3] }}>
-              <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.ink, minWidth: 48 }}>
-                {side === 's1' ? t('match.jokgu.side1') : t('match.jokgu.side2')}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="-"
-                onPress={() => bump(index, side, -1)}
-              >
-                <Text style={{ fontFamily: fontFamily.bold, fontSize: 24, color: theme.colors.brandText }}>−</Text>
-              </Pressable>
-              <Text style={{ fontFamily: fontFamily.bold, fontSize: 28, color: theme.colors.ink, minWidth: 40, textAlign: 'center' }}>
-                {row[side]}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="+"
-                onPress={() => bump(index, side, 1)}
-              >
-                <Text style={{ fontFamily: fontFamily.bold, fontSize: 24, color: theme.colors.brandText }}>+</Text>
-              </Pressable>
-            </View>
-          ))}
+          {plus ? '+' : '−'}
+        </Text>
+      </Pressable>
+    );
+  };
+
+  const sourceText =
+    source === 'today'
+      ? t('match.jokgu.fromToday')
+      : source === 'event' && sheet
+        ? t('match.jokgu.fromEvent', { title: sheet.eventTitle })
+        : t('match.jokgu.fromManual');
+
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      {header}
+      <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}>
+        {steps}
+        <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
+          {teamCard(1, side1)}
+          {teamCard(2, side2)}
         </View>
-      ))}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: theme.space[1],
+          }}
+        >
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {`${sourceText} ·`}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('match.jokgu.changeLabel')}
+            onPress={() => setStep('teams')}
+            style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+          >
+            <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+              {t('match.jokgu.change')}
+            </Text>
+          </Pressable>
+        </View>
+
+        <Card>
+          <View style={{ gap: theme.space[2] }}>
+            {form.sets.map((set, index) => {
+              const n = index + 1;
+              if (index !== form.active) {
+                const w = setWinner(set, rules);
+                return (
+                  <Pressable
+                    key={index}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      w
+                        ? t('match.jokgu.setRowDone', {
+                            n,
+                            s1: set.s1,
+                            s2: set.s2,
+                            team: sideLabel(w),
+                          })
+                        : t('match.jokgu.setRowOpen', { n, s1: set.s1, s2: set.s2 })
+                    }
+                    onPress={() => setForm((prev) => ({ ...prev, active: index }))}
+                    style={{
+                      minHeight: theme.size.touchMin,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      paddingBottom: theme.space[2],
+                      borderBottomWidth: 1,
+                      borderBottomColor: theme.colors.line,
+                    }}
+                  >
+                    <Text style={{ ...theme.text.body, color: theme.colors.inkMuted, flex: 1 }}>
+                      {t('match.jokgu.set', { n })}
+                    </Text>
+                    <Text
+                      style={{
+                        ...theme.text.display,
+                        color: theme.colors.ink,
+                        flex: 2,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {set.s1} : {set.s2}
+                    </Text>
+                    <Text
+                      style={{
+                        ...theme.text.label,
+                        color: theme.colors.brandText,
+                        flex: 1,
+                        textAlign: 'right',
+                      }}
+                    >
+                      {w ? sideLabel(w) : ''}
+                    </Text>
+                  </Pressable>
+                );
+              }
+              return (
+                <View key={index} style={{ gap: theme.space[2] }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={{ ...theme.text.label, color: theme.colors.ink, flex: 1 }}>
+                      {t('match.jokgu.setInProgress', { n })}
+                    </Text>
+                    {!score.validation.ok &&
+                    score.validation.reason === 'SERIES_OVER' &&
+                    index === form.sets.length - 1 ? (
+                      <Button
+                        label={t('match.jokgu.removeSet')}
+                        variant="danger-text"
+                        onPress={() => setForm((prev) => removeSet(prev, index, rules))}
+                      />
+                    ) : null}
+                  </View>
+                  {([1, 2] as const).map((side) => {
+                    const value = side === 1 ? set.s1 : set.s2;
+                    return (
+                      <View
+                        key={side}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[3] }}
+                      >
+                        <Text
+                          style={{
+                            ...theme.text.bodyStrong,
+                            color: theme.colors.ink,
+                            minWidth: theme.size.buttonLg,
+                          }}
+                        >
+                          {sideMark(side)}
+                        </Text>
+                        {stepperButton(side, -1)}
+                        <Text
+                          accessibilityLabel={t('match.jokgu.scoreLabel', {
+                            team: sideLabel(side),
+                            score: value,
+                          })}
+                          style={{
+                            ...theme.text.score,
+                            color: theme.colors.ink,
+                            flex: 1,
+                            textAlign: 'center',
+                          }}
+                        >
+                          {value}
+                        </Text>
+                        {stepperButton(side, 1)}
+                      </View>
+                    );
+                  })}
+                </View>
+              );
+            })}
+          </View>
+        </Card>
+
+        <Banner
+          message={t('match.jokgu.ruleBanner', {
+            points: rules.pointsPerSet,
+            sets: totalSets,
+            wins: rules.setsToWin,
+            deuce:
+              rules.deuceCap != null
+                ? t('match.jokgu.deuceCap', { cap: rules.deuceCap })
+                : t('match.jokgu.deuceNoCap'),
+          })}
+        />
+        {saveError ? <Banner tone="danger" message={saveError} /> : null}
+      </ScrollView>
       <BottomActionBar
-        hint={validation.ok ? t('match.jokgu.adminConfirm') : t('match.jokgu.fixHint')}
+        hint={hint}
         actions={[
           {
-            label: busy ? '…' : t('match.jokgu.save'),
-            onPress: () => {
-              if (!validation.ok || busy) return;
-              void onSave();
-            },
-            variant: 'primary',
+            label: saveLabel,
+            disabled: score.winner == null || saving,
+            onPress: () => void onSave(),
           },
         ]}
       />

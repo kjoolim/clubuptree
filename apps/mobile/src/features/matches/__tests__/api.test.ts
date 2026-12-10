@@ -1,4 +1,10 @@
-import { submitGolfRound, submitJokguMatch } from '../api';
+import {
+  findJokguTeamSheet,
+  getJokguClubRules,
+  listEloRatings,
+  submitGolfRound,
+  submitJokguMatch,
+} from '../api';
 import { __setSupabaseForTest } from '../../../lib/supabase/client';
 
 describe('matches api', () => {
@@ -57,5 +63,105 @@ describe('matches api', () => {
         idempotency_key: '33333333-3333-4333-8333-333333333333',
       }),
     ).rejects.toMatchObject({ name: 'VALIDATION_FAILED' });
+  });
+
+  it('submitJokguMatch: 권한 오류는 FORBIDDEN, 연결 오류는 NETWORK로 구분한다', async () => {
+    const payload = {
+      club_id: '11111111-1111-4111-8111-111111111111',
+      side1: ['11111111-1111-4111-8111-111111111111'],
+      side2: ['22222222-2222-4222-8222-222222222222'],
+      sets: [{ s1: 15, s2: 3 }],
+      idempotency_key: '33333333-3333-4333-8333-333333333333',
+    };
+    __setSupabaseForTest({
+      rpc: async () => ({ data: null, error: { message: 'FORBIDDEN' } }),
+    } as never);
+    await expect(submitJokguMatch(payload)).rejects.toMatchObject({ name: 'FORBIDDEN' });
+    __setSupabaseForTest({
+      rpc: async () => ({ data: null, error: { message: 'TypeError: Failed to fetch' } }),
+    } as never);
+    await expect(submitJokguMatch(payload)).rejects.toMatchObject({ name: 'NETWORK' });
+  });
+
+  it('getJokguClubRules: 클럽 설정을 세트 규칙으로 바꾼다', async () => {
+    const chain: Record<string, unknown> = {
+      select: () => chain,
+      eq: () => chain,
+      single: async () => ({
+        data: {
+          jokgu_players: 3,
+          jokgu_sets_to_win: 3,
+          jokgu_points_per_set: 21,
+          jokgu_deuce_cap: null,
+        },
+        error: null,
+      }),
+    };
+    const from = jest.fn(() => chain);
+    __setSupabaseForTest({ from } as never);
+    await expect(getJokguClubRules('11111111-1111-4111-8111-111111111111')).resolves.toEqual({
+      rules: { pointsPerSet: 21, setsToWin: 3, deuceCap: null },
+      playersPerSide: 3,
+    });
+    expect(from).toHaveBeenCalledWith('club_settings');
+  });
+
+  it('findJokguTeamSheet: 일정이 없으면 오늘 범위로 찾고 팀별로 묶는다', async () => {
+    const calls: [string, ...unknown[]][] = [];
+    const chain: Record<string, unknown> = {};
+    for (const m of ['select', 'eq', 'gte', 'lt', 'order', 'limit']) {
+      chain[m] = (...args: unknown[]) => {
+        calls.push([m, ...args]);
+        return chain;
+      };
+    }
+    chain.maybeSingle = async () => ({
+      data: {
+        id: '44444444-4444-4444-8444-444444444444',
+        event_id: '55555555-5555-4555-8555-555555555555',
+        team_count: 2,
+        events: { title: '목요 정기전', starts_at: '2099-12-18T02:00:00Z' },
+        team_slots: [
+          { user_id: '11111111-1111-4111-8111-111111111111', team_no: 1 },
+          { user_id: '22222222-2222-4222-8222-222222222222', team_no: 2 },
+          { user_id: '33333333-3333-4333-8333-333333333333', team_no: 1 },
+        ],
+      },
+      error: null,
+    });
+    __setSupabaseForTest({ from: () => chain } as never);
+    const sheet = await findJokguTeamSheet({
+      clubId: '66666666-6666-4666-8666-666666666666',
+      from: '2099-12-17T15:00:00.000Z',
+      to: '2099-12-18T15:00:00.000Z',
+    });
+    expect(sheet).toEqual({
+      id: '44444444-4444-4444-8444-444444444444',
+      eventId: '55555555-5555-4555-8555-555555555555',
+      eventTitle: '목요 정기전',
+      teamCount: 2,
+      teams: {
+        1: ['11111111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333'],
+        2: ['22222222-2222-4222-8222-222222222222'],
+      },
+    });
+    expect(calls).toContainEqual(['gte', 'events.starts_at', '2099-12-17T15:00:00.000Z']);
+    expect(calls).toContainEqual(['eq', 'kind', 'jokgu_teams']);
+  });
+
+  it('listEloRatings: 회원별 실력 점수 맵 (numeric 문자열도 숫자로)', async () => {
+    const result = {
+      data: [{ user_id: '11111111-1111-4111-8111-111111111111', value: '1604.5' }],
+      error: null,
+    };
+    let eqCalls = 0;
+    const chain: Record<string, unknown> = {
+      select: () => chain,
+      eq: () => (++eqCalls === 2 ? Promise.resolve(result) : chain),
+    };
+    __setSupabaseForTest({ from: () => chain } as never);
+    await expect(listEloRatings('66666666-6666-4666-8666-666666666666')).resolves.toEqual({
+      '11111111-1111-4111-8111-111111111111': 1604.5,
+    });
   });
 });

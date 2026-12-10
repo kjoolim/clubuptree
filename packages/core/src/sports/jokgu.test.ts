@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { isCompleteSet, matchWinnerSide, validateJokguMatch } from './jokgu.js';
+import {
+  isCompleteSet,
+  jokguSetWinner,
+  matchWinnerSide,
+  summarizeJokguSets,
+  validateJokguMatch,
+} from './jokgu.js';
 
 const rules15 = { pointsPerSet: 15, setsToWin: 2, deuceCap: 17 };
 const rulesNoCap = { pointsPerSet: 15, setsToWin: 2, deuceCap: null };
@@ -77,5 +83,55 @@ describe('TC-CORE-JK 족구 세트 규칙', () => {
         rules15,
       ),
     ).toEqual({ ok: false, reason: 'SERIES_OVER' });
+  });
+});
+
+describe('족구 세트 승자·진행 요약 (T-034a)', () => {
+  it('끝난 세트는 승리 쪽, 진행 중·음수는 null', () => {
+    expect(jokguSetWinner({ setNo: 1, side1: 15, side2: 12 }, rules15)).toBe(1);
+    expect(jokguSetWinner({ setNo: 1, side1: 16, side2: 17 }, rules15)).toBe(2);
+    expect(jokguSetWinner({ setNo: 1, side1: 14, side2: 15 }, rules15)).toBeNull();
+    expect(jokguSetWinner({ setNo: 1, side1: -1, side2: 15 }, rules15)).toBeNull();
+  });
+
+  it('세트 점수 규칙을 바꾸면 같은 점수의 판정이 바뀐다', () => {
+    const rules21 = { pointsPerSet: 21, setsToWin: 2, deuceCap: null };
+    expect(jokguSetWinner({ setNo: 1, side1: 15, side2: 10 }, rules15)).toBe(1);
+    expect(jokguSetWinner({ setNo: 1, side1: 15, side2: 10 }, rules21)).toBeNull();
+  });
+
+  it('끝난 세트까지 승수를 세고 선승하면 decidedBy', () => {
+    expect(
+      summarizeJokguSets(
+        [
+          { setNo: 1, side1: 15, side2: 12 },
+          { setNo: 2, side1: 13, side2: 15 },
+          { setNo: 3, side1: 9, side2: 15 },
+        ],
+        rules15,
+      ),
+    ).toEqual({ wins1: 1, wins2: 2, decidedBy: 2 });
+  });
+
+  it('진행 중 세트에서 멈추고, 선승 뒤 세트는 세지 않는다', () => {
+    expect(
+      summarizeJokguSets(
+        [
+          { setNo: 1, side1: 15, side2: 12 },
+          { setNo: 2, side1: 3, side2: 4 },
+        ],
+        rules15,
+      ),
+    ).toEqual({ wins1: 1, wins2: 0, decidedBy: null });
+    expect(
+      summarizeJokguSets(
+        [
+          { setNo: 1, side1: 15, side2: 1 },
+          { setNo: 2, side1: 15, side2: 2 },
+          { setNo: 3, side1: 0, side2: 15 },
+        ],
+        rules15,
+      ),
+    ).toEqual({ wins1: 2, wins2: 0, decidedBy: 1 });
   });
 });

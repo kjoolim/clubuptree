@@ -56,6 +56,12 @@ export class Outbox {
     return next;
   }
 
+  /** 다시 보내도 소용없는 항목(서버가 거절한 요청)을 지운다 */
+  async remove(id: string): Promise<void> {
+    const items = await this.list();
+    await this.storage.write(items.filter((item) => item.id !== id));
+  }
+
   /** 생성 시각 순으로 전송. 성공한 항목은 제거하고 실패는 failed로 남긴다 */
   async flush(): Promise<void> {
     if (this.processing) return;
