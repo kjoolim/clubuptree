@@ -1,110 +1,281 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { setLocale } from '../../../lib/i18n';
 import { ThemeProvider } from '../../../ui/theme';
 import { useClubStore } from '../../club/clubStore';
 import { EventDetailScreen } from '../screens/EventDetailScreen';
+
+const CLUB = 'c1111111-1111-4111-8111-111111111111';
+const EVENT = 'e1111111-1111-4111-8111-111111111111';
+const NOW = Date.parse('2026-12-10T00:00:00Z');
 
 const mockGet = jest.fn();
 const mockRsvp = jest.fn();
 const mockCanMake = jest.fn();
 const mockPush = jest.fn();
+const mockShareText = jest.fn();
 
 jest.mock('expo-router', () => ({
-  router: { push: (...args: unknown[]) => mockPush(...args) },
+  router: {
+    push: (...args: unknown[]) => mockPush(...args),
+    back: jest.fn(),
+    canGoBack: () => true,
+    replace: jest.fn(),
+  },
   useLocalSearchParams: () => ({ id: 'e1111111-1111-4111-8111-111111111111' }),
-}));
-
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
 }));
 
 jest.mock('../rsvpApi', () => ({
   getEventDetail: (...args: unknown[]) => mockGet(...args),
   rsvpEvent: (...args: unknown[]) => mockRsvp(...args),
+  subscribeEventRsvps: () => () => undefined,
 }));
 
 jest.mock('../../teams/api', () => ({
   canMakeTeams: (...args: unknown[]) => mockCanMake(...args),
 }));
 
-jest.mock('../../../lib/supabase/client', () => ({
-  getSupabase: () => ({
-    channel: () => ({ on: () => ({ subscribe: () => ({}) }), }),
-    removeChannel: jest.fn(),
-  }),
+jest.mock('../../../lib/platform/shareImage', () => ({
+  shareText: (...args: unknown[]) => mockShareText(...args),
 }));
 
-function wrap(ui: React.ReactElement) {
-  return (
+jest.mock('../../../lib/env', () => ({ getSiteUrl: () => 'https://app.test' }));
+
+jest.mock('../../../lib/datetime', () => ({
+  ...jest.requireActual('../../../lib/datetime'),
+  deviceTimeZone: () => 'Asia/Seoul',
+}));
+
+const NAMES = ['민수', '성민', '정훈', '도윤', '현우', '지호', '태영', '준서', '상철', '영수', '동현', '재원'];
+const going = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({
+    user_id: `a0000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+    name: NAMES[i % NAMES.length]! + (i >= NAMES.length ? String(i) : ''),
+  }));
+
+function detail(over: Record<string, unknown> = {}, event: Record<string, unknown> = {}) {
+  return {
+    event: {
+      id: EVENT,
+      club_id: CLUB,
+      title: '토요일 정기 모임',
+      starts_at: '2026-12-12T06:00:00.000Z',
+      ends_at: '2026-12-12T09:00:00.000Z',
+      place_name: '위시티 체육공원 족구장 A',
+      place_url: 'https://map.example/abc',
+      capacity: 16,
+      rsvp_deadline: '2026-12-11T09:00:00.000Z',
+      kind: 'regular',
+      ...event,
+    },
+    my_rsvp: null,
+    going: going(12),
+    going_count: 12,
+    waitlist_count: 0,
+    maybe_count: 3,
+    not_going_count: 5,
+    facilitators: [{ user_id: 'a0000000-0000-4000-8000-000000000002', name: '이성민' }],
+    team_sheet_status: 'final',
+    ...over,
+  };
+}
+
+function setClub(sport: 'golf' | 'jokgu', role: 'owner' | 'member' = 'member') {
+  useClubStore.setState({
+    activeClubId: CLUB,
+    clubs: [{ id: CLUB, name: '위시티 족구회', sport, role, level: 1 }],
+  });
+}
+
+async function renderScreen() {
+  await render(
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 390, height: 844 },
         insets: { top: 0, left: 0, right: 0, bottom: 0 },
       }}
     >
-      <ThemeProvider>{ui}</ThemeProvider>
-    </SafeAreaProvider>
+      <ThemeProvider>
+        <EventDetailScreen />
+      </ThemeProvider>
+    </SafeAreaProvider>,
   );
+  await screen.findByText('토요일 정기 모임');
 }
 
-describe('TC-APP-EV-01 EventDetailScreen', () => {
+describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
+  beforeAll(async () => {
+    await setLocale('ko');
+  });
+
   beforeEach(() => {
-    mockGet.mockReset();
-    mockRsvp.mockReset();
-    mockPush.mockReset();
+    jest.clearAllMocks();
+    jest.spyOn(Date, 'now').mockReturnValue(NOW);
+    setClub('jokgu');
     mockCanMake.mockResolvedValue(false);
-    useClubStore.setState({
-      activeClubId: 'c1111111-1111-4111-8111-111111111111',
-      clubs: [{ id: 'c1111111-1111-4111-8111-111111111111', name: '굿샷', sport: 'golf', role: 'member', level: 1 }],
-    });
-    mockGet.mockResolvedValue({
-      event: {
-        id: 'e1111111-1111-4111-8111-111111111111',
-        club_id: 'c1111111-1111-4111-8111-111111111111',
-        title: '토요 정모',
-        starts_at: '2026-12-12T01:00:00.000Z',
-        capacity: 16,
-        kind: 'regular',
-      },
-      my_rsvp: null,
-      going: [],
-      going_count: 0,
-      waitlist_count: 0,
-    });
+    mockGet.mockResolvedValue(detail());
+    mockShareText.mockResolvedValue('copied');
   });
 
-  it('참석 탭 실패 시 오류 문구를 보여 준다', async () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('목업 순서대로: 상단 바 → 유형·제목 → 정보 4행 → 참석 현황 → 하단 응답', async () => {
+    await renderScreen();
+    expect(screen.getByRole('header', { name: '일정' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '뒤로' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '카카오톡으로 공유' })).toBeTruthy();
+    expect(screen.getByText('정기 모임')).toBeTruthy();
+    expect(screen.getByRole('header', { name: '토요일 정기 모임' })).toBeTruthy();
+
+    expect(screen.getByText('12월 12일 (토) 오후 3:00 – 6:00')).toBeTruthy();
+    expect(screen.getByText('위시티 체육공원 족구장 A')).toBeTruthy();
+    expect(screen.getByText('응답 마감 12월 11일 (금) 오후 6:00')).toBeTruthy();
+    expect(screen.getByText('진행자 이성민')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '편짜기 보기' })).toBeTruthy();
+
+    expect(screen.getByText(/참석 12명/)).toBeTruthy();
+    expect(screen.getByText(' / 정원 16명')).toBeTruthy();
+    expect(screen.getByText('미정 3 · 불참 5')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: '참석 12명, 정원 16명' })).toBeTruthy();
+    const grid = screen.getByLabelText('참석자');
+    expect(within(grid).getByText('민', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(grid).getByText('재원')).toBeTruthy();
+    expect(screen.queryByText(/명 더 보기/)).toBeNull();
+
+    for (const name of ['참석', '불참', '미정']) {
+      expect(screen.getByRole('button', { name, selected: false })).toBeTruthy();
+    }
+  });
+
+  it('지도를 누르면 지도 링크를 연다', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '지도' }));
+    expect(open).toHaveBeenCalledWith('https://map.example/abc');
+  });
+
+  it('참석을 누르면 고른 버튼이 표시되고 결과 문장이 나온다', async () => {
+    mockRsvp.mockResolvedValue({ status: 'going', waitlist_pos: null });
+    await renderScreen();
+    mockGet.mockResolvedValue(detail({ my_rsvp: { status: 'going', waitlist_pos: null }, going_count: 13 }));
+    await fireEvent.press(screen.getByRole('button', { name: '참석' }));
+    await waitFor(() => expect(mockRsvp).toHaveBeenCalledWith(EVENT, 'going', expect.any(String)));
+    await screen.findByText('참석으로 응답했어요');
+    expect(screen.getByRole('button', { name: '참석', selected: true })).toBeTruthy();
+  });
+
+  it('응답 저장에 실패하면 되돌리고 오류를 보여 준다', async () => {
     mockRsvp.mockRejectedValue(new Error('fail'));
-    const screen = await render(wrap(<EventDetailScreen />));
-    await waitFor(() => expect(screen.getByText('토요 정모')).toBeTruthy());
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('events.detail.going'));
-    });
-    await waitFor(() => expect(screen.getByText('events.detail.error')).toBeTruthy());
-  }, 15000);
-
-  it('골프 일정은 조편성 버튼 하나만 보이고, 권한이 있으면 조편성 하기로 간다 (T-043a)', async () => {
-    mockCanMake.mockResolvedValue(true);
-    const screen = await render(wrap(<EventDetailScreen />));
-    const button = await screen.findByRole('button', { name: 'events.detail.groupsMake' });
-    expect(screen.queryByRole('button', { name: 'events.detail.teams' })).toBeNull();
-    await fireEvent.press(button);
-    expect(mockPush).toHaveBeenCalledWith('/event/e1111111-1111-4111-8111-111111111111/groups');
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '불참' }));
+    await screen.findByText('참석 응답을 저장하지 못했어요');
+    expect(screen.queryByText('불참으로 응답했어요')).toBeNull();
   });
 
-  it('골프 회원은 내 조 보기, 족구 클럽은 편짜기 버튼을 본다', async () => {
-    const screen = await render(wrap(<EventDetailScreen />));
-    await screen.findByRole('button', { name: 'events.detail.groupsMine' });
-    await screen.unmount();
+  it('정원이 차서 대기면 순번을 알려 준다', async () => {
+    mockGet.mockResolvedValue(detail({ my_rsvp: { status: 'waitlist', waitlist_pos: 3 }, waitlist_count: 3 }));
+    await renderScreen();
+    expect(screen.getByText('정원이 차서 대기 3번째예요')).toBeTruthy();
+    expect(screen.getByText('대기 3명')).toBeTruthy();
+  });
 
-    useClubStore.setState({
-      clubs: [{ id: 'c1111111-1111-4111-8111-111111111111', name: '족구', sport: 'jokgu', role: 'member', level: 1 }],
-    });
-    const jokgu = await render(wrap(<EventDetailScreen />));
-    const teams = await jokgu.findByRole('button', { name: 'events.detail.teams' });
-    expect(jokgu.queryByRole('button', { name: /events.detail.groups/ })).toBeNull();
-    await fireEvent.press(teams);
-    expect(mockPush).toHaveBeenCalledWith('/event/e1111111-1111-4111-8111-111111111111/teams');
+  it('마감이 지나면 응답 버튼을 막고 마감 문장을 보여 준다', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-11T10:00:00Z'));
+    await renderScreen();
+    expect(screen.getByText('응답 마감됨 · 12월 11일 (금) 오후 6:00')).toBeTruthy();
+    expect(screen.getByText('응답이 마감됐어요')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '참석' })).toBeDisabled();
+  });
+
+  it('정원이 없으면 진행 막대 없이 "정원 없음", 12명 넘으면 더 보기로 펼친다', async () => {
+    mockGet.mockResolvedValue(detail({ going: going(15), going_count: 15 }, { capacity: null }));
+    await renderScreen();
+    expect(screen.getByText(' · 정원 없음')).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '+3명 더 보기' }));
+    expect(screen.getByText('정훈14')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '접기' })).toBeTruthy();
+  });
+
+  it('카톡 공유: 공유 시트가 없으면 글을 복사했다고 알려 준다', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '카카오톡으로 공유' }));
+    await screen.findByText('글을 복사했어요. 단톡방에 붙여 넣으세요');
+    const [title, text] = mockShareText.mock.calls[0] as [string, string];
+    expect(title).toBe('토요일 정기 모임');
+    expect(text).toContain('[위시티 족구회] 토요일 정기 모임');
+    expect(text).toContain('12월 12일 (토) 오후 3:00 – 6:00');
+    expect(text).toContain(`https://app.test/event/${EVENT}`);
+  });
+
+  it('족구 회원은 편성이 확정되기 전이면 편짜기 보기가 없다', async () => {
+    mockGet.mockResolvedValue(detail({ team_sheet_status: 'editing' }));
+    await renderScreen();
+    expect(screen.queryByRole('button', { name: '편짜기 보기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '일정 수정' })).toBeNull();
+    expect(screen.getByRole('button', { name: '출석 체크' })).toBeTruthy();
+  });
+
+  it('족구 확정 편성은 편짜기 보기로 들어간다', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '편짜기 보기' }));
+    expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}/teams`);
+  });
+
+  it('골프 권한자는 조편성 하기만 보고, 편짜기는 보이지 않는다', async () => {
+    setClub('golf', 'owner');
+    mockCanMake.mockResolvedValue(true);
+    await renderScreen();
+    const button = await screen.findByRole('button', { name: '조편성 하기' });
+    expect(screen.queryByRole('button', { name: /편짜기/ })).toBeNull();
+    await fireEvent.press(button);
+    expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}/groups`);
+  });
+
+  it('골프 회원은 확정된 조편성에서 내 조 보기', async () => {
+    setClub('golf');
+    await renderScreen();
+    expect(screen.getByRole('button', { name: '내 조 보기' })).toBeTruthy();
+  });
+
+  it('진행자가 없으면 운영진에게 진행자 지정을 보여 준다', async () => {
+    setClub('jokgu', 'owner');
+    mockGet.mockResolvedValue(detail({ facilitators: [] }));
+    await renderScreen();
+    expect(screen.getByText('진행자를 정하지 않았어요')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '진행자 지정' }));
+    expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}/edit`);
+  });
+
+  it('월례회는 순위·핸디·일괄 입력·시상을 한 카드로 묶는다 (운영진)', async () => {
+    setClub('golf', 'owner');
+    mockGet.mockResolvedValue(detail({}, { kind: 'tournament', title: '토요일 정기 모임' }));
+    await renderScreen();
+    // 유형 배지 + 월례회 메뉴 카드 제목
+    expect(screen.getAllByText('월례회', { exact: true })).toHaveLength(2);
+    for (const name of ['월례회 순위', '성적 일괄 입력', '일정 수정']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByRole('button', { name: '월례회 순위' }));
+    expect(mockPush).toHaveBeenCalledWith(`/tournament/${EVENT}`);
+  });
+
+  it('불러오지 못하면 상단 바와 오류 문장을 보여 준다', async () => {
+    mockGet.mockRejectedValue(new Error('x'));
+    await render(
+      <SafeAreaProvider
+        initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}
+      >
+        <ThemeProvider>
+          <EventDetailScreen />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+    await screen.findByText('일정을 불러오지 못했어요');
+    expect(screen.getByRole('button', { name: '뒤로' })).toBeTruthy();
   });
 });

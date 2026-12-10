@@ -194,6 +194,10 @@
         "courses": "코스 이름",
         "course1": "첫 번째 코스 이름",
         "course2": "두 번째 코스 이름"
+      },
+      "visibilityValue": {
+        "private": "비공개",
+        "public": "공개"
       }
     }
   },
@@ -499,20 +503,49 @@
     },
     "detail": {
       "error": "참석 응답을 저장하지 못했어요",
-      "goingCount": "참석 {{count}} / {{capacity}}",
-      "waitlist": "대기 {{pos}}번이에요",
+      "goingCount": "참석 {{count}}명",
       "attendees": "참석자",
       "noAttendees": "아직 참석자가 없어요",
       "going": "참석",
       "notGoing": "불참",
       "maybe": "미정",
       "attendance": "출석 체크",
-      "teams": "편짜기",
       "standings": "월례회 순위",
       "bulkResults": "성적 일괄 입력",
       "edit": "일정 수정",
       "groupsMake": "조편성 하기",
-      "groupsMine": "내 조 보기"
+      "groupsMine": "내 조 보기",
+      "header": "일정",
+      "back": "뒤로",
+      "share": "카카오톡으로 공유",
+      "map": "지도",
+      "loadError": "일정을 불러오지 못했어요",
+      "deadline": "응답 마감 {{datetime}}",
+      "deadlineClosed": "응답 마감됨 · {{datetime}}",
+      "facilitator": "진행자 {{name}}",
+      "facilitatorMany": "진행자 {{name}} 외 {{count}}명",
+      "noFacilitator": "진행자를 정하지 않았어요",
+      "assignFacilitator": "진행자 지정",
+      "teamsMake": "편짜기 하기",
+      "teamsView": "편짜기 보기",
+      "capacity": " / 정원 {{count}}명",
+      "noCapacity": " · 정원 없음",
+      "otherCounts": "미정 {{maybe}} · 불참 {{notGoing}}",
+      "progressLabel": "참석 {{count}}명, 정원 {{capacity}}명",
+      "waitlistCount": "대기 {{count}}명",
+      "showMore": "+{{count}}명 더 보기",
+      "showLess": "접기",
+      "tournamentMenu": "월례회",
+      "status": {
+        "going": "참석으로 응답했어요",
+        "not_going": "불참으로 응답했어요",
+        "maybe": "미정으로 응답했어요",
+        "waitlist": "정원이 차서 대기 {{pos}}번째예요",
+        "closed": "응답이 마감됐어요"
+      },
+      "shareRsvp": "참석 응답은 여기서 해 주세요",
+      "shareCopied": "글을 복사했어요. 단톡방에 붙여 넣으세요",
+      "shareFailed": "공유하지 못했어요. 다시 해 주세요"
     },
     "attendance": {
       "title": "출석 체크",
