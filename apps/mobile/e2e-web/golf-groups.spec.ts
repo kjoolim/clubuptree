@@ -49,13 +49,20 @@ test.describe("골프 조편성 (T-043a)", () => {
     expect(new Set(handicaps).size).toBeGreaterThan(3);
 
     await page.getByRole("button", { name: "한 조 4명" }).click();
-    await page.getByRole("tab", { name: "자동" }).click();
+    // 데모 시트가 이미 전원 배정이라, 자동 결과가 도착한 뒤에 조장을 지정해야 덮어쓰이지 않는다
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes("/functions/v1/groups-balance") && r.ok()),
+      page.getByRole("tab", { name: "자동" }).click(),
+    ]);
     await expect(page.getByText(/조 평균 핸디 차 [\d.]+ ·/)).toBeVisible();
     await expect(page.getByText("미배정 0명")).toBeVisible();
 
     // 조장 지정: 1조 첫 회원을 눌러 조장으로
-    await page.getByLabel("1조", { exact: true }).getByRole("button").first().click();
+    await page.getByLabel("1조", { exact: true }).getByRole("button", { name: /, 핸디 / }).first().click();
     await page.getByRole("button", { name: "조장으로", exact: true }).click();
+    await expect(
+      page.getByLabel("1조", { exact: true }).getByRole("button", { name: /, 조장, / }),
+    ).toHaveCount(1);
 
     await page.getByRole("button", { name: "8분 간격" }).click();
     await page.getByRole("button", { name: "조별 티타임 채우기", exact: true }).click();
