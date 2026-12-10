@@ -79,7 +79,12 @@
       "invalidEmail": "이메일 주소를 확인해 주세요",
       "otpSendFailed": "인증번호를 보내지 못했어요",
       "otpInvalid": "인증번호가 맞지 않아요",
-      "oauthFailed": "로그인을 시작하지 못했어요"
+      "oauthFailed": "로그인을 시작하지 못했어요",
+      "kakaoCancelled": "카카오 로그인을 취소했어요"
+    },
+    "kakaoCallback": {
+      "loading": "로그인하는 중",
+      "retry": "다시 로그인"
     }
   },
   "club": {

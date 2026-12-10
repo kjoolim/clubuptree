@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '../AuthContext';
 
 const mockSignInWithOAuth = jest.fn();
+const mockStartKakaoLogin = jest.fn();
 
 jest.mock('../../supabase/client', () => ({
   getSupabase: () => ({
@@ -23,6 +24,11 @@ jest.mock('../../../features/auth/api', () => ({
 
 jest.mock('../../i18n', () => ({ setLocale: jest.fn() }));
 
+jest.mock('../kakaoOidc', () => ({
+  startKakaoLogin: () => mockStartKakaoLogin(),
+  completeKakaoLogin: jest.fn(),
+}));
+
 jest.mock('../redirect', () => ({
   getOAuthRedirectTo: () => 'https://app.example/login',
   rememberReturnTo: jest.fn(),
@@ -37,9 +43,11 @@ describe('AuthContext signInWithOAuth', () => {
   beforeEach(() => {
     mockSignInWithOAuth.mockReset();
     mockSignInWithOAuth.mockResolvedValue({ data: {}, error: null });
+    mockStartKakaoLogin.mockReset();
+    mockStartKakaoLogin.mockResolvedValue(undefined);
   });
 
-  it('카카오 로그인은 이메일 scope를 추가로 요청하지 않는다', async () => {
+  it('카카오 로그인은 Supabase Kakao 제공자(account_email 고정 요청)를 쓰지 않고 OIDC로 시작한다', async () => {
     const { result } = await renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(result.current.ready).toBe(true));
 
@@ -47,12 +55,22 @@ describe('AuthContext signInWithOAuth', () => {
       await result.current.signInWithOAuth('kakao');
     });
 
-    expect(mockSignInWithOAuth).toHaveBeenCalledTimes(1);
-    const [{ provider, options }] = mockSignInWithOAuth.mock.calls[0] as [
-      { provider: string; options: { scopes?: string; queryParams?: Record<string, string> } },
-    ];
-    expect(provider).toBe('kakao');
-    expect(options.scopes ?? '').not.toContain('account_email');
-    expect(JSON.stringify(options.queryParams ?? {})).not.toContain('account_email');
+    expect(mockStartKakaoLogin).toHaveBeenCalledTimes(1);
+    expect(mockSignInWithOAuth).not.toHaveBeenCalled();
+  });
+
+  it('Google 로그인은 Supabase OAuth 리다이렉트를 쓴다', async () => {
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    await act(async () => {
+      await result.current.signInWithOAuth('google');
+    });
+
+    expect(mockSignInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: 'https://app.example/login', skipBrowserRedirect: false },
+    });
+    expect(mockStartKakaoLogin).not.toHaveBeenCalled();
   });
 });

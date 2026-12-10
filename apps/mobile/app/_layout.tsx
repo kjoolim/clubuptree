@@ -72,6 +72,7 @@ function RootNavigator() {
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="login" />
+        <Stack.Screen name="auth/kakao" />
         <Stack.Screen name="setup-profile" />
         <Stack.Screen name="start" />
         <Stack.Screen name="club/new" />

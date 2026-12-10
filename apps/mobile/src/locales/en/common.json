@@ -79,7 +79,12 @@
       "invalidEmail": "Check the email address",
       "otpSendFailed": "Could not send the code",
       "otpInvalid": "That code does not match",
-      "oauthFailed": "Could not start sign-in"
+      "oauthFailed": "Could not start sign-in",
+      "kakaoCancelled": "Kakao sign-in was cancelled"
+    },
+    "kakaoCallback": {
+      "loading": "Signing in",
+      "retry": "Sign in again"
     }
   },
   "club": {
