@@ -735,9 +735,15 @@
   },
   "teams": {
     "title": "편짜기 · {{games}}게임",
+    "back": "뒤로",
     "attending": "출석 {{count}}명",
-    "presence": "함께 보는 중: {{names}}",
-    "hint": "회원을 탭한 뒤 팀을 고르세요",
+    "viewing": {
+      "one": "{{name}} 보는 중",
+      "many": "{{name}} 외 {{count}}명 보는 중",
+      "anon": "{{count}}명 보는 중"
+    },
+    "modeLabel": "편짜기 방식",
+    "hint": "회원을 끌어 놓거나, 탭한 뒤 팀을 고르세요 · {{players}}인제 · {{teams}}팀",
     "mode": {
       "auto": "자동",
       "manual": "수동",
@@ -745,18 +751,43 @@
     },
     "teamLabel": "{{n}}팀",
     "avg": "평균 {{avg}} · {{count}}명",
-    "unassigned": "미배정",
+    "avgPrefix": "평균",
+    "memberCount": "{{count}}명",
+    "provisional": "배치 중",
+    "tileLabel": "{{name}}, 실력 점수 {{rating}}",
+    "dropHere": "여기에 회원을 끌어 놓으세요",
+    "unassignedCount": "아직 안 정한 회원 {{count}}명",
+    "moveTitle": "{{name}} 님을 어느 팀으로 옮길까요?",
     "moveTo": "{{n}}팀으로",
+    "moveToLabel": "{{name}} 님을 {{n}}팀으로",
+    "moveOut": "안 정한 회원으로",
+    "moveOutLabel": "{{name}} 님을 안 정한 회원으로",
     "reshuffle": "다시 섞기",
     "finalize": "편성 확정하고 공유",
+    "refinalize": "고친 내용으로 다시 확정",
+    "finalized": "편성을 확정했어요",
+    "finalizedHint": "단톡방에 이미지나 글로 공유하세요. 회원은 일정에서 편성을 볼 수 있어요",
+    "notReady": "아직 편성 전이에요. 정해지면 여기서 볼 수 있어요",
+    "status": {
+      "unassigned": "아직 안 정한 회원이 {{count}}명 있어요"
+    },
     "balance": {
       "good": "팀 평균 차이 {{n}}점 · 균형 좋음",
       "warn": "팀 평균 차이 {{n}}점 · 조금 기울었어요"
     },
-    "shareMessage": "{{title}} 편성 · 평균 차이 {{spread}}점",
-    "forbidden": "이 일정 편짜기 권한이 없어요",
+    "share": {
+      "heading": "[{{club}}] {{title}} 편성",
+      "teamWithAvg": "{{team}} (평균 {{avg}})",
+      "footer": "팀 평균 차이 {{n}}점",
+      "cardTitle": "{{title}} 편성",
+      "cardSubtitle": "{{date}} · {{count}}명 · {{teams}}팀",
+      "fileName": "편성-{{date}}"
+    },
+    "reloaded": "다른 운영진이 편성을 저장해서 다시 불러왔어요",
     "conflict": "다른 사람이 먼저 수정했어요. 다시 불러왔어요",
-    "error": "편성을 저장하지 못했어요"
+    "error": "편성을 저장하지 못했어요",
+    "loadError": "편짜기 화면을 불러오지 못했어요",
+    "retry": "다시 시도"
   },
   "groups": {
     "title": "골프 조편성",

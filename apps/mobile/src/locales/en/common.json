@@ -735,9 +735,15 @@
   },
   "teams": {
     "title": "Teams · {{games}} game",
+    "back": "Back",
     "attending": "{{count}} attending",
-    "presence": "Also viewing: {{names}}",
-    "hint": "Tap a member, then pick a team",
+    "viewing": {
+      "one": "{{name}} is viewing",
+      "many": "{{name}} +{{count}} viewing",
+      "anon": "{{count}} viewing"
+    },
+    "modeLabel": "How to make teams",
+    "hint": "Drag a member, or tap and pick a team · {{players}} a side · {{teams}} teams",
     "mode": {
       "auto": "Auto",
       "manual": "Manual",
@@ -745,18 +751,43 @@
     },
     "teamLabel": "Team {{n}}",
     "avg": "avg {{avg}} · {{count}}",
-    "unassigned": "Unassigned",
+    "avgPrefix": "avg",
+    "memberCount": "{{count}}",
+    "provisional": "placing",
+    "tileLabel": "{{name}}, skill score {{rating}}",
+    "dropHere": "Drag members here",
+    "unassignedCount": "Not on a team yet: {{count}}",
+    "moveTitle": "Which team for {{name}}?",
     "moveTo": "To team {{n}}",
+    "moveToLabel": "Move {{name}} to team {{n}}",
+    "moveOut": "Take off team",
+    "moveOutLabel": "Take {{name}} off the team",
     "reshuffle": "Shuffle again",
     "finalize": "Confirm & share",
+    "refinalize": "Confirm changes again",
+    "finalized": "Teams confirmed",
+    "finalizedHint": "Share an image or text to your group chat. Members can see the teams in the event",
+    "notReady": "Teams aren’t set yet. You’ll see them here",
+    "status": {
+      "unassigned": "{{count}} not on a team yet"
+    },
     "balance": {
       "good": "Avg gap {{n}} · balanced",
       "warn": "Avg gap {{n}} · a bit uneven"
     },
-    "shareMessage": "{{title}} teams · gap {{spread}}",
-    "forbidden": "You can’t make teams for this event",
+    "share": {
+      "heading": "[{{club}}] {{title}} teams",
+      "teamWithAvg": "{{team}} (avg {{avg}})",
+      "footer": "Team avg gap {{n}}",
+      "cardTitle": "{{title}} teams",
+      "cardSubtitle": "{{date}} · {{count}} players · {{teams}} teams",
+      "fileName": "teams-{{date}}"
+    },
+    "reloaded": "Another organizer saved the teams. Reloaded.",
     "conflict": "Someone else saved first. Reloaded.",
-    "error": "Couldn’t save the teams"
+    "error": "Couldn’t save the teams",
+    "loadError": "Couldn’t load teams",
+    "retry": "Try again"
   },
   "groups": {
     "title": "Golf groups",

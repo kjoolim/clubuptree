@@ -237,3 +237,59 @@ export async function loadGolfGroupsSheet(eventId: string): Promise<GolfSheet | 
   if (error) throw error;
   return data ? golfSheetSchema.parse(data) : null;
 }
+
+const teamRatingSchema = z.object({
+  user_id: z.string().uuid(),
+  value: z.coerce.number(),
+  provisional: z.boolean(),
+});
+
+/** 클럽 족구 실력 점수 (player_ratings, 회원 읽기 RLS). 쓰기는 서버만 */
+export async function listTeamRatings(
+  clubId: string,
+): Promise<Record<string, { value: number; provisional: boolean }>> {
+  const { data, error } = await getSupabase()
+    .from('player_ratings')
+    .select('user_id, value, provisional')
+    .eq('club_id', clubId)
+    .eq('metric', 'elo');
+  if (error) throw error;
+  return Object.fromEntries(
+    z
+      .array(teamRatingSchema)
+      .parse(data ?? [])
+      .map((r) => [r.user_id, { value: r.value, provisional: r.provisional }]),
+  );
+}
+
+/**
+ * 편짜기 편집자 표시와 저장 알림 (05_API §4 `event:{id}:teams`, 03_ARCHITECTURE §6.1).
+ * 채널에는 user_id만 싣는다. 이름은 화면이 RLS로 읽은 클럽 회원 명단에서 찾는다.
+ */
+export function subscribeTeamsChannel(
+  eventId: string,
+  me: string,
+  handlers: { onViewers: (userIds: string[]) => void; onSaved: () => void },
+): { notifySaved: () => void; close: () => void } {
+  const supabase = getSupabase();
+  const channel = supabase.channel(`event:${eventId}:teams`, {
+    config: { presence: { key: me } },
+  });
+  channel
+    .on('presence', { event: 'sync' }, () => {
+      const ids = Object.keys(channel.presenceState()).filter((id) => id !== me);
+      handlers.onViewers(ids);
+    })
+    .on('broadcast', { event: 'saved' }, () => handlers.onSaved())
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') void channel.track({ user_id: me });
+    });
+  return {
+    notifySaved: () => {
+      void channel.send({ type: 'broadcast', event: 'saved', payload: {} });
+    },
+    close: () => {
+      void supabase.removeChannel(channel);
+    },
+  };
+}
