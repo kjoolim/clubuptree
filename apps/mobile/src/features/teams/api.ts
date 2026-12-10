@@ -264,6 +264,7 @@ export async function listTeamRatings(
 
 /**
  * 편짜기 편집자 표시와 저장 알림 (05_API §4 `event:{id}:teams`, 03_ARCHITECTURE §6.1).
+ * private 채널이라 편짜기 권한은 realtime.messages RLS(0058)가 판정한다.
  * 채널에는 user_id만 싣는다. 이름은 화면이 RLS로 읽은 클럽 회원 명단에서 찾는다.
  */
 export function subscribeTeamsChannel(
@@ -273,7 +274,7 @@ export function subscribeTeamsChannel(
 ): { notifySaved: () => void; close: () => void } {
   const supabase = getSupabase();
   const channel = supabase.channel(`event:${eventId}:teams`, {
-    config: { presence: { key: me } },
+    config: { private: true, presence: { key: me } },
   });
   channel
     .on('presence', { event: 'sync' }, () => {

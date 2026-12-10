@@ -141,7 +141,7 @@ describe('teams api', () => {
     ]);
   });
 
-  it('subscribeTeamsChannel은 event:{id}:teams에 user_id만 싣고, 나를 뺀 편집자와 저장 알림을 넘긴다', () => {
+  it('subscribeTeamsChannel은 private event:{id}:teams에 user_id만 싣고, 나를 뺀 편집자와 저장 알림을 넘긴다', () => {
     const listeners: Record<string, (p?: unknown) => void> = {};
     const channel = {
       on: (type: string, filter: { event: string }, cb: () => void) => {
@@ -162,7 +162,9 @@ describe('teams api', () => {
     const onViewers = jest.fn();
     const onSaved = jest.fn();
     const sub = subscribeTeamsChannel('e1', 'me', { onViewers, onSaved });
-    expect(channelFn).toHaveBeenCalledWith('event:e1:teams', { config: { presence: { key: 'me' } } });
+    expect(channelFn).toHaveBeenCalledWith('event:e1:teams', {
+      config: { private: true, presence: { key: 'me' } },
+    });
     expect(channel.track).toHaveBeenCalledWith({ user_id: 'me' });
     listeners['presence:sync']!();
     expect(onViewers).toHaveBeenCalledWith(['other']);
