@@ -479,8 +479,13 @@
   // Per-function Edge settings. push-dispatch is called by pg_cron with
   // Authorization: Bearer <PUSH_DISPATCH_SECRET> (not a JWT); gateway JWT
   // verify would 401 before the handler. roster-add keeps default verify_jwt.
+  // kakao-oidc runs before sign-in (no user JWT); it only builds the Kakao authorize URL
+  // and swaps a one-time code for an id_token.
   "functions": {
     "push-dispatch": {
+      "verify_jwt": false
+    },
+    "kakao-oidc": {
       "verify_jwt": false
     }
   },
