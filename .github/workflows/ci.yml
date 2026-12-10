@@ -123,3 +123,51 @@ jobs:
       - name: Stop Supabase
         if: always()
         run: supabase stop
+
+  screens:
+    name: screens · 목업 대조 캡처
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Copy core → Edge _shared
+        run: pnpm --filter @clubuptree/core run build:shared
+
+      - name: Install Playwright Chromium
+        working-directory: apps/mobile
+        run: npx playwright install --with-deps chromium
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Start Supabase
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit
+
+      - name: Demo seed + web build + capture
+        run: bash scripts/screens.sh
+
+      - name: Upload screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: artifacts/screens/
+          if-no-files-found: warn
+
+      - name: Stop Supabase
+        if: always()
+        run: supabase stop

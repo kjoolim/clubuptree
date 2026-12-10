@@ -10,6 +10,12 @@ build/
 *.tsbuildinfo
 coverage/
 web-build/
+dist-screens/
+test-results/
+playwright-report/
+
+# 화면 대조 캡처 (CI 아티팩트로 올린다)
+artifacts/screens/
 
 # Env
 .env

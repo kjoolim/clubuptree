@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# 화면 대조 캡처 (docs/audits/2026-12-10-conformance-audit.md 3.1)
+# 전제: `supabase start`가 떠 있음. 데모 데이터를 넣고 웹앱을 로컬 Supabase로 빌드한 뒤 캡처한다.
+# 결과: artifacts/screens/<SCR>.png, artifacts/screens/compare/<SCR>.png
+#
+#   bash scripts/screens.sh            # DB 초기화 + 데모 시드 + 빌드 + 캡처
+#   SKIP_RESET=1 bash scripts/screens.sh   # 지금 DB에 데모 시드가 이미 있으면
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+eval "$(supabase status -o env 2>/dev/null | grep -E '^(API_URL|ANON_KEY|DB_URL)=')"
+: "${API_URL:?supabase status에서 API_URL을 못 읽었어요. supabase start를 먼저 하세요}"
+
+if [ "${SKIP_RESET:-0}" != "1" ]; then
+  supabase db reset
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/seed/demo.sql > /dev/null
+fi
+
+pushd apps/mobile > /dev/null
+rm -rf dist-screens
+APP_ENV=local \
+  EXPO_PUBLIC_SUPABASE_URL="$API_URL" \
+  EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" \
+  EXPO_PUBLIC_SITE_URL="http://localhost:${SCREENS_PORT:-4173}" \
+  npx expo export -p web --output-dir dist-screens > /dev/null
+SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" npx playwright test e2e-web/screens.spec.ts
+popd > /dev/null
+
+echo "캡처: artifacts/screens/  합성본: artifacts/screens/compare/"
