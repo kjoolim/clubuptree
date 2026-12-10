@@ -55,6 +55,7 @@
 | T-005 | CI | AGENTS §4 | GitHub Actions: lint, typecheck, Vitest, Jest, `supabase start` + 마이그레이션 + pgTAP. PR 필수 체크로 지정 | T-002~T-004 | P0 |
 | T-006 | 다국어 | 60-i18n | i18next + expo-localization, `ko`/`en` 네임스페이스, 누락 키 검사 스크립트(CI) | T-002 | P0 |
 | T-007 | UI 기본 컴포넌트 | 06 §3, 목업 가이드 1·4장 | 10개 목업 전체를 기준으로 Button, Card, ListRow, Chip, Badge, SegmentedControl, Toggle, BottomActionBar, TabBar, TopBar, EmptyState, Skeleton, Banner, ProgressBar, LevelAvatar, ScoreStepper, NumberPad, RankRow를 만든다. 토큰 추가: `warningSoft`·`onWarningSoft`(라이트·다크, 대비 4.5:1), `text.tabLabel`(13/16). 컴포넌트 카탈로그 화면(`/dev/ui`, 개발 빌드 전용)에서 목업과 대조한 캡처를 PR에 첨부. 각 컴포넌트 Jest 테스트(역할·라벨·선택 상태), 라이트·다크 렌더 | T-002, T-006 | P0 |
+| T-007a | 공통 상단 바·하단 탭 바 목업대로 (#73 리뷰, IMPLEMENTATION_GUIDE 1장 "하단 탭 바·상단 바") | SCR-101·201·301 공통 | 탭 아이콘을 목업 SVG 선 아이콘(홈·기록·랭킹·클럽)으로, 선택 탭은 채움+brand, 기록 탭 확인 요청 수 배지(접근성 "기록, 확인 요청 n건", 확인하면 바로 갱신). 상단 바 알림은 종 아이콘+새 알림 점, 클럽 전환 chevron. `react-native-svg` 추가, `LineIcon`을 목업 경로로. E2E: 족구 데모로 배지 1 → 확인 후 사라짐 | T-007, T-021b | P0 |
 | T-008 | 환경·오류 추적 | 03 §10·11 | `app.config.ts`에서 환경별 Supabase URL/anon key, Sentry(mobile) 연결, 릴리스 태그 | T-002 | P0 |
 | T-009 | 오프라인 아웃박스 | 03 §7·§15.2 | `src/lib/outbox`: `KeyValueStore` 어댑터(웹 IndexedDB, 네이티브 MMKV는 자리만), 순서 보장 전송, 멱등키, 재시도·실패 표시 훅, 오프라인 띠 컴포넌트. 단위 테스트(재전송·중복 무시, 가짜 저장소) | T-002 | P0 |
 
