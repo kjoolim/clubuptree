@@ -5,6 +5,7 @@ import { drawGroupCard, groupCardSize, type GroupCardModel } from '../groupCard'
 function fakeContext() {
   const texts: { text: string; fill: string; font: string }[] = [];
   const fills: string[] = [];
+  const strokes: string[] = [];
   const ctx: CardContext = {
     fillStyle: '',
     strokeStyle: '',
@@ -19,9 +20,9 @@ function fakeContext() {
     beginPath: () => undefined,
     roundRect: () => undefined,
     fill: () => fills.push(ctx.fillStyle),
-    stroke: () => undefined,
+    stroke: () => strokes.push(ctx.strokeStyle),
   };
-  return { ctx, texts, fills };
+  return { ctx, texts, fills, strokes };
 }
 
 function model(groupCount: number, perGroup: number): GroupCardModel {
@@ -37,7 +38,6 @@ function model(groupCount: number, perGroup: number): GroupCardModel {
         name: `회원${g * perGroup + m + 1}`,
         handicap: String(10 + m),
         captain: m === 0,
-        mine: g === 2 && m === 1,
       })),
     })),
     footer: '조 평균 핸디 차 0.8 · 클럽업트리',
@@ -60,11 +60,13 @@ describe('조편성 이미지 카드 (FR-B15, T-043a)', () => {
     expect(texts.at(-1)?.text).toBe('조 평균 핸디 차 0.8 · 클럽업트리');
   });
 
-  it('조장은 이름 옆에 표시하고, 내 자리는 브랜드 연한 색으로 칠한다', () => {
-    const { ctx, texts, fills } = fakeContext();
+  it('조장은 이름 옆에 표시하고, 단톡방용이라 어떤 조·행도 강조하지 않는다', () => {
+    const { ctx, texts, fills, strokes } = fakeContext();
     drawGroupCard(ctx, model(4, 3));
     expect(texts.some((t) => t.text === '회원1 · 조장')).toBe(true);
-    expect(fills).toContain(colors.light.brandSoft);
+    expect(fills).not.toContain(colors.light.brandSoft);
+    expect(strokes).not.toContain(colors.light.brand);
+    expect(new Set(strokes)).toEqual(new Set([colors.light.line]));
     expect(fills[0]).toBe(colors.light.bg);
   });
 

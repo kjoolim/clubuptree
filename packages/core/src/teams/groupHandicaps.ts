@@ -65,3 +65,27 @@ export function groupsFit(playerCount: number, groupCount: number, groupSize: nu
     groupCount * groupSize >= playerCount
   );
 }
+
+/** single: 모든 조가 한 코스(OUT)에서 출발 · double: OUT/IN 두 코스에서 번갈아 출발 */
+export type StartMode = 'single' | 'double';
+
+export type StartSlot = {
+  /** 첫 티타임으로부터 몇 분 뒤 */
+  offsetMin: number;
+  /** 0 = OUT(첫 코스), 1 = IN(두 번째 코스) */
+  course: 0 | 1;
+};
+
+/**
+ * 조별 출발 순서. 두 코스면 같은 시간대에 OUT·IN이 함께 나간다
+ * (1조 OUT +0 · 2조 IN +0 · 3조 OUT +간격 · 4조 IN +간격 …).
+ */
+export function startSlots(groupCount: number, intervalMin: number, mode: StartMode): StartSlot[] {
+  const count = Math.max(0, Math.floor(groupCount));
+  const step = Math.max(0, intervalMin);
+  return Array.from({ length: count }, (_, i) =>
+    mode === 'double'
+      ? { offsetMin: Math.floor(i / 2) * step, course: (i % 2) as 0 | 1 }
+      : { offsetMin: i * step, course: 0 },
+  );
+}

@@ -716,8 +716,7 @@
     "hint": "회원을 누르고 아래에서 조를 고르세요. 자동은 조별 평균 핸디를 맞춰요",
     "mode": {
       "auto": "자동",
-      "manual": "수동",
-      "draft": "드래프트"
+      "manual": "수동"
     },
     "groupLabel": "{{n}}조",
     "avg": "평균 핸디 {{avg}} · {{count}}명",
@@ -783,7 +782,13 @@
       "groupTee": "{{n}}조 티타임",
       "groupCourse": "{{n}}조 시작 코스",
       "placeholder": "티타임",
-      "coursePlaceholder": "코스 (예: OUT)"
+      "coursePlaceholder": "코스 (예: OUT)",
+      "courseOut": "OUT",
+      "courseIn": "IN",
+      "start": {
+        "single": "한 코스 (전부 OUT)",
+        "double": "두 코스 (OUT/IN 번갈아)"
+      }
     },
     "mine": {
       "title": "내 조",
@@ -805,7 +810,8 @@
       "cardSubtitle": "{{date}} · {{count}}명 · {{groups}}조",
       "noMeta": "티타임 미정",
       "brand": "클럽업트리",
-      "fileName": "조편성-{{date}}"
+      "fileName": "조편성-{{date}}",
+      "showHandicap": "공유할 때 핸디 표시"
     }
   },
   "rank": {

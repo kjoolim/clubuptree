@@ -151,6 +151,8 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     await renderScreen();
     await screen.findByText('미배정 6명');
     expect(screen.getByText(/핸디 기록이 없는 회원은 —로 보이고/)).toBeTruthy();
+    // FR-B13·B15: 골프는 자동·수동만 (드래프트 없음)
+    expect(screen.getAllByRole('tab').map((el) => el.props.accessibilityLabel)).toEqual(['자동', '수동']);
 
     await press('한 조 2명');
     expect(screen.getByText('12월 정기 라운드 · 12월 20일 (일) · 출석 6명 · 3조')).toBeTruthy();
@@ -190,7 +192,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
 
     await press('10분 간격');
     await press('조별 티타임 채우기');
-    await fireEvent.changeText(screen.getByLabelText('1조 시작 코스'), ' OUT ');
+    await fireEvent.changeText(screen.getByLabelText('2조 시작 코스'), ' 10번 홀 ');
     await press('조편성 확정');
 
     await waitFor(() => expect(mockFinalize).toHaveBeenCalledWith(SHEET));
@@ -201,7 +203,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
       team_count: 2,
       groups: [
         { group_no: 1, tee_time: '2026-12-19T22:12:00.000Z', start_course: 'OUT' },
-        { group_no: 2, tee_time: '2026-12-19T22:22:00.000Z', start_course: null },
+        { group_no: 2, tee_time: '2026-12-19T22:22:00.000Z', start_course: '10번 홀' },
       ],
     });
     expect(mockSave.mock.calls[0][0].slots).toContainEqual({ user_id: u(1), team_no: 1, is_captain: true });
@@ -213,8 +215,30 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     expect(text).toContain('[위시티 자이 굿샷] 12월 정기 라운드 조편성');
     expect(text).toContain('1조 · 오전 7:12 · OUT');
     expect(text).toContain('김운영(조장) 12');
-    expect(text).toContain('2조 · 오전 7:22');
+    expect(text).toContain('2조 · 오전 7:22 · 10번 홀');
+    expect(text).toContain('조 평균 핸디 차');
     await screen.findByText('글을 복사했어요. 단톡방에 붙여 넣으세요');
+
+    // 핸디 표시를 끄면 이름만
+    await fireEvent.press(screen.getByRole('switch', { name: '공유할 때 핸디 표시' }));
+    await press('글로 공유');
+    const plain = mockShareText.mock.calls[1][1] as string;
+    expect(plain).toContain('김운영(조장), 박총무, 이성민');
+    expect(plain).not.toContain('핸디 차');
+  });
+
+  it('두 코스 출발을 고르면 OUT/IN 번갈아 같은 시간대로 채운다', async () => {
+    await renderScreen();
+    await screen.findByText('미배정 6명');
+    await press('한 조 2명');
+    await press('8분 간격');
+    await press('두 코스 (OUT/IN 번갈아)');
+    await press('조별 티타임 채우기');
+    const course = (n: number) => screen.getByLabelText(`${n}조 시작 코스`).props.value;
+    expect([course(1), course(2), course(3)]).toEqual(['OUT', 'IN', 'OUT']);
+    // 첫 티타임 칸 + 1조·2조 = 오전 7:12 세 번, 3조 = 오전 7:20
+    expect(screen.getAllByText('오전 7:12')).toHaveLength(3);
+    expect(screen.getAllByText('오전 7:20')).toHaveLength(1);
   });
 
   it('미배정 회원이 있으면 확정할 수 없다', async () => {

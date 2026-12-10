@@ -4,7 +4,7 @@ import {
   buildGroupCardModel,
   buildGroupRows,
   buildGroupsShareText,
-  fillTeeTimes,
+  fillStarts,
   findMyGroup,
   formatHandicap,
   groupAverages,
@@ -42,10 +42,23 @@ describe('골프 조편성 계산 (T-043a, SCR-206)', () => {
     expect(formatHandicap(18.44)).toBe('18.4');
   });
 
-  it('첫 티타임부터 간격만큼 채우고 자정을 넘기면 비운다', () => {
-    expect(fillTeeTimes('07:00', 8, 3)).toEqual(['07:00', '07:08', '07:16']);
-    expect(fillTeeTimes('23:50', 10, 2)).toEqual(['23:50', '']);
-    expect(fillTeeTimes('', 7, 2)).toEqual(['', '']);
+  it('한 코스 출발은 모두 OUT으로 간격만큼, 자정을 넘기면 티타임을 비운다', () => {
+    expect(fillStarts('07:00', 8, 3, 'single', ['OUT', 'IN'])).toEqual([
+      { tee: '07:00', course: 'OUT' },
+      { tee: '07:08', course: 'OUT' },
+      { tee: '07:16', course: 'OUT' },
+    ]);
+    expect(fillStarts('23:50', 10, 2, 'single', ['OUT', 'IN']).map((m) => m.tee)).toEqual(['23:50', '']);
+    expect(fillStarts('', 7, 1, 'single', ['OUT', 'IN'])).toEqual([{ tee: '', course: 'OUT' }]);
+  });
+
+  it('두 코스 출발은 OUT/IN 번갈아 같은 시간대 (1조 OUT 7:00 · 2조 IN 7:00 · 3조 OUT 7:08)', () => {
+    expect(fillStarts('07:00', 8, 4, 'double', ['OUT', 'IN'])).toEqual([
+      { tee: '07:00', course: 'OUT' },
+      { tee: '07:00', course: 'IN' },
+      { tee: '07:08', course: 'OUT' },
+      { tee: '07:08', course: 'IN' },
+    ]);
   });
 
   it('조 수가 바뀌어도 적어 둔 티타임·코스는 남긴다', () => {
@@ -107,25 +120,27 @@ describe('골프 조편성 계산 (T-043a, SCR-206)', () => {
     expect(text).not.toContain('핸디 차');
   });
 
-  it('이미지 카드 모델은 내 자리 표시·티타임 미정·핸디 숨김을 반영한다', () => {
+  it('이미지 카드 모델은 티타임 미정·핸디 숨김을 반영하고, 보내는 사람을 강조하지 않는다', () => {
     const rows = buildGroupRows(players, assignment, {}, [{ tee: '07:00', course: '' }], 2);
     const model = buildGroupCardModel(
-      {
-        clubName: '굿샷',
-        title: '정기 라운드',
-        subtitle: 'S',
-        rows,
-        spread: null,
-        myUserId: 'd',
-        showHandicap: false,
-        timeLabel,
-      },
+      { clubName: '굿샷', title: '정기 라운드', subtitle: 'S', rows, spread: 1.2, showHandicap: false, timeLabel },
       tr,
     );
     expect(model.title).toBe('정기 라운드 조편성');
     expect(model.groups[0]!.meta).toBe('T07:00');
     expect(model.groups[1]!.meta).toBe('티타임 미정');
-    expect(model.groups[1]!.members[0]).toMatchObject({ name: '정태영', handicap: '', mine: true });
+    expect(model.groups[1]!.members[0]).toEqual({ name: '정태영', handicap: '', captain: false });
+    expect(model.groups.flatMap((g) => g.members).some((m) => 'mine' in m)).toBe(false);
     expect(model.footer).toBe('클럽업트리');
+  });
+
+  it('핸디를 보이면 카드에 핸디와 핸디 차가 들어간다', () => {
+    const rows = buildGroupRows(players, assignment, {}, [], 2);
+    const model = buildGroupCardModel(
+      { clubName: '굿샷', title: 'R', subtitle: 'S', rows, spread: 1.2, showHandicap: true, timeLabel },
+      tr,
+    );
+    expect(model.groups[0]!.members.map((m) => m.handicap)).toEqual(['12', '18.4', '—']);
+    expect(model.footer).toBe('조 평균 핸디 차 1.2 · 클럽업트리');
   });
 });

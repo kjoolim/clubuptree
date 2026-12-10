@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { balanceTeams } from './balance.js';
-import { defaultGroupCount, groupsFit, resolveGroupHandicaps } from './groupHandicaps.js';
+import {
+  defaultGroupCount,
+  groupsFit,
+  resolveGroupHandicaps,
+  startSlots,
+} from './groupHandicaps.js';
 
 describe('조편성 핸디 (T-043a, FR-B17)', () => {
   it('배치 중·기록 없는 회원은 확정 핸디 평균으로 채우고, 표시는 null', () => {
@@ -67,5 +72,29 @@ describe('조편성 핸디 (T-043a, FR-B17)', () => {
     expect(groupsFit(40, 13, 4)).toBe(false);
     expect(groupsFit(10, 2, 5)).toBe(false);
     expect(groupsFit(4, 2, 1)).toBe(false);
+  });
+
+  it('한 코스 출발은 모두 OUT, 간격만큼 차례로', () => {
+    expect(startSlots(3, 8, 'single')).toEqual([
+      { offsetMin: 0, course: 0 },
+      { offsetMin: 8, course: 0 },
+      { offsetMin: 16, course: 0 },
+    ]);
+  });
+
+  it('두 코스 출발은 OUT/IN 번갈아, 같은 시간대에 두 조씩', () => {
+    expect(startSlots(5, 8, 'double')).toEqual([
+      { offsetMin: 0, course: 0 },
+      { offsetMin: 0, course: 1 },
+      { offsetMin: 8, course: 0 },
+      { offsetMin: 8, course: 1 },
+      { offsetMin: 16, course: 0 },
+    ]);
+  });
+
+  it('조 수·간격이 이상하면 빈 목록·0분으로 막는다', () => {
+    expect(startSlots(0, 8, 'single')).toEqual([]);
+    expect(startSlots(-2, 8, 'double')).toEqual([]);
+    expect(startSlots(2, -5, 'single').map((s) => s.offsetMin)).toEqual([0, 0]);
   });
 });

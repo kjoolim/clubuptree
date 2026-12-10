@@ -1,5 +1,5 @@
 // 골프 조편성 공유 이미지 카드 (FR-B15 "카톡 공유 카드", 감사 2026-12-10 §2.5). 40명(4인 10조)이 한 장에 들어간다.
-// 크기·색은 토큰 값을 SCALE배 해서 쓴다.
+// 단톡방 전체가 받는 카드라 보내는 사람("내 조")은 강조하지 않는다. 크기·색은 토큰 값을 SCALE배 해서 쓴다.
 
 import type { CardContext } from '../../lib/platform/shareImage';
 import { colors, fontFamily, radius, space, text } from '../../ui/tokens';
@@ -8,7 +8,6 @@ export type GroupCardMember = {
   name: string;
   handicap: string;
   captain: boolean;
-  mine: boolean;
 };
 
 export type GroupCardModel = {
@@ -96,14 +95,13 @@ export function drawGroupCard(ctx: CardContext, model: GroupCardModel) {
     const row = Math.floor(i / COLUMNS);
     const x = PAD + col * (COL_W + GAP);
     const top = y + row * (bh + GAP);
-    const hasMine = g.members.some((m) => m.mine);
 
     ctx.beginPath();
     ctx.roundRect(u(x), u(top), u(COL_W), u(bh), u(radius.md));
     ctx.fillStyle = palette.surface;
     ctx.fill();
-    ctx.lineWidth = u(hasMine ? 2 : 1);
-    ctx.strokeStyle = hasMine ? palette.brand : palette.line;
+    ctx.lineWidth = u(1);
+    ctx.strokeStyle = palette.line;
     ctx.stroke();
 
     let iy = top + BOX_PAD;
@@ -118,12 +116,6 @@ export function drawGroupCard(ctx: CardContext, model: GroupCardModel) {
     iy += text.caption.lineHeight + ROW_GAP;
 
     for (const m of g.members) {
-      if (m.mine) {
-        ctx.beginPath();
-        ctx.roundRect(u(x + BOX_PAD / 2), u(iy - ROW_GAP / 2), u(COL_W - BOX_PAD), u(MEMBER_H), u(radius.sm));
-        ctx.fillStyle = palette.brandSoft;
-        ctx.fill();
-      }
       ctx.font = font(text.caption);
       ctx.textAlign = 'right';
       ctx.fillStyle = palette.inkMuted;

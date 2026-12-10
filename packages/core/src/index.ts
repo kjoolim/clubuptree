@@ -49,8 +49,14 @@ export {
   MIN_GROUP_SIZE,
   MIN_GROUPS,
   resolveGroupHandicaps,
+  startSlots,
 } from './teams/groupHandicaps.js';
-export type { GroupHandicapEntry, ResolvedGroupHandicaps } from './teams/groupHandicaps.js';
+export type {
+  GroupHandicapEntry,
+  ResolvedGroupHandicaps,
+  StartMode,
+  StartSlot,
+} from './teams/groupHandicaps.js';
 export {
   isCompleteSet,
   jokguSetWinner,

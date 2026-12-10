@@ -1,5 +1,7 @@
 // 골프 조편성 화면의 순수 계산 (SCR-206, FR-B13·B15·B17). 균형 계산 자체는 core balanceTeams가 한다.
 
+import { startSlots, type StartMode } from '@clubuptree/core';
+
 import { addMinutesSameDay, isTime } from '../../lib/datetime';
 import type { GroupCardModel } from '../share/groupCard';
 
@@ -48,10 +50,21 @@ export function averageSpread(averages: (number | null)[]): number {
   return Math.round((Math.max(...vals) - Math.min(...vals)) * 10) / 10;
 }
 
-/** 첫 티타임부터 간격만큼 조별 티타임. 자정을 넘기는 조는 빈칸 */
-export function fillTeeTimes(first: string, intervalMin: number, count: number): string[] {
-  if (!isTime(first)) return Array.from({ length: count }, () => '');
-  return Array.from({ length: count }, (_, i) => addMinutesSameDay(first, i * intervalMin) ?? '');
+/**
+ * 첫 티타임·간격·시작 방식으로 조별 티타임과 시작 코스를 채운다 (core startSlots).
+ * 자정을 넘기는 조의 티타임은 빈칸
+ */
+export function fillStarts(
+  first: string,
+  intervalMin: number,
+  count: number,
+  mode: StartMode,
+  courseLabels: readonly [string, string],
+): GroupMeta[] {
+  return startSlots(count, intervalMin, mode).map((slot) => ({
+    tee: isTime(first) ? (addMinutesSameDay(first, slot.offsetMin) ?? '') : '',
+    course: courseLabels[slot.course],
+  }));
 }
 
 /** 조 수가 바뀌어도 이미 적은 티타임·코스는 남긴다 */
@@ -96,7 +109,7 @@ export function groupMetaLabel(meta: GroupMeta, timeLabel: (hhmm: string) => str
   return [meta.tee ? timeLabel(meta.tee) : '', meta.course.trim()].filter(Boolean).join(' · ');
 }
 
-/** 카톡에 붙여 넣는 조편성 글 (감사 2026-12-10 §2.5: 조별 명단·조장·티타임) */
+/** 카톡에 붙여 넣는 조편성 글 (감사 2026-12-10 §2.5: 조별 명단·조장·티타임). spread가 null이면 이름만 */
 export function buildGroupsShareText(
   input: {
     clubName: string;
@@ -145,7 +158,6 @@ export function buildGroupCardModel(
     subtitle: string;
     rows: GroupRow[];
     spread: number | null;
-    myUserId?: string;
     showHandicap: boolean;
     timeLabel: (hhmm: string) => string;
   },
@@ -163,11 +175,10 @@ export function buildGroupCardModel(
         name: m.name,
         handicap: input.showHandicap ? formatHandicap(m.handicap) : '',
         captain: m.captain,
-        mine: m.user_id === input.myUserId,
       })),
     })),
     footer:
-      input.spread != null
+      input.spread != null && input.showHandicap
         ? `${t('groups.share.footer', { n: input.spread })} · ${t('groups.share.brand')}`
         : t('groups.share.brand'),
   };

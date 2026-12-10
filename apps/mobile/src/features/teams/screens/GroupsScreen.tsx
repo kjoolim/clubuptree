@@ -6,6 +6,7 @@ import {
   MIN_GROUP_SIZE,
   MIN_GROUPS,
   resolveGroupHandicaps,
+  type StartMode,
 } from '@clubuptree/core';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -29,6 +30,7 @@ import { Chip } from '../../../ui/Chip';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { Skeleton } from '../../../ui/Skeleton';
+import { Toggle } from '../../../ui/Toggle';
 import { TimeField } from '../../../ui/TimeField';
 import { useTheme } from '../../../ui/theme';
 import { useClubStore } from '../../club/clubStore';
@@ -53,7 +55,7 @@ import {
   buildGroupCardModel,
   buildGroupRows,
   buildGroupsShareText,
-  fillTeeTimes,
+  fillStarts,
   findMyGroup,
   groupAverages,
   groupMetaLabel,
@@ -64,7 +66,8 @@ import {
   type GroupPlayer,
 } from '../groupsForm';
 
-type Mode = 'auto' | 'manual' | 'draft';
+// FR-B13·B15: 골프 조편성은 자동·수동만 (드래프트는 족구 편짜기 FR-B25)
+type Mode = 'auto' | 'manual';
 
 type LocalConstraint =
   | { key: string; type: 'same'; a: string; b: string }
@@ -129,6 +132,8 @@ export function GroupsScreen() {
   const [meta, setMeta] = useState<GroupMeta[]>([]);
   const [firstTee, setFirstTee] = useState('');
   const [interval, setIntervalMin] = useState<number>(TEE_INTERVALS[0]);
+  const [startMode, setStartMode] = useState<StartMode>('single');
+  const [shareHandicap, setShareHandicap] = useState(true);
   const [sheetId, setSheetId] = useState<string | undefined>();
   const [version, setVersion] = useState(1);
   const [seed, setSeed] = useState<number | undefined>();
@@ -184,7 +189,7 @@ export function GroupsScreen() {
     if (sheet) {
       setSheetId(sheet.id);
       setVersion(sheet.version);
-      setMode(sheet.mode);
+      setMode(sheet.mode === 'auto' ? 'auto' : 'manual');
       setSeed(sheet.seed ?? undefined);
       setFinalized(sheet.status === 'final');
       for (const s of sheet.team_slots) {
@@ -244,8 +249,12 @@ export function GroupsScreen() {
   }
 
   function fillTees() {
-    const tees = fillTeeTimes(firstTee, interval, teamCount);
-    setMeta((prev) => prev.map((m, i) => ({ ...m, tee: tees[i] ?? '' })));
+    setMeta(
+      fillStarts(firstTee, interval, teamCount, startMode, [
+        t('groups.tee.courseOut'),
+        t('groups.tee.courseIn'),
+      ]),
+    );
   }
 
   function assignTo(teamNo: number | null) {
@@ -411,7 +420,8 @@ export function GroupsScreen() {
   }
 
   const dateLabel = formatDateLabel(data.date, locale);
-  const showHandicap = data.allowed;
+  // 회원은 핸디를 모르고, 운영진은 공유할 때 핸디를 뺄 수 있다
+  const showHandicap = data.allowed && shareHandicap;
   const shareSpread = showHandicap ? spread : null;
   const myRow = findMyGroup(rows, user?.id);
 
@@ -429,7 +439,6 @@ export function GroupsScreen() {
         subtitle: t('groups.share.cardSubtitle', { date: dateLabel, count: players.length, groups: teamCount }),
         rows,
         spread: shareSpread,
-        myUserId: user?.id,
         showHandicap,
         timeLabel,
       },
@@ -546,6 +555,16 @@ export function GroupsScreen() {
             <View style={{ gap: theme.space[2] }}>
               <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>{t('groups.finalized')}</Text>
               <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('groups.finalizedHint')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
+                <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
+                  {t('groups.share.showHandicap')}
+                </Text>
+                <Toggle
+                  value={shareHandicap}
+                  onValueChange={setShareHandicap}
+                  accessibilityLabel={t('groups.share.showHandicap')}
+                />
+              </View>
               {share}
             </View>
           </Card>
@@ -569,7 +588,6 @@ export function GroupsScreen() {
           options={[
             { value: 'auto', label: t('groups.mode.auto') },
             { value: 'manual', label: t('groups.mode.manual') },
-            { value: 'draft', label: t('groups.mode.draft') },
           ]}
         />
 
@@ -657,6 +675,16 @@ export function GroupsScreen() {
                 accessibilityLabel={t('groups.tee.intervalLabel', { n })}
                 selected={interval === n}
                 onPress={() => setIntervalMin(n)}
+              />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+            {(['single', 'double'] as const).map((m) => (
+              <Chip
+                key={m}
+                label={t(`groups.tee.start.${m}`)}
+                selected={startMode === m}
+                onPress={() => setStartMode(m)}
               />
             ))}
           </View>

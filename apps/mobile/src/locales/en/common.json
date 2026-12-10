@@ -716,8 +716,7 @@
     "hint": "Tap a member, then pick a group below. Auto evens out group handicaps",
     "mode": {
       "auto": "Auto",
-      "manual": "Manual",
-      "draft": "Draft"
+      "manual": "Manual"
     },
     "groupLabel": "Group {{n}}",
     "avg": "avg hdcp {{avg}} · {{count}}",
@@ -783,7 +782,13 @@
       "groupTee": "Group {{n}} tee time",
       "groupCourse": "Group {{n}} starting course",
       "placeholder": "Tee time",
-      "coursePlaceholder": "Course (e.g. OUT)"
+      "coursePlaceholder": "Course (e.g. OUT)",
+      "courseOut": "OUT",
+      "courseIn": "IN",
+      "start": {
+        "single": "One course (all OUT)",
+        "double": "Two courses (OUT/IN alternating)"
+      }
     },
     "mine": {
       "title": "My group",
@@ -805,7 +810,8 @@
       "cardSubtitle": "{{date}} · {{count}} players · {{groups}} groups",
       "noMeta": "Tee time TBD",
       "brand": "ClubUpTree",
-      "fileName": "groups-{{date}}"
+      "fileName": "groups-{{date}}",
+      "showHandicap": "Show handicaps when sharing"
     }
   },
   "rank": {

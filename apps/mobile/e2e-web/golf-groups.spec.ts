@@ -65,9 +65,10 @@ test.describe("골프 조편성 (T-043a)", () => {
     ).toHaveCount(1);
 
     await page.getByRole("button", { name: "8분 간격" }).click();
+    await page.getByRole("button", { name: "두 코스 (OUT/IN 번갈아)", exact: true }).click();
     await page.getByRole("button", { name: "조별 티타임 채우기", exact: true }).click();
-    await page.getByLabel("1조 시작 코스").fill("OUT");
-    await page.getByLabel("2조 시작 코스").fill("IN");
+    await expect(page.getByLabel("3조 시작 코스")).toHaveValue("OUT");
+    await expect(page.getByLabel("4조 시작 코스")).toHaveValue("IN");
     await shot(page, "SCR-206-edit.png");
 
     await page.getByRole("button", { name: /^(조편성 확정|고친 내용으로 다시 확정)$/ }).click();
@@ -79,7 +80,13 @@ test.describe("골프 조편성 (T-043a)", () => {
     await expect(page.getByText("글을 복사했어요. 단톡방에 붙여 넣으세요")).toBeVisible();
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text).toContain(`[${GOLF_CLUB}] 12월 월례회 조편성`);
-    expect(text).toMatch(/1조 · (오전|오후) \d+:\d{2} · OUT/);
+    // 두 코스: 1조 OUT·2조 IN 같은 시각, 3조 OUT은 8분 뒤
+    const tee = (n: number) => text.match(new RegExp(`${n}조 · ((오전|오후) \\d+:\\d{2}) · (OUT|IN)`));
+    expect(tee(1)?.[3]).toBe("OUT");
+    expect(tee(2)?.[3]).toBe("IN");
+    expect(tee(3)?.[3]).toBe("OUT");
+    expect(tee(2)?.[1]).toBe(tee(1)?.[1]);
+    expect(tee(3)?.[1]).not.toBe(tee(1)?.[1]);
     expect(text).toContain("(조장)");
     expect(text).toMatch(/조 평균 핸디 차 [\d.]+/);
     writeFileSync(join(compareDir, "SCR-206-share.txt"), `${text}\n`);
