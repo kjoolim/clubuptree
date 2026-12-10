@@ -393,6 +393,17 @@
         "skip_nonce_check": false,
         // If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
         "email_optional": false
+      },
+      // 카카오 비즈 앱이 아니어서 이메일은 선택 동의다. Supabase가 account_email을 항상 요청하므로
+      // 회원이 이메일을 빼고 동의해도 가입되게 email_optional을 켠다(03 §5.1). 원격은 대시보드에서 같은 값.
+      "kakao": {
+        "enabled": false,
+        "client_id": "",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_KAKAO_SECRET)",
+        "redirect_uri": "",
+        "url": "",
+        "skip_nonce_check": false,
+        "email_optional": true
       }
     },
 
