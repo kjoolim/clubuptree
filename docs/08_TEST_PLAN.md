@@ -178,6 +178,22 @@
 | TC-CORE-GRP-04 | 함께(A,B) + 분리(A,B) | `CONSTRAINT_CONFLICT`, 충돌 조건 2개 반환 |
 | TC-CORE-GRP-05 | 11명, 조 인원 4 | 4·4·3, 조장 지정자는 각 조 1명 |
 
+### 3.8 배드민턴 매칭 — `badminton/matchmaking.ts` (T-131)
+| ID | 입력 | 기대 |
+|---|---|---|
+| TC-CORE-BM-01 | solo 4명 같은 급수 | 1게임, 2:2 |
+| TC-CORE-BM-02 | solo 8명, 게임 수 0·0·0·0·2·2·2·2 | 게임 수 0인 4명이 먼저 |
+| TC-CORE-BM-03 | 급수 A·A·D·D, max_grade_gap 1 | 매칭 보류(대기), 사유 `grade_gap` |
+| TC-CORE-BM-04 | 같은 날 이미 짝이었던 2명 | 다른 짝으로 우선 배치 |
+| TC-CORE-BM-05 | pair 1팀 + solo 2명 | 짝 유지, 상대를 solo 2명으로 |
+| TC-CORE-BM-06 | four 1건 | 매칭 없이 그대로 순서 진입 |
+| TC-CORE-BM-07 | game_type xd, 남 2·여 2 | 각 팀 남1·여1 |
+| TC-CORE-BM-08 | max_consecutive 2, 방금 2연속 | 이번 매칭에서 제외 |
+| TC-CORE-BM-09 | 분리 조건(A,B) | 같은 팀·상대 모두 아님(설정에 따라 상대 허용) |
+| TC-CORE-BM-10 | 같은 입력·시드 | 같은 결과 |
+| TC-CORE-BM-11 | solo 3명 | 게임 없음(대기) |
+| TC-CORE-BM-12 | 팀 실력 합 차이 | 후보 중 차이 최소 조합 |
+
 ### 3.7 종목 규칙 모듈 — `sports/jokgu`, `sports/golf`
 | ID | 입력 | 기대 |
 |---|---|---|
@@ -296,6 +312,19 @@
 | TC-DB-AW-01 | `confirm_awards` 같은 대회·같은 상·같은 사람 2회 | 고유 인덱스로 1건 |
 | TC-DB-AW-02 | 회원이 award_grants 직접 insert | 거부 (RPC 전용) |
 | TC-DB-HS-01 | 대회 핸디 고정 후 회원 출생연도 수정 | 그 대회 네트 순위 불변 |
+
+### 4.6-2 배드민턴 게임판 (T-132)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-DB-BM-01 | 같은 코트에 두 게임 동시 배정 시도 | 고유 인덱스로 1건 |
+| TC-DB-BM-02 | dispatch 동시 2회 | advisory lock, 중복 게임 없음 |
+| TC-DB-BM-03 | 참여자가 체크인 중 점수 수정 | 허용, 이력 1건, 다른 3명 알림 |
+| TC-DB-BM-04 | 참여자가 체크아웃 후 수정 | FORBIDDEN |
+| TC-DB-BM-05 | 비참여 회원이 수정 | FORBIDDEN |
+| TC-DB-BM-06 | 닫힘 후 운영진 수정 사유 없음 | VALIDATION_FAILED |
+| TC-DB-BM-07 | 첫 점수 후 방식 변경, 상대 확인 없음 | 대기 상태(pending_format), 확정 안 됨 |
+| TC-DB-BM-08 | display_token으로 조회 | 표시 이름·점수만, 닫힌 뒤 410 |
+| TC-DB-BM-09 | 명부 회원 병합 후 | team1/team2/user_ids 배열의 자리 계정이 실제 계정으로 |
 
 ### 4.6-3 공개 클럽·가입 관리 (T-142~144)
 | ID | 상황 | 기대 |

@@ -33,6 +33,9 @@
 | 클럽 홈 편집 | SCR-106 | `HomeEdit` | `/club/edit-home` | T-066 | – |
 | 랜딩 (웹사이트) | WEB-01 | `Landing` (+ `Landing-mobile.png`) | `apps/web` `/` | T-080 | T-080a(웹앱 intent) |
 | 초대 착지 (웹사이트) | WEB-02 | `Invite` | `apps/web` `/i/[code]` | T-081 | T-013(초대 미리보기 RPC) |
+| 배드민턴 게임판 | SCR-610 | `BadmintonBoard` (소스 `source/html/`) | `/session/[id]` | T-133 | T-132 |
+| 배드민턴 코트 게임 | SCR-611 | `BadmintonCourt` | `/session/[id]/game/[gameId]` | T-134 | T-132 |
+| 배드민턴 큰 화면 | SCR-613 | `BadmintonDisplay` (1280×720) | `/display/[token]` | T-136 | T-132 |
 | 클럽 찾기 | SCR-012 | `Discover` (소스 `source/html/`) | `/discover` | T-142 | T-140·141 |
 | 공개 클럽 소개·가입 | SCR-013 | `ClubIntro` | `/discover/[clubId]` | T-142·143 | T-141 |
 | 가입 관리함 | SCR-407a | `JoinInbox` | `/members/requests` | T-144 | T-143 |

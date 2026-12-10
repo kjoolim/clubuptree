@@ -868,6 +868,107 @@ create table saved_group_constraints (
 - **핸디 계산**: 순수 함수 `packages/core/handicap/policy.ts`(기준값 + 규칙 + combine + 상·하한 + 반올림, 나이는 age_basis로 계산). DB에는 스냅샷 결과만 저장
 - **시상 배정**: 순수 함수 `packages/core/awards/assign.ts` — 입력(대회 순위·통계, 시상 항목, 최근 수상 이력, 수동 지정) → 출력(배정 + 건너뛴 사유). 우선순위 순으로 배정하고 중복 방지 규칙에 걸리면 다음 후보로 승계
 
+## 6-3. 배드민턴 게임판 (v0.8, FR-I01~I12)
+
+```sql
+alter type sport_code add value 'badminton';
+
+-- 클럽 설정: 경기 방식 기본값 목록·급수 단계·게임판 규칙 기본값
+alter table club_settings
+  add column bm_formats jsonb not null default
+    '[{"id":"25x1","label":"25점 1게임","points":25,"games_to_win":1,"deuce_cap":30},
+      {"id":"21x3","label":"21점 3게임","points":21,"games_to_win":2,"deuce_cap":30}]',
+  add column bm_grades text[] not null default '{S,A,B,C,D,초심,입문}',
+  add column bm_rules jsonb not null default
+    '{"queue_modes":["solo","pair","four"],"max_grade_gap":1,"max_consecutive":2,
+      "call_timeout_min":3,"game_overtime_min":25,"auto_close_hours":2,"require_score":false}';
+
+-- 회원 급수(클럽별). 성별은 member_private.gender 사용
+create table member_grades (
+  club_id   uuid references clubs on delete cascade,
+  user_id   uuid references profiles on delete cascade,
+  grade     text not null,                 -- club_settings.bm_grades 중 하나 (서버 검증)
+  region_note text,                        -- '화성 C' 등 지역 급수 메모
+  updated_by uuid references profiles,
+  updated_at timestamptz not null default now(),
+  primary key (club_id, user_id)
+);
+
+create table play_sessions (               -- 게임판 = 일정 1개당 0..1
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  event_id    uuid unique references events on delete set null,
+  status      text not null default 'open' check (status in ('open','closed')),
+  courts      jsonb not null,              -- [{"no":1,"label":"1번","blocked":false}]
+  default_format jsonb not null,           -- 열 때 고른 bm_formats 항목 스냅샷
+  rules       jsonb not null,              -- 열 때 bm_rules 스냅샷(+수정)
+  display_token text unique,               -- 큰 화면 보기 전용 토큰(닫히면 null)
+  kiosk_enabled boolean not null default false,
+  opened_by   uuid not null references profiles,
+  opened_at   timestamptz not null default now(),
+  auto_close_at timestamptz,
+  closed_at   timestamptz,
+  locked_at   timestamptz                  -- 잠금 = 닫힘 시각. 이후 운영진만 수정
+);
+
+create table session_players (             -- 체크인 상태
+  session_id  uuid references play_sessions on delete cascade,
+  user_id     uuid references profiles,
+  state       text not null check (state in ('in','resting','out')),
+  checked_in_at  timestamptz not null default now(),
+  checked_out_at timestamptz,
+  checked_in_by uuid references profiles,  -- 대리 체크인
+  games_played int not null default 0,     -- 서버 갱신
+  primary key (session_id, user_id)
+);
+
+create table session_queue (               -- 줄: 혼자/짝은 매칭 전 항목, 4명은 바로 게임 후보
+  id          uuid primary key default gen_random_uuid(),
+  session_id  uuid not null references play_sessions on delete cascade,
+  mode        text not null check (mode in ('solo','pair','four')),
+  user_ids    uuid[] not null,             -- solo 1, pair 2, four 4
+  game_type   text not null default 'any' check (game_type in ('any','md','wd','xd')),
+  created_by  uuid not null references profiles,
+  created_at  timestamptz not null default now(),
+  matched_game_id uuid                     -- 매칭되면 채움
+);
+
+create table session_games (
+  id          uuid primary key default gen_random_uuid(),
+  session_id  uuid not null references play_sessions on delete cascade,
+  seq         int not null,                -- 코트 대기 순서
+  status      text not null check (status in ('queued','called','playing','finished','void')),
+  court_no    int,
+  team1       uuid[] not null check (cardinality(team1) = 2),
+  team2       uuid[] not null check (cardinality(team2) = 2),
+  format      jsonb not null,              -- 기본값 또는 코트 인 때 바꾼 값
+  scores      jsonb not null default '[]', -- [{"t1":25,"t2":21}, …]
+  winner      smallint check (winner in (1,2)),
+  source      text not null check (source in ('auto','pair','four','manual')),
+  called_at   timestamptz, started_at timestamptz, finished_at timestamptz,
+  updated_by  uuid references profiles,
+  updated_at  timestamptz not null default now()
+);
+create unique index one_game_per_court on session_games (session_id, court_no)
+  where status in ('called','playing');
+
+create table session_game_edits (          -- 점수·방식 변경 이력 (FR-I09)
+  id bigserial primary key,
+  game_id uuid not null references session_games on delete cascade,
+  edited_by uuid not null references profiles,
+  before jsonb not null, after jsonb not null,
+  reason text,                             -- 잠금 후 운영진 수정은 필수
+  created_at timestamptz not null default now()
+);
+```
+
+- **쓰기는 RPC 전용**(모든 테이블). 회원 읽기: 같은 클럽 회원은 열린 게임판 전체 조회. 큰 화면은 Edge `session-display`가 `display_token`으로 읽기 전용 스냅샷 제공(이름은 표시 이름만)
+- RPC: `open_session`, `close_session`, `check_in(session, user?)`(대리는 운영진·키오스크), `check_out`, `set_resting`, `enqueue(mode, user_ids, game_type)`, `leave_queue`, `court_start(game, format?)`, `update_score(game, scores)`, `court_finish(game, scores)`, `clear_court`(운영진·키오스크·다음 순서), `admin_reorder`, `admin_swap_player`, `admin_block_court`, `admin_revert`, `edit_locked_game(reason)`
+- **매칭·배정은 서버 한 곳**에서: `dispatch_session(session_id)`(advisory lock) — 큐에서 게임 만들기(core `badminton/matchmaking.ts`와 같은 결정 규칙, 시드 고정) → 빈 코트에 배정·호출 푸시. 트리거: enqueue·court_finish·clear_court·check_out, 그리고 pg_cron 30초(호출 시간 초과·게임 시간 초과 처리)
+- 수정 권한: 게임판 open && 요청자가 그 게임 참여자 && session_players.state <> 'out' → 허용. 아니면 운영진만, 잠금 후엔 reason 필수
+- 실력 점수: `close_session` 때 finished 게임을 started_at 순으로 Elo 반영(족구 `apply_match_rating` 재사용, metric `bm_doubles`). 잠금 후 수정은 해당 세션 이후 재계산
+- 병합 대상: 사용자 참조 열 모두 `merge_member_reference_targets()`에, `user_ids`/`team1`/`team2` 배열은 별도 처리(배열 원소 치환) + 가드 테스트
+
 ## 7. 규칙(룰북)
 
 ```sql
