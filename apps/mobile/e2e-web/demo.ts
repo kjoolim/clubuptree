@@ -5,13 +5,19 @@ import type { Page } from "@playwright/test";
 export const supabaseUrl = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
 export const anonKey = process.env.SUPABASE_ANON_KEY ?? "";
 
-const DEMO = { email: "demo@clubuptree.test", password: "demo-pass-1234" };
+const DEMO_PASSWORD = "demo-pass-1234";
+const DEMO_EMAIL = "demo@clubuptree.test";
 
-async function demoSession() {
+/** 데모 회원 n번(demo_people)의 이메일. 1번은 김운영(운영자), 5번 정현우는 골프 클럽 일반 회원 */
+export function demoEmail(n: number) {
+  return n === 1 ? DEMO_EMAIL : `demo${String(n).padStart(2, "0")}@clubuptree.test`;
+}
+
+async function demoSession(email = DEMO_EMAIL) {
   const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: { apikey: anonKey, "Content-Type": "application/json" },
-    body: JSON.stringify(DEMO),
+    body: JSON.stringify({ email, password: DEMO_PASSWORD }),
   });
   if (!res.ok) throw new Error(`demo login failed: ${res.status} ${await res.text()}`);
   return (await res.json()) as Record<string, unknown>;
@@ -33,8 +39,8 @@ export async function demoRest(path: string, body?: unknown) {
   return res.json() as Promise<unknown>;
 }
 
-export async function signIn(page: Page) {
-  const session = await demoSession();
+export async function signIn(page: Page, email = DEMO_EMAIL) {
+  const session = await demoSession(email);
   const storageKey = `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
   await page.addInitScript(
     ([key, value]) => {

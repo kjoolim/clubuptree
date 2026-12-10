@@ -59,7 +59,7 @@ export function ScreenHeader({ title, leading, trailing }: Props) {
             justifyContent: 'center',
           }}
         >
-          <Text style={{ ...theme.text.label, color: theme.colors.ink }}>{trailing.label}</Text>
+          <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>{trailing.label}</Text>
         </Pressable>
       ) : null}
     </View>

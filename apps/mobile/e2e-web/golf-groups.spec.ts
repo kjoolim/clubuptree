@@ -1,0 +1,108 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { anonKey, demoEmail, navigateInApp, pickClub, signIn } from "./demo";
+
+// T-043a 완료 기준 (docs/audits/2026-12-10-conformance-audit.md 3.3-3, SCR-206, FR-B13·B15·B17)
+// 굿샷 데모 데이터로 조편성 → 카톡 공유 글·이미지 카드 캡처, 회원은 "내 조"를 본다.
+
+const compareDir = join(resolve(__dirname, "../../.."), "artifacts/screens/compare");
+const DECEMBER_TOURNAMENT = "e0000000-0000-4000-8000-000000000003";
+const GOLF_CLUB = "위시티 자이 굿샷";
+
+async function shot(page: Page, name: string) {
+  mkdirSync(compareDir, { recursive: true });
+  await page.evaluate(() => {
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("div"))) el.scrollTop = 0;
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(compareDir, name) });
+}
+
+test.describe("골프 조편성 (T-043a)", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test.beforeAll(() => {
+    if (!anonKey) throw new Error("SUPABASE_ANON_KEY가 필요해요 (scripts/screens.sh 참고)");
+  });
+
+  test("일정 상세에서 조편성 → 실제 핸디로 자동 → 티타임 → 확정 → 글·이미지 공유", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await signIn(page);
+    await pickClub(page, GOLF_CLUB);
+    await navigateInApp(page, `/event/${DECEMBER_TOURNAMENT}`);
+    await expect(page.getByRole("button", { name: "편짜기", exact: true })).toHaveCount(0);
+    await shot(page, "SCR-102-golf.png");
+    await page.getByRole("button", { name: "조편성 하기", exact: true }).click();
+    await page.waitForURL(`**/event/${DECEMBER_TOURNAMENT}/groups`);
+    await expect(page.getByText("티타임·시작 코스")).toBeVisible();
+
+    // 고정 24가 아니라 회원마다 다른 클럽 핸디캡(스크린)을 쓴다
+    const handicaps = await page
+      .getByRole("button", { name: /, 핸디 [\d.]+$/ })
+      .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")?.split("핸디 ")[1]));
+    expect(new Set(handicaps).size).toBeGreaterThan(3);
+
+    await page.getByRole("button", { name: "한 조 4명" }).click();
+    await page.getByRole("tab", { name: "자동" }).click();
+    await expect(page.getByText(/조 평균 핸디 차 [\d.]+ ·/)).toBeVisible();
+    await expect(page.getByText("미배정 0명")).toBeVisible();
+
+    // 조장 지정: 1조 첫 회원을 눌러 조장으로
+    await page.getByLabel("1조", { exact: true }).getByRole("button").first().click();
+    await page.getByRole("button", { name: "조장으로", exact: true }).click();
+
+    await page.getByRole("button", { name: "8분 간격" }).click();
+    await page.getByRole("button", { name: "조별 티타임 채우기", exact: true }).click();
+    await page.getByLabel("1조 시작 코스").fill("OUT");
+    await page.getByLabel("2조 시작 코스").fill("IN");
+    await shot(page, "SCR-206-edit.png");
+
+    await page.getByRole("button", { name: /^(조편성 확정|고친 내용으로 다시 확정)$/ }).click();
+    await expect(page.getByText("조편성을 확정했어요")).toBeVisible();
+    await shot(page, "SCR-206-final.png");
+
+    // 웹 공유 시트가 없는 브라우저(카톡 인앱 등) → 글은 복사
+    await page.getByRole("button", { name: "글로 공유", exact: true }).click();
+    await expect(page.getByText("글을 복사했어요. 단톡방에 붙여 넣으세요")).toBeVisible();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toContain(`[${GOLF_CLUB}] 12월 월례회 조편성`);
+    expect(text).toMatch(/1조 · (오전|오후) \d+:\d{2} · OUT/);
+    expect(text).toContain("(조장)");
+    expect(text).toMatch(/조 평균 핸디 차 [\d.]+/);
+    writeFileSync(join(compareDir, "SCR-206-share.txt"), `${text}\n`);
+
+    // 이미지 카드: 파일 공유를 못 하면 다운로드로 저장
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "이미지 저장", exact: true }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^조편성-\d{4}-\d{2}-\d{2}\.png$/);
+    await download.saveAs(join(compareDir, "SCR-206-card.png"));
+    await expect(page.getByText("이미지를 저장했어요. 단톡방에 올려 주세요")).toBeVisible();
+
+    const [shared] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "이미지로 공유", exact: true }).click(),
+    ]);
+    expect(shared.suggestedFilename()).toMatch(/\.png$/);
+  });
+
+  test("회원은 일정 상세에서 내 조 보기로 확정된 조와 티타임을 본다", async ({ page }) => {
+    await signIn(page, demoEmail(5));
+    await pickClub(page, GOLF_CLUB);
+    await navigateInApp(page, `/event/${DECEMBER_TOURNAMENT}`);
+    await page.getByRole("button", { name: "내 조 보기", exact: true }).click();
+    await page.waitForURL(`**/event/${DECEMBER_TOURNAMENT}/groups`);
+    await expect(page.getByRole("heading", { name: "내 조" })).toBeVisible();
+    await expect(page.getByLabel(/^내 조, \d+조$/)).toBeVisible();
+    await expect(page.getByText(/평균 핸디/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "조편성 확정" })).toHaveCount(0);
+    await shot(page, "SCR-206-mine.png");
+  });
+});
