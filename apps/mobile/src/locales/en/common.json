@@ -179,7 +179,22 @@
       "shortcutHandicap": "Handicap policy (T-046)",
       "shortcutAwards": "Awards (T-047)",
       "shortcutSponsorship": "Sponsorship (T-028)",
-      "shortcutHint": "Wired by their own tickets"
+      "shortcutHint": "Wired by their own tickets",
+      "golfStart": {
+        "title": "Golf start defaults",
+        "interval": "Tee interval",
+        "intervalLess": "Shorten tee interval by 1 minute",
+        "intervalMore": "Lengthen tee interval by 1 minute",
+        "minutes": "{{n}} min",
+        "split": "Two-course start from",
+        "splitLess": "Lower two-course threshold by 1 group",
+        "splitMore": "Raise two-course threshold by 1 group",
+        "groupsOrMore": "{{n}}+ groups",
+        "splitHint": "With {{n}} or more groups, {{out}} and {{in}} start at the same time. You can change it per event on the groups screen",
+        "courses": "Course names",
+        "course1": "First course name",
+        "course2": "Second course name"
+      }
     }
   },
   "invites": {
@@ -783,11 +798,10 @@
       "groupCourse": "Group {{n}} starting course",
       "placeholder": "Tee time",
       "coursePlaceholder": "Course (e.g. OUT)",
-      "courseOut": "OUT",
-      "courseIn": "IN",
+      "startHint": "Club setting: {{n}}+ groups start on two courses",
       "start": {
-        "single": "One course (all OUT)",
-        "double": "Two courses (OUT/IN alternating)"
+        "single": "One course (all {{out}})",
+        "double": "Two courses ({{out}}/{{in}} alternating)"
       }
     },
     "mine": {

@@ -1,5 +1,6 @@
 import {
   defaultGroupCount,
+  defaultStartMode,
   groupsFit,
   MAX_GROUP_SIZE,
   MAX_GROUPS,
@@ -33,6 +34,7 @@ import { Skeleton } from '../../../ui/Skeleton';
 import { Toggle } from '../../../ui/Toggle';
 import { TimeField } from '../../../ui/TimeField';
 import { useTheme } from '../../../ui/theme';
+import { getGolfStartDefaults, GOLF_START_DEFAULTS, type GolfStartDefaults } from '../../club/api';
 import { useClubStore } from '../../club/clubStore';
 import { getEventDetail } from '../../events/rsvpApi';
 import { drawGroupCard, groupCardSize } from '../../share/groupCard';
@@ -85,6 +87,8 @@ type Loaded = {
   allowed: boolean;
   presets: { id: string; label: string; constraint_def: Record<string, unknown> }[];
   sheet: GolfSheet | null;
+  /** FR-B18 클럽 골프 출발 기본값 */
+  startDefaults: GolfStartDefaults;
 };
 
 function toWire(c: LocalConstraint): GroupConstraintWire {
@@ -131,8 +135,8 @@ export function GroupsScreen() {
   const [teamCount, setTeamCount] = useState(MIN_GROUPS);
   const [meta, setMeta] = useState<GroupMeta[]>([]);
   const [firstTee, setFirstTee] = useState('');
-  const [interval, setIntervalMin] = useState<number>(TEE_INTERVALS[0]);
-  const [startMode, setStartMode] = useState<StartMode>('single');
+  const [interval, setIntervalMin] = useState<number>(GOLF_START_DEFAULTS.teeIntervalMin);
+  const [startModeOverride, setStartMode] = useState<StartMode | null>(null);
   const [shareHandicap, setShareHandicap] = useState(true);
   const [sheetId, setSheetId] = useState<string | undefined>();
   const [version, setVersion] = useState(1);
@@ -151,9 +155,13 @@ export function GroupsScreen() {
       canMakeTeams(id),
       loadGolfGroupsSheet(id),
     ]);
-    const [handicaps, presets] = allowed
-      ? await Promise.all([listGroupHandicaps(id), listSavedGroupConstraints(detail.event.club_id)])
-      : [[], []];
+    const [handicaps, presets, startDefaults] = allowed
+      ? await Promise.all([
+          listGroupHandicaps(id),
+          listSavedGroupConstraints(detail.event.club_id),
+          getGolfStartDefaults(detail.event.club_id),
+        ])
+      : [[], [], GOLF_START_DEFAULTS];
     const resolved = resolveGroupHandicaps(
       detail.going.map((g) => {
         const h = handicaps.find((x) => x.user_id === g.user_id);
@@ -175,8 +183,10 @@ export function GroupsScreen() {
       allowed,
       presets,
       sheet,
+      startDefaults,
     });
     setFirstTee(local.time);
+    setIntervalMin(startDefaults.teeIntervalMin);
 
     const size = MAX_GROUP_SIZE;
     const count = sheet?.team_count ?? defaultGroupCount(players.length, size);
@@ -218,6 +228,12 @@ export function GroupsScreen() {
     () => buildGroupRows(players, assignment, captains, meta, teamCount),
     [players, assignment, captains, meta, teamCount],
   );
+  const startDefaults = data?.startDefaults ?? GOLF_START_DEFAULTS;
+  const startMode = startModeOverride ?? defaultStartMode(teamCount, startDefaults.splitMinGroups);
+  const intervalOptions = useMemo(
+    () => [...new Set<number>([...TEE_INTERVALS, startDefaults.teeIntervalMin])].sort((a, b) => a - b),
+    [startDefaults.teeIntervalMin],
+  );
   const unassigned = players.filter((p) => assignment[p.user_id] == null);
   const oversized = rows.filter((r) => r.members.length > groupSize).map((r) => r.no);
 
@@ -250,10 +266,7 @@ export function GroupsScreen() {
 
   function fillTees() {
     setMeta(
-      fillStarts(firstTee, interval, teamCount, startMode, [
-        t('groups.tee.courseOut'),
-        t('groups.tee.courseIn'),
-      ]),
+      fillStarts(firstTee, interval, teamCount, startMode, startDefaults.courseLabels),
     );
   }
 
@@ -668,7 +681,7 @@ export function GroupsScreen() {
             <View style={{ flex: 1 }}>
               <TimeField value={firstTee} onChange={setFirstTee} accessibilityLabel={t('groups.tee.first')} />
             </View>
-            {TEE_INTERVALS.map((n) => (
+            {intervalOptions.map((n) => (
               <Chip
                 key={n}
                 label={t('groups.tee.interval', { n })}
@@ -682,12 +695,18 @@ export function GroupsScreen() {
             {(['single', 'double'] as const).map((m) => (
               <Chip
                 key={m}
-                label={t(`groups.tee.start.${m}`)}
+                label={t(`groups.tee.start.${m}`, {
+                  out: startDefaults.courseLabels[0],
+                  in: startDefaults.courseLabels[1],
+                })}
                 selected={startMode === m}
                 onPress={() => setStartMode(m)}
               />
             ))}
           </View>
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {t('groups.tee.startHint', { n: startDefaults.splitMinGroups })}
+          </Text>
           <Button label={t('groups.tee.fill')} variant="soft" onPress={fillTees} />
         </View>
 

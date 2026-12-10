@@ -17,6 +17,7 @@ const mockBalance = jest.fn();
 const mockSave = jest.fn();
 const mockFinalize = jest.fn();
 const mockShareText = jest.fn();
+const mockStartDefaults = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
@@ -61,6 +62,11 @@ jest.mock('../api', () => ({
   invokeGroupsBalance: (...args: unknown[]) => mockBalance(...args),
   saveTeamSheet: (...args: unknown[]) => mockSave(...args),
   finalizeTeamSheet: (...args: unknown[]) => mockFinalize(...args),
+}));
+
+jest.mock('../../club/api', () => ({
+  GOLF_START_DEFAULTS: { teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ['OUT', 'IN'] },
+  getGolfStartDefaults: (...args: unknown[]) => mockStartDefaults(...args),
 }));
 
 jest.mock('../../../lib/platform/shareImage', () => ({
@@ -135,6 +141,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     mockSave.mockResolvedValue({ sheet_id: SHEET, version: 1 });
     mockFinalize.mockResolvedValue(undefined);
     mockShareText.mockResolvedValue('copied');
+    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ['OUT', 'IN'] });
   });
 
   it('실제 핸디로 자동 조편성하고 조 인원·조 수를 보낸다 (고정 24 아님)', async () => {
@@ -227,18 +234,32 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     expect(plain).not.toContain('핸디 차');
   });
 
-  it('두 코스 출발을 고르면 OUT/IN 번갈아 같은 시간대로 채운다', async () => {
+  it('클럽 기본값(기준 조 수 이상)이면 두 코스로 자동 선택하고, 일정에서 한 코스로 바꿀 수 있다 (FR-B18)', async () => {
+    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 8, splitMinGroups: 3, courseLabels: ['동', '서'] });
     await renderScreen();
     await screen.findByText('미배정 6명');
+    expect(mockStartDefaults).toHaveBeenCalledWith(CLUB);
+    expect(screen.getByText('클럽 설정: 3조 이상이면 두 코스로 출발해요')).toBeTruthy();
+    // 2조: 기준 3조 미만 → 한 코스
+    expect(screen.getByRole('button', { name: '한 코스 (전부 동)', selected: true })).toBeTruthy();
+
     await press('한 조 2명');
-    await press('8분 간격');
-    await press('두 코스 (OUT/IN 번갈아)');
+    // 3조: 기준 3조 이상 → 두 코스, 클럽 티 간격 8분
+    expect(screen.getByRole('button', { name: '두 코스 (동/서 번갈아)', selected: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '8분 간격', selected: true })).toBeTruthy();
     await press('조별 티타임 채우기');
     const course = (n: number) => screen.getByLabelText(`${n}조 시작 코스`).props.value;
-    expect([course(1), course(2), course(3)]).toEqual(['OUT', 'IN', 'OUT']);
+    expect([course(1), course(2), course(3)]).toEqual(['동', '서', '동']);
     // 첫 티타임 칸 + 1조·2조 = 오전 7:12 세 번, 3조 = 오전 7:20
     expect(screen.getAllByText('오전 7:12')).toHaveLength(3);
     expect(screen.getAllByText('오전 7:20')).toHaveLength(1);
+
+    await press('한 코스 (전부 동)');
+    await press('조별 티타임 채우기');
+    expect([course(1), course(2), course(3)]).toEqual(['동', '동', '동']);
+    expect(screen.getAllByText('오전 7:12')).toHaveLength(2);
+    expect(screen.getAllByText('오전 7:20')).toHaveLength(1);
+    expect(screen.getAllByText('오전 7:28')).toHaveLength(1);
   });
 
   it('미배정 회원이 있으면 확정할 수 없다', async () => {

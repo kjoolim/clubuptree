@@ -49,6 +49,7 @@ export {
   MIN_GROUP_SIZE,
   MIN_GROUPS,
   resolveGroupHandicaps,
+  defaultStartMode,
   startSlots,
 } from './teams/groupHandicaps.js';
 export type {

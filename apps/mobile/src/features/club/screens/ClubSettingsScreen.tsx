@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../clubStore';
+import { GolfStartSettings } from '../components/GolfStartSettings';
 
 type Settings = {
   join_mode: string;
@@ -26,9 +27,11 @@ export function ClubSettingsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { activeClubId } = useClubStore();
+  const isGolf = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.sport === 'golf');
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const onGolfError = useCallback(() => setError(true), []);
 
   useEffect(() => {
     if (!activeClubId) return;
@@ -127,6 +130,8 @@ export function ClubSettingsScreen() {
         subtitle={t('club.settings.visibilityP2')}
         value={settings.visibility}
       />
+
+      {isGolf && activeClubId ? <GolfStartSettings clubId={activeClubId} onError={onGolfError} /> : null}
 
       <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('club.settings.shortcuts')}</Text>
       <Button label={t('club.settings.shortcutTitles')} disabled variant="secondary" accessibilityLabel={t('club.settings.shortcutTitles')} />

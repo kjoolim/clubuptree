@@ -179,7 +179,22 @@
       "shortcutHandicap": "핸디 정책 (T-046)",
       "shortcutAwards": "시상 항목 (T-047)",
       "shortcutSponsorship": "찬조 공개 (T-028)",
-      "shortcutHint": "각 항목은 해당 티켓에서 연결됩니다"
+      "shortcutHint": "각 항목은 해당 티켓에서 연결됩니다",
+      "golfStart": {
+        "title": "골프 출발 기본값",
+        "interval": "티 간격",
+        "intervalLess": "티 간격 1분 줄이기",
+        "intervalMore": "티 간격 1분 늘리기",
+        "minutes": "{{n}}분",
+        "split": "두 코스 출발 기준",
+        "splitLess": "두 코스 출발 기준 1조 줄이기",
+        "splitMore": "두 코스 출발 기준 1조 늘리기",
+        "groupsOrMore": "{{n}}조 이상",
+        "splitHint": "{{n}}조 이상이면 {{out}}·{{in}}에서 같은 시각에 함께 출발해요. 조편성 화면에서 일정마다 바꿀 수 있어요",
+        "courses": "코스 이름",
+        "course1": "첫 번째 코스 이름",
+        "course2": "두 번째 코스 이름"
+      }
     }
   },
   "invites": {
@@ -783,11 +798,10 @@
       "groupCourse": "{{n}}조 시작 코스",
       "placeholder": "티타임",
       "coursePlaceholder": "코스 (예: OUT)",
-      "courseOut": "OUT",
-      "courseIn": "IN",
+      "startHint": "클럽 설정: {{n}}조 이상이면 두 코스로 출발해요",
       "start": {
-        "single": "한 코스 (전부 OUT)",
-        "double": "두 코스 (OUT/IN 번갈아)"
+        "single": "한 코스 (전부 {{out}})",
+        "double": "두 코스 ({{out}}/{{in}} 번갈아)"
       }
     },
     "mine": {

@@ -76,8 +76,13 @@ export type StartSlot = {
   course: 0 | 1;
 };
 
+/** FR-B18: 조 수가 클럽의 '두 코스 출발 기준 조 수' 이상이면 OUT/IN 동시 출발 */
+export function defaultStartMode(groupCount: number, splitMinGroups: number): StartMode {
+  return groupCount >= splitMinGroups ? 'double' : 'single';
+}
+
 /**
- * 조별 출발 순서. 두 코스면 같은 시간대에 OUT·IN이 함께 나간다
+ * 조별 출발 순서 (FR-B18). 두 코스면 같은 시간대에 OUT·IN이 함께 나간다
  * (1조 OUT +0 · 2조 IN +0 · 3조 OUT +간격 · 4조 IN +간격 …).
  */
 export function startSlots(groupCount: number, intervalMin: number, mode: StartMode): StartSlot[] {
