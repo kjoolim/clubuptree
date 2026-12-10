@@ -128,7 +128,7 @@ export function ClubSettingsScreen() {
       <ListRow
         title={t('club.settings.visibility')}
         subtitle={t('club.settings.visibilityP2')}
-        value={settings.visibility}
+        value={t(`club.settings.visibilityValue.${settings.visibility === 'public' ? 'public' : 'private'}`)}
       />
 
       {isGolf && activeClubId ? <GolfStartSettings clubId={activeClubId} onError={onGolfError} /> : null}
