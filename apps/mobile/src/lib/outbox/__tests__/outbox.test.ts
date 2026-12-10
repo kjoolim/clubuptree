@@ -61,4 +61,15 @@ describe("Outbox", () => {
     expect(sent).toEqual(["b", "a"]);
     expect(await outbox.list()).toHaveLength(0);
   });
+
+  it("remove는 해당 항목만 지운다", async () => {
+    const outbox = new Outbox(createMemoryStorage(), async () => {
+      throw new Error("VALIDATION_FAILED");
+    });
+    await outbox.enqueue({ id: "a", idempotencyKey: "k-a", type: "t", payload: {}, now: 1 });
+    await outbox.enqueue({ id: "b", idempotencyKey: "k-b", type: "t", payload: {}, now: 2 });
+    await outbox.flush();
+    await outbox.remove("a");
+    expect((await outbox.list()).map((item) => item.id)).toEqual(["b"]);
+  });
 });
