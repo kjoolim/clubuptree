@@ -7,15 +7,22 @@ type Props = {
   selected?: boolean;
   dashed?: boolean;
   onPress?: () => void;
+  accessibilityLabel?: string;
 };
 
-export function Chip({ label, selected = false, dashed = false, onPress }: Props) {
+export function Chip({
+  label,
+  selected = false,
+  dashed = false,
+  onPress,
+  accessibilityLabel,
+}: Props) {
   const theme = useTheme();
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={{
