@@ -52,6 +52,8 @@ export {
   defaultStartMode,
   startSlots,
 } from './teams/groupHandicaps.js';
+export { DEFAULT_TEAM_RATING, resolveTeamRatings } from './teams/teamRatings.js';
+export type { ResolvedTeamRatings, TeamRatingEntry } from './teams/teamRatings.js';
 export type {
   GroupHandicapEntry,
   ResolvedGroupHandicaps,
