@@ -1,0 +1,12 @@
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans CJK KR","Noto Sans KR",sans-serif;color:#16211c;background:#f6f8f6}
+.phone{width:390px;height:844px;display:flex;flex-direction:column;background:#f6f8f6;overflow:hidden}
+.top{height:56px;background:#fff;border-bottom:1px solid #d5ddd8;display:flex;align-items:center;gap:12px;padding:0 16px;font-weight:700;font-size:18px}
+.card{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(22,33,28,.06)}
+.muted{color:#56645d}.brand{color:#17663f}.warn{color:#a65400}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #7e8e85;font-size:14px;font-weight:600;background:#fff}
+.chip.on{background:#ddf0e4;border-color:#1e7a4c;color:#17663f}
+.btn{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;font-weight:700;font-size:16px;border:1px solid #7e8e85;background:#fff}
+.btn.primary{background:#1e7a4c;color:#fff;border:0}.btn.soft{background:#ddf0e4;color:#17663f;border:0}
+.av{width:30px;height:30px;border-radius:999px;background:#ddf0e4;color:#17663f;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.g{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eaf2ec;color:#56645d;margin-left:4px}
+.num{font-variant-numeric:tabular-nums}
