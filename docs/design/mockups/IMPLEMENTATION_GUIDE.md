@@ -36,6 +36,9 @@
 | 배드민턴 게임판 | SCR-610 | `BadmintonBoard` (소스 `source/html/`) | `/session/[id]` | T-133 | T-132 |
 | 배드민턴 코트 게임 | SCR-611 | `BadmintonCourt` | `/session/[id]/game/[gameId]` | T-134 | T-132 |
 | 배드민턴 큰 화면 | SCR-613 | `BadmintonDisplay` (1280×720) | `/display/[token]` | T-136 | T-132 |
+| 클럽 찾기 | SCR-012 | `Discover` (소스 `source/html/`) | `/discover` | T-142 | T-140·141 |
+| 공개 클럽 소개·가입 | SCR-013 | `ClubIntro` | `/discover/[clubId]` | T-142·143 | T-141 |
+| 가입 관리함 | SCR-407a | `JoinInbox` | `/members/requests` | T-144 | T-143 |
 | 하단 탭 바·상단 바 | 공통 | `Main`, `Record`, `Ranking`, `Rules`(탭 바 부분) | – | T-002, T-007 | – |
 | 공용 컴포넌트 | 06 §3 | 10개 목업 전체 | `src/ui/` | T-007 | – |
 

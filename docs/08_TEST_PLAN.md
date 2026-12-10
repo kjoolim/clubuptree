@@ -326,6 +326,20 @@
 | TC-DB-BM-08 | display_token으로 조회 | 표시 이름·점수만, 닫힌 뒤 410 |
 | TC-DB-BM-09 | 명부 회원 병합 후 | team1/team2/user_ids 배열의 자리 계정이 실제 계정으로 |
 
+### 4.6-3 공개 클럽·가입 관리 (T-142~144)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-DB-JR-01 | 비공개 클럽을 search_clubs로 조회 | 결과 없음 |
+| TC-DB-JR-02 | club_directory에서 회원 이름·사진 열 | 존재하지 않음 |
+| TC-DB-JR-03 | 같은 클럽에 대기 중 신청이 있는데 또 신청 | 고유 인덱스로 거부 |
+| TC-DB-JR-04 | 하루 6번째 신청 | RATE_LIMITED |
+| TC-DB-JR-05 | 거절 후 29일째 재신청 | 거부, 31일째 허용 |
+| TC-DB-JR-06 | 다른 클럽 운영진이 join_requests 조회 | 0행 |
+| TC-DB-JR-07 | approve | club_members active 생성, 신청자 알림 |
+| TC-DB-JR-08 | trial accept | 해당 일정 게스트 RSVP 생성 |
+| TC-DB-JR-09 | 90일 지난 거절 요청 | pg_cron으로 삭제 |
+| TC-DB-JR-10 | 정렬 | 같은 동 → 같은 구 → 인접 구 순 |
+
 ### 4.6-1 댓글 (FR-A19)
 | ID | 상황 | 기대 |
 |---|---|---|
