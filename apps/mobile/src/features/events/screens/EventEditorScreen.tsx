@@ -8,11 +8,14 @@ import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Chip } from '../../../ui/Chip';
+import { DateField } from '../../../ui/DateField';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { Skeleton } from '../../../ui/Skeleton';
+import { TimeField } from '../../../ui/TimeField';
 import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
+import { deviceTimeZone } from '../../../lib/datetime';
 import { useClubStore } from '../../club/clubStore';
 import { listClubMembers } from '../../club/membersApi';
 import { getEventForEdit, upsertEvent, type EventKind } from '../api';
@@ -21,6 +24,8 @@ import {
   emptyForm,
   formFromEvent,
   nextActionAfterSave,
+  withStartTime,
+  type DeadlinePreset,
   type EventForm,
   type EventFormError,
 } from '../eventForm';
@@ -74,7 +79,8 @@ export function EventEditorScreen() {
   const clubId = activeClub?.id ?? null;
   const sport = activeClub?.sport ?? 'jokgu';
 
-  const [form, setForm] = useState<EventForm>(() => emptyForm(new Date()));
+  const [timeZone] = useState(deviceTimeZone);
+  const [form, setForm] = useState<EventForm>(() => emptyForm(new Date(), timeZone));
   const [loading, setLoading] = useState(Boolean(editId));
   const [loadError, setLoadError] = useState(false);
   const [fieldError, setFieldError] = useState<EventFormError | null>(null);
@@ -87,13 +93,13 @@ export function EventEditorScreen() {
     if (!editId) return;
     let alive = true;
     getEventForEdit(editId)
-      .then((ev) => alive && setForm(formFromEvent(ev)))
+      .then((ev) => alive && setForm(formFromEvent(ev, timeZone)))
       .catch(() => alive && setLoadError(true))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [editId]);
+  }, [editId, timeZone]);
 
   useEffect(() => {
     if (!clubId) return;
@@ -121,7 +127,7 @@ export function EventEditorScreen() {
 
   async function save() {
     if (!clubId) return;
-    const built = buildEventInput(form, { clubId, sport, id: editId });
+    const built = buildEventInput(form, { clubId, sport, timeZone, now: new Date(), id: editId });
     if (!built.ok) {
       setFieldError(built.error);
       return;
@@ -239,22 +245,33 @@ export function EventEditorScreen() {
                     style={inputStyle}
                   />
                 </Field>
-                <Field label={t('events.editor.starts')} hint={t('events.editor.startsHint')} error={errorFor('starts')}>
-                  <TextInput
-                    value={form.starts}
-                    onChangeText={(v) => set('starts', v)}
-                    accessibilityLabel={t('events.editor.starts')}
-                    autoCapitalize="none"
-                    style={inputStyle}
-                  />
+                <Field label={t('events.editor.start')} error={errorFor('start')}>
+                  <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
+                    <View style={{ flex: 3 }}>
+                      <DateField
+                        value={form.startDate}
+                        onChange={(v) => set('startDate', v)}
+                        accessibilityLabel={t('events.editor.startDate')}
+                        invalid={fieldError === 'start'}
+                      />
+                    </View>
+                    <View style={{ flex: 2 }}>
+                      <TimeField
+                        value={form.startTime}
+                        onChange={(v) => setForm((f) => withStartTime(f, v))}
+                        accessibilityLabel={t('events.editor.startTime')}
+                        invalid={fieldError === 'start'}
+                      />
+                    </View>
+                  </View>
                 </Field>
-                <Field label={t('events.editor.endsTime')} hint={t('events.editor.timeHint')} error={errorFor('endsTime')}>
-                  <TextInput
-                    value={form.endsTime}
-                    onChangeText={(v) => set('endsTime', v)}
-                    accessibilityLabel={t('events.editor.endsTime')}
-                    autoCapitalize="none"
-                    style={inputStyle}
+                <Field label={t('events.editor.endTime')} error={errorFor('endTime')}>
+                  <TimeField
+                    value={form.endTime}
+                    onChange={(v) => set('endTime', v)}
+                    accessibilityLabel={t('events.editor.endTime')}
+                    placeholder={t('events.editor.endTimeEmpty')}
+                    invalid={fieldError === 'endTime'}
                   />
                 </Field>
                 <Field label={t('events.editor.place')}>
@@ -291,14 +308,39 @@ export function EventEditorScreen() {
                     style={inputStyle}
                   />
                 </Field>
-                <Field label={t('events.editor.deadline')} hint={t('events.editor.deadlineHint')} error={errorFor('deadline')}>
-                  <TextInput
-                    value={form.deadline}
-                    onChangeText={(v) => set('deadline', v)}
-                    accessibilityLabel={t('events.editor.deadline')}
-                    autoCapitalize="none"
-                    style={inputStyle}
-                  />
+                <Field label={t('events.editor.deadline')} error={errorFor('deadline') ?? errorFor('deadlinePast')}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                    {(['dayBefore18', 'sameDay09', 'custom'] as const).map((p: DeadlinePreset) => (
+                      <Chip
+                        key={p}
+                        label={t(`events.editor.deadlinePreset.${p}`)}
+                        selected={form.deadlinePreset === p}
+                        onPress={() => set('deadlinePreset', p)}
+                      />
+                    ))}
+                  </View>
+                  {form.deadlinePreset === 'custom' ? (
+                    <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
+                      <View style={{ flex: 3 }}>
+                        <DateField
+                          value={form.deadlineDate}
+                          onChange={(v) => set('deadlineDate', v)}
+                          accessibilityLabel={t('events.editor.deadlineDate')}
+                          placeholder={t('events.editor.deadlineNone')}
+                          invalid={fieldError === 'deadline'}
+                        />
+                      </View>
+                      <View style={{ flex: 2 }}>
+                        <TimeField
+                          value={form.deadlineTime}
+                          onChange={(v) => set('deadlineTime', v)}
+                          accessibilityLabel={t('events.editor.deadlineTime')}
+                          placeholder={t('events.editor.timeEmpty')}
+                          invalid={fieldError === 'deadline'}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
                 </Field>
                 {editId ? null : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -343,12 +385,12 @@ export function EventEditorScreen() {
                     />
                   </Field>
                   <Field label={t('events.editor.teeTime')} hint={t('events.editor.teeTimeHint')} error={errorFor('teeTime')}>
-                    <TextInput
+                    <TimeField
                       value={form.teeTime}
-                      onChangeText={(v) => set('teeTime', v)}
+                      onChange={(v) => set('teeTime', v)}
                       accessibilityLabel={t('events.editor.teeTime')}
-                      autoCapitalize="none"
-                      style={inputStyle}
+                      placeholder={t('events.editor.timeEmpty')}
+                      invalid={fieldError === 'teeTime'}
                     />
                   </Field>
                 </View>

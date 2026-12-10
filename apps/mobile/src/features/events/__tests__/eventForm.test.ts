@@ -1,43 +1,63 @@
 import {
-  atTimeOfDay,
   buildEventInput,
   emptyForm,
   formFromEvent,
   nextActionAfterSave,
-  parseLocalDateTime,
+  withStartTime,
   type EventForm,
 } from '../eventForm';
 
 const CLUB = 'c1111111-1111-4111-8111-111111111111';
 const MEMBER = 'b2222222-2222-4222-8222-222222222222';
+const TZ = 'Asia/Seoul';
+// 2026-12-10 09:30 KST
+const NOW = new Date('2026-12-10T00:30:00.000Z');
 
 function form(patch: Partial<EventForm> = {}): EventForm {
   return {
-    ...emptyForm(new Date(2026, 11, 10, 9, 30)),
+    ...emptyForm(NOW, TZ),
     title: '12월 월례회',
-    starts: '2026-12-19T07:00',
+    startDate: '2026-12-19',
+    startTime: '07:00',
+    endTime: '12:30',
+    teeTime: '07:00',
     ...patch,
   };
 }
 
+const opts = { clubId: CLUB, sport: 'golf' as const, timeZone: TZ, now: NOW };
+
 describe('eventForm (T-020a)', () => {
-  it('빈 폼은 다음 정각 시작·2시간 뒤 종료·정기 모임이다', () => {
-    const f = emptyForm(new Date(2026, 11, 10, 9, 30));
-    expect(f.starts).toBe('2026-12-10T10:00');
-    expect(f.endsTime).toBe('12:00');
-    expect(f.kind).toBe('regular');
+  it('빈 폼: 다음 정각 시작, 끝 = 시작+3시간, 마감 = 전날 오후 6시, 티타임 = 시작', () => {
+    const f = emptyForm(NOW, TZ);
+    expect(f).toMatchObject({
+      startDate: '2026-12-10',
+      startTime: '10:00',
+      endTime: '13:00',
+      deadlinePreset: 'dayBefore18',
+      teeTime: '10:00',
+      kind: 'regular',
+    });
   });
 
-  it('자정을 넘는 기본 종료는 비워 둔다', () => {
-    expect(emptyForm(new Date(2026, 11, 10, 22, 30)).endsTime).toBe('');
+  it('자정을 넘는 기본 끝 시간은 비워 둔다', () => {
+    expect(emptyForm(new Date('2026-12-10T12:30:00.000Z'), TZ).endTime).toBe('');
   });
 
-  it('월례회를 모든 항목과 함께 입력으로 바꾼다', () => {
+  it('시작 시간을 바꾸면 기본값인 끝·티타임이 따라간다', () => {
+    const f = withStartTime(emptyForm(NOW, TZ), '07:00');
+    expect(f).toMatchObject({ startTime: '07:00', endTime: '10:00', teeTime: '07:00' });
+  });
+
+  it('직접 고친 끝·티타임은 시작을 바꿔도 그대로다', () => {
+    const f = withStartTime({ ...emptyForm(NOW, TZ), endTime: '15:30', teeTime: '10:12' }, '08:00');
+    expect(f).toMatchObject({ startTime: '08:00', endTime: '15:30', teeTime: '10:12' });
+  });
+
+  it('월례회를 Asia/Seoul 기준으로 UTC 입력으로 바꾼다', () => {
     const r = buildEventInput(
       form({
         kind: 'tournament',
-        endsTime: '12:30',
-        deadline: '2026-12-18T20:00',
         placeName: '자이 CC',
         placeUrl: 'https://map.naver.com/p/1',
         capacity: '24',
@@ -46,42 +66,80 @@ describe('eventForm (T-020a)', () => {
         teeTime: '07:12',
         facilitatorIds: [MEMBER],
       }),
-      { clubId: CLUB, sport: 'golf' },
+      opts,
     );
     if (!r.ok) throw new Error(r.error);
     expect(r.input).toMatchObject({
       club_id: CLUB,
       kind: 'tournament',
-      starts_at: new Date(2026, 11, 19, 7, 0).toISOString(),
-      ends_at: new Date(2026, 11, 19, 12, 30).toISOString(),
-      rsvp_deadline: new Date(2026, 11, 18, 20, 0).toISOString(),
+      starts_at: '2026-12-18T22:00:00.000Z',
+      ends_at: '2026-12-19T03:30:00.000Z',
+      rsvp_deadline: '2026-12-18T09:00:00.000Z',
       place_url: 'https://map.naver.com/p/1',
       capacity: 24,
       round_kind: 'field',
       course_name: '동·서 코스',
-      tee_time: new Date(2026, 11, 19, 7, 12).toISOString(),
+      tee_time: '2026-12-18T22:12:00.000Z',
       facilitator_ids: [MEMBER],
       recurrence: null,
     });
     expect(r.input.id).toBeUndefined();
   });
 
+  it('응답 마감 빠른 선택: 당일 오전 9시', () => {
+    const r = buildEventInput(form({ startTime: '19:00', endTime: '', deadlinePreset: 'sameDay09' }), opts);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.input.rsvp_deadline).toBe('2026-12-19T00:00:00.000Z');
+  });
+
+  it('응답 마감 직접 선택, 비우면 마감 없음', () => {
+    const custom = buildEventInput(
+      form({ deadlinePreset: 'custom', deadlineDate: '2026-12-17', deadlineTime: '21:00' }),
+      opts,
+    );
+    if (!custom.ok) throw new Error(custom.error);
+    expect(custom.input.rsvp_deadline).toBe('2026-12-17T12:00:00.000Z');
+    const none = buildEventInput(form({ deadlinePreset: 'custom' }), opts);
+    if (!none.ok) throw new Error(none.error);
+    expect(none.input.rsvp_deadline).toBeNull();
+  });
+
+  it('마감이 시작 이후면 오류', () => {
+    expect(buildEventInput(form({ deadlinePreset: 'sameDay09' }), opts)).toEqual({
+      ok: false,
+      error: 'deadline',
+    });
+    expect(
+      buildEventInput(
+        form({ deadlinePreset: 'custom', deadlineDate: '2026-12-19', deadlineTime: '08:00' }),
+        opts,
+      ),
+    ).toEqual({ ok: false, error: 'deadline' });
+  });
+
+  it('새 일정의 마감이 이미 지났으면 오류(수정은 허용)', () => {
+    const tomorrow = form({ startDate: '2026-12-10', startTime: '20:00', endTime: '' });
+    expect(buildEventInput(tomorrow, opts)).toEqual({ ok: false, error: 'deadlinePast' });
+    expect(
+      buildEventInput(tomorrow, { ...opts, id: 'e1111111-1111-4111-8111-111111111111' }).ok,
+    ).toBe(true);
+  });
+
   it('족구 클럽은 골프 라운드 정보를 보내지 않는다', () => {
-    const r = buildEventInput(form({ roundKind: 'field', courseName: 'x', teeTime: '07:00' }), {
-      clubId: CLUB,
+    const r = buildEventInput(form({ roundKind: 'field', courseName: 'x' }), {
+      ...opts,
       sport: 'jokgu',
     });
     if (!r.ok) throw new Error(r.error);
     expect(r.input).toMatchObject({ round_kind: null, course_name: null, tee_time: null });
   });
 
-  it('매주 반복은 시작 요일로 RRULE을 만들고, 수정에서는 보내지 않는다', () => {
-    const create = buildEventInput(form({ weekly: true }), { clubId: CLUB, sport: 'golf' });
+  it('매주 반복은 시작 요일(KST)로 RRULE을 만들고, 수정에서는 보내지 않는다', () => {
+    const create = buildEventInput(form({ weekly: true }), opts);
     if (!create.ok) throw new Error(create.error);
     expect(create.input.recurrence).toBe('FREQ=WEEKLY;BYDAY=SA');
     const edit = buildEventInput(form({ weekly: true }), {
-      clubId: CLUB,
-      sport: 'golf',
+      ...opts,
       id: 'e1111111-1111-4111-8111-111111111111',
     });
     if (!edit.ok) throw new Error(edit.error);
@@ -91,65 +149,68 @@ describe('eventForm (T-020a)', () => {
 
   it.each([
     [{ title: '  ' }, 'title'],
-    [{ starts: '2026/12/19 07:00' }, 'starts'],
-    [{ endsTime: '06:00' }, 'endsTime'],
-    [{ endsTime: '25:00' }, 'endsTime'],
-    [{ deadline: '2026-12-19T08:00' }, 'deadline'],
+    [{ startDate: '' }, 'start'],
+    [{ startTime: '' }, 'start'],
+    [{ endTime: '06:00' }, 'endTime'],
+    [{ deadlinePreset: 'custom', deadlineDate: '2026-12-17', deadlineTime: '' }, 'deadline'],
     [{ placeUrl: 'map.naver.com' }, 'placeUrl'],
     [{ capacity: '0' }, 'capacity'],
     [{ capacity: '1.5' }, 'capacity'],
-    [{ teeTime: '7시' }, 'teeTime'],
   ] as const)('잘못된 입력 %o → %s 오류', (patch, error) => {
-    expect(buildEventInput(form(patch), { clubId: CLUB, sport: 'golf' })).toEqual({
-      ok: false,
-      error,
-    });
+    expect(buildEventInput(form(patch as Partial<EventForm>), opts)).toEqual({ ok: false, error });
   });
 
   it('비운 항목은 null로 보낸다', () => {
     const r = buildEventInput(
-      form({ endsTime: '', capacity: '', deadline: '', placeName: ' ', placeUrl: '' }),
-      { clubId: CLUB, sport: 'golf' },
+      form({ endTime: '', capacity: '', placeName: ' ', placeUrl: '', teeTime: '' }),
+      opts,
     );
     if (!r.ok) throw new Error(r.error);
     expect(r.input).toMatchObject({
       ends_at: null,
       capacity: null,
-      rsvp_deadline: null,
       place_name: null,
       place_url: null,
       tee_time: null,
     });
   });
 
-  it('저장된 일정을 폼으로 되돌린다', () => {
-    const starts = new Date(2026, 11, 19, 7, 0);
-    const f = formFromEvent({
+  it('저장된 일정을 폼으로 되돌리고 마감 빠른 선택을 알아본다', () => {
+    const base = {
       id: 'e1111111-1111-4111-8111-111111111111',
       club_id: CLUB,
-      kind: 'tournament',
+      kind: 'tournament' as const,
       title: '월례회',
-      starts_at: starts.toISOString(),
-      ends_at: new Date(2026, 11, 19, 12, 0).toISOString(),
+      starts_at: '2026-12-18T22:00:00.000Z',
+      ends_at: '2026-12-19T03:00:00.000Z',
       place_name: null,
       place_url: null,
       capacity: null,
-      rsvp_deadline: new Date(2026, 11, 18, 20, 0).toISOString(),
-      round_kind: 'screen',
+      rsvp_deadline: '2026-12-18T09:00:00.000Z',
+      round_kind: 'screen' as const,
       course_name: '골프존',
-      tee_time: new Date(2026, 11, 19, 7, 10).toISOString(),
+      tee_time: '2026-12-18T22:10:00.000Z',
       facilitator_ids: [MEMBER],
-    });
-    expect(f).toMatchObject({
+    };
+    expect(formFromEvent(base, TZ)).toMatchObject({
       kind: 'tournament',
-      starts: '2026-12-19T07:00',
-      endsTime: '12:00',
-      deadline: '2026-12-18T20:00',
+      startDate: '2026-12-19',
+      startTime: '07:00',
+      endTime: '12:00',
+      deadlinePreset: 'dayBefore18',
       capacity: '',
       roundKind: 'screen',
       courseName: '골프존',
       teeTime: '07:10',
       facilitatorIds: [MEMBER],
+    });
+    expect(
+      formFromEvent({ ...base, rsvp_deadline: '2026-12-17T11:00:00.000Z' }, TZ),
+    ).toMatchObject({ deadlinePreset: 'custom', deadlineDate: '2026-12-17', deadlineTime: '20:00' });
+    expect(formFromEvent({ ...base, rsvp_deadline: null }, TZ)).toMatchObject({
+      deadlinePreset: 'custom',
+      deadlineDate: '',
+      deadlineTime: '',
     });
   });
 
@@ -157,11 +218,5 @@ describe('eventForm (T-020a)', () => {
     expect(nextActionAfterSave('tournament', 'golf')).toBe('groups');
     expect(nextActionAfterSave('regular', 'jokgu')).toBe('teams');
     expect(nextActionAfterSave('social', 'golf')).toBeNull();
-  });
-
-  it('시각 파서 경계값', () => {
-    expect(parseLocalDateTime('2026-13-40T99:99')).toBeNull();
-    expect(atTimeOfDay(new Date(2026, 0, 1), '23:59')?.getMinutes()).toBe(59);
-    expect(atTimeOfDay(new Date(2026, 0, 1), '24:00')).toBeNull();
   });
 });

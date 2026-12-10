@@ -1,100 +1,120 @@
+import {
+  addDays,
+  addMinutesSameDay,
+  isDate,
+  isTime,
+  utcToZoned,
+  weekdayOf,
+  zonedToUtc,
+} from '../../lib/datetime';
 import type { EditableEvent, EventKind, UpsertEventInput } from './api';
 
-/** SCR-403 입력값. 날짜·시각은 기기 로컬 문자열로 받고 저장할 때 UTC ISO로 바꾼다. */
+export type DeadlinePreset = 'dayBefore18' | 'sameDay09' | 'custom';
+
+/** SCR-403 입력값. 날짜 'YYYY-MM-DD'·시각 'HH:mm'은 사용자 타임존 기준이고 저장할 때 UTC로 바꾼다. */
 export type EventForm = {
   kind: EventKind;
   title: string;
-  /** YYYY-MM-DDTHH:mm */
-  starts: string;
-  /** HH:mm, 시작일 기준 */
-  endsTime: string;
-  /** YYYY-MM-DDTHH:mm, 비우면 마감 없음 */
-  deadline: string;
+  startDate: string;
+  startTime: string;
+  /** 시작일 기준, 비우면 종료 없음 */
+  endTime: string;
+  deadlinePreset: DeadlinePreset;
+  /** custom일 때만. 둘 다 비우면 마감 없음 */
+  deadlineDate: string;
+  deadlineTime: string;
   placeName: string;
   placeUrl: string;
   capacity: string;
   weekly: boolean;
   roundKind: 'screen' | 'field' | null;
   courseName: string;
-  /** HH:mm, 시작일 기준 */
+  /** 시작일 기준 첫 티타임 */
   teeTime: string;
   facilitatorIds: string[];
 };
 
 export type EventFormError =
   | 'title'
-  | 'starts'
-  | 'endsTime'
+  | 'start'
+  | 'endTime'
   | 'deadline'
+  | 'deadlinePast'
   | 'placeUrl'
   | 'capacity'
   | 'teeTime';
 
-const pad = (n: number) => String(n).padStart(2, '0');
+/** 기본 진행 시간 3시간 (리뷰 #69) */
+const DEFAULT_DURATION_MIN = 180;
 
-export function toLocalDateTime(d: Date) {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-export function toLocalTime(d: Date) {
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-export function parseLocalDateTime(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-/** 시작일의 HH:mm 시각 */
-export function atTimeOfDay(day: Date, hhmm: string): Date | null {
-  const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  if (h > 23 || min > 59) return null;
-  const d = new Date(day);
-  d.setHours(h, min, 0, 0);
-  return d;
-}
-
-export function emptyForm(now: Date): EventForm {
-  const start = new Date(now);
-  start.setMinutes(0, 0, 0);
-  start.setHours(start.getHours() + 1);
-  const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+export function emptyForm(now: Date, timeZone: string): EventForm {
+  const nextHour = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000 + 3_600_000);
+  const start = utcToZoned(nextHour, timeZone);
   return {
     kind: 'regular',
     title: '',
-    starts: toLocalDateTime(start),
-    endsTime: end.getDate() === start.getDate() ? toLocalTime(end) : '',
-    deadline: '',
+    startDate: start.date,
+    startTime: start.time,
+    endTime: addMinutesSameDay(start.time, DEFAULT_DURATION_MIN) ?? '',
+    deadlinePreset: 'dayBefore18',
+    deadlineDate: '',
+    deadlineTime: '',
     placeName: '',
     placeUrl: '',
     capacity: '16',
     weekly: false,
     roundKind: null,
     courseName: '',
-    teeTime: '',
+    teeTime: start.time,
     facilitatorIds: [],
   };
 }
 
-export function formFromEvent(ev: EditableEvent): EventForm {
-  const starts = new Date(ev.starts_at);
+/** 시작 시각을 바꿀 때, 기본값을 그대로 둔 끝·티타임도 함께 옮긴다 */
+export function withStartTime(form: EventForm, startTime: string): EventForm {
+  const followsEnd = form.endTime === (addMinutesSameDay(form.startTime, DEFAULT_DURATION_MIN) ?? '');
+  const followsTee = form.teeTime === form.startTime;
+  return {
+    ...form,
+    startTime,
+    endTime: followsEnd ? (addMinutesSameDay(startTime, DEFAULT_DURATION_MIN) ?? '') : form.endTime,
+    teeTime: followsTee ? startTime : form.teeTime,
+  };
+}
+
+function presetDeadline(preset: DeadlinePreset, startDate: string) {
+  if (preset === 'dayBefore18') return { date: addDays(startDate, -1), time: '18:00' };
+  if (preset === 'sameDay09') return { date: startDate, time: '09:00' };
+  return null;
+}
+
+export function formFromEvent(ev: EditableEvent, timeZone: string): EventForm {
+  const start = utcToZoned(ev.starts_at, timeZone);
+  let deadlinePreset: DeadlinePreset = 'custom';
+  let deadline = { date: '', time: '' };
+  if (ev.rsvp_deadline) {
+    deadline = utcToZoned(ev.rsvp_deadline, timeZone);
+    for (const p of ['dayBefore18', 'sameDay09'] as const) {
+      const d = presetDeadline(p, start.date);
+      if (d && d.date === deadline.date && d.time === deadline.time) deadlinePreset = p;
+    }
+  }
   return {
     kind: ev.kind,
     title: ev.title,
-    starts: toLocalDateTime(starts),
-    endsTime: ev.ends_at ? toLocalTime(new Date(ev.ends_at)) : '',
-    deadline: ev.rsvp_deadline ? toLocalDateTime(new Date(ev.rsvp_deadline)) : '',
+    startDate: start.date,
+    startTime: start.time,
+    endTime: ev.ends_at ? utcToZoned(ev.ends_at, timeZone).time : '',
+    deadlinePreset,
+    deadlineDate: deadlinePreset === 'custom' ? deadline.date : '',
+    deadlineTime: deadlinePreset === 'custom' ? deadline.time : '',
     placeName: ev.place_name ?? '',
     placeUrl: ev.place_url ?? '',
     capacity: ev.capacity != null ? String(ev.capacity) : '',
     weekly: false,
     roundKind: ev.round_kind,
     courseName: ev.course_name ?? '',
-    teeTime: ev.tee_time ? toLocalTime(new Date(ev.tee_time)) : '',
+    teeTime: ev.tee_time ? utcToZoned(ev.tee_time, timeZone).time : '',
     facilitatorIds: ev.facilitator_ids,
   };
 }
@@ -104,24 +124,31 @@ const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 /** 폼 → upsert_event 입력. 서버(0054 upsert_event)와 같은 규칙으로 먼저 검사한다. */
 export function buildEventInput(
   form: EventForm,
-  opts: { clubId: string; sport: 'golf' | 'jokgu'; id?: string },
+  opts: { clubId: string; sport: 'golf' | 'jokgu'; timeZone: string; now: Date; id?: string },
 ): { ok: true; input: UpsertEventInput } | { ok: false; error: EventFormError } {
+  const { timeZone } = opts;
   const title = form.title.trim();
   if (title.length < 1 || title.length > 80) return { ok: false, error: 'title' };
-  const starts = parseLocalDateTime(form.starts);
-  if (!starts) return { ok: false, error: 'starts' };
+  const starts = zonedToUtc(form.startDate, form.startTime, timeZone);
+  if (!starts) return { ok: false, error: 'start' };
 
   let ends: Date | null = null;
-  if (form.endsTime.trim()) {
-    ends = atTimeOfDay(starts, form.endsTime.trim());
-    if (!ends || ends <= starts) return { ok: false, error: 'endsTime' };
+  if (form.endTime) {
+    ends = zonedToUtc(form.startDate, form.endTime, timeZone);
+    if (!ends || ends <= starts) return { ok: false, error: 'endTime' };
   }
 
   let deadline: Date | null = null;
-  if (form.deadline.trim()) {
-    deadline = parseLocalDateTime(form.deadline.trim());
-    if (!deadline || deadline > starts) return { ok: false, error: 'deadline' };
+  const preset = presetDeadline(form.deadlinePreset, form.startDate);
+  if (preset) {
+    deadline = zonedToUtc(preset.date, preset.time, timeZone);
+  } else if (form.deadlineDate || form.deadlineTime) {
+    if (!isDate(form.deadlineDate) || !isTime(form.deadlineTime)) return { ok: false, error: 'deadline' };
+    deadline = zonedToUtc(form.deadlineDate, form.deadlineTime, timeZone);
   }
+  if (deadline && deadline > starts) return { ok: false, error: 'deadline' };
+  // 지난 마감으로 만들면 회원이 바로 응답할 수 없다(rsvp RPC가 RSVP_CLOSED)
+  if (!opts.id && deadline && deadline <= opts.now) return { ok: false, error: 'deadlinePast' };
 
   const placeUrl = form.placeUrl.trim();
   if (placeUrl && !/^https?:\/\/\S+$/i.test(placeUrl)) return { ok: false, error: 'placeUrl' };
@@ -134,8 +161,8 @@ export function buildEventInput(
 
   const golf = opts.sport === 'golf';
   let tee: Date | null = null;
-  if (golf && form.teeTime.trim()) {
-    tee = atTimeOfDay(starts, form.teeTime.trim());
+  if (golf && form.teeTime) {
+    tee = zonedToUtc(form.startDate, form.teeTime, timeZone);
     if (!tee) return { ok: false, error: 'teeTime' };
   }
 
@@ -153,7 +180,7 @@ export function buildEventInput(
       place_url: placeUrl || null,
       capacity,
       recurrence:
-        !opts.id && form.weekly ? `FREQ=WEEKLY;BYDAY=${BYDAY[starts.getDay()]}` : null,
+        !opts.id && form.weekly ? `FREQ=WEEKLY;BYDAY=${BYDAY[weekdayOf(form.startDate)]}` : null,
       round_kind: golf ? form.roundKind : null,
       course_name: golf ? form.courseName.trim() || null : null,
       tee_time: tee?.toISOString() ?? null,

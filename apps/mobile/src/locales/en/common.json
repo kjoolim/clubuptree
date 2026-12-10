@@ -419,17 +419,12 @@
         "tournament": "e.g. December tournament",
         "social": "e.g. Year-end party"
       },
-      "starts": "Starts at",
-      "startsHint": "e.g. 2026-12-19T07:00",
-      "endsTime": "Ends at",
-      "timeHint": "e.g. 12:00 (optional)",
       "place": "Place",
       "placeUrl": "Map link",
       "placeUrlHint": "Paste a Naver or Kakao map link",
       "capacity": "Capacity",
       "capacityHint": "Leave empty for no limit",
       "deadline": "RSVP deadline",
-      "deadlineHint": "e.g. 2026-12-18T20:00 (empty = until start)",
       "weekly": "Repeat weekly",
       "weeklyHint": "Creates 12 weeks on the same weekday",
       "roundKind": "Screen/field",
@@ -439,7 +434,7 @@
       },
       "course": "Course/venue",
       "teeTime": "First tee time",
-      "teeTimeHint": "e.g. 07:12 (if different from meetup time)",
+      "teeTimeHint": "Change it if different from the meetup time",
       "facilitatorsHint": "Members who can make teams/groups for this event",
       "save": "Save",
       "saving": "Saving…",
@@ -447,12 +442,13 @@
       "loadError": "Could not load the event",
       "errors": {
         "title": "Enter a title",
-        "starts": "Enter the start like the example",
-        "endsTime": "Enter a time after the start",
-        "deadline": "Enter a time before the start, like the example",
         "placeUrl": "Enter a link starting with http",
         "capacity": "Enter a number of 1 or more",
-        "teeTime": "Enter it like the example"
+        "teeTime": "Enter it like the example",
+        "start": "Pick a start date and time",
+        "endTime": "Pick a time after the start",
+        "deadline": "Pick a time before the start",
+        "deadlinePast": "That time has passed. Pick another deadline"
       },
       "saved": {
         "title": "Event created",
@@ -464,7 +460,21 @@
         "groups": "Make groups",
         "teams": "Make teams",
         "view": "View event"
-      }
+      },
+      "start": "Starts",
+      "startDate": "Start date",
+      "startTime": "Start time",
+      "endTime": "Ends at",
+      "endTimeEmpty": "Not set",
+      "deadlinePreset": {
+        "dayBefore18": "Day before 6 PM",
+        "sameDay09": "Same day 9 AM",
+        "custom": "Choose"
+      },
+      "deadlineDate": "RSVP deadline date",
+      "deadlineTime": "RSVP deadline time",
+      "deadlineNone": "No deadline",
+      "timeEmpty": "Pick a time"
     },
     "list": {
       "title": "Events",

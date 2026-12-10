@@ -28,6 +28,27 @@ jest.mock('../api', () => ({
   getEventForEdit: (...args: unknown[]) => mockGetForEdit(...args),
 }));
 
+jest.mock('../../../lib/datetime', () => ({
+  ...jest.requireActual('../../../lib/datetime'),
+  deviceTimeZone: () => 'Asia/Seoul',
+}));
+
+// 웹 선택기 대신 값을 직접 넣을 수 있는 입력으로 바꾼다
+jest.mock('../../../lib/platform/pickerInput', () => {
+  const { TextInput } = jest.requireActual('react-native');
+  return {
+    PickerInput: ({
+      value,
+      onChange,
+      accessibilityLabel,
+    }: {
+      value: string;
+      onChange: (v: string) => void;
+      accessibilityLabel: string;
+    }) => <TextInput value={value} onChangeText={onChange} accessibilityLabel={accessibilityLabel} />,
+  };
+});
+
 jest.mock('../../club/membersApi', () => ({
   listClubMembers: () =>
     Promise.resolve([
@@ -70,8 +91,8 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
 
     await fireEvent.press(screen.getByRole('tab', { name: 'events.kind.tournament' }));
     await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '12월 월례회');
-    await fireEvent.changeText(screen.getByLabelText('events.editor.starts'), '2026-12-19T07:00');
-    await fireEvent.changeText(screen.getByLabelText('events.editor.deadline'), '2026-12-18T20:00');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-12-19');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.startTime'), '07:00');
     await fireEvent.changeText(screen.getByLabelText('events.editor.placeUrl'), 'https://naver.me/x');
     await fireEvent.press(screen.getByRole('button', { name: 'events.editor.round.field' }));
     await fireEvent.changeText(screen.getByLabelText('events.editor.course'), '자이 CC');
@@ -89,6 +110,10 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
         round_kind: 'field',
         course_name: '자이 CC',
         place_url: 'https://naver.me/x',
+        starts_at: '2099-12-18T22:00:00.000Z',
+        ends_at: '2099-12-19T01:00:00.000Z',
+        rsvp_deadline: '2099-12-18T09:00:00.000Z',
+        tee_time: '2099-12-18T22:12:00.000Z',
         facilitator_ids: [MEMBER],
       }),
     );
@@ -108,11 +133,12 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     setClub('jokgu');
     const screen = await render(wrap(<EventEditorScreen />));
     await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '정모');
-    await fireEvent.changeText(screen.getByLabelText('events.editor.starts'), '2026-12-19T10:00');
-    await fireEvent.changeText(screen.getByLabelText('events.editor.endsTime'), '09:00');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-12-19');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.startTime'), '10:00');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.endTime'), '09:00');
     await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
     expect(mockUpsert).not.toHaveBeenCalled();
-    expect(screen.getByRole('alert')).toHaveTextContent('events.editor.errors.endsTime');
+    expect(screen.getByRole('alert')).toHaveTextContent('events.editor.errors.endTime');
   });
 
   it('수정 모드는 기존 값을 채우고 저장 후 일정 상세로 간다', async () => {
@@ -123,7 +149,7 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
       club_id: CLUB,
       kind: 'tournament',
       title: '기존 월례회',
-      starts_at: new Date(2026, 11, 19, 7, 0).toISOString(),
+      starts_at: '2099-12-18T22:00:00.000Z',
       ends_at: null,
       place_name: null,
       place_url: null,
