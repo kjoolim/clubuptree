@@ -6,10 +6,12 @@ import { FlatList, Pressable, Text, View } from 'react-native';
 import { getSupabase } from '../../../lib/supabase/client';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { Button } from '../../../ui/Button';
 import { ListRow } from '../../../ui/ListRow';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
+import { canMakeTeams } from '../../teams/api';
 import { getEventDetail, rsvpEvent, type RsvpStatus } from '../rsvpApi';
 
 type Detail = Awaited<ReturnType<typeof getEventDetail>>;
@@ -20,6 +22,8 @@ export function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const clubRole = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.role);
   const isAdmin = clubRole === 'owner' || clubRole === 'admin';
+  const sport = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.sport);
+  const [canPair, setCanPair] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,6 +36,13 @@ export function EventDetailScreen() {
   useEffect(() => {
     void reload().catch(() => setError(true));
   }, [reload]);
+
+  useEffect(() => {
+    if (!id) return;
+    void canMakeTeams(id)
+      .then(setCanPair)
+      .catch(() => setCanPair(false));
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
@@ -97,6 +108,11 @@ export function EventDetailScreen() {
 
   const ev = detail.event;
   const mine = detail.my_rsvp?.status;
+  // 종목별 주요 버튼 (감사 2026-12-10 §2.1): 골프=조편성, 족구=편짜기
+  const pairingLabel =
+    sport === 'golf'
+      ? t(canPair ? 'events.detail.groupsMake' : 'events.detail.groupsMine')
+      : t('events.detail.teams');
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -141,24 +157,15 @@ export function EventDetailScreen() {
                 {t('events.detail.attendance')}
               </Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('events.detail.teams')}
-              onPress={() => router.push(`/event/${id}/teams` as Href)}
-            >
-              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                {t('events.detail.teams')}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('events.detail.groups')}
-              onPress={() => router.push(`/event/${id}/groups` as Href)}
-            >
-              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                {t('events.detail.groups')}
-              </Text>
-            </Pressable>
+            {sport ? (
+              <Button
+                label={pairingLabel}
+                size="lg"
+                onPress={() =>
+                  router.push(`/event/${id}/${sport === 'golf' ? 'groups' : 'teams'}` as Href)
+                }
+              />
+            ) : null}
             {ev.kind === 'tournament' ? (
               <>
                 <Pressable

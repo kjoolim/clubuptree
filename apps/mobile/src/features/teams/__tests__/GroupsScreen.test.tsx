@@ -1,0 +1,255 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { setLocale } from '../../../lib/i18n';
+import { ThemeProvider } from '../../../ui/theme';
+import { useClubStore } from '../../club/clubStore';
+import { GroupsScreen } from '../screens/GroupsScreen';
+
+const CLUB = 'c1111111-1111-4111-8111-111111111111';
+const EVENT = 'e1111111-1111-4111-8111-111111111111';
+const SHEET = 'f1111111-1111-4111-8111-111111111111';
+const u = (n: number) => `a0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
+const mockCanMake = jest.fn();
+const mockSheet = jest.fn();
+const mockBalance = jest.fn();
+const mockSave = jest.fn();
+const mockFinalize = jest.fn();
+const mockShareText = jest.fn();
+
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
+  useLocalSearchParams: () => ({ id: 'e1111111-1111-4111-8111-111111111111' }),
+}));
+
+jest.mock('../../events/rsvpApi', () => ({
+  getEventDetail: () =>
+    Promise.resolve({
+      event: {
+        id: 'e1111111-1111-4111-8111-111111111111',
+        club_id: 'c1111111-1111-4111-8111-111111111111',
+        title: '12월 정기 라운드',
+        starts_at: '2026-12-19T22:00:00.000Z',
+        kind: 'regular',
+      },
+      my_rsvp: { status: 'going' },
+      going: ['김운영', '박총무', '이성민', '정태영', '최민지', '한도윤'].map((name, i) => ({
+        user_id: `a0000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+        name,
+      })),
+      going_count: 6,
+      waitlist_count: 0,
+    }),
+}));
+
+jest.mock('../api', () => ({
+  canMakeTeams: (...args: unknown[]) => mockCanMake(...args),
+  getGolfEventInfo: () =>
+    Promise.resolve({ tee_time: '2026-12-19T22:12:00.000Z', round_kind: 'field', course_name: '위시티CC' }),
+  loadGolfGroupsSheet: (...args: unknown[]) => mockSheet(...args),
+  listGroupHandicaps: () =>
+    Promise.resolve(
+      [12, 18, null, 8, 20, 15].map((h, i) => ({
+        user_id: `a0000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+        handicap: h,
+        source: h == null ? null : 'handicap_field',
+        provisional: h == null,
+      })),
+    ),
+  listSavedGroupConstraints: () => Promise.resolve([]),
+  invokeGroupsBalance: (...args: unknown[]) => mockBalance(...args),
+  saveTeamSheet: (...args: unknown[]) => mockSave(...args),
+  finalizeTeamSheet: (...args: unknown[]) => mockFinalize(...args),
+}));
+
+jest.mock('../../../lib/platform/shareImage', () => ({
+  canRenderCardImage: false,
+  shareCardImage: jest.fn(),
+  saveCardImage: jest.fn(),
+  shareText: (...args: unknown[]) => mockShareText(...args),
+}));
+
+jest.mock('../../../lib/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'a0000000-0000-4000-8000-000000000005' } }),
+}));
+
+jest.mock('../../../lib/datetime', () => ({
+  ...jest.requireActual('../../../lib/datetime'),
+  deviceTimeZone: () => 'Asia/Seoul',
+}));
+
+async function renderScreen() {
+  return await render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      <ThemeProvider>
+        <GroupsScreen />
+      </ThemeProvider>
+    </SafeAreaProvider>,
+  );
+}
+
+async function press(name: string | RegExp) {
+  await fireEvent.press(screen.getByRole('button', { name }));
+}
+
+const finalSheet = {
+  id: SHEET,
+  mode: 'auto',
+  team_count: 2,
+  seed: 7,
+  version: 3,
+  status: 'final',
+  team_slots: [
+    { user_id: u(1), team_no: 1, is_captain: true },
+    { user_id: u(2), team_no: 1, is_captain: false },
+    { user_id: u(3), team_no: 1, is_captain: false },
+    { user_id: u(4), team_no: 2, is_captain: false },
+    { user_id: u(5), team_no: 2, is_captain: true },
+    { user_id: u(6), team_no: 2, is_captain: false },
+  ],
+  team_sheet_groups: [
+    { group_no: 1, tee_time: '2026-12-19T22:12:00+00:00', start_course: 'OUT' },
+    { group_no: 2, tee_time: '2026-12-19T22:20:00+00:00', start_course: 'IN' },
+  ],
+};
+
+describe('SCR-206 GroupsScreen (T-043a)', () => {
+  beforeAll(async () => {
+    await setLocale('ko');
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useClubStore.setState({
+      activeClubId: CLUB,
+      clubs: [{ id: CLUB, name: '위시티 자이 굿샷', sport: 'golf', role: 'owner', level: 1 }],
+    });
+    mockCanMake.mockResolvedValue(true);
+    mockSheet.mockResolvedValue(null);
+    mockSave.mockResolvedValue({ sheet_id: SHEET, version: 1 });
+    mockFinalize.mockResolvedValue(undefined);
+    mockShareText.mockResolvedValue('copied');
+  });
+
+  it('실제 핸디로 자동 조편성하고 조 인원·조 수를 보낸다 (고정 24 아님)', async () => {
+    mockBalance.mockResolvedValue({
+      seed: 42,
+      groups: [
+        { group_no: 1, player_ids: [u(1), u(4), u(5)], avg_handicap: 13.3, captain_id: null },
+        { group_no: 2, player_ids: [u(2), u(3), u(6)], avg_handicap: 16.5, captain_id: null },
+      ],
+      spread: 3.2,
+      repeat_pairs: 0,
+      constraint_violations: 0,
+    });
+    await renderScreen();
+    await screen.findByText('미배정 6명');
+    expect(screen.getByText(/핸디 기록이 없는 회원은 —로 보이고/)).toBeTruthy();
+
+    await press('한 조 2명');
+    expect(screen.getByText('12월 정기 라운드 · 12월 20일 (일) · 출석 6명 · 3조')).toBeTruthy();
+    await press('한 조 3명');
+    expect(screen.getByText('12월 정기 라운드 · 12월 20일 (일) · 출석 6명 · 2조')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: '자동' }));
+    await waitFor(() => expect(mockBalance).toHaveBeenCalled());
+    expect(mockBalance.mock.calls[0][0]).toMatchObject({
+      event_id: EVENT,
+      group_count: 2,
+      group_size: 3,
+      player_ids: [u(1), u(2), u(3), u(4), u(5), u(6)],
+    });
+    await screen.findByText('미배정 0명');
+    expect(screen.getByRole('button', { name: '최민지, 핸디 20' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '이성민, 핸디 기록 없음' })).toBeTruthy();
+    // 1조 (12+8+20)/3=13.3, 2조 (18+15)/2=16.5 → 차 3.2
+    expect(screen.getByText('평균 핸디 13.3 · 3명')).toBeTruthy();
+    expect(screen.getByText('조 평균 핸디 차 3.2 · 조금 기울었어요')).toBeTruthy();
+  });
+
+  it('티타임을 간격으로 채우고, 확정하면 조별 티타임(UTC)·코스를 저장한 뒤 공유 버튼이 나온다', async () => {
+    mockBalance.mockResolvedValue({
+      seed: 1,
+      groups: [
+        { group_no: 1, player_ids: [u(1), u(2), u(3)], avg_handicap: 15, captain_id: u(1) },
+        { group_no: 2, player_ids: [u(4), u(5), u(6)], avg_handicap: 14.3, captain_id: null },
+      ],
+      spread: 0.7,
+      repeat_pairs: 0,
+      constraint_violations: 0,
+    });
+    await renderScreen();
+    await screen.findByText('미배정 6명');
+    await fireEvent.press(screen.getByRole('tab', { name: '자동' }));
+    await screen.findByText('미배정 0명');
+
+    await press('10분 간격');
+    await press('조별 티타임 채우기');
+    await fireEvent.changeText(screen.getByLabelText('1조 시작 코스'), ' OUT ');
+    await press('조편성 확정');
+
+    await waitFor(() => expect(mockFinalize).toHaveBeenCalledWith(SHEET));
+    expect(mockSave.mock.calls[0][0]).toMatchObject({
+      event_id: EVENT,
+      kind: 'golf_groups',
+      mode: 'auto',
+      team_count: 2,
+      groups: [
+        { group_no: 1, tee_time: '2026-12-19T22:12:00.000Z', start_course: 'OUT' },
+        { group_no: 2, tee_time: '2026-12-19T22:22:00.000Z', start_course: null },
+      ],
+    });
+    expect(mockSave.mock.calls[0][0].slots).toContainEqual({ user_id: u(1), team_no: 1, is_captain: true });
+
+    await screen.findByText('조편성을 확정했어요');
+    await press('글로 공유');
+    await waitFor(() => expect(mockShareText).toHaveBeenCalled());
+    const text = mockShareText.mock.calls[0][1] as string;
+    expect(text).toContain('[위시티 자이 굿샷] 12월 정기 라운드 조편성');
+    expect(text).toContain('1조 · 오전 7:12 · OUT');
+    expect(text).toContain('김운영(조장) 12');
+    expect(text).toContain('2조 · 오전 7:22');
+    await screen.findByText('글을 복사했어요. 단톡방에 붙여 넣으세요');
+  });
+
+  it('미배정 회원이 있으면 확정할 수 없다', async () => {
+    await renderScreen();
+    await screen.findByText('미배정 6명');
+    expect(screen.getByRole('button', { name: '조편성 확정' })).toBeDisabled();
+    expect(screen.getByText('미배정 6명을 조에 넣어 주세요')).toBeTruthy();
+
+    await press('김운영');
+    await press('2조로');
+    expect(screen.getByText('미배정 5명')).toBeTruthy();
+  });
+
+  it('회원은 확정된 조편성에서 내 조를 먼저 본다 (핸디는 보이지 않음)', async () => {
+    mockCanMake.mockResolvedValue(false);
+    mockSheet.mockResolvedValue(finalSheet);
+    await renderScreen();
+    await screen.findByRole('header', { name: '내 조' });
+    expect(screen.getByLabelText('내 조, 2조')).toBeTruthy();
+    expect(screen.getByText('오전 7:20 · IN')).toBeTruthy();
+    expect(screen.getByLabelText('최민지, 조장')).toBeTruthy();
+    expect(screen.queryByText(/평균 핸디/)).toBeNull();
+    expect(screen.queryByRole('button', { name: '조편성 확정' })).toBeNull();
+
+    await press('글로 공유');
+    const text = mockShareText.mock.calls[0][1] as string;
+    expect(text).toContain('최민지(조장), 정태영, 한도윤');
+    expect(text).not.toContain('핸디 차');
+  });
+
+  it('회원은 조편성이 확정되기 전이면 기다려 달라는 안내를 본다', async () => {
+    mockCanMake.mockResolvedValue(false);
+    mockSheet.mockResolvedValue({ ...finalSheet, status: 'editing' });
+    await renderScreen();
+    await screen.findByText(/아직 조편성이 확정되지 않았어요/);
+    expect(screen.queryByRole('button', { name: '글로 공유' })).toBeNull();
+  });
+});
