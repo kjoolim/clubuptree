@@ -14,8 +14,9 @@ dist-screens/
 test-results/
 playwright-report/
 
-# 화면 대조 캡처 (CI 아티팩트로 올린다)
-artifacts/screens/
+# 화면 대조 캡처: 원본은 CI 아티팩트로만, 목업 합성본(compare/)은 바뀐 화면만 커밋한다
+artifacts/screens/*
+!artifacts/screens/compare/
 
 # Env
 .env

@@ -2,6 +2,7 @@
 # 화면 대조 캡처 (docs/audits/2026-12-10-conformance-audit.md 3.1)
 # 전제: `supabase start`가 떠 있음. 데모 데이터를 넣고 웹앱을 로컬 Supabase로 빌드한 뒤 캡처한다.
 # 결과: artifacts/screens/<SCR>.png, artifacts/screens/compare/<SCR>.png
+# 화면 PR은 바뀐 화면의 compare/<SCR>.png를 커밋한다(리뷰어가 CI 아티팩트에 접근하지 못함).
 #
 #   bash scripts/screens.sh            # DB 초기화 + 데모 시드 + 빌드 + 캡처
 #   SKIP_RESET=1 bash scripts/screens.sh   # 지금 DB에 데모 시드가 이미 있으면
