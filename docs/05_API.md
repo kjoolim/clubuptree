@@ -12,7 +12,7 @@
 ## 1. 공통 규약
 
 ### 1.1 인증
-- 모든 RPC·Edge Function은 `Authorization: Bearer <supabase access token>` 필요 (예외: `guest-rsvp`, `billing-webhook`)
+- 모든 RPC·Edge Function은 `Authorization: Bearer <supabase access token>` 필요 (예외: `guest-rsvp`, `billing-webhook`, `kakao-oidc`)
 - Edge Function은 토큰으로 사용자 클라이언트를 만들고, 권한 판정은 DB 함수(`is_club_admin` 등)를 호출해 RLS와 같은 기준을 쓴다
 
 ### 1.2 멱등성
@@ -235,6 +235,12 @@
 ```
 - 저장은 하지 않는다. 앱이 결과를 보여주고 `save_team_sheet`로 저장
 - 골프 조편성은 `kind: "golf_groups"`, 핸디캡 기준으로 조별 합이 비슷하게 (조당 2~4명)
+
+### 3.5a `POST /kakao-oidc` (로그인 전, FR-A00, 03 §5.1)
+- `verify_jwt = false`. secrets `KAKAO_REST_API_KEY`·`KAKAO_CLIENT_SECRET`·`KAKAO_REDIRECT_URIS`(쉼표 구분 허용 목록)
+- 인가 주소: `{ "action": "authorize", "redirect_uri": "https://…/auth/kakao", "state": "<base64url 16~128자>", "nonce": "<sha256 hex>" }` → `{ "url": "https://kauth.kakao.com/oauth/authorize?…" }` (scope `openid,profile_nickname,profile_image`)
+- 코드 교환: `{ "action": "exchange", "redirect_uri": "…", "code": "…" }` → `{ "id_token": "…" }`
+- 오류: `VALIDATION_FAILED` 422, `FORBIDDEN` 403(허용 목록에 없는 redirect_uri), `KAKAO_AUTH_FAILED` 400(`details.kakao_error`), `KAKAO_ID_TOKEN_MISSING` 502(카카오 OpenID Connect 꺼짐), `KAKAO_UNAVAILABLE` 502, `KAKAO_NOT_CONFIGURED` 503, `METHOD_NOT_ALLOWED` 405. `message_key`는 모두 `auth.errors.oauthFailed`
 
 ### 3.6 `POST /push-dispatch` (내부, pg_cron 1분)
 - 미발송 `notifications` 중 `scheduled_at <= now()` 조회 → 사용자 설정·방해금지 반영 → `group_key` 묶음 → Expo Push 전송(100개 단위) → `sent_at` 기록, 실패 토큰 삭제
