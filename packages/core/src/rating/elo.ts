@@ -61,6 +61,9 @@ export function eloDelta(input: {
   return round1(k * (s - e) * w);
 }
 
+/** 기록이 없는 회원의 시작 실력 점수 (서버 평균 계산의 coalesce 값과 같다) */
+export const ELO_INITIAL_RATING = 1500;
+
 export function teamAverage(ratings: number[]): number {
   if (ratings.length === 0) {
     throw new Error('팀 레이팅이 비어 있어요');

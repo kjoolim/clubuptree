@@ -66,6 +66,34 @@ export function validateJokguMatch(
   return { ok: true };
 }
 
+/** 끝난 세트의 승리 쪽. 아직 안 끝났거나 규칙에 맞지 않으면 null */
+export function jokguSetWinner(set: JokguSetScore, rules: JokguRules): 1 | 2 | null {
+  if (set.side1 < 0 || set.side2 < 0) return null;
+  return setWinner(set.side1, set.side2, rules);
+}
+
+export type JokguSeriesSummary = {
+  wins1: number;
+  wins2: number;
+  /** 한쪽이 선승 세트 수에 닿았으면 그 쪽 */
+  decidedBy: 1 | 2 | null;
+};
+
+/** 앞에서부터 끝난 세트만 센다. 끝나지 않은 세트를 만나면 거기서 멈춘다 */
+export function summarizeJokguSets(sets: JokguSetScore[], rules: JokguRules): JokguSeriesSummary {
+  let wins1 = 0;
+  let wins2 = 0;
+  for (const s of [...sets].sort((a, b) => a.setNo - b.setNo)) {
+    if (wins1 >= rules.setsToWin || wins2 >= rules.setsToWin) break;
+    const w = jokguSetWinner(s, rules);
+    if (w == null) break;
+    if (w === 1) wins1 += 1;
+    else wins2 += 1;
+  }
+  const decidedBy = wins1 >= rules.setsToWin ? 1 : wins2 >= rules.setsToWin ? 2 : null;
+  return { wins1, wins2, decidedBy };
+}
+
 export function matchWinnerSide(
   sets: JokguSetScore[],
   rules: JokguRules,

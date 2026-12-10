@@ -1,6 +1,7 @@
 /** @clubuptree/core — 순수 도메인 로직 진입점 (T-003 뼈대) */
 export { clamp } from './math/clamp.js';
 export {
+  ELO_INITIAL_RATING,
   eloDelta,
   eloK,
   expectedScore,
@@ -42,10 +43,17 @@ export type {
 } from './teams/balance.js';
 export {
   isCompleteSet,
+  jokguSetWinner,
   matchWinnerSide,
+  summarizeJokguSets,
   validateJokguMatch,
 } from './sports/jokgu.js';
-export type { JokguRules, JokguSetScore, JokguValidation } from './sports/jokgu.js';
+export type {
+  JokguRules,
+  JokguSeriesSummary,
+  JokguSetScore,
+  JokguValidation,
+} from './sports/jokgu.js';
 export { rankTournamentStandings } from './tournament/standings.js';
 export type { StandingRow, StandingRowInput } from './tournament/standings.js';
 export {
