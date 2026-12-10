@@ -3,6 +3,8 @@ import { dirname, join, resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { anonKey, navigateInApp, pickClub, signIn } from "./demo";
+
 // 화면 대조 (docs/audits/2026-12-10-conformance-audit.md 3.1, IMPLEMENTATION_GUIDE §0·§7)
 // 데모 데이터(supabase/seed/demo.sql)로 로그인해 각 화면을 390×844로 캡처하고,
 // 목업과 좌우로 붙인 합성본을 만든다. 픽셀 비교는 하지 않는다(사람이 본다).
@@ -12,10 +14,6 @@ const outDir = join(repoRoot, "artifacts/screens");
 const compareDir = join(outDir, "compare");
 const mockupDir = join(repoRoot, "docs/design/mockups/png");
 
-const supabaseUrl = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
-const anonKey = process.env.SUPABASE_ANON_KEY ?? "";
-
-const DEMO = { email: "demo@clubuptree.test", password: "demo-pass-1234" };
 const EVENT = {
   golfRegular: "e0000000-0000-4000-8000-000000000001",
   golfTournamentDone: "e0000000-0000-4000-8000-000000000002",
@@ -64,43 +62,6 @@ const GOLF: Shot[] = [
   { scr: "SCR-208", title: "월례회 순위", path: `/tournament/${EVENT.golfTournamentDone}` },
   { scr: "SCR-403", title: "일정 만들기", path: "/event/new" },
 ];
-
-async function demoSession() {
-  const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: anonKey, "Content-Type": "application/json" },
-    body: JSON.stringify(DEMO),
-  });
-  if (!res.ok) throw new Error(`demo login failed: ${res.status} ${await res.text()}`);
-  return (await res.json()) as Record<string, unknown>;
-}
-
-async function signIn(page: Page) {
-  const session = await demoSession();
-  const storageKey = `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
-  await page.addInitScript(
-    ([key, value]) => {
-      localStorage.setItem(key, value);
-      localStorage.setItem("clubuptree:onboardingDone", "1");
-    },
-    [storageKey, JSON.stringify(session)] as const,
-  );
-}
-
-async function pickClub(page: Page, name: string) {
-  await page.goto("/club/switch");
-  await page.getByLabel(new RegExp(name)).first().click();
-  await page.waitForURL("**/home");
-}
-
-/** 활성 클럽이 메모리에만 있어서 새로고침 없이 앱 안에서 이동한다 */
-async function navigateInApp(page: Page, path: string) {
-  await page.evaluate((to) => {
-    window.history.pushState({}, "", to);
-    window.dispatchEvent(new PopStateEvent("popstate", { state: {} }));
-  }, path);
-  await page.waitForFunction((to) => window.location.pathname === to, path);
-}
 
 async function settle(page: Page, ready?: RegExp) {
   if (ready)

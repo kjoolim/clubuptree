@@ -78,6 +78,7 @@
 | ID | 제목 | 근거 | 완료 조건 | 선행 | P |
 |---|---|---|---|---|---|
 | T-020 | 일정 스키마·생성 | FR-A04, 04 §3 | 마이그레이션 `0002_events.sql`(events, event_facilitators, event_rsvps, event_guest_rsvps, attendance, no_shows, notices, notice_reads), RPC `upsert_event`(RRULE → 12주 인스턴스), 일정 생성·수정 화면 SCR-403 | T-004 | P0 |
+| T-020a | 일정 편집 보강 (감사 2026-12-10 §2.2·3.3-1) | FR-A04, B27, SCR-403 | 유형(정기/월례회/친목), 종료 시각, 응답 마감, 지도 링크, 진행자, 골프 라운드 정보(스크린/필드·코스·첫 티타임, `0054_event_editor.sql`), 수정 화면 `/event/[id]/edit`, 저장 후 다음 행동 안내. E2E: 화면에서 월례회 생성 → 일정 상세에 핸디·일괄 입력·순위·시상 진입 | T-020 | P0 |
 | T-021 | 일정 목록·상세·참석 응답 | FR-A05, FLOW-02, SCR-102·402 | RPC `rsvp`(정원·대기·자동 승격), 하단 고정 응답 버튼, 참석 인원 Realtime, 아웃박스 경유, 클럽 홈 `next_event` 블록 | T-020, T-009 | P0 |
 | T-022 | 출석 | FR-A09, A11, FLOW-03, SCR-404·405 | 운영진 명단 체크(응답자 기본 체크), QR(30초 갱신 서명 토큰) 표시·스캔, `confirm_attendance`(노쇼 기록) | T-021 | P0 |
 | T-023 | 공지 | FR-A07, SCR-103·410 | 작성·고정·읽음 수, 홈 `pinned_notice` 블록 | T-020 | P0 |

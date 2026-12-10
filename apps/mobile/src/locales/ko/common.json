@@ -402,16 +402,69 @@
   "events": {
     "editor": {
       "title": "일정 만들기",
+      "editTitle": "일정 수정",
+      "kind": "일정 유형",
+      "kindHint": {
+        "regular": "매주·매달 하는 모임이에요",
+        "tournament": "순위·핸디·시상까지 관리하는 대회예요",
+        "social": "회식·야유회처럼 기록 없는 모임이에요"
+      },
+      "sectionBasic": "언제·어디서",
+      "sectionRsvp": "참석 받기",
+      "sectionGolf": "골프 라운드",
+      "sectionFacilitators": "진행자",
       "name": "제목",
+      "namePlaceholder": {
+        "regular": "예: 토요 정기 모임",
+        "tournament": "예: 12월 월례회",
+        "social": "예: 송년회"
+      },
       "starts": "시작 일시",
-      "startsHint": "형식 YYYY-MM-DDTHH:mm (기기 로컬)",
+      "startsHint": "예: 2026-12-19T07:00",
+      "endsTime": "끝나는 시각",
+      "timeHint": "예: 12:00 (비워도 돼요)",
       "place": "장소",
+      "placeUrl": "지도 링크",
+      "placeUrlHint": "네이버·카카오 지도 주소를 붙여 넣어요",
       "capacity": "정원",
-      "weekly": "반복",
-      "weeklyOff": "없음",
-      "weeklyOn": "매주 같은 요일",
+      "capacityHint": "비우면 정원 없이 받아요",
+      "deadline": "응답 마감",
+      "deadlineHint": "예: 2026-12-18T20:00 (비우면 시작 전까지)",
+      "weekly": "매주 반복",
+      "weeklyHint": "같은 요일로 12주 만들어요",
+      "roundKind": "스크린/필드",
+      "round": {
+        "screen": "스크린",
+        "field": "필드"
+      },
+      "course": "코스·매장",
+      "teeTime": "첫 티타임",
+      "teeTimeHint": "예: 07:12 (모임 시간과 다르면 적어요)",
+      "facilitatorsHint": "이 일정의 편짜기·조편성을 맡길 회원을 골라요",
       "save": "저장",
-      "error": "일정을 저장하지 못했어요"
+      "saving": "저장 중…",
+      "error": "일정을 저장하지 못했어요",
+      "loadError": "일정을 불러오지 못했어요",
+      "errors": {
+        "title": "제목을 적어 주세요",
+        "starts": "시작 일시를 예시처럼 적어 주세요",
+        "endsTime": "시작보다 늦은 시각을 적어 주세요",
+        "deadline": "시작 전 시각을 예시처럼 적어 주세요",
+        "placeUrl": "http로 시작하는 주소를 넣어 주세요",
+        "capacity": "1 이상 숫자를 적어 주세요",
+        "teeTime": "예시처럼 적어 주세요"
+      },
+      "saved": {
+        "title": "일정을 만들었어요",
+        "hint": {
+          "regular": "회원에게 알림이 갔어요. 이제 편을 나눠 볼까요?",
+          "tournament": "회원에게 알림이 갔어요. 참석이 모이면 조를 짜 보세요.",
+          "social": "회원에게 알림이 갔어요."
+        },
+        "groups": "조편성 하러 가기",
+        "teams": "편짜기 하러 가기",
+        "view": "일정 보기"
+      }
     },
     "list": {
       "title": "일정",
@@ -432,7 +485,8 @@
       "teams": "편짜기",
       "groups": "골프 조편성",
       "standings": "월례회 순위",
-      "bulkResults": "성적 일괄 입력"
+      "bulkResults": "성적 일괄 입력",
+      "edit": "일정 수정"
     },
     "attendance": {
       "title": "출석 체크",
@@ -460,6 +514,11 @@
       "title": "다음 일정",
       "empty": "예정된 일정이 없어요",
       "cta": "참석 응답"
+    },
+    "kind": {
+      "regular": "정기 모임",
+      "tournament": "월례회",
+      "social": "친목"
     }
   },
   "match": {
