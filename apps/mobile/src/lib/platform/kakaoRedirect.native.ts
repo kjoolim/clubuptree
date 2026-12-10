@@ -4,6 +4,8 @@
  */
 export type KakaoRedirectAdapter = {
   supported: boolean;
+  /** 콜백 주소의 origin. state·nonce가 탭 sessionStorage에 있으므로 지금 열린 origin이어야 한다 */
+  origin(): string | null;
   savePending(value: string): void;
   takePending(): string | null;
   open(url: string): void;
@@ -11,6 +13,9 @@ export type KakaoRedirectAdapter = {
 
 export const kakaoRedirect: KakaoRedirectAdapter = {
   supported: false,
+  origin() {
+    return null;
+  },
   savePending() {},
   takePending() {
     return null;

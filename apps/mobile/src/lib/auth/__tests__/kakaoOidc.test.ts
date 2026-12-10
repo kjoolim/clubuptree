@@ -6,6 +6,7 @@ const mockSignInWithIdToken = jest.fn();
 const mockOpen = jest.fn();
 let mockPending: string | null = null;
 let mockSupported = true;
+let mockOrigin = 'https://app.example';
 
 jest.mock('../../../features/auth/api', () => ({
   requestKakaoAuthorizeUrl: (input: unknown) => mockRequestAuthorizeUrl(input),
@@ -18,6 +19,7 @@ jest.mock('../../platform/kakaoRedirect', () => ({
     get supported() {
       return mockSupported;
     },
+    origin: () => mockOrigin,
     savePending: (value: string) => {
       mockPending = value;
     },
@@ -30,7 +32,7 @@ jest.mock('../../platform/kakaoRedirect', () => ({
   },
 }));
 
-jest.mock('../../env', () => ({ getSiteUrl: () => 'https://app.example' }));
+jest.mock('../../env', () => ({ getSiteUrl: () => 'http://localhost:8081' }));
 
 const AUTHORIZE_URL = 'https://kauth.kakao.com/oauth/authorize?client_id=k';
 
@@ -38,6 +40,7 @@ describe('카카오 OIDC 로그인', () => {
   beforeEach(() => {
     mockPending = null;
     mockSupported = true;
+    mockOrigin = 'https://app.example';
     mockRequestAuthorizeUrl.mockReset().mockResolvedValue(AUTHORIZE_URL);
     mockExchange.mockReset().mockResolvedValue('id.token.value');
     mockSignInWithIdToken.mockReset().mockResolvedValue(undefined);
@@ -67,6 +70,19 @@ describe('카카오 OIDC 로그인', () => {
       nonce: await sha256Hex(pending.nonce),
     });
     expect(mockOpen).toHaveBeenCalledWith(AUTHORIZE_URL);
+  });
+
+  it('콜백 주소는 설정된 사이트 주소가 아니라 지금 열린 origin을 따른다', async () => {
+    mockOrigin = 'https://clubuptree-git-preview.vercel.app';
+    await startKakaoLogin();
+    expect(mockRequestAuthorizeUrl).toHaveBeenCalledWith(
+      expect.objectContaining({
+        redirect_uri: 'https://clubuptree-git-preview.vercel.app/auth/kakao',
+      }),
+    );
+    expect(JSON.parse(mockPending ?? '{}').redirectUri).toBe(
+      'https://clubuptree-git-preview.vercel.app/auth/kakao',
+    );
   });
 
   it('리다이렉트를 못 쓰는 플랫폼(2차 네이티브)에서는 시작하지 않는다', async () => {

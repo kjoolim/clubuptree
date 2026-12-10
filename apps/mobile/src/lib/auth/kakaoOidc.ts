@@ -3,7 +3,6 @@ import {
   requestKakaoAuthorizeUrl,
   signInWithKakaoIdToken,
 } from '../../features/auth/api';
-import { getSiteUrl } from '../env';
 import { kakaoRedirect } from '../platform/kakaoRedirect';
 import { KAKAO_CALLBACK_PATH } from './redirect';
 import type { SignInEmailResult } from './types';
@@ -17,8 +16,11 @@ import type { SignInEmailResult } from './types';
  */
 type Pending = { state: string; nonce: string; redirectUri: string };
 
+/** 설정값(EXPO_PUBLIC_SITE_URL·Supabase Site URL)이 아니라 지금 열린 origin을 쓴다 */
 export function getKakaoRedirectUri(): string {
-  return `${getSiteUrl()}${KAKAO_CALLBACK_PATH}`;
+  const origin = kakaoRedirect.origin();
+  if (!origin) throw new Error('KAKAO_LOGIN_UNSUPPORTED');
+  return `${origin}${KAKAO_CALLBACK_PATH}`;
 }
 
 function base64Url(bytes: Uint8Array): string {

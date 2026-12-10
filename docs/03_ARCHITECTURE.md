@@ -216,7 +216,7 @@ clubuptree/
 - 순서 (웹앱):
   1. 앱이 `state`·`nonce`(32바이트 난수)를 만들어 같은 탭 sessionStorage에 둔다 (`src/lib/platform/kakaoRedirect.web.ts`).
   2. Edge `kakao-oidc`(`action: authorize`)가 카카오 인가 주소를 돌려준다. 카카오에는 `sha256(nonce)` hex를 보낸다.
-  3. 카카오가 `{사이트}/auth/kakao?code&state`로 돌려보낸다. 앱은 `state`를 비교한다.
+  3. 카카오가 `{지금 열린 origin}/auth/kakao?code&state`로 돌려보낸다. 앱은 `state`를 비교한다. 콜백 주소는 `EXPO_PUBLIC_SITE_URL`이나 Supabase Site URL이 아니라 `window.location.origin`에서 만든다(state·nonce가 그 origin의 sessionStorage에 있음). 그 주소는 카카오 Redirect URI와 `KAKAO_REDIRECT_URIS` 양쪽에 정확히 등록돼 있어야 한다.
   4. Edge `kakao-oidc`(`action: exchange`)가 Client Secret으로 코드를 교환해 **id_token만** 돌려준다(카카오 access·refresh token은 앱에 넘기지 않음).
   5. 앱이 `signInWithIdToken({ provider: 'kakao', token, nonce })`를 부른다. nonce는 해시 전 원래 값이고, GoTrue가 `sha256(nonce)`를 id_token의 `nonce`와 비교한다.
 - Client Secret·REST API 키·허용 Redirect URI는 Edge Function secrets(`KAKAO_CLIENT_SECRET`, `KAKAO_REST_API_KEY`, `KAKAO_REDIRECT_URIS`)에만 둔다. 웹 번들에는 넣지 않는다. Edge는 `KAKAO_REDIRECT_URIS`에 없는 `redirect_uri`를 거절한다.
