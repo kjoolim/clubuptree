@@ -121,6 +121,17 @@ export function EventDetailScreen() {
             ) : null}
             {error ? <Banner tone="danger" message={t('events.detail.error')} /> : null}
             <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.detail.attendees')}</Text>
+            {isAdmin ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('events.detail.edit')}
+                onPress={() => router.push(`/event/${id}/edit` as Href)}
+              >
+                <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+                  {t('events.detail.edit')}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={t('events.detail.attendance')}

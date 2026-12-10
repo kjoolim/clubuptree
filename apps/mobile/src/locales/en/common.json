@@ -402,16 +402,79 @@
   "events": {
     "editor": {
       "title": "Create event",
+      "editTitle": "Edit event",
+      "kind": "Event type",
+      "kindHint": {
+        "regular": "A recurring meetup",
+        "tournament": "A tournament with standings, handicaps and awards",
+        "social": "A social gathering without records"
+      },
+      "sectionBasic": "When & where",
+      "sectionRsvp": "RSVP",
+      "sectionGolf": "Golf round",
+      "sectionFacilitators": "Facilitators",
       "name": "Title",
-      "starts": "Starts at",
-      "startsHint": "Format YYYY-MM-DDTHH:mm (device local)",
+      "namePlaceholder": {
+        "regular": "e.g. Saturday meetup",
+        "tournament": "e.g. December tournament",
+        "social": "e.g. Year-end party"
+      },
       "place": "Place",
+      "placeUrl": "Map link",
+      "placeUrlHint": "Paste a Naver or Kakao map link",
       "capacity": "Capacity",
-      "weekly": "Repeat",
-      "weeklyOff": "None",
-      "weeklyOn": "Weekly same weekday",
+      "capacityHint": "Leave empty for no limit",
+      "deadline": "RSVP deadline",
+      "weekly": "Repeat weekly",
+      "weeklyHint": "Creates 12 weeks on the same weekday",
+      "roundKind": "Screen/field",
+      "round": {
+        "screen": "Screen",
+        "field": "Field"
+      },
+      "course": "Course/venue",
+      "teeTime": "First tee time",
+      "teeTimeHint": "Change it if different from the meetup time",
+      "facilitatorsHint": "Members who can make teams/groups for this event",
       "save": "Save",
-      "error": "Could not save the event"
+      "saving": "Saving…",
+      "error": "Could not save the event",
+      "loadError": "Could not load the event",
+      "errors": {
+        "title": "Enter a title",
+        "placeUrl": "Enter a link starting with http",
+        "capacity": "Enter a number of 1 or more",
+        "teeTime": "Enter it like the example",
+        "start": "Pick a start date and time",
+        "endTime": "Pick a time after the start",
+        "deadline": "Pick a time before the start",
+        "deadlinePast": "That time has passed. Pick another deadline"
+      },
+      "saved": {
+        "title": "Event created",
+        "hint": {
+          "regular": "Members were notified. Ready to make teams?",
+          "tournament": "Members were notified. Make groups once RSVPs come in.",
+          "social": "Members were notified."
+        },
+        "groups": "Make groups",
+        "teams": "Make teams",
+        "view": "View event"
+      },
+      "start": "Starts",
+      "startDate": "Start date",
+      "startTime": "Start time",
+      "endTime": "Ends at",
+      "endTimeEmpty": "Not set",
+      "deadlinePreset": {
+        "dayBefore18": "Day before 6 PM",
+        "sameDay09": "Same day 9 AM",
+        "custom": "Choose"
+      },
+      "deadlineDate": "RSVP deadline date",
+      "deadlineTime": "RSVP deadline time",
+      "deadlineNone": "No deadline",
+      "timeEmpty": "Pick a time"
     },
     "list": {
       "title": "Events",
@@ -432,7 +495,8 @@
       "teams": "Make teams",
       "groups": "Golf groups",
       "standings": "Tournament standings",
-      "bulkResults": "Bulk score entry"
+      "bulkResults": "Bulk score entry",
+      "edit": "Edit event"
     },
     "attendance": {
       "title": "Attendance",
@@ -460,6 +524,11 @@
       "title": "Next event",
       "empty": "No upcoming events",
       "cta": "RSVP"
+    },
+    "kind": {
+      "regular": "Regular",
+      "tournament": "Tournament",
+      "social": "Social"
     }
   },
   "match": {

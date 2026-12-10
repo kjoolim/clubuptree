@@ -1,69 +1,149 @@
-import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
+import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { Button } from '../../../ui/Button';
+import { Card } from '../../../ui/Card';
+import { Chip } from '../../../ui/Chip';
+import { DateField } from '../../../ui/DateField';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
+import { Skeleton } from '../../../ui/Skeleton';
+import { TimeField } from '../../../ui/TimeField';
+import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
+import { deviceTimeZone } from '../../../lib/datetime';
 import { useClubStore } from '../../club/clubStore';
-import { upsertEvent } from '../api';
+import { listClubMembers } from '../../club/membersApi';
+import { getEventForEdit, upsertEvent, type EventKind } from '../api';
+import {
+  buildEventInput,
+  emptyForm,
+  formFromEvent,
+  nextActionAfterSave,
+  withStartTime,
+  type DeadlinePreset,
+  type EventForm,
+  type EventFormError,
+} from '../eventForm';
 
-function toLocalInputValue(d: Date) {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: theme.space[1] }}>
+      <Text style={{ ...theme.text.label, color: theme.colors.ink }}>{label}</Text>
+      {children}
+      {error ? (
+        <Text accessibilityRole="alert" style={{ ...theme.text.caption, color: theme.colors.danger }}>
+          {error}
+        </Text>
+      ) : hint ? (
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{hint}</Text>
+      ) : null}
+    </View>
+  );
 }
 
-function parseLocalInput(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? null : d;
+function SectionTitle({ children }: { children: string }) {
+  const theme = useTheme();
+  return (
+    <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
+      {children}
+    </Text>
+  );
 }
 
+type Member = Awaited<ReturnType<typeof listClubMembers>>[number];
+type Saved = { id: string; kind: EventKind };
+
+/** SCR-403 일정 만들기/수정 (FR-A04, FR-B27, 감사 2.2 · T-020a) */
 export function EventEditorScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
-  const { activeClubId } = useClubStore();
-  const defaultStart = new Date();
-  defaultStart.setMinutes(0, 0, 0);
-  defaultStart.setHours(defaultStart.getHours() + 1);
+  const { id: editId } = useLocalSearchParams<{ id?: string }>();
+  const activeClub = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId));
+  const clubId = activeClub?.id ?? null;
+  const sport = activeClub?.sport ?? 'jokgu';
 
-  const [title, setTitle] = useState('');
-  const [startsLocal, setStartsLocal] = useState(toLocalInputValue(defaultStart));
-  const [placeName, setPlaceName] = useState('');
-  const [capacity, setCapacity] = useState('16');
-  const [weekly, setWeekly] = useState<'off' | 'on'>('off');
-  const [error, setError] = useState(false);
+  const [timeZone] = useState(deviceTimeZone);
+  const [form, setForm] = useState<EventForm>(() => emptyForm(new Date(), timeZone));
+  const [loading, setLoading] = useState(Boolean(editId));
+  const [loadError, setLoadError] = useState(false);
+  const [fieldError, setFieldError] = useState<EventFormError | null>(null);
+  const [saveError, setSaveError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [saved, setSaved] = useState<Saved | null>(null);
+
+  useEffect(() => {
+    if (!editId) return;
+    let alive = true;
+    getEventForEdit(editId)
+      .then((ev) => alive && setForm(formFromEvent(ev, timeZone)))
+      .catch(() => alive && setLoadError(true))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [editId, timeZone]);
+
+  useEffect(() => {
+    if (!clubId) return;
+    let alive = true;
+    listClubMembers(clubId)
+      .then((list) => alive && setMembers(list))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [clubId]);
+
+  function set<K extends keyof EventForm>(key: K, value: EventForm[K]) {
+    setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  function toggleFacilitator(userId: string) {
+    setForm((f) => ({
+      ...f,
+      facilitatorIds: f.facilitatorIds.includes(userId)
+        ? f.facilitatorIds.filter((x) => x !== userId)
+        : [...f.facilitatorIds, userId],
+    }));
+  }
 
   async function save() {
-    if (!activeClubId) return;
-    const starts = parseLocalInput(startsLocal);
-    if (!starts || title.trim().length < 1) {
-      setError(true);
+    if (!clubId) return;
+    const built = buildEventInput(form, { clubId, sport, timeZone, now: new Date(), id: editId });
+    if (!built.ok) {
+      setFieldError(built.error);
       return;
     }
-    const ends = new Date(starts.getTime() + 2 * 60 * 60 * 1000);
-    const byday = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][starts.getDay()];
+    setFieldError(null);
+    setSaveError(false);
     setBusy(true);
-    setError(false);
     try {
-      const id = await upsertEvent({
-        club_id: activeClubId,
-        title: title.trim(),
-        starts_at: starts.toISOString(),
-        ends_at: ends.toISOString(),
-        place_name: placeName.trim() || null,
-        capacity: capacity ? Number(capacity) : null,
-        recurrence: weekly === 'on' ? `FREQ=WEEKLY;BYDAY=${byday}` : null,
-        kind: 'regular',
-      });
-      router.replace(`/event/${id}` as Href);
+      const id = await upsertEvent(built.input);
+      if (editId) {
+        router.replace(`/event/${id}` as Href);
+      } else {
+        setSaved({ id, kind: form.kind });
+      }
     } catch {
-      setError(true);
+      setSaveError(true);
     } finally {
       setBusy(false);
     }
@@ -79,57 +159,272 @@ export function EventEditorScreen() {
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.space[3],
   } as const;
+  const labelStyle = { ...theme.text.label, color: theme.colors.ink };
+  const hintStyle = { ...theme.text.caption, color: theme.colors.inkMuted };
+  const errorFor = (key: EventFormError) =>
+    fieldError === key ? t(`events.editor.errors.${key}`) : undefined;
+
+  if (saved) {
+    const next = nextActionAfterSave(saved.kind, sport);
+    return (
+      <View style={{ flex: 1, padding: theme.space[4], gap: theme.space[3], backgroundColor: theme.colors.bg }}>
+        <Card emphasized accessibilityLabel={t('events.editor.saved.title')}>
+          <View style={{ gap: theme.space[2] }}>
+            <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+              {t('events.editor.saved.title')}
+            </Text>
+            <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+              {t(`events.editor.saved.hint.${saved.kind}`)}
+            </Text>
+          </View>
+        </Card>
+        {next ? (
+          <Button
+            size="lg"
+            label={t(`events.editor.saved.${next}`)}
+            onPress={() => router.replace(`/event/${saved.id}/${next}` as Href)}
+          />
+        ) : null}
+        <Button
+          size="lg"
+          variant={next ? 'secondary' : 'primary'}
+          label={t('events.editor.saved.view')}
+          onPress={() => router.replace(`/event/${saved.id}` as Href)}
+        />
+      </View>
+    );
+  }
+
+  const title = editId ? t('events.editor.editTitle') : t('events.editor.title');
 
   return (
-    <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], backgroundColor: theme.colors.bg }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-        {t('events.editor.title')}
-      </Text>
-      {error ? <Banner tone="danger" message={t('events.editor.error')} /> : null}
+    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScrollView
+        contentContainerStyle={{ padding: theme.space[4], gap: theme.space[4], paddingBottom: theme.space[8] }}
+      >
+        <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+          {title}
+        </Text>
+        {loadError ? <Banner tone="danger" message={t('events.editor.loadError')} /> : null}
+        {saveError ? <Banner tone="danger" message={t('events.editor.error')} /> : null}
 
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.editor.name')}</Text>
-      <TextInput value={title} onChangeText={setTitle} accessibilityLabel={t('events.editor.name')} style={inputStyle} />
+        {loading ? (
+          <View style={{ gap: theme.space[3] }}>
+            <Skeleton height={theme.size.touchMin} />
+            <Skeleton height={theme.size.touchMin * 4} />
+            <Skeleton height={theme.size.touchMin * 3} />
+          </View>
+        ) : (
+          <>
+            <View style={{ gap: theme.space[2] }}>
+              <Text style={labelStyle}>{t('events.editor.kind')}</Text>
+              <SegmentedControl
+                accessibilityLabel={t('events.editor.kind')}
+                options={[
+                  { value: 'regular', label: t('events.kind.regular') },
+                  { value: 'tournament', label: t('events.kind.tournament') },
+                  { value: 'social', label: t('events.kind.social') },
+                ]}
+                value={form.kind}
+                onChange={(v) => set('kind', v as EventKind)}
+              />
+              <Text style={hintStyle}>{t(`events.editor.kindHint.${form.kind}`)}</Text>
+            </View>
 
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.editor.starts')}</Text>
-      <TextInput
-        value={startsLocal}
-        onChangeText={setStartsLocal}
-        accessibilityLabel={t('events.editor.starts')}
-        autoCapitalize="none"
-        style={inputStyle}
-      />
-      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('events.editor.startsHint')}</Text>
+            <Card>
+              <View style={{ gap: theme.space[3] }}>
+                <SectionTitle>{t('events.editor.sectionBasic')}</SectionTitle>
+                <Field label={t('events.editor.name')} error={errorFor('title')}>
+                  <TextInput
+                    value={form.title}
+                    onChangeText={(v) => set('title', v)}
+                    accessibilityLabel={t('events.editor.name')}
+                    placeholder={t(`events.editor.namePlaceholder.${form.kind}`)}
+                    placeholderTextColor={theme.colors.lineStrong}
+                    maxLength={80}
+                    style={inputStyle}
+                  />
+                </Field>
+                <Field label={t('events.editor.start')} error={errorFor('start')}>
+                  <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
+                    <View style={{ flex: 3 }}>
+                      <DateField
+                        value={form.startDate}
+                        onChange={(v) => set('startDate', v)}
+                        accessibilityLabel={t('events.editor.startDate')}
+                        invalid={fieldError === 'start'}
+                      />
+                    </View>
+                    <View style={{ flex: 2 }}>
+                      <TimeField
+                        value={form.startTime}
+                        onChange={(v) => setForm((f) => withStartTime(f, v))}
+                        accessibilityLabel={t('events.editor.startTime')}
+                        invalid={fieldError === 'start'}
+                      />
+                    </View>
+                  </View>
+                </Field>
+                <Field label={t('events.editor.endTime')} error={errorFor('endTime')}>
+                  <TimeField
+                    value={form.endTime}
+                    onChange={(v) => set('endTime', v)}
+                    accessibilityLabel={t('events.editor.endTime')}
+                    placeholder={t('events.editor.endTimeEmpty')}
+                    invalid={fieldError === 'endTime'}
+                  />
+                </Field>
+                <Field label={t('events.editor.place')}>
+                  <TextInput
+                    value={form.placeName}
+                    onChangeText={(v) => set('placeName', v)}
+                    accessibilityLabel={t('events.editor.place')}
+                    maxLength={80}
+                    style={inputStyle}
+                  />
+                </Field>
+                <Field label={t('events.editor.placeUrl')} hint={t('events.editor.placeUrlHint')} error={errorFor('placeUrl')}>
+                  <TextInput
+                    value={form.placeUrl}
+                    onChangeText={(v) => set('placeUrl', v)}
+                    accessibilityLabel={t('events.editor.placeUrl')}
+                    autoCapitalize="none"
+                    keyboardType="url"
+                    style={inputStyle}
+                  />
+                </Field>
+              </View>
+            </Card>
 
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.editor.place')}</Text>
-      <TextInput value={placeName} onChangeText={setPlaceName} accessibilityLabel={t('events.editor.place')} style={inputStyle} />
+            <Card>
+              <View style={{ gap: theme.space[3] }}>
+                <SectionTitle>{t('events.editor.sectionRsvp')}</SectionTitle>
+                <Field label={t('events.editor.capacity')} hint={t('events.editor.capacityHint')} error={errorFor('capacity')}>
+                  <TextInput
+                    value={form.capacity}
+                    onChangeText={(v) => set('capacity', v)}
+                    keyboardType="number-pad"
+                    accessibilityLabel={t('events.editor.capacity')}
+                    style={inputStyle}
+                  />
+                </Field>
+                <Field label={t('events.editor.deadline')} error={errorFor('deadline') ?? errorFor('deadlinePast')}>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                    {(['dayBefore18', 'sameDay09', 'custom'] as const).map((p: DeadlinePreset) => (
+                      <Chip
+                        key={p}
+                        label={t(`events.editor.deadlinePreset.${p}`)}
+                        selected={form.deadlinePreset === p}
+                        onPress={() => set('deadlinePreset', p)}
+                      />
+                    ))}
+                  </View>
+                  {form.deadlinePreset === 'custom' ? (
+                    <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
+                      <View style={{ flex: 3 }}>
+                        <DateField
+                          value={form.deadlineDate}
+                          onChange={(v) => set('deadlineDate', v)}
+                          accessibilityLabel={t('events.editor.deadlineDate')}
+                          placeholder={t('events.editor.deadlineNone')}
+                          invalid={fieldError === 'deadline'}
+                        />
+                      </View>
+                      <View style={{ flex: 2 }}>
+                        <TimeField
+                          value={form.deadlineTime}
+                          onChange={(v) => set('deadlineTime', v)}
+                          accessibilityLabel={t('events.editor.deadlineTime')}
+                          placeholder={t('events.editor.timeEmpty')}
+                          invalid={fieldError === 'deadline'}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
+                </Field>
+                {editId ? null : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={labelStyle}>{t('events.editor.weekly')}</Text>
+                      <Text style={hintStyle}>{t('events.editor.weeklyHint')}</Text>
+                    </View>
+                    <Toggle
+                      value={form.weekly}
+                      onValueChange={(v) => set('weekly', v)}
+                      accessibilityLabel={t('events.editor.weekly')}
+                    />
+                  </View>
+                )}
+              </View>
+            </Card>
 
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.editor.capacity')}</Text>
-      <TextInput
-        value={capacity}
-        onChangeText={setCapacity}
-        keyboardType="number-pad"
-        accessibilityLabel={t('events.editor.capacity')}
-        style={inputStyle}
-      />
+            {sport === 'golf' ? (
+              <Card>
+                <View style={{ gap: theme.space[3] }}>
+                  <SectionTitle>{t('events.editor.sectionGolf')}</SectionTitle>
+                  <View style={{ gap: theme.space[1] }}>
+                    <Text style={labelStyle}>{t('events.editor.roundKind')}</Text>
+                    <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
+                      {(['screen', 'field'] as const).map((k) => (
+                        <Chip
+                          key={k}
+                          label={t(`events.editor.round.${k}`)}
+                          selected={form.roundKind === k}
+                          onPress={() => set('roundKind', form.roundKind === k ? null : k)}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                  <Field label={t('events.editor.course')}>
+                    <TextInput
+                      value={form.courseName}
+                      onChangeText={(v) => set('courseName', v)}
+                      accessibilityLabel={t('events.editor.course')}
+                      maxLength={80}
+                      style={inputStyle}
+                    />
+                  </Field>
+                  <Field label={t('events.editor.teeTime')} hint={t('events.editor.teeTimeHint')} error={errorFor('teeTime')}>
+                    <TimeField
+                      value={form.teeTime}
+                      onChange={(v) => set('teeTime', v)}
+                      accessibilityLabel={t('events.editor.teeTime')}
+                      placeholder={t('events.editor.timeEmpty')}
+                      invalid={fieldError === 'teeTime'}
+                    />
+                  </Field>
+                </View>
+              </Card>
+            ) : null}
 
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.editor.weekly')}</Text>
-      <SegmentedControl
-        options={[
-          { value: 'off', label: t('events.editor.weeklyOff') },
-          { value: 'on', label: t('events.editor.weeklyOn') },
+            <Card>
+              <View style={{ gap: theme.space[2] }}>
+                <SectionTitle>{t('events.editor.sectionFacilitators')}</SectionTitle>
+                <Text style={hintStyle}>{t('events.editor.facilitatorsHint')}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                  {members.map((m) => (
+                    <Chip
+                      key={m.user_id}
+                      label={m.name}
+                      selected={form.facilitatorIds.includes(m.user_id)}
+                      onPress={() => toggleFacilitator(m.user_id)}
+                    />
+                  ))}
+                </View>
+              </View>
+            </Card>
+          </>
+        )}
+      </ScrollView>
+      <BottomActionBar
+        actions={[
+          {
+            label: busy ? t('events.editor.saving') : t('events.editor.save'),
+            onPress: () => void save(),
+            disabled: busy || loading || loadError || !clubId,
+          },
         ]}
-        value={weekly}
-        onChange={(v) => setWeekly(v as 'off' | 'on')}
-        accessibilityLabel={t('events.editor.weekly')}
       />
-
-      <Button
-        label={t('events.editor.save')}
-        onPress={() => void save()}
-        loading={busy}
-        disabled={!activeClubId}
-        accessibilityLabel={t('events.editor.save')}
-      />
-    </ScrollView>
+    </View>
   );
 }

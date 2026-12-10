@@ -157,7 +157,7 @@ jobs:
       - name: Start Supabase
         run: supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit
 
-      - name: Demo seed + web build + capture
+      - name: Demo seed + web build + capture + web E2E
         run: bash scripts/screens.sh
 
       - name: Upload screens

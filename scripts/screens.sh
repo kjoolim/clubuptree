@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 화면 대조 캡처 (docs/audits/2026-12-10-conformance-audit.md 3.1)
 # 전제: `supabase start`가 떠 있음. 데모 데이터를 넣고 웹앱을 로컬 Supabase로 빌드한 뒤 캡처한다.
-# 결과: artifacts/screens/<SCR>.png, artifacts/screens/compare/<SCR>.png
+# 결과: artifacts/screens/<SCR>.png, artifacts/screens/compare/<SCR>.png + 웹 E2E(e2e-web/*.spec.ts)
 # 화면 PR은 바뀐 화면의 compare/<SCR>.png를 커밋한다(리뷰어가 CI 아티팩트에 접근하지 못함).
 #
 #   bash scripts/screens.sh            # DB 초기화 + 데모 시드 + 빌드 + 캡처
@@ -25,7 +25,10 @@ APP_ENV=local \
   EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" \
   EXPO_PUBLIC_SITE_URL="http://localhost:${SCREENS_PORT:-4173}" \
   npx expo export -p web --output-dir dist-screens > /dev/null
-SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" npx playwright test e2e-web/screens.spec.ts
+# 화면 대조를 먼저 찍고(데모 데이터 그대로), 데이터를 바꾸는 E2E는 그다음에 돌린다.
+export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY"
+npx playwright test e2e-web/screens.spec.ts
+npx playwright test e2e-web/event-editor.spec.ts
 popd > /dev/null
 
 echo "캡처: artifacts/screens/  합성본: artifacts/screens/compare/"
