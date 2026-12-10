@@ -12,6 +12,8 @@ type Props = {
   size?: ButtonSize;
   disabled?: boolean;
   loading?: boolean;
+  /** 여러 개 중 고른 것 (목업 aria-pressed, 예: 참석 응답) */
+  selected?: boolean;
   accessibilityLabel?: string;
 };
 
@@ -22,6 +24,7 @@ export function Button({
   size = 'md',
   disabled = false,
   loading = false,
+  selected,
   accessibilityLabel,
 }: Props) {
   const theme = useTheme();
@@ -47,6 +50,7 @@ export function Button({
   const accessibilityState: AccessibilityState = {
     disabled: isDisabled,
     busy: loading,
+    ...(selected === undefined ? {} : { selected }),
   };
 
   return (

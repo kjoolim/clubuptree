@@ -2,6 +2,7 @@ import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "./Button";
+import { LineIcon } from "./LineIcon";
 import { useTheme } from "./theme";
 
 type Action = {
@@ -9,14 +10,18 @@ type Action = {
   onPress: () => void;
   variant?: "primary" | "secondary" | "soft" | "danger-text";
   disabled?: boolean;
+  /** 고른 응답 (목업 EventDetail aria-pressed) */
+  selected?: boolean;
 };
 
 type Props = {
   hint?: string;
+  /** 버튼 위 결과 문장 (목업 EventDetail "참석으로 응답했어요"). success면 체크 아이콘 */
+  status?: { text: string; tone: "success" | "warning" | "muted" };
   actions: Action[];
 };
 
-export function BottomActionBar({ hint, actions }: Props) {
+export function BottomActionBar({ hint, status, actions }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -38,6 +43,29 @@ export function BottomActionBar({ hint, actions }: Props) {
       {hint ? (
         <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{hint}</Text>
       ) : null}
+      {status ? (
+        <View
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+          style={{ flexDirection: "row", alignItems: "center", gap: theme.space[1] }}
+        >
+          {status.tone === "success" ? <LineIcon name="check" color={theme.colors.success} /> : null}
+          <Text
+            style={{
+              ...(status.tone === "muted" ? theme.text.caption : theme.text.label),
+              color:
+                status.tone === "success"
+                  ? theme.colors.success
+                  : status.tone === "warning"
+                    ? theme.colors.warning
+                    : theme.colors.inkMuted,
+              flex: 1,
+            }}
+          >
+            {status.text}
+          </Text>
+        </View>
+      ) : null}
       <View style={{ flexDirection: "row", gap: theme.space[2] }}>
         {actions.map((action, index) => (
           <View key={`${action.label}-${index}`} style={{ flex: 1 }}>
@@ -47,6 +75,7 @@ export function BottomActionBar({ hint, actions }: Props) {
               variant={action.variant ?? (index === 0 ? "primary" : "secondary")}
               size="lg"
               disabled={action.disabled}
+              selected={action.selected}
             />
           </View>
         ))}

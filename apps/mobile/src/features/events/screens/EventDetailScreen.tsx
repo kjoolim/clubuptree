@@ -1,32 +1,54 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { getSupabase } from '../../../lib/supabase/client';
+import { deviceTimeZone } from '../../../lib/datetime';
+import { getSiteUrl } from '../../../lib/env';
+import { shareText } from '../../../lib/platform/shareImage';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
-import { Button } from '../../../ui/Button';
+import { LineIcon, type LineIconName } from '../../../ui/LineIcon';
 import { ListRow } from '../../../ui/ListRow';
+import { ProgressBar } from '../../../ui/ProgressBar';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
+import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
 import { canMakeTeams } from '../../teams/api';
-import { getEventDetail, rsvpEvent, type RsvpStatus } from '../rsvpApi';
+import {
+  deadlineState,
+  eventShareText,
+  initialOf,
+  pairingAction,
+  responseStatus,
+  timeRangeLabel,
+  visibleAttendees,
+} from '../eventDetailView';
+import { getEventDetail, rsvpEvent, subscribeEventRsvps, type RsvpStatus } from '../rsvpApi';
 
 type Detail = Awaited<ReturnType<typeof getEventDetail>>;
+type Answer = Exclude<RsvpStatus, 'waitlist'>;
 
+const KINDS = ['regular', 'tournament', 'social'] as const;
+
+/** SCR-102 일정 상세 — 목업 EventDetail (FR-A05, FLOW-02, IMPLEMENTATION_GUIDE §5.2) */
 export function EventDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const clubRole = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.role);
-  const isAdmin = clubRole === 'owner' || clubRole === 'admin';
-  const sport = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.sport);
+  const club = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId));
+  const isAdmin = club?.role === 'owner' || club?.role === 'admin';
+  const sport = club?.sport;
+  const tz = deviceTimeZone();
+  const locale = i18n?.language ?? 'ko';
   const [canPair, setCanPair] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -46,35 +68,31 @@ export function EventDetailScreen() {
 
   useEffect(() => {
     if (!id) return;
-    const channel = getSupabase()
-      .channel(`rsvp-${id}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'event_rsvps', filter: `event_id=eq.${id}` },
-        () => {
-          void reload().catch(() => setError(true));
-        },
-      )
-      .subscribe();
-    return () => {
-      void getSupabase().removeChannel(channel);
-    };
+    return subscribeEventRsvps(id, () => {
+      void reload().catch(() => setError(true));
+    });
   }, [id, reload]);
 
-  async function respond(status: Exclude<RsvpStatus, 'waitlist'>) {
+  function back() {
+    if (router.canGoBack?.()) router.back();
+    else router.replace('/(tabs)/home' as Href);
+  }
+
+  async function respond(status: Answer) {
     if (!id || !detail) return;
     const prev = detail;
     setBusy(true);
     setError(false);
+    const wasGoing = detail.my_rsvp?.status === 'going';
     setDetail({
       ...detail,
       my_rsvp: { status, waitlist_pos: null },
       going_count:
         status === 'going'
-          ? detail.my_rsvp?.status === 'going'
+          ? wasGoing
             ? detail.going_count
             : detail.going_count + 1
-          : detail.my_rsvp?.status === 'going'
+          : wasGoing
             ? Math.max(0, detail.going_count - 1)
             : detail.going_count,
     });
@@ -82,12 +100,7 @@ export function EventDetailScreen() {
       const key = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${status}`;
       const result = await rsvpEvent(id, status, key);
       setDetail((d) =>
-        d
-          ? {
-              ...d,
-              my_rsvp: { status: result.status, waitlist_pos: result.waitlist_pos ?? null },
-            }
-          : d,
+        d ? { ...d, my_rsvp: { status: result.status, waitlist_pos: result.waitlist_pos ?? null } } : d,
       );
       await reload();
     } catch {
@@ -100,142 +113,264 @@ export function EventDetailScreen() {
 
   if (!detail) {
     return (
-      <View style={{ flex: 1, padding: theme.space[4], backgroundColor: theme.colors.bg }}>
-        {error ? <Banner tone="danger" message={t('events.detail.error')} /> : null}
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+        <ScreenHeader title={t('events.detail.header')} leading={{ kind: 'back', label: t('events.detail.back'), onPress: back }} />
+        <View style={{ padding: theme.space[4], gap: theme.space[4] }}>
+          {error ? (
+            <Banner tone="danger" message={t('events.detail.loadError')} />
+          ) : (
+            <>
+              <Skeleton height={theme.space[8]} />
+              <Skeleton height={theme.size.buttonLg * 3} />
+              <Skeleton height={theme.size.buttonLg * 3} />
+            </>
+          )}
+        </View>
       </View>
     );
   }
 
   const ev = detail.event;
   const mine = detail.my_rsvp?.status;
-  // 종목별 주요 버튼 (감사 2026-12-10 §2.1): 골프=조편성, 족구=편짜기
-  const pairingLabel =
-    sport === 'golf'
-      ? t(canPair ? 'events.detail.groupsMake' : 'events.detail.groupsMine')
-      : t('events.detail.teams');
+  const when = timeRangeLabel(ev.starts_at, ev.ends_at, tz, locale);
+  const deadline = deadlineState(ev.rsvp_deadline, Date.now(), tz, locale);
+  const closed = deadline?.closed ?? false;
+  const pairing = pairingAction({ sport, canPair, sheetStatus: detail.team_sheet_status });
+  const status = responseStatus(mine, detail.my_rsvp?.waitlist_pos, closed);
+  const { shown, more } = visibleAttendees(detail.going, expanded);
+  const kind = (KINDS as readonly string[]).includes(ev.kind) ? ev.kind : 'regular';
+  const facilitator = detail.facilitators[0];
+
+  async function share() {
+    const text = eventShareText({
+      clubName: club?.name ?? '',
+      title: ev.title,
+      when,
+      place: ev.place_name,
+      url: `${getSiteUrl()}/event/${ev.id}`,
+      rsvpLine: t('events.detail.shareRsvp'),
+    });
+    const result = await shareText(ev.title, text);
+    setNotice(
+      result === 'copied'
+        ? t('events.detail.shareCopied')
+        : result === 'failed'
+          ? t('events.detail.shareFailed')
+          : null,
+    );
+  }
+
+  function go(path: string) {
+    router.push(`/event/${ev.id}${path}` as Href);
+  }
+
+  const link = (label: string, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ minHeight: theme.size.touchMin, justifyContent: 'center', paddingLeft: theme.space[2] }}
+    >
+      <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>{label}</Text>
+    </Pressable>
+  );
+
+  const infoRow = (icon: LineIconName, text: string, opts: { first?: boolean; tone?: 'warning'; trailing?: ReactNode } = {}) => (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: theme.space[3],
+        minHeight: theme.size.touchMin + theme.space[1],
+        borderTopWidth: opts.first ? 0 : 1,
+        borderTopColor: theme.colors.line,
+      }}
+    >
+      <LineIcon name={icon} color={opts.tone === 'warning' ? theme.colors.warning : theme.colors.inkMuted} />
+      <Text
+        style={{
+          ...(opts.tone === 'warning' ? theme.text.bodyStrong : theme.text.body),
+          color: opts.tone === 'warning' ? theme.colors.warning : theme.colors.ink,
+          flex: 1,
+        }}
+      >
+        {text}
+      </Text>
+      {opts.trailing}
+    </View>
+  );
+
+  const card = { backgroundColor: theme.colors.surface, borderRadius: theme.radius.md } as const;
+
+  const adminRows: { label: string; path: string }[] = [
+    { label: t('events.detail.attendance'), path: '/attendance' },
+    ...(isAdmin ? [{ label: t('events.detail.edit'), path: '/edit' }] : []),
+    ...(isAdmin && !facilitator ? [{ label: t('events.detail.assignFacilitator'), path: '/edit' }] : []),
+  ];
+  const tournamentRows: { label: string; href: string }[] =
+    ev.kind === 'tournament'
+      ? [
+          { label: t('events.detail.standings'), href: `/tournament/${ev.id}` },
+          ...(isAdmin
+            ? [
+                { label: t('handicap.event.title'), href: `/tournament/${ev.id}/handicaps` },
+                { label: t('events.detail.bulkResults'), href: `/event/${ev.id}/bulk-results` },
+                { label: t('awards.preview.title'), href: `/tournament/${ev.id}/awards` },
+              ]
+            : []),
+        ]
+      : [];
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <FlatList
-        contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2], paddingBottom: 120 }}
-        data={detail.going}
-        keyExtractor={(item) => item.user_id}
-        ListHeaderComponent={
-          <View style={{ gap: theme.space[3], marginBottom: theme.space[3] }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-              {ev.title}
+      <ScreenHeader
+        title={t('events.detail.header')}
+        leading={{ kind: 'back', label: t('events.detail.back'), onPress: back }}
+        trailing={{
+          label: t('events.detail.share'),
+          onPress: () => void share(),
+          icon: <LineIcon name="share" color={theme.colors.ink} />,
+        }}
+      />
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: theme.space[4],
+          paddingVertical: theme.space[6],
+          gap: theme.space[4],
+        }}
+      >
+        <View style={{ gap: theme.space[2], alignItems: 'flex-start' }}>
+          <Badge label={t(`events.kind.${kind}`)} variant="brand-soft" />
+          <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+            {ev.title}
+          </Text>
+        </View>
+
+        {notice ? <Banner tone="info" message={notice} /> : null}
+        {error ? <Banner tone="danger" message={t('events.detail.error')} /> : null}
+
+        <View style={{ ...card, paddingHorizontal: theme.space[4], paddingVertical: theme.space[1] }}>
+          {infoRow('calendar', when, { first: true })}
+          {ev.place_name
+            ? infoRow('pin', ev.place_name, {
+                trailing: ev.place_url ? link(t('events.detail.map'), () => void Linking.openURL(ev.place_url!)) : null,
+              })
+            : null}
+          {deadline
+            ? infoRow(
+                'clock',
+                t(closed ? 'events.detail.deadlineClosed' : 'events.detail.deadline', { datetime: deadline.label }),
+                { tone: closed ? undefined : 'warning' },
+              )
+            : null}
+          {infoRow(
+            'person',
+            facilitator
+              ? detail.facilitators.length > 1
+                ? t('events.detail.facilitatorMany', { name: facilitator.name, count: detail.facilitators.length - 1 })
+                : t('events.detail.facilitator', { name: facilitator.name })
+              : t('events.detail.noFacilitator'),
+            { trailing: pairing ? link(t(pairing.labelKey), () => go(`/${pairing.path}`)) : null },
+          )}
+        </View>
+
+        <View style={{ ...card, padding: theme.space[4], gap: theme.space[2] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: theme.space[2] }}>
+            <Text style={{ ...theme.text.heading, color: theme.colors.ink, flexShrink: 1 }}>
+              {t('events.detail.goingCount', { count: detail.going_count })}
+              <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+                {ev.capacity != null
+                  ? t('events.detail.capacity', { count: ev.capacity })
+                  : t('events.detail.noCapacity')}
+              </Text>
             </Text>
-            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-              {new Date(ev.starts_at).toLocaleString()}
-              {ev.place_name ? ` · ${ev.place_name}` : ''}
+            <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+              {t('events.detail.otherCounts', { maybe: detail.maybe_count, notGoing: detail.not_going_count })}
             </Text>
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-              {t('events.detail.goingCount', { count: detail.going_count, capacity: ev.capacity ?? '—' })}
+          </View>
+          {ev.capacity != null ? (
+            <ProgressBar
+              value={detail.going_count / Math.max(1, ev.capacity)}
+              accessibilityLabel={t('events.detail.progressLabel', { count: detail.going_count, capacity: ev.capacity })}
+            />
+          ) : null}
+          {detail.waitlist_count > 0 ? (
+            <Text style={{ ...theme.text.caption, color: theme.colors.warning }}>
+              {t('events.detail.waitlistCount', { count: detail.waitlist_count })}
             </Text>
-            {mine === 'waitlist' ? (
-              <Banner tone="info" message={t('events.detail.waitlist', { pos: detail.my_rsvp?.waitlist_pos ?? 1 })} />
-            ) : null}
-            {error ? <Banner tone="danger" message={t('events.detail.error')} /> : null}
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('events.detail.attendees')}</Text>
-            {isAdmin ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('events.detail.edit')}
-                onPress={() => router.push(`/event/${id}/edit` as Href)}
-              >
-                <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                  {t('events.detail.edit')}
-                </Text>
-              </Pressable>
-            ) : null}
+          ) : null}
+          {detail.going.length === 0 ? (
+            <Text style={{ ...theme.text.body, color: theme.colors.inkMuted, marginTop: theme.space[2] }}>
+              {t('events.detail.noAttendees')}
+            </Text>
+          ) : (
+            <View
+              accessibilityLabel={t('events.detail.attendees')}
+              style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: theme.space[2], rowGap: theme.space[2] }}
+            >
+              {shown.map((p) => (
+                <View key={p.user_id} style={{ width: `${100 / 6}%`, alignItems: 'center', gap: theme.space[1] }}>
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={{
+                      width: theme.size.avatarMd,
+                      height: theme.size.avatarMd,
+                      borderRadius: theme.radius.pill,
+                      backgroundColor: theme.colors.brandSoft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>{initialOf(p.name)}</Text>
+                  </View>
+                  <Text numberOfLines={1} style={{ ...theme.text.tabLabel, color: theme.colors.inkMuted }}>
+                    {p.name}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
+          {more > 0 || expanded ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t('events.detail.attendance')}
-              onPress={() => router.push(`/event/${id}/attendance` as Href)}
+              accessibilityLabel={expanded ? t('events.detail.showLess') : t('events.detail.showMore', { count: more })}
+              onPress={() => setExpanded((v) => !v)}
+              style={{ minHeight: theme.size.touchMin, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                {t('events.detail.attendance')}
+              <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                {expanded ? t('events.detail.showLess') : t('events.detail.showMore', { count: more })}
               </Text>
             </Pressable>
-            {sport ? (
-              <Button
-                label={pairingLabel}
-                size="lg"
-                onPress={() =>
-                  router.push(`/event/${id}/${sport === 'golf' ? 'groups' : 'teams'}` as Href)
-                }
-              />
-            ) : null}
-            {ev.kind === 'tournament' ? (
-              <>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('events.detail.standings')}
-                  onPress={() => router.push(`/tournament/${id}` as Href)}
-                >
-                  <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                    {t('events.detail.standings')}
-                  </Text>
-                </Pressable>
-                {isAdmin ? (
-                  <>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('handicap.event.title')}
-                      onPress={() => router.push(`/tournament/${id}/handicaps` as Href)}
-                    >
-                      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                        {t('handicap.event.title')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('events.detail.bulkResults')}
-                      onPress={() => router.push(`/event/${id}/bulk-results` as Href)}
-                    >
-                      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                        {t('events.detail.bulkResults')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('awards.preview.title')}
-                      onPress={() => router.push(`/tournament/${id}/awards` as Href)}
-                    >
-                      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-                        {t('awards.preview.title')}
-                      </Text>
-                    </Pressable>
-                  </>
-                ) : null}
-              </>
-            ) : null}
+          ) : null}
+        </View>
+
+        {tournamentRows.length > 0 ? (
+          <View style={{ ...card, overflow: 'hidden' }} accessibilityLabel={t('events.detail.tournamentMenu')}>
+            <Text style={{ ...theme.text.heading, color: theme.colors.ink, padding: theme.space[4], paddingBottom: theme.space[2] }}>
+              {t('events.detail.tournamentMenu')}
+            </Text>
+            {tournamentRows.map((r) => (
+              <ListRow key={r.href} title={r.label} onPress={() => router.push(r.href as Href)} />
+            ))}
           </View>
-        }
-        renderItem={({ item }) => <ListRow title={item.name} />}
-        ListEmptyComponent={
-          <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('events.detail.noAttendees')}</Text>
-        }
-      />
+        ) : null}
+
+        <View style={{ ...card, overflow: 'hidden' }}>
+          {adminRows.map((r) => (
+            <ListRow key={r.label} title={r.label} onPress={() => go(r.path)} />
+          ))}
+        </View>
+      </ScrollView>
       <BottomActionBar
-        hint={busy ? '…' : undefined}
-        actions={[
-          {
-            label: t('events.detail.going'),
-            onPress: () => void respond('going'),
-            variant: mine === 'going' ? 'primary' : 'secondary',
-          },
-          {
-            label: t('events.detail.notGoing'),
-            onPress: () => void respond('not_going'),
-            variant: mine === 'not_going' ? 'primary' : 'secondary',
-          },
-          {
-            label: t('events.detail.maybe'),
-            onPress: () => void respond('maybe'),
-            variant: mine === 'maybe' ? 'primary' : 'soft',
-          },
-        ]}
+        status={status ? { text: t(status.key, status.params ?? {}), tone: status.tone } : undefined}
+        actions={(['going', 'not_going', 'maybe'] as const).map((s) => ({
+          label: t(`events.detail.${s === 'not_going' ? 'notGoing' : s}`),
+          onPress: () => void respond(s),
+          variant: mine === s ? 'primary' : 'secondary',
+          selected: mine === s,
+          disabled: busy || closed,
+        }))}
       />
     </View>
   );

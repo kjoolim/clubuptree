@@ -19,6 +19,22 @@ export async function rsvpEvent(eventId: string, status: Exclude<RsvpStatus, 'wa
   return rsvpResult.parse(data);
 }
 
+/** 참석 응답이 바뀌면 onChange (SCR-102 참석 인원 실시간). 돌려준 함수로 구독을 끊는다 */
+export function subscribeEventRsvps(eventId: string, onChange: () => void): () => void {
+  const supabase = getSupabase();
+  const channel = supabase
+    .channel(`rsvp-${eventId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'event_rsvps', filter: `event_id=eq.${eventId}` },
+      onChange,
+    )
+    .subscribe();
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}
+
 export async function listClubEvents(clubId: string) {
   const { data, error } = await getSupabase().rpc('list_club_events', { p_club_id: clubId });
   if (error) throw error;
@@ -49,6 +65,7 @@ export async function getEventDetail(eventId: string) {
         starts_at: z.string(),
         ends_at: z.string().nullable().optional(),
         place_name: z.string().nullable().optional(),
+        place_url: z.string().nullable().optional(),
         capacity: z.number().nullable().optional(),
         rsvp_deadline: z.string().nullable().optional(),
         kind: z.string(),
@@ -64,6 +81,13 @@ export async function getEventDetail(eventId: string) {
       going: z.array(z.object({ user_id: z.string().uuid(), name: z.string() })),
       going_count: z.number(),
       waitlist_count: z.number(),
+      maybe_count: z.number().optional().default(0),
+      not_going_count: z.number().optional().default(0),
+      facilitators: z
+        .array(z.object({ user_id: z.string().uuid(), name: z.string() }))
+        .optional()
+        .default([]),
+      team_sheet_status: z.enum(['editing', 'final']).nullable().optional().default(null),
     })
     .parse(data);
 }

@@ -1,0 +1,115 @@
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { anonKey, demoEmail, navigateInApp, pickClub, signIn } from "./demo";
+
+// T-021a 완료 기준 (docs/audits/2026-12-10-conformance-audit.md 3.3-4, SCR-102, FR-A05)
+// 목업 EventDetail의 영역 순서·문구: 상단 바(공유) → 유형 칩·제목 → 정보 카드 → 참석 현황 → 하단 응답
+
+const compareDir = join(resolve(__dirname, "../../.."), "artifacts/screens/compare");
+const JOKGU_NEXT = "e0000000-0000-4000-8000-000000000011";
+const GOLF_NOVEMBER = "e0000000-0000-4000-8000-000000000002";
+const JOKGU_CLUB = "위시티 족구";
+const GOLF_CLUB = "위시티 자이 굿샷";
+
+async function shot(page: Page, name: string) {
+  mkdirSync(compareDir, { recursive: true });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(compareDir, name) });
+}
+
+/** 화면 아래까지 한 장으로 (목업에 없는 영역 확인용) */
+async function captureFull(page: Page, name: string) {
+  const viewport = page.viewportSize()!;
+  const hidden = await page.evaluate(() =>
+    Math.max(
+      0,
+      ...Array.from(document.querySelectorAll<HTMLElement>("div"))
+        .filter((el) => /(auto|scroll)/.test(getComputedStyle(el).overflowY))
+        .map((el) => el.scrollHeight - el.clientHeight),
+    ),
+  );
+  await page.setViewportSize({ width: viewport.width, height: viewport.height + hidden });
+  await shot(page, name);
+  await page.setViewportSize(viewport);
+}
+
+test.describe("일정 상세 (T-021a)", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test.beforeAll(() => {
+    if (!anonKey) throw new Error("SUPABASE_ANON_KEY가 필요해요 (scripts/screens.sh 참고)");
+  });
+
+  test("목업 순서대로 보이고, 참석 응답·카톡 공유가 된다", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await signIn(page);
+    await pickClub(page, JOKGU_CLUB);
+    await navigateInApp(page, `/event/${JOKGU_NEXT}`);
+
+    await expect(page.getByRole("heading", { name: "일정", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "뒤로" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "카카오톡으로 공유" })).toBeVisible();
+    await expect(page.getByText("정기 모임", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "목요 정기전" })).toBeVisible();
+    await expect(page.getByText(/^\d+월 \d+일 \(.\) 오후 8:00 – 10:00$/)).toBeVisible();
+    await expect(page.getByText("위시티 체육공원 2코트")).toBeVisible();
+    await expect(page.getByRole("button", { name: "지도" })).toBeVisible();
+    await expect(page.getByText(/^응답 마감 \d+월 \d+일 \(.\) 오후 9:00$/)).toBeVisible();
+    await expect(page.getByText(/^진행자 /)).toBeVisible();
+    await expect(page.getByRole("button", { name: "편짜기 하기" })).toBeVisible();
+    await expect(page.getByText("참석 8명")).toBeVisible();
+    await expect(page.getByText("/ 정원 12명")).toBeVisible();
+    await expect(page.getByText("미정 1 · 불참 1")).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" })).toBeVisible();
+
+    // 영역 순서: 정보 카드 → 참석 현황 → 하단 응답
+    const top = async (locator: ReturnType<Page["getByText"]>) => (await locator.boundingBox())!.y;
+    const title = await top(page.getByRole("heading", { name: "목요 정기전" }));
+    const deadline = await top(page.getByText(/^응답 마감 /));
+    const going = await top(page.getByText("참석 8명"));
+    const answer = await top(page.getByRole("button", { name: "참석", exact: true }));
+    expect(title).toBeLessThan(deadline);
+    expect(deadline).toBeLessThan(going);
+    expect(going).toBeLessThan(answer);
+    await captureFull(page, "SCR-102-full.png");
+
+    await page.getByRole("button", { name: "참석", exact: true }).click();
+    await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
+    await expect(page.getByText("참석 9명")).toBeVisible();
+    await shot(page, "SCR-102-responded.png");
+
+    await page.getByRole("button", { name: "카카오톡으로 공유" }).click();
+    await expect(page.getByText("글을 복사했어요. 단톡방에 붙여 넣으세요")).toBeVisible();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toContain(`[${JOKGU_CLUB}] 목요 정기전`);
+    expect(text).toContain(`/event/${JOKGU_NEXT}`);
+  });
+
+  test("회원은 확정된 편성을 편짜기 보기로 본다", async ({ page }) => {
+    await signIn(page, demoEmail(6));
+    await pickClub(page, JOKGU_CLUB);
+    await navigateInApp(page, `/event/${JOKGU_NEXT}`);
+    await expect(page.getByRole("heading", { name: "목요 정기전" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "일정 수정" })).toHaveCount(0);
+    await page.getByRole("button", { name: "편짜기 보기" }).click();
+    await page.waitForURL(`**/event/${JOKGU_NEXT}/teams`);
+  });
+
+  test("월례회는 순위·핸디·일괄 입력·시상을 한 카드로 묶는다", async ({ page }) => {
+    await signIn(page);
+    await pickClub(page, GOLF_CLUB);
+    await navigateInApp(page, `/event/${GOLF_NOVEMBER}`);
+    await expect(page.getByRole("heading", { name: "11월 월례회" })).toBeVisible();
+    await expect(page.getByText("응답 마감됨", { exact: false })).toBeVisible();
+    // 지난 월례회: 이미 참석으로 응답했고, 마감이라 바꿀 수 없다
+    await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
+    await expect(page.getByRole("button", { name: "참석", exact: true })).toBeDisabled();
+    for (const entry of ["월례회 순위", "대회 핸디", "성적 일괄 입력", "시상 미리보기·확정"]) {
+      await expect(page.getByRole("button", { name: entry })).toBeVisible();
+    }
+    await captureFull(page, "SCR-102-tournament-full.png");
+  });
+});

@@ -194,6 +194,10 @@
         "courses": "Course names",
         "course1": "First course name",
         "course2": "Second course name"
+      },
+      "visibilityValue": {
+        "private": "Private",
+        "public": "Public"
       }
     }
   },
@@ -499,20 +503,49 @@
     },
     "detail": {
       "error": "Could not save your RSVP",
-      "goingCount": "Going {{count}} / {{capacity}}",
-      "waitlist": "Waitlist #{{pos}}",
+      "goingCount": "{{count}} going",
       "attendees": "Attendees",
       "noAttendees": "No one has RSVP’d yet",
       "going": "Going",
       "notGoing": "Not going",
       "maybe": "Maybe",
       "attendance": "Take attendance",
-      "teams": "Make teams",
       "standings": "Tournament standings",
       "bulkResults": "Bulk score entry",
       "edit": "Edit event",
       "groupsMake": "Make groups",
-      "groupsMine": "See my group"
+      "groupsMine": "See my group",
+      "header": "Event",
+      "back": "Back",
+      "share": "Share to KakaoTalk",
+      "map": "Map",
+      "loadError": "Couldn't load the event",
+      "deadline": "Reply by {{datetime}}",
+      "deadlineClosed": "Replies closed · {{datetime}}",
+      "facilitator": "Host {{name}}",
+      "facilitatorMany": "Host {{name}} +{{count}}",
+      "noFacilitator": "No host yet",
+      "assignFacilitator": "Assign host",
+      "teamsMake": "Make teams",
+      "teamsView": "View teams",
+      "capacity": " / {{count}} spots",
+      "noCapacity": " · No limit",
+      "otherCounts": "Maybe {{maybe}} · Not going {{notGoing}}",
+      "progressLabel": "{{count}} going of {{capacity}} spots",
+      "waitlistCount": "{{count}} on waitlist",
+      "showMore": "+{{count}} more",
+      "showLess": "Show less",
+      "tournamentMenu": "Tournament",
+      "status": {
+        "going": "You're going",
+        "not_going": "You're not going",
+        "maybe": "You answered maybe",
+        "waitlist": "It's full. You're #{{pos}} on the waitlist",
+        "closed": "Replies are closed"
+      },
+      "shareRsvp": "Reply here",
+      "shareCopied": "Copied. Paste it in your group chat",
+      "shareFailed": "Couldn't share. Please try again"
     },
     "attendance": {
       "title": "Attendance",
