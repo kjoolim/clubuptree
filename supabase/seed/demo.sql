@@ -1,0 +1,365 @@
+-- 화면 대조용 데모 데이터 (docs/audits/2026-12-10-conformance-audit.md 3.1)
+-- 로컬 전용: `supabase start` 뒤 `psql "$DB_URL" -f supabase/seed/demo.sql`
+-- 운영·스테이징 DB에 넣지 않는다. 기본 seed(config의 sql_paths)에도 넣지 않는다.
+--
+-- 로그인: demo@clubuptree.test / demo-pass-1234 (로컬 GoTrue 전용 계정)
+-- 클럽: 골프 "위시티 자이 굿샷"(월례회·핸디·시상·조편성), 족구 "위시티 족구"(편성·경기·확인 요청)
+-- 날짜는 now() 기준 상대값이라 언제 넣어도 "다가오는 일정"이 생긴다.
+
+begin;
+
+create or replace function pg_temp.demo_uid(n int) returns uuid
+language sql immutable as $$
+  select ('d0000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid;
+$$;
+
+create or replace function pg_temp.demo_as(p_uid uuid) returns void
+language plpgsql as $$
+begin
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+end;
+$$;
+
+create or replace function pg_temp.demo_reset() returns void
+language plpgsql as $$
+begin
+  execute 'set local role postgres';
+  perform set_config('request.jwt.claim.sub', '', true);
+end;
+$$;
+
+-- ── 회원 16명 (14명 계정 + 명부 회원 2명) ───────────────────
+create temporary table demo_people (n int primary key, nickname text, email text, placeholder boolean);
+insert into demo_people values
+  (1,  '김운영', 'demo@clubuptree.test', false),
+  (2,  '박총무', 'demo02@clubuptree.test', false),
+  (3,  '이경기', 'demo03@clubuptree.test', false),
+  (4,  '최민수', 'demo04@clubuptree.test', false),
+  (5,  '정현우', 'demo05@clubuptree.test', false),
+  (6,  '강지훈', 'demo06@clubuptree.test', false),
+  (7,  '조성민', 'demo07@clubuptree.test', false),
+  (8,  '윤태호', 'demo08@clubuptree.test', false),
+  (9,  '장동건', 'demo09@clubuptree.test', false),
+  (10, '임재석', 'demo10@clubuptree.test', false),
+  (11, '한상철', 'demo11@clubuptree.test', false),
+  (12, '오영수', 'demo12@clubuptree.test', false),
+  (13, '서준호', 'demo13@clubuptree.test', false),
+  (14, '신동욱', 'demo14@clubuptree.test', false),
+  (15, '권명부', null, true),
+  (16, '황명부', null, true);
+
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+)
+select
+  pg_temp.demo_uid(n), '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+  email,
+  case when email is null then null else extensions.crypt('demo-pass-1234', extensions.gen_salt('bf')) end,
+  case when email is null then null else now() end,
+  case when email is null then '{}'::jsonb else '{"provider":"email","providers":["email"]}'::jsonb end,
+  jsonb_build_object('name', nickname),
+  now() - interval '120 days', now(),
+  '', '', '', ''
+from demo_people;
+
+insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+select
+  gen_random_uuid(), pg_temp.demo_uid(n), pg_temp.demo_uid(n)::text, 'email',
+  jsonb_build_object('sub', pg_temp.demo_uid(n)::text, 'email', email, 'email_verified', true),
+  now(), now(), now()
+from demo_people
+where email is not null;
+
+insert into public.profiles (id, nickname, is_placeholder)
+select pg_temp.demo_uid(n), nickname, placeholder from demo_people;
+
+-- ── 클럽 2개 (create_club RPC로 설정·직책·임기·홈 레이아웃까지) ──
+select pg_temp.demo_as(pg_temp.demo_uid(1));
+select public.create_club('위시티 자이 굿샷', 'golf', '경기 의정부', 'KR', 'event_first', null);
+select public.create_club('위시티 족구', 'jokgu', '경기 의정부', 'KR', 'event_first', null);
+select pg_temp.demo_reset();
+
+create temporary table demo_club as
+select
+  (select id from public.clubs where name = '위시티 자이 굿샷' and created_by = pg_temp.demo_uid(1)) as golf,
+  (select id from public.clubs where name = '위시티 족구' and created_by = pg_temp.demo_uid(1)) as jokgu;
+grant select on demo_club to authenticated;
+
+update public.clubs set
+  intro = '매달 셋째 주 토요일 월례회, 화·목 저녁 스크린',
+  founded_on = date '2019-03-01',
+  theme_color = '#1e7a4c'
+where id = (select golf from demo_club);
+update public.clubs set
+  intro = '매주 목요일 저녁 8시 위시티 체육공원',
+  founded_on = date '2021-05-01',
+  theme_color = '#1565c0'
+where id = (select jokgu from demo_club);
+
+update public.profiles set placeholder_club_id = (select golf from demo_club) where is_placeholder and id in (pg_temp.demo_uid(15), pg_temp.demo_uid(16));
+
+-- 골프: 1~12 + 명부 15·16, 족구: 1, 5~14
+insert into public.club_members (club_id, user_id, role, status, joined_at)
+select (select golf from demo_club), pg_temp.demo_uid(n),
+  case when n in (2, 3) then 'admin'::public.club_role else 'member'::public.club_role end,
+  'active'::public.member_status, now() - make_interval(days => 100 - n)
+from generate_series(2, 12) n
+union all
+select (select golf from demo_club), pg_temp.demo_uid(n), 'member'::public.club_role, 'active'::public.member_status, now() - interval '60 days'
+from generate_series(15, 16) n
+union all
+select (select jokgu from demo_club), pg_temp.demo_uid(n),
+  case when n = 5 then 'admin'::public.club_role else 'member'::public.club_role end,
+  'active'::public.member_status, now() - make_interval(days => 90 - n)
+from generate_series(5, 14) n;
+
+update public.club_members set display_name = '김운영(회장)'
+where user_id = pg_temp.demo_uid(1) and club_id = (select golf from demo_club);
+
+insert into public.member_private (club_id, user_id, birth_year, gender, joined_year)
+select (select golf from demo_club), pg_temp.demo_uid(n), 1958 + n * 2, 'male', 2019 + (n % 5)
+from generate_series(1, 12) n;
+
+update public.club_settings set operation_mode = 'invite', team_making_policy = 'admins_and_facilitators'
+where club_id = (select golf from demo_club);
+update public.club_settings set jokgu_players = 4, jokgu_sets_to_win = 2, jokgu_points_per_set = 15, jokgu_deuce_cap = 17
+where club_id = (select jokgu from demo_club);
+
+-- ── 공지 ───────────────────────────────────────────────────
+insert into public.notices (club_id, title, body, pinned, created_by, created_at)
+values
+  ((select golf from demo_club), '12월 월례회 안내', '12월 월례회는 셋째 주 토요일 오전 7시 티오프예요. 회비는 현장에서 받아요.', true, pg_temp.demo_uid(1), now() - interval '2 days'),
+  ((select golf from demo_club), '연말 시상 기준', '올해 시상은 메달리스트·롱기스트·니어리스트 3종이에요.', false, pg_temp.demo_uid(2), now() - interval '10 days'),
+  ((select jokgu from demo_club), '목요 정기전 장소 변경', '이번 주부터 위시티 체육공원 2코트에서 해요.', true, pg_temp.demo_uid(1), now() - interval '1 day');
+
+-- ── 회비·찬조 ─────────────────────────────────────────────
+insert into public.dues_items (id, club_id, title, amount, due_on, created_by)
+values ('dd000000-0000-4000-8000-000000000001', (select golf from demo_club), '12월 월회비', 30000, (now() + interval '5 days')::date, pg_temp.demo_uid(2));
+insert into public.dues_payments (item_id, user_id, paid, paid_at, marked_by)
+select 'dd000000-0000-4000-8000-000000000001', pg_temp.demo_uid(n), n <= 8, case when n <= 8 then now() - interval '1 day' end, pg_temp.demo_uid(2)
+from generate_series(1, 12) n;
+
+insert into public.sponsorships (club_id, sponsor_user_id, kind, amount, item, received_on, visibility, recorded_by)
+values
+  ((select golf from demo_club), pg_temp.demo_uid(4), 'cash', 200000, null, (now() - interval '8 days')::date, 'members', pg_temp.demo_uid(2)),
+  ((select golf from demo_club), pg_temp.demo_uid(7), 'goods', null, '골프공 2더즌', (now() - interval '8 days')::date, 'members', pg_temp.demo_uid(2));
+
+-- ── 핸디 정책 (월례회 네트 기준) ───────────────────────────
+select pg_temp.demo_as(pg_temp.demo_uid(1));
+select public.upsert_handicap_policy(jsonb_build_object(
+  'club_id', (select golf from demo_club),
+  'name', '월례회 기본',
+  'base', 'club_screen',
+  'combine', 'sum',
+  'rules', jsonb_build_array(jsonb_build_object(
+    'id', 'r60', 'label', '60세 이상', 'when', jsonb_build_object('age_gte', 60),
+    'adjust', jsonb_build_object('op', 'add', 'value', 2)
+  )),
+  'is_default', true
+));
+select pg_temp.demo_reset();
+
+-- ── 일정 ───────────────────────────────────────────────────
+-- e…01 골프 정기 스크린(다가옴)  e…02 골프 11월 월례회(지남·결과·시상)  e…03 골프 12월 월례회(다가옴·조편성 중)
+-- e…11 족구 목요 정기전(다가옴·편성 확정)  e…12 족구 지난주 정기전(경기 기록)
+insert into public.events (id, club_id, kind, title, starts_at, ends_at, place_name, place_url, capacity, rsvp_deadline, created_by, handicap_policy_id)
+values
+  ('e0000000-0000-4000-8000-000000000001', (select golf from demo_club), 'regular', '화요 스크린 라운드',
+    date_trunc('hour', now()) + interval '3 days', date_trunc('hour', now()) + interval '3 days 3 hours',
+    '골프존파크 위시티점', 'https://map.kakao.com/?q=골프존파크', 12, date_trunc('hour', now()) + interval '2 days', pg_temp.demo_uid(1), null),
+  ('e0000000-0000-4000-8000-000000000002', (select golf from demo_club), 'tournament', '11월 월례회',
+    date_trunc('day', now()) - interval '20 days' + interval '7 hours', date_trunc('day', now()) - interval '20 days' + interval '13 hours',
+    '레이크우드CC', 'https://map.kakao.com/?q=레이크우드CC', 16, date_trunc('day', now()) - interval '23 days', pg_temp.demo_uid(1),
+    (select id from public.handicap_policies where club_id = (select golf from demo_club) and is_default)),
+  ('e0000000-0000-4000-8000-000000000003', (select golf from demo_club), 'tournament', '12월 월례회',
+    date_trunc('day', now()) + interval '10 days' + interval '7 hours', date_trunc('day', now()) + interval '10 days' + interval '13 hours',
+    '레이크우드CC', 'https://map.kakao.com/?q=레이크우드CC', 16, date_trunc('day', now()) + interval '7 days', pg_temp.demo_uid(1),
+    (select id from public.handicap_policies where club_id = (select golf from demo_club) and is_default)),
+  ('e0000000-0000-4000-8000-000000000011', (select jokgu from demo_club), 'regular', '목요 정기전',
+    date_trunc('day', now()) + interval '2 days' + interval '11 hours', date_trunc('day', now()) + interval '2 days' + interval '13 hours',
+    '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, date_trunc('day', now()) + interval '1 day' + interval '12 hours', pg_temp.demo_uid(1), null),
+  ('e0000000-0000-4000-8000-000000000012', (select jokgu from demo_club), 'regular', '목요 정기전',
+    date_trunc('day', now()) - interval '5 days' + interval '11 hours', date_trunc('day', now()) - interval '5 days' + interval '13 hours',
+    '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, null, pg_temp.demo_uid(1), null);
+
+insert into public.event_facilitators (event_id, user_id) values
+  ('e0000000-0000-4000-8000-000000000001', pg_temp.demo_uid(3)),
+  ('e0000000-0000-4000-8000-000000000003', pg_temp.demo_uid(3)),
+  ('e0000000-0000-4000-8000-000000000011', pg_temp.demo_uid(5));
+
+-- 참석 응답: 데모 사용자(1)는 정기 스크린·족구 정기전은 아직 미응답(응답 버튼 상태 확인용)
+insert into public.event_rsvps (event_id, user_id, status, responded_at)
+select 'e0000000-0000-4000-8000-000000000001'::uuid, pg_temp.demo_uid(n),
+  (case when n <= 9 then 'going' when n = 10 then 'maybe' else 'not_going' end)::public.rsvp_status, now() - make_interval(hours => n)
+from generate_series(2, 11) n
+union all
+select 'e0000000-0000-4000-8000-000000000002'::uuid, pg_temp.demo_uid(n), 'going'::public.rsvp_status, now() - interval '25 days'
+from generate_series(1, 12) n
+union all
+select 'e0000000-0000-4000-8000-000000000003'::uuid, pg_temp.demo_uid(n), 'going', now() - make_interval(hours => n)
+from generate_series(1, 12) n
+union all
+select 'e0000000-0000-4000-8000-000000000003'::uuid, pg_temp.demo_uid(n), 'going', now() - interval '3 hours'
+from generate_series(15, 16) n
+union all
+select 'e0000000-0000-4000-8000-000000000011'::uuid, pg_temp.demo_uid(n),
+  (case when n <= 12 then 'going' when n = 13 then 'maybe' else 'not_going' end)::public.rsvp_status, now() - make_interval(hours => n)
+from generate_series(5, 14) n
+union all
+select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'going', now() - interval '6 days'
+from (select 1 as n union all select generate_series(5, 12)) t;
+
+insert into public.attendance (event_id, user_id, method, checked_by, checked_at)
+select 'e0000000-0000-4000-8000-000000000002'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), now() - interval '20 days'
+from generate_series(1, 12) n
+union all
+select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), now() - interval '5 days'
+from (select 1 as n union all select generate_series(5, 12)) t;
+
+-- ── 골프 라운드 (핸디 산출용 지난 라운드 + 11월 월례회 결과) ──
+select pg_temp.demo_as(pg_temp.demo_uid(1));
+select public.submit_golf_round(jsonb_build_object(
+  'club_id', (select golf from demo_club),
+  'played_at', now() - make_interval(days => 60 - r * 6),
+  'round_kind', 'screen',
+  'course_name', (array['골프존 스카이72', '골프존 남서울', '골프존 레이크사이드'])[1 + r % 3],
+  'holes', 18, 'par', 72,
+  'scores', (
+    select jsonb_agg(jsonb_build_object('user_id', pg_temp.demo_uid(g * 4 + k), 'gross', 78 + (g * 4 + k) * 2 + ((r + k) % 5)))
+    from generate_series(1, 4) k
+  )
+))
+from generate_series(0, 2) g, generate_series(0, 4) r
+where g * 4 + 4 <= 12;
+
+select public.freeze_handicap_snapshot('e0000000-0000-4000-8000-000000000002'::uuid);
+
+select public.submit_bulk_results('e0000000-0000-4000-8000-000000000002'::uuid, (
+  select jsonb_agg(jsonb_build_object(
+    'played_at', date_trunc('day', now()) - interval '20 days' + interval '12 hours',
+    'round_kind', 'field', 'course_name', '레이크우드CC', 'holes', 18, 'par', 72,
+    'scores', (
+      select jsonb_agg(jsonb_build_object('user_id', pg_temp.demo_uid(g * 4 + k), 'gross', 80 + ((g * 4 + k) * 7) % 19))
+      from generate_series(1, 4) k
+    )
+  ))
+  from generate_series(0, 2) g
+));
+
+-- 11월 월례회 조편성(확정) · 12월 월례회 조편성(편집 중)
+select public.save_team_sheet(jsonb_build_object(
+  'event_id', 'e0000000-0000-4000-8000-000000000002', 'kind', 'golf_groups', 'mode', 'auto', 'team_count', 3, 'seed', 7,
+  'slots', (select jsonb_agg(jsonb_build_object('user_id', pg_temp.demo_uid(n), 'team_no', 1 + (n - 1) % 3, 'is_captain', n <= 3)) from generate_series(1, 12) n)
+));
+select public.save_team_sheet(jsonb_build_object(
+  'event_id', 'e0000000-0000-4000-8000-000000000003', 'kind', 'golf_groups', 'mode', 'auto', 'team_count', 4, 'seed', 11,
+  'slots', (
+    select jsonb_agg(jsonb_build_object('user_id', u, 'team_no', 1 + (rn - 1) % 4, 'is_captain', rn <= 4))
+    from (select u, row_number() over () as rn from unnest(array[
+      pg_temp.demo_uid(1), pg_temp.demo_uid(2), pg_temp.demo_uid(3), pg_temp.demo_uid(4), pg_temp.demo_uid(5), pg_temp.demo_uid(6), pg_temp.demo_uid(7),
+      pg_temp.demo_uid(8), pg_temp.demo_uid(9), pg_temp.demo_uid(10), pg_temp.demo_uid(11), pg_temp.demo_uid(12), pg_temp.demo_uid(15), pg_temp.demo_uid(16)
+    ]) as u) t
+  )
+));
+
+select public.finalize_team_sheet((select id from public.team_sheets where event_id = 'e0000000-0000-4000-8000-000000000002'));
+
+-- 시상 항목·11월 월례회 시상 확정
+select public.upsert_award_type(jsonb_build_object(
+  'club_id', (select golf from demo_club), 'name', '메달리스트', 'sport', 'golf', 'method', 'rank',
+  'criteria', jsonb_build_object('metric', 'gross', 'rank', 1), 'prize', '트로피', 'priority', 10, 'group_key', 'main'
+));
+select public.upsert_award_type(jsonb_build_object(
+  'club_id', (select golf from demo_club), 'name', '네트 우승', 'sport', 'golf', 'method', 'rank',
+  'criteria', jsonb_build_object('metric', 'net', 'rank', 1), 'prize', '상품권 10만 원', 'prize_amount', 100000, 'priority', 20, 'group_key', 'main'
+));
+select public.upsert_award_type(jsonb_build_object(
+  'club_id', (select golf from demo_club), 'name', '롱기스트', 'sport', 'golf', 'method', 'manual', 'prize', '골프공', 'priority', 30
+));
+select public.confirm_awards(
+  'e0000000-0000-4000-8000-000000000002'::uuid,
+  (
+    select jsonb_agg(
+      jsonb_build_object('award_type_id', a->>'award_type_id', 'user_id', a->>'user_id', 'basis', a->'basis')
+      || case when a->'basis'->>'method' = 'manual' then jsonb_build_object('override_reason', '현장 측정') else '{}'::jsonb end
+    )
+    from jsonb_array_elements(public.preview_awards(
+      'e0000000-0000-4000-8000-000000000002'::uuid,
+      jsonb_build_array(jsonb_build_object(
+        'award_type_id', (select id from public.award_types where club_id = (select golf from demo_club) and name = '롱기스트'),
+        'user_id', pg_temp.demo_uid(6)
+      ))
+    )) a
+    where a->>'user_id' is not null
+  )
+);
+select pg_temp.demo_reset();
+
+-- ── 족구: 다가오는 정기전 편성(확정) · 지난주 경기 ─────────────
+select pg_temp.demo_as(pg_temp.demo_uid(1));
+select public.save_team_sheet(jsonb_build_object(
+  'event_id', 'e0000000-0000-4000-8000-000000000011', 'kind', 'jokgu_teams', 'mode', 'auto', 'team_count', 2, 'seed', 3,
+  'slots', (
+    select jsonb_agg(jsonb_build_object('user_id', u, 'team_no', t, 'is_captain', false))
+    from (values
+      (pg_temp.demo_uid(1), 1), (pg_temp.demo_uid(6), 1), (pg_temp.demo_uid(8), 1), (pg_temp.demo_uid(11), 1),
+      (pg_temp.demo_uid(5), 2), (pg_temp.demo_uid(7), 2), (pg_temp.demo_uid(9), 2), (pg_temp.demo_uid(12), 2)
+    ) as v(u, t)
+  )
+));
+select public.finalize_team_sheet((select id from public.team_sheets where event_id = 'e0000000-0000-4000-8000-000000000011'));
+
+-- 운영진(1)이 넣은 경기는 바로 확정 → 실력 점수 반영
+select public.submit_jokgu_match(jsonb_build_object(
+  'club_id', (select jokgu from demo_club),
+  'event_id', 'e0000000-0000-4000-8000-000000000012',
+  'played_at', date_trunc('day', now()) - interval '5 days' + interval '11 hours' + make_interval(mins => i * 20),
+  'side1', (array[
+    jsonb_build_array(pg_temp.demo_uid(1), pg_temp.demo_uid(6), pg_temp.demo_uid(8), pg_temp.demo_uid(11)),
+    jsonb_build_array(pg_temp.demo_uid(1), pg_temp.demo_uid(7), pg_temp.demo_uid(9), pg_temp.demo_uid(10)),
+    jsonb_build_array(pg_temp.demo_uid(5), pg_temp.demo_uid(6), pg_temp.demo_uid(9), pg_temp.demo_uid(12)),
+    jsonb_build_array(pg_temp.demo_uid(1), pg_temp.demo_uid(5), pg_temp.demo_uid(8), pg_temp.demo_uid(12))
+  ])[i + 1],
+  'side2', (array[
+    jsonb_build_array(pg_temp.demo_uid(5), pg_temp.demo_uid(7), pg_temp.demo_uid(9), pg_temp.demo_uid(12)),
+    jsonb_build_array(pg_temp.demo_uid(5), pg_temp.demo_uid(6), pg_temp.demo_uid(8), pg_temp.demo_uid(11)),
+    jsonb_build_array(pg_temp.demo_uid(7), pg_temp.demo_uid(8), pg_temp.demo_uid(10), pg_temp.demo_uid(11)),
+    jsonb_build_array(pg_temp.demo_uid(6), pg_temp.demo_uid(7), pg_temp.demo_uid(10), pg_temp.demo_uid(11))
+  ])[i + 1],
+  'sets', (array[
+    '[{"s1":15,"s2":12},{"s1":13,"s2":15},{"s1":15,"s2":11}]'::jsonb,
+    '[{"s1":15,"s2":9},{"s1":15,"s2":13}]'::jsonb,
+    '[{"s1":12,"s2":15},{"s1":16,"s2":14},{"s1":14,"s2":16}]'::jsonb,
+    '[{"s1":16,"s2":14},{"s1":15,"s2":10}]'::jsonb
+  ])[i + 1]
+))
+from generate_series(0, 3) i;
+select pg_temp.demo_reset();
+
+-- 일반 회원(6)이 넣은 경기: 데모 사용자(1)가 상대팀이라 기록 탭에 "확인 요청"이 뜬다
+select pg_temp.demo_as(pg_temp.demo_uid(6));
+select public.submit_jokgu_match(jsonb_build_object(
+  'club_id', (select jokgu from demo_club),
+  'played_at', now() - interval '3 hours',
+  'side1', jsonb_build_array(pg_temp.demo_uid(6), pg_temp.demo_uid(9), pg_temp.demo_uid(10), pg_temp.demo_uid(13)),
+  'side2', jsonb_build_array(pg_temp.demo_uid(1), pg_temp.demo_uid(7), pg_temp.demo_uid(8), pg_temp.demo_uid(14)),
+  'sets', '[{"s1":15,"s2":13},{"s1":11,"s2":15},{"s1":15,"s2":12}]'::jsonb
+));
+select pg_temp.demo_reset();
+
+-- 데모 사용자(1)와 같은 팀인 회원(7)이 넣은 경기: 최근 경기에 "상대 확인을 기다리는 중"이 뜬다
+select pg_temp.demo_as(pg_temp.demo_uid(7));
+select public.submit_jokgu_match(jsonb_build_object(
+  'club_id', (select jokgu from demo_club),
+  'played_at', now() - interval '1 hour',
+  'side1', jsonb_build_array(pg_temp.demo_uid(7), pg_temp.demo_uid(1), pg_temp.demo_uid(13), pg_temp.demo_uid(14)),
+  'side2', jsonb_build_array(pg_temp.demo_uid(8), pg_temp.demo_uid(10), pg_temp.demo_uid(11), pg_temp.demo_uid(12)),
+  'sets', '[{"s1":15,"s2":10},{"s1":15,"s2":12}]'::jsonb
+));
+select pg_temp.demo_reset();
+
+commit;

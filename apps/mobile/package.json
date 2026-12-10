@@ -44,6 +44,7 @@
   },
   "devDependencies": {
     "@clubuptree/config": "workspace:^",
+    "@playwright/test": "1.65.2",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.3.0",

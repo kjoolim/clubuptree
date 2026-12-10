@@ -10,6 +10,9 @@ export default tseslint.config(
       "**/.expo/**",
       "**/coverage/**",
       "**/web-build/**",
+      "**/dist-screens/**",
+      "**/test-results/**",
+      "**/playwright-report/**",
       "supabase/**",
       "scripts/**",
       "apps/mobile/public/sw.js",
@@ -18,6 +21,12 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   eslintConfigPrettier,
+  {
+    files: ["apps/mobile/e2e-web/**/*.mjs"],
+    languageOptions: {
+      globals: { process: "readonly", console: "readonly", URL: "readonly" },
+    },
+  },
   {
     rules: {
       "@typescript-eslint/no-unused-vars": [
