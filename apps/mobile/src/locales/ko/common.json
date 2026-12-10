@@ -1050,5 +1050,19 @@
       "unsupported": "이 기기에서는 이미지 공유를 아직 못 해요. 글로 공유해 주세요",
       "failed": "공유하지 못했어요. 다시 해 주세요"
     }
+  },
+  "home": {
+    "nextEvent": {
+      "label": "다음 일정",
+      "labelDays": "다음 일정 · 마감까지 {{count}}일",
+      "labelHours": "다음 일정 · 마감까지 {{count}}시간",
+      "labelClosed": "다음 일정 · 응답 마감",
+      "count": "참석 {{count}}명",
+      "capacity": " · 정원 {{count}}명",
+      "empty": "예정된 일정이 없어요",
+      "create": "일정 만들기",
+      "open": "{{title}} 일정 보기",
+      "rsvpFailed": "응답을 보내지 못했어요. 다시 눌러 주세요"
+    }
   }
 }

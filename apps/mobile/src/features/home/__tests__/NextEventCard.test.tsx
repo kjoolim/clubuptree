@@ -1,0 +1,166 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+
+import { setLocale } from "../../../lib/i18n";
+import { ThemeProvider } from "../../../ui/theme";
+import { NextEventCard } from "../components/NextEventCard";
+
+const CLUB = "c1111111-1111-4111-8111-111111111111";
+const EVENT = "e1111111-1111-4111-8111-111111111111";
+const NOW = Date.parse("2026-12-11T00:00:00Z");
+
+const mockNext = jest.fn();
+const mockRsvp = jest.fn();
+const mockPush = jest.fn();
+
+jest.mock("expo-router", () => ({
+  router: { push: (...args: unknown[]) => mockPush(...args) },
+}));
+
+jest.mock("../api", () => ({
+  getNextEvent: (...args: unknown[]) => mockNext(...args),
+}));
+
+jest.mock("../../events/rsvpApi", () => ({
+  rsvpEvent: (...args: unknown[]) => mockRsvp(...args),
+}));
+
+jest.mock("../../../lib/datetime", () => ({
+  ...jest.requireActual("../../../lib/datetime"),
+  deviceTimeZone: () => "Asia/Seoul",
+}));
+
+function next(over: Record<string, unknown> = {}, event: Record<string, unknown> = {}) {
+  return {
+    event: {
+      id: EVENT,
+      club_id: CLUB,
+      title: "토요일 정기 모임",
+      starts_at: "2026-12-12T06:00:00.000Z",
+      ends_at: "2026-12-12T09:00:00.000Z",
+      place_name: "족구장 A",
+      capacity: 16,
+      rsvp_deadline: "2026-12-12T03:00:00.000Z",
+      kind: "regular",
+      ...event,
+    },
+    my_rsvp: null,
+    going: [],
+    going_count: 12,
+    waitlist_count: 0,
+    maybe_count: 0,
+    not_going_count: 0,
+    facilitators: [],
+    team_sheet_status: null,
+    ...over,
+  };
+}
+
+async function renderCard(isAdmin = false) {
+  await render(
+    <ThemeProvider>
+      <NextEventCard clubId={CLUB} isAdmin={isAdmin} />
+    </ThemeProvider>,
+  );
+}
+
+describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
+  beforeAll(async () => {
+    await setLocale("ko");
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(Date, "now").mockReturnValue(NOW);
+    mockNext.mockResolvedValue(next());
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("목업 Main 카드 순서: 마감까지 → 제목 → 일시·장소 → 참석/정원 → 3버튼", async () => {
+    await renderCard();
+    expect(await screen.findByText("다음 일정 · 마감까지 1일")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "토요일 정기 모임" })).toBeTruthy();
+    expect(screen.getByText("12월 12일 (토) 오후 3:00 · 족구장 A")).toBeTruthy();
+    expect(screen.getByText(/참석 12명/)).toBeTruthy();
+    expect(screen.getByText("· 정원 16명")).toBeTruthy();
+    expect(screen.queryByText(/응답했어요/)).toBeNull();
+    for (const name of ["참석", "불참", "미정"]) {
+      expect(screen.getByRole("button", { name, selected: false })).toBeTruthy();
+    }
+    expect(mockNext).toHaveBeenCalledWith(CLUB, NOW);
+  });
+
+  it("홈에서 바로 참석 응답: 고른 버튼이 표시되고 참석 수가 오른다", async () => {
+    mockRsvp.mockResolvedValue({ status: "going", waitlist_pos: null });
+    mockNext
+      .mockResolvedValueOnce(next())
+      .mockResolvedValueOnce(
+        next({ my_rsvp: { status: "going", waitlist_pos: null }, going_count: 13 }),
+      );
+    await renderCard();
+    await fireEvent.press(await screen.findByRole("button", { name: "참석" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "참석", selected: true })).toBeTruthy(),
+    );
+    expect(mockRsvp).toHaveBeenCalledWith(EVENT, "going", expect.any(String));
+    expect(screen.getByText(/참석 13명/)).toBeTruthy();
+    expect(screen.getByText("참석으로 응답했어요")).toBeTruthy();
+  });
+
+  it("불참으로 응답한 상태면 불참이 고른 버튼", async () => {
+    mockNext.mockResolvedValue(next({ my_rsvp: { status: "not_going", waitlist_pos: null } }));
+    await renderCard();
+    expect(await screen.findByRole("button", { name: "불참", selected: true })).toBeTruthy();
+    expect(screen.getByText("불참으로 응답했어요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "참석", selected: false })).toBeTruthy();
+  });
+
+  it("응답이 실패하면 되돌리고 다시 눌러 달라고 알린다", async () => {
+    mockRsvp.mockRejectedValue(new Error("network"));
+    await renderCard();
+    await fireEvent.press(await screen.findByRole("button", { name: "미정" }));
+    expect(await screen.findByText("응답을 보내지 못했어요. 다시 눌러 주세요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "미정", selected: false })).toBeTruthy();
+  });
+
+  it("정원이 차면 대기 순번을 보여 준다", async () => {
+    mockNext.mockResolvedValue(next({ my_rsvp: { status: "waitlist", waitlist_pos: 2 } }));
+    await renderCard();
+    expect(await screen.findByText("정원이 차서 대기 2번째예요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "참석", selected: true })).toBeTruthy();
+  });
+
+  it("마감이 지나면 버튼이 꺼지고 마감 문장", async () => {
+    mockNext.mockResolvedValue(
+      next({}, { rsvp_deadline: "2026-12-10T09:00:00.000Z", capacity: null }),
+    );
+    await renderCard();
+    expect(await screen.findByText("다음 일정 · 응답 마감")).toBeTruthy();
+    expect(screen.getByText("응답이 마감됐어요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "참석", disabled: true })).toBeTruthy();
+    expect(screen.queryByText(/정원/)).toBeNull();
+  });
+
+  it("제목을 누르면 일정 상세로 간다", async () => {
+    await renderCard();
+    await fireEvent.press(await screen.findByRole("link", { name: "토요일 정기 모임 일정 보기" }));
+    expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}`);
+  });
+
+  it("일정이 없으면 운영진에게 [일정 만들기]", async () => {
+    mockNext.mockResolvedValue(null);
+    await renderCard(true);
+    expect(await screen.findByText("예정된 일정이 없어요")).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "일정 만들기" }));
+    expect(mockPush).toHaveBeenCalledWith("/event/new");
+  });
+
+  it("일정이 없으면 회원에게는 문장만", async () => {
+    mockNext.mockResolvedValue(null);
+    await renderCard(false);
+    expect(await screen.findByText("예정된 일정이 없어요")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "일정 만들기" })).toBeNull();
+  });
+});
