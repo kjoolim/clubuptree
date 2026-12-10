@@ -98,6 +98,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const supabase = getSupabase();
     const redirectTo = getOAuthRedirectTo();
+    // 카카오는 닉네임·사진만 쓴다(03 §5.1). Supabase Kakao 제공자가 account_email을 항상 붙이고
+    // scopes는 덧붙이기만 하므로 여기서 scopes를 넘기지 않는다. 이메일 미동의 가입은
+    // Supabase Kakao 설정의 email_optional(이메일 없는 사용자 허용)로 받는다.
     const { error } = await supabase.auth.signInWithOAuth({
       provider: provider === 'kakao' ? 'kakao' : provider === 'google' ? 'google' : 'apple',
       options: {

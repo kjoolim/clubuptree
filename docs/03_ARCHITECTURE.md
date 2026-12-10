@@ -205,7 +205,7 @@ clubuptree/
 ### 5.1 로그인
 | 수단 | 노출 | 비고 |
 |---|---|---|
-| 카카오 | 한국 로캘 1순위 | Supabase Kakao 제공자. 닉네임·프로필 사진만 요청 |
+| 카카오 | 한국 로캘 1순위 | Supabase Kakao 제공자. 닉네임·프로필 사진만 쓴다. 비즈 앱이 아니어서 카카오 이메일은 선택 동의이고, Supabase가 `account_email`을 항상 요청하므로 Supabase Kakao 설정에서 "이메일 없는 사용자 허용"(`email_optional`)을 켠다 |
 | Apple | iOS 필수 | 소셜 로그인을 제공하므로 스토어 정책상 필요 |
 | Google | 전체 | |
 | 이메일 OTP | 해외·기타 | 비밀번호 없음 |
