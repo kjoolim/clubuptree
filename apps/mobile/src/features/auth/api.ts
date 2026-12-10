@@ -100,3 +100,41 @@ export async function fetchOwnProfile(): Promise<Profile | null> {
   if (!data) return null;
   return profileSchema.parse(data);
 }
+
+const kakaoAuthorizeSchema = z.object({ url: z.string().url().startsWith('https://kauth.kakao.com/') });
+const kakaoExchangeSchema = z.object({ id_token: z.string().min(1) });
+
+/** Edge `kakao-oidc`: 카카오 인가 주소 (03 §5.1). nonce는 SHA-256 hex */
+export async function requestKakaoAuthorizeUrl(input: {
+  redirect_uri: string;
+  state: string;
+  nonce: string;
+}): Promise<string> {
+  const { data, error } = await getSupabase().functions.invoke('kakao-oidc', {
+    body: { action: 'authorize', ...input },
+  });
+  if (error) throw error;
+  return kakaoAuthorizeSchema.parse(data).url;
+}
+
+/** Edge `kakao-oidc`: 인가 코드 → 카카오 id_token (client secret은 서버에만 있음) */
+export async function exchangeKakaoCode(input: {
+  redirect_uri: string;
+  code: string;
+}): Promise<string> {
+  const { data, error } = await getSupabase().functions.invoke('kakao-oidc', {
+    body: { action: 'exchange', ...input },
+  });
+  if (error) throw error;
+  return kakaoExchangeSchema.parse(data).id_token;
+}
+
+/** 카카오 id_token으로 Supabase 세션 만들기. nonce는 해시 전 원래 값 */
+export async function signInWithKakaoIdToken(input: { token: string; nonce: string }) {
+  const { error } = await getSupabase().auth.signInWithIdToken({
+    provider: 'kakao',
+    token: input.token,
+    nonce: input.nonce,
+  });
+  if (error) throw error;
+}

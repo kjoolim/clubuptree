@@ -12,11 +12,13 @@ import {
 import { ensureProfile, fetchOwnProfile, updateProfile } from '../../features/auth/api';
 import { setLocale } from '../i18n';
 import { getSupabase } from '../supabase/client';
+import { completeKakaoLogin, startKakaoLogin } from './kakaoOidc';
 import { consumeReturnTo, getOAuthRedirectTo, rememberReturnTo } from './redirect';
 import type { AuthProviderId, AuthState, Profile, SignInEmailResult } from './types';
 
 type AuthContextValue = AuthState & {
   signInWithOAuth: (provider: AuthProviderId) => Promise<void>;
+  completeKakaoLogin: typeof completeKakaoLogin;
   requestEmailOtp: (email: string) => Promise<SignInEmailResult>;
   verifyEmailOtp: (email: string, token: string) => Promise<SignInEmailResult>;
   signOut: () => Promise<void>;
@@ -93,6 +95,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signInWithOAuth = useCallback(async (provider: AuthProviderId) => {
     if (provider === 'email') return;
+    if (provider === 'kakao') {
+      // Supabase Kakao 제공자는 account_email을 항상 요청해 KOE205가 나므로 OIDC를 직접 쓴다 (03 §5.1)
+      await startKakaoLogin();
+      return;
+    }
     if (provider === 'apple' && !isAppleEnabled()) {
       throw new Error('APPLE_AUTH_DISABLED');
     }
@@ -102,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // scopes는 덧붙이기만 하므로 여기서 scopes를 넘기지 않는다. 이메일 미동의 가입은
     // Supabase Kakao 설정의 email_optional(이메일 없는 사용자 허용)로 받는다.
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: provider === 'kakao' ? 'kakao' : provider === 'google' ? 'google' : 'apple',
+      provider: provider === 'google' ? 'google' : 'apple',
       options: {
         redirectTo,
         skipBrowserRedirect: false,
@@ -167,6 +174,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       needsProfileSetup: needsSetup(profile),
       signInWithOAuth,
+      completeKakaoLogin,
       requestEmailOtp,
       verifyEmailOtp,
       signOut,

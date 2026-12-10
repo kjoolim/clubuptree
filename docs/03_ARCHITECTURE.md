@@ -80,7 +80,7 @@ graph LR
 | 다국어 | i18next + react-i18next + expo-localization | ko 기본, en |
 | 푸시 | 웹: Web Push(VAPID) + 서비스 워커 / 네이티브: expo-notifications + Expo Push Service | `PushProvider`로 발송 통합 |
 | 인앱 구독 | RevenueCat (react-native-purchases) | 스토어 두 곳 영수증 검증·웹훅 통합 (FR-G15) |
-| 로그인 | Supabase Auth (Apple, Google, 이메일 OTP) + 카카오(OIDC) | 카카오는 Supabase의 Kakao 제공자 사용 |
+| 로그인 | Supabase Auth (Apple, Google, 이메일 OTP) + 카카오(OIDC) | 카카오는 직접 OIDC + Edge `kakao-oidc` + `signInWithIdToken` (5.1) |
 | 오류 추적 | Sentry (sentry-expo) | NFR-07 |
 | 백엔드 | Supabase (Postgres 15+, Auth, Realtime, Edge Functions(Deno), pg_cron, Storage) | |
 | 미디어 저장 | Cloudflare R2 (S3 호환) | 전송(egress) 요금 없음, 아래 4장 |
@@ -205,10 +205,25 @@ clubuptree/
 ### 5.1 로그인
 | 수단 | 노출 | 비고 |
 |---|---|---|
-| 카카오 | 한국 로캘 1순위 | Supabase Kakao 제공자. 닉네임·프로필 사진만 쓴다. 비즈 앱이 아니어서 카카오 이메일은 선택 동의이고, Supabase가 `account_email`을 항상 요청하므로 Supabase Kakao 설정에서 "이메일 없는 사용자 허용"(`email_optional`)을 켠다 |
+| 카카오 | 한국 로캘 1순위 | 카카오 OpenID Connect를 앱이 직접 돌리고 Supabase `signInWithIdToken({ provider: 'kakao' })`로 세션을 만든다(아래 흐름). 닉네임·프로필 사진만 쓴다 |
 | Apple | iOS 필수 | 소셜 로그인을 제공하므로 스토어 정책상 필요 |
 | Google | 전체 | |
 | 이메일 OTP | 해외·기타 | 비밀번호 없음 |
+
+**카카오 로그인 흐름 (FR-A00, SCR-003)**
+- 왜 직접 하나: Supabase Auth의 Kakao 제공자(`signInWithOAuth`)는 서버에서 scope `account_email profile_image profile_nickname`을 고정으로 요청한다(supabase/auth `internal/api/provider/kakao.go`). 카카오 앱이 비즈 앱이 아니면 `account_email` 동의 항목이 "권한 없음"이라 KOE205로 로그인이 막힌다. 그래서 카카오 인가·코드 교환은 우리가 하고, Supabase에는 카카오 id_token만 넘긴다. GoTrue의 id_token 로그인은 `kakao`를 지원한다(issuer `https://kauth.kakao.com`, JWKS 서명 검증, `aud`가 Supabase Kakao 제공자의 Client ID와 같아야 함).
+- 요청 scope: `openid,profile_nickname,profile_image`. `account_email`은 요청하지 않는다. 이메일이 없으므로 Supabase Kakao 제공자의 "이메일 없는 사용자 허용"(`email_optional`)을 켜 둔다.
+- 순서 (웹앱):
+  1. 앱이 `state`·`nonce`(32바이트 난수)를 만들어 같은 탭 sessionStorage에 둔다 (`src/lib/platform/kakaoRedirect.web.ts`).
+  2. Edge `kakao-oidc`(`action: authorize`)가 카카오 인가 주소를 돌려준다. 카카오에는 `sha256(nonce)` hex를 보낸다.
+  3. 카카오가 `{지금 열린 origin}/auth/kakao?code&state`로 돌려보낸다. 앱은 `state`를 비교한다. 콜백 주소는 `EXPO_PUBLIC_SITE_URL`이나 Supabase Site URL이 아니라 `window.location.origin`에서 만든다(state·nonce가 그 origin의 sessionStorage에 있음). 그 주소는 카카오 Redirect URI와 `KAKAO_REDIRECT_URIS` 양쪽에 정확히 등록돼 있어야 한다.
+  4. Edge `kakao-oidc`(`action: exchange`)가 Client Secret으로 코드를 교환해 **id_token만** 돌려준다(카카오 access·refresh token은 앱에 넘기지 않음).
+  5. 앱이 `signInWithIdToken({ provider: 'kakao', token, nonce })`를 부른다. nonce는 해시 전 원래 값이고, GoTrue가 `sha256(nonce)`를 id_token의 `nonce`와 비교한다.
+- Client Secret·REST API 키·허용 Redirect URI는 Edge Function secrets(`KAKAO_CLIENT_SECRET`, `KAKAO_REST_API_KEY`, `KAKAO_REDIRECT_URIS`)에만 둔다. 웹 번들에는 넣지 않는다. Edge는 `KAKAO_REDIRECT_URIS`에 없는 `redirect_uri`를 거절한다.
+- `kakao-oidc`는 로그인 전에 불리므로 `verify_jwt = false`(`supabase/config.jsonc`)다. 하는 일은 인가 주소 만들기와 1회용 코드 교환뿐이다.
+- supabase-js의 URL 세션 감지(`detectSessionInUrl`)는 `/auth/kakao`를 건너뛴다. 그 주소의 `code`·`error`는 카카오 값이다.
+- 2차 네이티브: 카카오 Redirect URI는 http(s)만 되므로 리다이렉트 흐름을 쓰지 않는다. 카카오 네이티브 SDK로 id_token을 받아(nonce 전달) 같은 `signInWithIdToken`을 부른다. 그때까지 네이티브 `kakaoRedirect`는 `supported: false`다.
+- 같은 카카오 회원은 OAuth로 만든 기존 계정과 id_token 로그인 계정이 같은 identity(`provider = kakao`, `provider_id` = 카카오 회원번호 = id_token `sub`)로 이어진다.
 
 ### 5.2 권한 모델
 - 역할: `owner` / `admin` / `member` (클럽 단위, `club_members.role`)
@@ -349,7 +364,7 @@ clubuptree/
 |---|---|---|
 | `KeyValueStore` (아웃박스·설정) | IndexedDB (idb-keyval) | MMKV |
 | `PushRegistrar` (구독 등록) | 서비스 워커 + `PushManager.subscribe`(VAPID 공개키) → `push_tokens.platform='web'`에 구독 JSON 저장 | expo-notifications 토큰 |
-| `AuthProvider` | 카카오·Google·Apple: Supabase OAuth 리다이렉트, 이메일 OTP | 카카오 네이티브 SDK·Apple 네이티브 로그인 + Supabase `signInWithIdToken` |
+| `AuthProvider` | Google·Apple: Supabase OAuth 리다이렉트, 카카오: 직접 OIDC 리다이렉트 + `signInWithIdToken`(5.1, `kakaoRedirect`), 이메일 OTP | 카카오 네이티브 SDK·Apple 네이티브 로그인 + Supabase `signInWithIdToken` |
 | `ImageProcessor` | Canvas로 리사이즈·재인코딩(EXIF 자동 제거), HEIC는 브라우저가 지원하면 변환, 아니면 원본 거부 안내 | expo-image-manipulator |
 | `Share` | Kakao JS SDK 공유, 안 되면 Web Share API, 그다음 링크 복사 | Kakao 네이티브 공유 |
 | `QrScanner` | 카메라 권한 + BarcodeDetector(없으면 JS 디코더) | expo-camera |
