@@ -24,7 +24,8 @@ insert into expect_grant(table_name, privilege) values
   ('storage_usage', 'SELECT'),
   ('audit_logs', 'SELECT'),
   ('roster_links', 'SELECT'),
-  ('member_private', 'SELECT');
+  ('member_private', 'SELECT'),
+  ('team_sheet_groups', 'SELECT');
 
 select is_empty(
   $$

@@ -1,0 +1,67 @@
+/** 골프 조편성에 쓰는 핸디 (FR-B17, 05_API groups-balance "핸디 스냅샷 또는 클럽 핸디캡 기준"). */
+
+// Edge _shared로 그대로 복사되므로 상대 import 없이 둔다 (balance.ts의 BalancePlayer와 같은 모양).
+type GroupBalancePlayer = { id: string; rating: number; provisional?: boolean };
+
+export const MIN_GROUPS = 2;
+export const MAX_GROUPS = 12;
+export const MIN_GROUP_SIZE = 2;
+export const MAX_GROUP_SIZE = 4;
+
+export type GroupHandicapEntry = {
+  id: string;
+  /** 대회 고정 핸디 또는 클럽 핸디캡. 기록이 없으면 null */
+  value: number | null;
+  /** 라운드 수 부족(배치 중)이거나 기록 없음 */
+  provisional: boolean;
+};
+
+export type ResolvedGroupHandicaps = {
+  players: GroupBalancePlayer[];
+  /** 배치 중 회원 대신 쓰는 값. 확정 핸디가 하나도 없으면 null(모두 같은 값으로 본다) */
+  clubAverage: number | null;
+  /** 화면 표시용: 확정 핸디는 그 값, 배치 중이면 null */
+  shown: Record<string, number | null>;
+};
+
+/**
+ * 배치 중이거나 기록이 없는 회원은 확정 핸디 평균으로 채운다(balanceTeams와 같은 규칙).
+ * 확정 핸디가 하나도 없으면 모두 0으로 두어 인원만 고르게 나눈다.
+ */
+export function resolveGroupHandicaps(entries: GroupHandicapEntry[]): ResolvedGroupHandicaps {
+  const settled = entries.filter((e) => !e.provisional && e.value != null);
+  const clubAverage =
+    settled.length > 0
+      ? settled.reduce((s, e) => s + (e.value as number), 0) / settled.length
+      : null;
+  const players = entries.map((e) => {
+    const isSettled = !e.provisional && e.value != null;
+    return {
+      id: e.id,
+      rating: isSettled ? (e.value as number) : (clubAverage ?? 0),
+      provisional: !isSettled,
+    };
+  });
+  const shown = Object.fromEntries(
+    entries.map((e) => [e.id, !e.provisional && e.value != null ? e.value : null]),
+  );
+  return { players, clubAverage, shown };
+}
+
+/** 조 인원에 맞는 기본 조 수 (2~12) */
+export function defaultGroupCount(playerCount: number, groupSize: number): number {
+  const size = Math.min(MAX_GROUP_SIZE, Math.max(MIN_GROUP_SIZE, Math.floor(groupSize)));
+  return Math.min(MAX_GROUPS, Math.max(MIN_GROUPS, Math.ceil(playerCount / size)));
+}
+
+/** 조 수·인원으로 모두 들어갈 수 있는지 */
+export function groupsFit(playerCount: number, groupCount: number, groupSize: number): boolean {
+  return (
+    groupCount >= MIN_GROUPS &&
+    groupCount <= MAX_GROUPS &&
+    groupSize >= MIN_GROUP_SIZE &&
+    groupSize <= MAX_GROUP_SIZE &&
+    playerCount >= groupCount &&
+    groupCount * groupSize >= playerCount
+  );
+}
