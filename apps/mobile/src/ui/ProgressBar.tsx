@@ -22,6 +22,7 @@ export function ProgressBar({ value, tone = 'brand', accessibilityLabel }: Props
 
   return (
     <View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}

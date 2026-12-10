@@ -8,6 +8,7 @@ export { DateField } from './DateField';
 export { EmptyState } from './EmptyState';
 export { InfoIcon } from './InfoIcon';
 export { LevelAvatar } from './LevelAvatar';
+export { LineIcon } from './LineIcon';
 export { ListRow } from './ListRow';
 export { ProgressBar } from './ProgressBar';
 export { ScreenHeader } from './ScreenHeader';

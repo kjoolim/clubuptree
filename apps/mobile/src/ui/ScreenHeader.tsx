@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useTheme } from './theme';
@@ -6,8 +7,8 @@ type Props = {
   title: string;
   /** 왼쪽 버튼: close=✕(목업 JokguInput), back=‹ */
   leading: { kind: 'close' | 'back'; label: string; onPress: () => void };
-  /** 오른쪽 글자 버튼 (목업 JokguInput [규칙]) */
-  trailing?: { label: string; onPress: () => void; accessibilityLabel?: string };
+  /** 오른쪽 버튼: 글자(목업 JokguInput [규칙]) 또는 아이콘(목업 EventDetail 공유, icon이 있으면 label은 읽기 전용) */
+  trailing?: { label: string; onPress: () => void; accessibilityLabel?: string; icon?: ReactNode };
 };
 
 /** 세부 화면 상단 바 — 목업 JokguInput 상단 (IMPLEMENTATION_GUIDE §5) */
@@ -55,11 +56,15 @@ export function ScreenHeader({ title, leading, trailing }: Props) {
           onPress={trailing.onPress}
           style={{
             minHeight: theme.size.touchMin,
-            paddingHorizontal: theme.space[3],
+            minWidth: theme.size.touchMin,
+            paddingHorizontal: trailing.icon ? 0 : theme.space[3],
+            alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>{trailing.label}</Text>
+          {trailing.icon ?? (
+            <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>{trailing.label}</Text>
+          )}
         </Pressable>
       ) : null}
     </View>
