@@ -119,6 +119,18 @@ describe('SCR-202 JokguInputScreen (T-034a)', () => {
     setRole('owner');
   });
 
+  it('상단 [규칙]을 누르면 클럽 세트 규칙 시트가 열린다', async () => {
+    mockRules.mockResolvedValue({ rules: { pointsPerSet: 21, setsToWin: 3, deuceCap: null }, playersPerSide: 4 });
+    await renderScreen();
+    await screen.findByText('누가 뛰었나요?');
+    await press('우리 클럽 세트 규칙');
+    expect(screen.getByRole('header', { name: '우리 클럽 세트 규칙' })).toBeTruthy();
+    expect(screen.getByText('21점')).toBeTruthy();
+    expect(screen.getByText('5세트 3선승')).toBeTruthy();
+    expect(screen.getByText('듀스는 2점 앞설 때까지')).toBeTruthy();
+    expect(screen.getByText('4명')).toBeTruthy();
+  });
+
   it('편성 없이 시작하면 회원을 팀에 넣고 점수를 입력해 저장한다', async () => {
     await renderScreen();
     await screen.findByText('누가 뛰었나요?');

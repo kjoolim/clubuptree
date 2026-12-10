@@ -35,7 +35,7 @@ function wrap(ui: React.ReactElement, mode: 'light' | 'dark' = 'light') {
 
 describe('UI 기본 컴포넌트', () => {
   it.each(['light', 'dark'] as const)('%s 테마에서 역할·라벨·선택 상태를 렌더한다', async (mode) => {
-    const { getByRole, getByLabelText } = await render(
+    const { getByRole, getByLabelText, getByText, queryByText } = await render(
       wrap(
         <View>
           <Button label="저장" />
@@ -93,6 +93,9 @@ describe('UI 기본 컴포넌트', () => {
     expect(getByRole('button', { name: '만들기' })).toBeTruthy();
     expect(getByLabelText('loading')).toBeTruthy();
     expect(getByLabelText('안내')).toBeTruthy();
+    // Banner 아이콘은 목업의 info 아이콘(원 안의 i)이고 '*' 글자가 아니다
+    expect(queryByText('*')).toBeNull();
+    expect(getByText('i', { includeHiddenElements: true })).toBeTruthy();
     expect(getByLabelText('진행률')).toBeTruthy();
     expect(getByLabelText(/level 3/)).toBeTruthy();
     expect(getByRole('tab', { name: '홈' }).props.accessibilityState).toMatchObject({
