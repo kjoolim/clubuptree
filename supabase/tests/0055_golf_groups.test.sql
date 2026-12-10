@@ -107,8 +107,8 @@ select lives_ok(
            jsonb_build_object('user_id', 'b2222222-2222-4222-8222-222222222222', 'team_no', 10)
          ),
          'groups', jsonb_build_array(
-           jsonb_build_object('group_no', 1, 'tee_time', '07:12', 'start_course', 'OUT'),
-           jsonb_build_object('group_no', 10, 'tee_time', '08:15', 'start_course', ' IN ')
+           jsonb_build_object('group_no', 1, 'tee_time', '2026-12-20T07:12:00+09:00', 'start_course', 'OUT'),
+           jsonb_build_object('group_no', 10, 'tee_time', '2026-12-20T08:15:00+09:00', 'start_course', ' IN ')
          )
        )) as r
      ) x$q$,
@@ -117,7 +117,7 @@ select lives_ok(
 
 select results_eq(
   $$select group_no, tee_time, start_course from team_sheet_groups where sheet_id = (select id from tmp_sheet) order by group_no$$,
-  $$values (1, '07:12'::time, 'OUT'), (10, '08:15'::time, 'IN')$$,
+  $$values (1, '2026-12-19T22:12:00Z'::timestamptz, 'OUT'), (10, '2026-12-19T23:15:00Z'::timestamptz, 'IN')$$,
   '조별 티타임·시작 코스가 저장된다(앞뒤 공백 제거)'
 );
 
@@ -141,7 +141,7 @@ select throws_ok(
   $q$select public.save_team_sheet(jsonb_build_object(
        'sheet_id', (select id from tmp_sheet), 'event_id', 'e5555555-5555-4555-8555-555555555555',
        'kind', 'golf_groups', 'team_count', 10, 'expected_version', 2,
-       'groups', jsonb_build_array(jsonb_build_object('group_no', 11, 'tee_time', '09:00'))
+       'groups', jsonb_build_array(jsonb_build_object('group_no', 11, 'tee_time', '2026-12-20T09:00:00+09:00'))
      ))$q$,
   'P0001', 'VALIDATION_FAILED',
   '조 수보다 큰 조 번호는 거절한다'
@@ -179,7 +179,7 @@ select is(
 select public.save_team_sheet(jsonb_build_object(
   'sheet_id', (select id from tmp_sheet), 'event_id', 'e5555555-5555-4555-8555-555555555555',
   'kind', 'golf_groups', 'team_count', 10, 'expected_version', 3,
-  'groups', jsonb_build_array(jsonb_build_object('group_no', 1, 'tee_time', '07:12'))
+  'groups', jsonb_build_array(jsonb_build_object('group_no', 1, 'tee_time', '2026-12-20T07:12:00+09:00'))
 ));
 
 select test_as_user('b2222222-2222-4222-8222-222222222222');

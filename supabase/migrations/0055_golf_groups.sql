@@ -9,7 +9,7 @@ alter table public.team_sheets
 create table public.team_sheet_groups (
   sheet_id uuid not null references public.team_sheets on delete cascade,
   group_no int not null check (group_no between 1 and 12),
-  tee_time time,
+  tee_time timestamptz,
   start_course text check (start_course is null or char_length(start_course) between 1 and 20),
   primary key (sheet_id, group_no)
 );
@@ -129,7 +129,7 @@ begin
         raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
       end if;
       insert into public.team_sheet_groups (sheet_id, group_no, tee_time, start_course)
-      values (v_sheet_id, v_group_no, nullif(v_group->>'tee_time', '')::time, v_course);
+      values (v_sheet_id, v_group_no, nullif(v_group->>'tee_time', '')::timestamptz, v_course);
     end loop;
   end if;
 
