@@ -179,7 +179,22 @@
       "shortcutHandicap": "핸디 정책 (T-046)",
       "shortcutAwards": "시상 항목 (T-047)",
       "shortcutSponsorship": "찬조 공개 (T-028)",
-      "shortcutHint": "각 항목은 해당 티켓에서 연결됩니다"
+      "shortcutHint": "각 항목은 해당 티켓에서 연결됩니다",
+      "golfStart": {
+        "title": "골프 출발 기본값",
+        "interval": "티 간격",
+        "intervalLess": "티 간격 1분 줄이기",
+        "intervalMore": "티 간격 1분 늘리기",
+        "minutes": "{{n}}분",
+        "split": "두 코스 출발 기준",
+        "splitLess": "두 코스 출발 기준 1조 줄이기",
+        "splitMore": "두 코스 출발 기준 1조 늘리기",
+        "groupsOrMore": "{{n}}조 이상",
+        "splitHint": "{{n}}조 이상이면 {{out}}·{{in}}에서 같은 시각에 함께 출발해요. 조편성 화면에서 일정마다 바꿀 수 있어요",
+        "courses": "코스 이름",
+        "course1": "첫 번째 코스 이름",
+        "course2": "두 번째 코스 이름"
+      }
     }
   },
   "invites": {
@@ -493,10 +508,11 @@
       "maybe": "미정",
       "attendance": "출석 체크",
       "teams": "편짜기",
-      "groups": "골프 조편성",
       "standings": "월례회 순위",
       "bulkResults": "성적 일괄 입력",
-      "edit": "일정 수정"
+      "edit": "일정 수정",
+      "groupsMake": "조편성 하기",
+      "groupsMine": "내 조 보기"
     },
     "attendance": {
       "title": "출석 체크",
@@ -591,6 +607,18 @@
         "DEUCE_CAP": "듀스 상한을 넘었어요",
         "INVALID_SCORE": "점수가 올바르지 않아요",
         "SERIES_OVER": "이미 끝난 경기에 세트가 더 있어요"
+      },
+      "rules": "규칙",
+      "rulesSheet": {
+        "title": "우리 클럽 세트 규칙",
+        "points": "세트 점수",
+        "pointsValue": "{{n}}점",
+        "sets": "경기 방식",
+        "setsValue": "{{sets}}세트 {{wins}}선승",
+        "deuce": "듀스",
+        "players": "팀 인원",
+        "playersValue": "{{n}}명",
+        "hint": "저장할 때 이 규칙으로 점수를 확인해요"
       }
     },
     "golf": {
@@ -700,25 +728,21 @@
     "title": "골프 조편성",
     "attending": "출석 {{count}}명",
     "groupCount": "{{count}}조",
-    "hint": "회원을 탭한 뒤 조를 고르세요. 자동은 핸디 평균을 맞춥니다",
+    "hint": "회원을 누르고 아래에서 조를 고르세요. 자동은 조별 평균 핸디를 맞춰요",
     "mode": {
       "auto": "자동",
-      "manual": "수동",
-      "draft": "드래프트"
+      "manual": "수동"
     },
     "groupLabel": "{{n}}조",
     "avg": "평균 핸디 {{avg}} · {{count}}명",
     "captain": "조장",
-    "unassigned": "미배정",
     "moveTo": "{{n}}조로",
     "reshuffle": "다시 섞기",
-    "finalize": "조편성 확정하고 공유",
+    "finalize": "조편성 확정",
     "balance": {
       "good": "조 평균 핸디 차 {{n}} · 균형 좋음",
       "warn": "조 평균 핸디 차 {{n}} · 조금 기울었어요"
     },
-    "shareMessage": "{{title}} 조편성 · 핸디 차 {{spread}}",
-    "forbidden": "이 일정 조편성 권한이 없어요",
     "conflict": "다른 사람이 먼저 수정했어요. 다시 불러왔어요",
     "constraintConflict": "조건이 서로 맞지 않거나 한 조에 넣을 수 없어요",
     "error": "조편성을 저장하지 못했어요",
@@ -736,6 +760,72 @@
         "fix_team": "{{name}} → {{n}}조",
         "captain": "조장: {{name}}"
       }
+    },
+    "back": "뒤로",
+    "loadError": "조편성을 불러오지 못했어요",
+    "retry": "다시 시도",
+    "modeLabel": "조편성 방식",
+    "balanceError": "자동 조편성을 하지 못했어요. 잠시 뒤 다시 해 주세요",
+    "sizeMismatch": "조 수와 조 인원으로는 참석자가 다 들어가지 않아요",
+    "provisionalHint": "핸디 기록이 없는 회원은 —로 보이고, 자동 조편성에서는 클럽 평균으로 계산해요",
+    "sizeTitle": "조 인원",
+    "sizeOption": "{{n}}명",
+    "sizeOptionLabel": "한 조 {{n}}명",
+    "countTitle": "조 수",
+    "countLess": "조 하나 줄이기",
+    "countMore": "조 하나 늘리기",
+    "memberCount": "{{count}}명",
+    "emptyGroup": "아직 배정된 회원이 없어요",
+    "noHandicap": "핸디 기록 없음",
+    "handicapLabel": "핸디 {{h}}",
+    "unknownMember": "알 수 없는 회원",
+    "unassignedCount": "미배정 {{count}}명",
+    "moveTitle": "{{name}} 님을 어디로 옮길까요?",
+    "makeCaptain": "조장으로",
+    "unassign": "미배정으로",
+    "refinalize": "고친 내용으로 다시 확정",
+    "finalized": "조편성을 확정했어요",
+    "finalizedHint": "단톡방에 이미지나 글로 공유하세요. 회원은 일정에서 내 조를 볼 수 있어요",
+    "hintUnassigned": "미배정 {{count}}명을 조에 넣어 주세요",
+    "hintOversized": "{{groups}} 인원이 {{size}}명보다 많아요",
+    "tee": {
+      "title": "티타임·시작 코스",
+      "first": "첫 티타임",
+      "interval": "{{n}}분",
+      "intervalLabel": "{{n}}분 간격",
+      "fill": "조별 티타임 채우기",
+      "groupTee": "{{n}}조 티타임",
+      "groupCourse": "{{n}}조 시작 코스",
+      "placeholder": "티타임",
+      "coursePlaceholder": "코스 (예: OUT)",
+      "startHint": "클럽 설정: {{n}}조 이상이면 두 코스로 출발해요",
+      "start": {
+        "single": "한 코스 (전부 {{out}})",
+        "double": "두 코스 ({{out}}/{{in}} 번갈아)"
+      }
+    },
+    "mine": {
+      "title": "내 조",
+      "all": "다른 조",
+      "badge": "내 조",
+      "cardLabel": "내 조, {{n}}조",
+      "notReady": "아직 조편성이 확정되지 않았어요. 확정되면 여기서 내 조를 볼 수 있어요",
+      "notIn": "이번 조편성에 내 이름이 없어요. 운영진에게 물어봐 주세요"
+    },
+    "share": {
+      "heading": "[{{club}}] {{title}} 조편성",
+      "groupWithMeta": "{{n}}조 · {{meta}}",
+      "member": "{{name}} {{handicap}}",
+      "captainMember": "{{name}}(조장) {{handicap}}",
+      "name": "{{name}}",
+      "captainName": "{{name}}(조장)",
+      "footer": "조 평균 핸디 차 {{n}}",
+      "cardTitle": "{{title}} 조편성",
+      "cardSubtitle": "{{date}} · {{count}}명 · {{groups}}조",
+      "noMeta": "티타임 미정",
+      "brand": "클럽업트리",
+      "fileName": "조편성-{{date}}",
+      "showHandicap": "공유할 때 핸디 표시"
     }
   },
   "rank": {
@@ -914,6 +1004,18 @@
       "error": "이력을 불러오지 못했어요",
       "export": "CSV 내보내기",
       "exportTitle": "수상 이력"
+    }
+  },
+  "share": {
+    "image": "이미지로 공유",
+    "saveImage": "이미지 저장",
+    "text": "글로 공유",
+    "result": {
+      "shared": "공유했어요",
+      "copied": "글을 복사했어요. 단톡방에 붙여 넣으세요",
+      "downloaded": "이미지를 저장했어요. 단톡방에 올려 주세요",
+      "unsupported": "이 기기에서는 이미지 공유를 아직 못 해요. 글로 공유해 주세요",
+      "failed": "공유하지 못했어요. 다시 해 주세요"
     }
   }
 }

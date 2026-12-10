@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+import { InfoIcon } from './InfoIcon';
 import { useTheme } from './theme';
 
 export type BannerTone = 'info' | 'warning' | 'danger';
@@ -26,13 +27,14 @@ export function Banner({ message, tone = 'info' }: Props) {
       accessibilityLabel={message}
       style={{
         flexDirection: 'row',
+        alignItems: 'flex-start',
         gap: theme.space[2],
         padding: theme.space[3],
         borderRadius: theme.radius.md,
         backgroundColor: bg,
       }}
     >
-      <Text style={{ ...theme.text.bodyStrong, color }}>*</Text>
+      <InfoIcon color={tone === 'info' ? theme.colors.brandText : color} />
       <Text style={{ ...theme.text.body, color, flex: 1 }}>{message}</Text>
     </View>
   );

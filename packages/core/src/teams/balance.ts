@@ -425,8 +425,8 @@ export function balanceTeams(input: BalanceInput): BalanceResult {
     maxSwaps = 500,
   } = input;
 
-  if (teamCount < 2 || teamCount > 8) {
-    throw new Error('teamCount는 2~8이어야 해요');
+  if (teamCount < 2 || teamCount > 12) {
+    throw new Error('teamCount는 2~12이어야 해요');
   }
   if (players.length < teamCount) {
     throw new Error('선수 수가 팀 수보다 적어요');

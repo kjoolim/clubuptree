@@ -40,3 +40,61 @@ export async function createClub(input: {
   if (error) throw error;
   return clubIdSchema.parse(data);
 }
+
+/** FR-B18 골프 출발 기본값 (club_settings) */
+export type GolfStartDefaults = {
+  teeIntervalMin: number;
+  splitMinGroups: number;
+  courseLabels: readonly [string, string];
+};
+
+export const GOLF_START_DEFAULTS: GolfStartDefaults = {
+  teeIntervalMin: 7,
+  splitMinGroups: 5,
+  courseLabels: ['OUT', 'IN'],
+};
+
+export const GOLF_TEE_INTERVAL_RANGE = { min: 5, max: 15 } as const;
+export const GOLF_SPLIT_RANGE = { min: 2, max: 30 } as const;
+export const GOLF_COURSE_LABEL_MAX = 20;
+
+const golfDefaultsRow = z.object({
+  golf_tee_interval_min: z.number().int(),
+  golf_split_min_groups: z.number().int(),
+  golf_course_labels: z.tuple([z.string(), z.string()]),
+});
+
+function toGolfDefaults(row: z.infer<typeof golfDefaultsRow>): GolfStartDefaults {
+  return {
+    teeIntervalMin: row.golf_tee_interval_min,
+    splitMinGroups: row.golf_split_min_groups,
+    courseLabels: row.golf_course_labels,
+  };
+}
+
+export async function getGolfStartDefaults(clubId: string): Promise<GolfStartDefaults> {
+  const { data, error } = await getSupabase()
+    .from('club_settings')
+    .select('golf_tee_interval_min,golf_split_min_groups,golf_course_labels')
+    .eq('club_id', clubId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return GOLF_START_DEFAULTS;
+  return toGolfDefaults(golfDefaultsRow.parse(data));
+}
+
+export async function updateGolfStartDefaults(
+  clubId: string,
+  patch: Partial<GolfStartDefaults>,
+): Promise<GolfStartDefaults> {
+  const body: Record<string, unknown> = {};
+  if (patch.teeIntervalMin != null) body.golf_tee_interval_min = patch.teeIntervalMin;
+  if (patch.splitMinGroups != null) body.golf_split_min_groups = patch.splitMinGroups;
+  if (patch.courseLabels) body.golf_course_labels = patch.courseLabels.map((s) => s.trim());
+  const { data, error } = await getSupabase().rpc('update_club_settings', {
+    p_club_id: clubId,
+    p_patch: body,
+  });
+  if (error) throw error;
+  return toGolfDefaults(golfDefaultsRow.parse(data));
+}

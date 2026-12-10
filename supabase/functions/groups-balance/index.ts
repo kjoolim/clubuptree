@@ -7,6 +7,12 @@ import {
   ConstraintConflictError,
   type TeamConstraintInput,
 } from '../_shared/core/teams/balance.ts';
+import {
+  defaultGroupCount,
+  groupsFit,
+  MAX_GROUPS,
+  resolveGroupHandicaps,
+} from '../_shared/core/teams/groupHandicaps.ts';
 
 const constraintSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('same'), a: z.string().uuid(), b: z.string().uuid() }),
@@ -15,7 +21,7 @@ const constraintSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('fix_team'),
     player_id: z.string().uuid(),
-    team_index: z.number().int().min(0).max(7),
+    team_index: z.number().int().min(0).max(MAX_GROUPS - 1),
   }),
   z.object({ type: z.literal('captain'), player_id: z.string().uuid() }),
 ]);
@@ -23,7 +29,7 @@ const constraintSchema = z.discriminatedUnion('type', [
 const bodySchema = z.object({
   event_id: z.string().uuid(),
   player_ids: z.array(z.string().uuid()).min(2),
-  group_count: z.number().int().min(2).max(8),
+  group_count: z.number().int().min(2).max(MAX_GROUPS).optional(),
   group_size: z.number().int().min(2).max(4).optional().default(4),
   constraints: z.array(constraintSchema).optional().default([]),
   seed: z.number().int().optional(),
@@ -48,7 +54,6 @@ Deno.serve(async (req) => {
   }
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
 
   const authHeader = req.headers.get('Authorization') ?? '';
@@ -67,7 +72,6 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'VALIDATION_FAILED' }), { status: 400 });
   }
 
-  const admin = createClient(supabaseUrl, serviceKey);
   const { data: canUser, error: canUserErr } = await userClient.rpc('can_make_teams', {
     p_event: body.event_id,
   });
@@ -75,51 +79,46 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'FORBIDDEN' }), { status: 403 });
   }
 
-  const { data: eventRow } = await admin
-    .from('events')
-    .select('club_id')
-    .eq('id', body.event_id)
-    .maybeSingle();
-  if (!eventRow) {
-    return new Response(JSON.stringify({ error: 'NOT_FOUND' }), { status: 404 });
-  }
-
-  const { data: ratings } = await admin
-    .from('player_ratings')
-    .select('user_id, value, games, provisional')
-    .eq('club_id', eventRow.club_id)
-    .eq('metric', 'handicap_field')
-    .in('user_id', body.player_ids);
-
-  const ratingMap = new Map(
-    (ratings ?? []).map((r) => [
-      r.user_id as string,
-      r as { value: number; games: number; provisional: boolean },
-    ]),
-  );
-  const clubAvg =
-    (ratings ?? []).length > 0
-      ? (ratings ?? []).reduce((s, r) => s + Number(r.value), 0) / (ratings ?? []).length
-      : 24;
-
-  const players = body.player_ids.map((id) => {
-    const r = ratingMap.get(id);
-    return {
-      id,
-      rating: r ? Number(r.value) : clubAvg,
-      provisional: r ? Boolean(r.provisional) : true,
-    };
+  // 대회 고정 핸디 → 일정의 스크린/필드 클럽 핸디캡 (0055 list_group_handicaps)
+  const { data: handicapRows, error: handicapErr } = await userClient.rpc('list_group_handicaps', {
+    p_event: body.event_id,
   });
+  if (handicapErr) {
+    const code = String(handicapErr.message ?? '');
+    if (code.includes('NOT_FOUND')) {
+      return new Response(JSON.stringify({ error: 'NOT_FOUND' }), { status: 404 });
+    }
+    return new Response(JSON.stringify({ error: 'FORBIDDEN' }), { status: 403 });
+  }
+  const byUser = new Map(
+    ((handicapRows ?? []) as { user_id: string; handicap: number | null; provisional: boolean }[]).map(
+      (r) => [r.user_id, r],
+    ),
+  );
+  const { players, clubAverage } = resolveGroupHandicaps(
+    body.player_ids.map((id) => {
+      const r = byUser.get(id);
+      return {
+        id,
+        value: r?.handicap == null ? null : Number(r.handicap),
+        provisional: r ? Boolean(r.provisional) : true,
+      };
+    }),
+  );
+  const groupCount = body.group_count ?? defaultGroupCount(players.length, body.group_size);
+  if (!groupsFit(players.length, groupCount, body.group_size)) {
+    return new Response(JSON.stringify({ error: 'VALIDATION_FAILED' }), { status: 400 });
+  }
 
   const seed = body.seed ?? Math.floor(Math.random() * 1_000_000);
 
   try {
     const result = balanceTeams({
       players,
-      teamCount: body.group_count,
+      teamCount: groupCount,
       seed,
       constraints: mapConstraints(body.constraints),
-      clubAverage: clubAvg,
+      clubAverage: clubAverage ?? undefined,
       maxTeamSize: body.group_size,
     });
     return new Response(

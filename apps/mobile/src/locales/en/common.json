@@ -179,7 +179,22 @@
       "shortcutHandicap": "Handicap policy (T-046)",
       "shortcutAwards": "Awards (T-047)",
       "shortcutSponsorship": "Sponsorship (T-028)",
-      "shortcutHint": "Wired by their own tickets"
+      "shortcutHint": "Wired by their own tickets",
+      "golfStart": {
+        "title": "Golf start defaults",
+        "interval": "Tee interval",
+        "intervalLess": "Shorten tee interval by 1 minute",
+        "intervalMore": "Lengthen tee interval by 1 minute",
+        "minutes": "{{n}} min",
+        "split": "Two-course start from",
+        "splitLess": "Lower two-course threshold by 1 group",
+        "splitMore": "Raise two-course threshold by 1 group",
+        "groupsOrMore": "{{n}}+ groups",
+        "splitHint": "With {{n}} or more groups, {{out}} and {{in}} start at the same time. You can change it per event on the groups screen",
+        "courses": "Course names",
+        "course1": "First course name",
+        "course2": "Second course name"
+      }
     }
   },
   "invites": {
@@ -493,10 +508,11 @@
       "maybe": "Maybe",
       "attendance": "Take attendance",
       "teams": "Make teams",
-      "groups": "Golf groups",
       "standings": "Tournament standings",
       "bulkResults": "Bulk score entry",
-      "edit": "Edit event"
+      "edit": "Edit event",
+      "groupsMake": "Make groups",
+      "groupsMine": "See my group"
     },
     "attendance": {
       "title": "Attendance",
@@ -591,6 +607,18 @@
         "DEUCE_CAP": "Over the deuce cap",
         "INVALID_SCORE": "Invalid score",
         "SERIES_OVER": "Extra set after the match ended"
+      },
+      "rules": "Rules",
+      "rulesSheet": {
+        "title": "Our club's set rules",
+        "points": "Points per set",
+        "pointsValue": "{{n}} points",
+        "sets": "Format",
+        "setsValue": "Best of {{sets}} (first to {{wins}})",
+        "deuce": "Deuce",
+        "players": "Players per team",
+        "playersValue": "{{n}}",
+        "hint": "Scores are checked against these rules when you save"
       }
     },
     "golf": {
@@ -700,28 +728,24 @@
     "title": "Golf groups",
     "attending": "{{count}} attending",
     "groupCount": "{{count}} groups",
-    "hint": "Tap a member, then pick a group. Auto balances average handicap.",
+    "hint": "Tap a member, then pick a group below. Auto evens out group handicaps",
     "mode": {
       "auto": "Auto",
-      "manual": "Manual",
-      "draft": "Draft"
+      "manual": "Manual"
     },
     "groupLabel": "Group {{n}}",
     "avg": "avg hdcp {{avg}} · {{count}}",
     "captain": "Captain",
-    "unassigned": "Unassigned",
     "moveTo": "To group {{n}}",
     "reshuffle": "Shuffle again",
-    "finalize": "Confirm & share",
+    "finalize": "Finalize groups",
     "balance": {
       "good": "Handicap gap {{n}} · balanced",
       "warn": "Handicap gap {{n}} · a bit uneven"
     },
-    "shareMessage": "{{title}} groups · gap {{spread}}",
-    "forbidden": "You can’t make groups for this event",
     "conflict": "Someone else saved first. Reloaded.",
     "constraintConflict": "Constraints conflict or won’t fit in a group",
-    "error": "Couldn’t save groups",
+    "error": "Couldn't save the groups",
     "constraints": {
       "title": "Fixed rules",
       "add": {
@@ -736,6 +760,72 @@
         "fix_team": "{{name}} → group {{n}}",
         "captain": "Captain: {{name}}"
       }
+    },
+    "back": "Back",
+    "loadError": "Couldn't load the groups",
+    "retry": "Try again",
+    "modeLabel": "How to make groups",
+    "balanceError": "Couldn't make groups automatically. Please try again shortly",
+    "sizeMismatch": "These group counts and sizes can't fit everyone",
+    "provisionalHint": "Members without a handicap show —, and auto uses the club average for them",
+    "sizeTitle": "Group size",
+    "sizeOption": "{{n}}",
+    "sizeOptionLabel": "{{n}} per group",
+    "countTitle": "Groups",
+    "countLess": "One fewer group",
+    "countMore": "One more group",
+    "memberCount": "{{count}} players",
+    "emptyGroup": "No one in this group yet",
+    "noHandicap": "No handicap",
+    "handicapLabel": "Handicap {{h}}",
+    "unknownMember": "Unknown member",
+    "unassignedCount": "Unassigned {{count}}",
+    "moveTitle": "Where should {{name}} go?",
+    "makeCaptain": "Make captain",
+    "unassign": "Unassign",
+    "refinalize": "Finalize again with changes",
+    "finalized": "Groups are final",
+    "finalizedHint": "Share as an image or text to your group chat. Members can see their group from the event",
+    "hintUnassigned": "Put the {{count}} unassigned into groups",
+    "hintOversized": "{{groups}} has more than {{size}}",
+    "tee": {
+      "title": "Tee times · starting course",
+      "first": "First tee time",
+      "interval": "{{n}} min",
+      "intervalLabel": "Every {{n}} minutes",
+      "fill": "Fill group tee times",
+      "groupTee": "Group {{n}} tee time",
+      "groupCourse": "Group {{n}} starting course",
+      "placeholder": "Tee time",
+      "coursePlaceholder": "Course (e.g. OUT)",
+      "startHint": "Club setting: {{n}}+ groups start on two courses",
+      "start": {
+        "single": "One course (all {{out}})",
+        "double": "Two courses ({{out}}/{{in}} alternating)"
+      }
+    },
+    "mine": {
+      "title": "My group",
+      "all": "Other groups",
+      "badge": "My group",
+      "cardLabel": "My group, group {{n}}",
+      "notReady": "Groups aren't final yet. Once they are, you'll see your group here",
+      "notIn": "You're not in these groups. Please ask an organizer"
+    },
+    "share": {
+      "heading": "[{{club}}] {{title}} groups",
+      "groupWithMeta": "Group {{n}} · {{meta}}",
+      "member": "{{name}} {{handicap}}",
+      "captainMember": "{{name}} (captain) {{handicap}}",
+      "name": "{{name}}",
+      "captainName": "{{name}} (captain)",
+      "footer": "Group handicap gap {{n}}",
+      "cardTitle": "{{title}} groups",
+      "cardSubtitle": "{{date}} · {{count}} players · {{groups}} groups",
+      "noMeta": "Tee time TBD",
+      "brand": "ClubUpTree",
+      "fileName": "groups-{{date}}",
+      "showHandicap": "Show handicaps when sharing"
     }
   },
   "rank": {
@@ -914,6 +1004,18 @@
       "error": "Could not load history",
       "export": "Export CSV",
       "exportTitle": "Award history"
+    }
+  },
+  "share": {
+    "image": "Share as image",
+    "saveImage": "Save image",
+    "text": "Share as text",
+    "result": {
+      "shared": "Shared",
+      "copied": "Copied. Paste it in your group chat",
+      "downloaded": "Image saved. Post it in your group chat",
+      "unsupported": "Image sharing isn't available on this device yet. Share as text",
+      "failed": "Couldn't share. Please try again"
     }
   }
 }

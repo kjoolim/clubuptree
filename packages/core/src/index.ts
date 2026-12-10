@@ -42,6 +42,23 @@ export type {
   TogetherConstraint,
 } from './teams/balance.js';
 export {
+  defaultGroupCount,
+  groupsFit,
+  MAX_GROUP_SIZE,
+  MAX_GROUPS,
+  MIN_GROUP_SIZE,
+  MIN_GROUPS,
+  resolveGroupHandicaps,
+  defaultStartMode,
+  startSlots,
+} from './teams/groupHandicaps.js';
+export type {
+  GroupHandicapEntry,
+  ResolvedGroupHandicaps,
+  StartMode,
+  StartSlot,
+} from './teams/groupHandicaps.js';
+export {
   isCompleteSet,
   jokguSetWinner,
   matchWinnerSide,

@@ -1,0 +1,122 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, Text, View } from 'react-native';
+
+import { useTheme } from '../../../ui/theme';
+import { formatHandicap, type GroupRow } from '../groupsForm';
+
+type Props = {
+  row: GroupRow;
+  /** "평균 핸디 12.5 · 4명" 등 조 제목 옆 요약 */
+  summary: string;
+  /** 티타임·코스 줄 (보기 전용) */
+  metaLabel?: string;
+  showHandicap: boolean;
+  myUserId?: string;
+  selectedId?: string | null;
+  onPressMember?: (userId: string) => void;
+  /** 편집 화면의 티타임·코스 입력 */
+  editor?: ReactNode;
+};
+
+/** 조 카드 — 조 번호·요약, 티타임·코스, 명단(조장 먼저). SCR-206 */
+export function GroupCard({
+  row,
+  summary,
+  metaLabel,
+  showHandicap,
+  myUserId,
+  selectedId,
+  onPressMember,
+  editor,
+}: Props) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const isMine = row.members.some((m) => m.user_id === myUserId);
+  const groupLabel = t('groups.groupLabel', { n: row.no });
+
+  return (
+    <View
+      accessibilityLabel={isMine ? t('groups.mine.cardLabel', { n: row.no }) : groupLabel}
+      style={{
+        borderWidth: isMine ? 2 : 1,
+        borderColor: isMine ? theme.colors.brand : theme.colors.line,
+        borderRadius: theme.radius.md,
+        backgroundColor: theme.colors.surface,
+        padding: theme.space[3],
+        gap: theme.space[2],
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: theme.space[2] }}>
+        <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>{groupLabel}</Text>
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted, flex: 1 }}>{summary}</Text>
+        {isMine ? (
+          <Text style={{ ...theme.text.caption, color: theme.colors.brandText }}>{t('groups.mine.badge')}</Text>
+        ) : null}
+      </View>
+      {metaLabel ? (
+        <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{metaLabel}</Text>
+      ) : null}
+      {editor}
+      {row.members.length === 0 ? (
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('groups.emptyGroup')}</Text>
+      ) : null}
+      {row.members.map((m) => {
+        const mine = m.user_id === myUserId;
+        const selected = m.user_id === selectedId;
+        const handicap = showHandicap ? formatHandicap(m.handicap) : '';
+        const label = [
+          m.name,
+          m.captain ? t('groups.captain') : '',
+          showHandicap
+            ? m.handicap == null
+              ? t('groups.noHandicap')
+              : t('groups.handicapLabel', { h: handicap })
+            : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
+        const content = (
+          <>
+            <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
+              {m.name}
+              {m.captain ? (
+                <Text style={{ ...theme.text.caption, color: theme.colors.brandText }}>
+                  {`  ${t('groups.captain')}`}
+                </Text>
+              ) : null}
+            </Text>
+            {showHandicap ? (
+              <Text style={{ ...theme.text.label, color: theme.colors.inkMuted }}>{handicap}</Text>
+            ) : null}
+          </>
+        );
+        const style = {
+          minHeight: theme.size.touchMin,
+          flexDirection: 'row' as const,
+          alignItems: 'center' as const,
+          gap: theme.space[2],
+          paddingHorizontal: theme.space[2],
+          borderRadius: theme.radius.sm,
+          backgroundColor: selected || mine ? theme.colors.brandSoft : 'transparent',
+        };
+        return onPressMember ? (
+          <Pressable
+            key={m.user_id}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ selected }}
+            onPress={() => onPressMember(m.user_id)}
+            style={style}
+          >
+            {content}
+          </Pressable>
+        ) : (
+          <View key={m.user_id} accessibilityLabel={label} style={style}>
+            {content}
+          </View>
+        );
+      })}
+    </View>
+  );
+}

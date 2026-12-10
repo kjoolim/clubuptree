@@ -10,9 +10,12 @@ import { useOnline } from '../../../lib/platform';
 import { newUuid } from '../../../lib/uuid';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Chip } from '../../../ui/Chip';
+import { ListRow } from '../../../ui/ListRow';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
 import { listClubMembers } from '../../club/membersApi';
@@ -81,6 +84,7 @@ export function JokguInputScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!clubId) return;
@@ -133,36 +137,57 @@ export function JokguInputScreen() {
     else router.replace('/record' as Href);
   }
 
+  const ruleLines = data
+    ? [
+        { key: 'points', title: t('match.jokgu.rulesSheet.points'), value: t('match.jokgu.rulesSheet.pointsValue', { n: data.rules.pointsPerSet }) },
+        {
+          key: 'sets',
+          title: t('match.jokgu.rulesSheet.sets'),
+          value: t('match.jokgu.rulesSheet.setsValue', { sets: data.rules.setsToWin * 2 - 1, wins: data.rules.setsToWin }),
+        },
+        {
+          key: 'deuce',
+          title: t('match.jokgu.rulesSheet.deuce'),
+          value:
+            data.rules.deuceCap != null
+              ? t('match.jokgu.deuceCap', { cap: data.rules.deuceCap })
+              : t('match.jokgu.deuceNoCap'),
+        },
+        { key: 'players', title: t('match.jokgu.rulesSheet.players'), value: t('match.jokgu.rulesSheet.playersValue', { n: data.playersPerSide }) },
+      ]
+    : [];
+
   const header = (
-    <View
-      style={{
-        minHeight: theme.size.touchMin,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.space[2],
-        paddingHorizontal: theme.space[2],
-        backgroundColor: theme.colors.surface,
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.line,
-      }}
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('match.jokgu.close')}
-        onPress={close}
-        style={{
-          minWidth: theme.size.touchMin,
-          minHeight: theme.size.touchMin,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
+    <>
+      <ScreenHeader
+        title={t('match.jokgu.title')}
+        leading={{ kind: 'close', label: t('match.jokgu.close'), onPress: close }}
+        trailing={
+          data
+            ? {
+                label: t('match.jokgu.rules'),
+                accessibilityLabel: t('match.jokgu.rulesSheet.title'),
+                onPress: () => setRulesOpen(true),
+              }
+            : undefined
+        }
+      />
+      <BottomSheet
+        visible={rulesOpen}
+        title={t('match.jokgu.rulesSheet.title')}
+        closeLabel={t('match.jokgu.close')}
+        onClose={() => setRulesOpen(false)}
       >
-        <Text style={{ ...theme.text.title, color: theme.colors.ink }}>✕</Text>
-      </Pressable>
-      <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
-        {t('match.jokgu.title')}
-      </Text>
-    </View>
+        <View>
+          {ruleLines.map((line) => (
+            <ListRow key={line.key} title={line.title} value={line.value} />
+          ))}
+        </View>
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+          {t('match.jokgu.rulesSheet.hint')}
+        </Text>
+      </BottomSheet>
+    </>
   );
 
   const steps = (
