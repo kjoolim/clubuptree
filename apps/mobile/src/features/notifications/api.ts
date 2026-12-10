@@ -28,6 +28,12 @@ export async function listMyNotifications(limit = 50) {
   return z.array(notificationSchema).parse(data ?? []);
 }
 
+/** 상단 종 아이콘의 새 알림 점 (목업 Main) */
+export async function countUnreadNotifications() {
+  const rows = await listMyNotifications(50);
+  return rows.filter((n) => !n.read_at).length;
+}
+
 export async function markNotificationRead(id: string) {
   const { data, error } = await getSupabase().rpc('mark_notification_read', {
     p_notification_id: id,

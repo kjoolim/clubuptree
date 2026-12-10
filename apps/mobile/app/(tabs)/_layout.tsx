@@ -5,19 +5,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../../src/lib/i18n";
 import { OfflineBanner } from "../../src/lib/outbox";
 import { useOutboxSync } from "../../src/features/sync/appOutbox";
+import { useBarCounts } from "../../src/features/navigation/useBarCounts";
+import { TabIcon } from "../../src/ui/TabIcon";
+import { fontFamily } from "../../src/ui/tokens";
 import { TopBar } from "../../src/ui/TopBar";
 import { useTheme } from "../../src/ui/theme";
-
-function TabIcon({ name, focused }: { name: "home" | "record" | "rank" | "club"; focused: boolean }) {
-  const theme = useTheme();
-  const color = focused ? theme.colors.brand : theme.colors.inkMuted;
-  const glyphs = { home: "⌂", record: "✎", rank: "♛", club: "☺" } as const;
-  return (
-    <Text style={{ fontSize: 22, lineHeight: 24, color }} accessibilityElementsHidden>
-      {glyphs[name]}
-    </Text>
-  );
-}
 
 function TabLabel({ label, focused }: { label: string; focused: boolean }) {
   const theme = useTheme();
@@ -25,7 +17,7 @@ function TabLabel({ label, focused }: { label: string; focused: boolean }) {
     <Text
       style={{
         ...theme.text.tabLabel,
-        fontFamily: focused ? theme.text.label.fontFamily : theme.text.tabLabel.fontFamily,
+        fontFamily: focused ? fontFamily.bold : fontFamily.semibold,
         color: focused ? theme.colors.brand : theme.colors.inkMuted,
         marginTop: 2,
       }}
@@ -40,11 +32,12 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = theme.size.tabBar + insets.bottom;
   const { isOnline, failedCount } = useOutboxSync();
+  const { unread, pendingConfirmations } = useBarCounts();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <View style={{ paddingTop: insets.top, backgroundColor: theme.colors.surface }}>
-        <TopBar />
+        <TopBar notificationCount={unread} />
       </View>
       <OfflineBanner visible={!isOnline} failedCount={failedCount} />
       <View style={{ flex: 1 }}>
@@ -78,11 +71,14 @@ export default function TabsLayout() {
             name="record"
             options={{
               title: t("tabs.record"),
-              tabBarAccessibilityLabel: t("tabs.record"),
-              tabBarIcon: ({ focused }) => <TabIcon name="record" focused={focused} />,
-              tabBarLabel: ({ focused }) => (
-                <TabLabel label={t("tabs.record")} focused={focused} />
+              tabBarAccessibilityLabel:
+                pendingConfirmations > 0
+                  ? t("tabs.recordPending", { count: pendingConfirmations })
+                  : t("tabs.record"),
+              tabBarIcon: ({ focused }) => (
+                <TabIcon name="record" focused={focused} badge={pendingConfirmations} />
               ),
+              tabBarLabel: ({ focused }) => <TabLabel label={t("tabs.record")} focused={focused} />,
             }}
           />
           <Tabs.Screen

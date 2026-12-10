@@ -17,6 +17,8 @@ import {
   type MatchParticipant,
   type MatchRow,
 } from '../../matches/api';
+import { needsMyConfirmation } from '../../matches/pending';
+import { useBarCountsRefresh } from '../../navigation/useBarCounts';
 
 type Enriched = MatchRow & {
   mySide: number | null;
@@ -65,12 +67,14 @@ export function RecordScreen() {
 
   const pendingForMe = useMemo(
     () =>
-      rows.filter(
-        (m) =>
-          m.status === 'pending' &&
-          m.mySide != null &&
-          m.entered_by !== user?.id &&
-          (m.enteredSide == null || m.mySide !== m.enteredSide),
+      rows.filter((m) =>
+        needsMyConfirmation({
+          status: m.status,
+          enteredBy: m.entered_by,
+          mySide: m.mySide,
+          enteredSide: m.enteredSide,
+          userId: user?.id,
+        }),
       ),
     [rows, user?.id],
   );
@@ -83,6 +87,7 @@ export function RecordScreen() {
     try {
       await confirmMatch(matchId);
       await reload();
+      useBarCountsRefresh.getState().refresh();
     } catch {
       setError(true);
     } finally {

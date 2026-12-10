@@ -2,6 +2,7 @@ import type { JokguRules } from '@clubuptree/core';
 import { z } from 'zod';
 
 import { getSupabase } from '../../lib/supabase/client';
+import { needsMyConfirmation } from './pending';
 
 const idSchema = z.string().uuid();
 const statusSchema = z.object({ status: z.string() });
@@ -245,6 +246,34 @@ export async function listClubMatches(clubId: string, limit = 30): Promise<Match
     .limit(limit);
   if (error) throw error;
   return z.array(matchRowSchema).parse(data ?? []);
+}
+
+/** 하단 기록 탭 배지 (목업 Record 탭 숫자): 내가 확인해야 하는 경기 수 */
+export async function countMyPendingConfirmations(clubId: string, userId: string): Promise<number> {
+  const { data, error } = await getSupabase()
+    .from('matches')
+    .select('status,entered_by,match_participants(user_id,side)')
+    .eq('club_id', clubId)
+    .eq('status', 'pending');
+  if (error) throw error;
+  const rows = z
+    .array(
+      z.object({
+        status: z.string(),
+        entered_by: z.string().uuid(),
+        match_participants: z.array(z.object({ user_id: z.string().uuid(), side: z.number() })),
+      }),
+    )
+    .parse(data ?? []);
+  return rows.filter((m) =>
+    needsMyConfirmation({
+      status: m.status,
+      enteredBy: m.entered_by,
+      mySide: m.match_participants.find((p) => p.user_id === userId)?.side ?? null,
+      enteredSide: m.match_participants.find((p) => p.user_id === m.entered_by)?.side ?? null,
+      userId,
+    }),
+  ).length;
 }
 
 export async function getMatch(matchId: string): Promise<MatchRow> {
