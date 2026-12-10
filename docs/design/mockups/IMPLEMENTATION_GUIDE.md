@@ -31,6 +31,8 @@
 | 편짜기 | SCR-205 | `Teams` | `/event/[id]/teams` | T-033 | T-031(자동), T-018(편짜기 권한 설정, FR-B27) |
 | 앨범·업로드 | SCR-420 | `Album` | `/album/[id]` | T-072 | T-073(용량 배너) |
 | 클럽 홈 편집 | SCR-106 | `HomeEdit` | `/club/edit-home` | T-066 | – |
+| 랜딩 (웹사이트) | WEB-01 | `Landing` (+ `Landing-mobile.png`) | `apps/web` `/` | T-080 | T-080a(웹앱 intent) |
+| 초대 착지 (웹사이트) | WEB-02 | `Invite` | `apps/web` `/i/[code]` | T-081 | T-013(초대 미리보기 RPC) |
 | 하단 탭 바·상단 바 | 공통 | `Main`, `Record`, `Ranking`, `Rules`(탭 바 부분) | – | T-002, T-007 | – |
 | 공용 컴포넌트 | 06 §3 | 10개 목업 전체 | `src/ui/` | T-007 | – |
 
