@@ -279,6 +279,12 @@
 | `broadcast + presence: event:{id}:teams` | SCR-205/206 | 편짜기 편집자 표시, 저장 알림 |
 | `postgres_changes: matches (club_id=eq.X, status)` | SCR-201 | 확인 요청함 갱신 |
 
+- `postgres_changes`는 테이블 RLS가 그대로 적용된다.
+- broadcast·presence 채널은 **private 채널**(`config: { private: true }`)로만 연다. 권한은 `realtime.messages` RLS로 DB에서 판정한다(AGENTS 2-1).
+  - `event:{id}:teams`: 그 일정 클럽에서 `can_make_teams`인 사람만 읽기(select)·보내기(insert). 토픽의 `{id}`가 uuid가 아니거나 일정이 없으면 거부.
+  - 싣는 값: presence `{ user_id }`만, broadcast 이벤트 `saved`(payload 없음). 이름·점수는 싣지 않고 화면이 RLS로 읽는다.
+  - Supabase 설정 Realtime "Allow public access"는 끈다(dev·prd).
+
 ---
 
 ## 5. 앱 측 API 계층 규칙 (Cursor 구현 가이드)
