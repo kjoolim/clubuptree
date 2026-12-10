@@ -124,6 +124,9 @@ create index on club_members (user_id) where status = 'active';
 create table club_settings (
   club_id              uuid primary key references clubs on delete cascade,
   join_mode            text not null default 'auto' check (join_mode in ('auto','approval')),
+  golf_tee_interval_min smallint not null default 7 check (golf_tee_interval_min between 5 and 15),   -- FR-B18
+  golf_split_min_groups smallint not null default 5 check (golf_split_min_groups between 2 and 30),  -- FR-B18 이 조 수 이상이면 OUT/IN 동시 출발
+  golf_course_labels    text[] not null default '{OUT,IN}',                                          -- FR-B18
   operation_mode       text not null default 'invite' check (operation_mode in ('invite','roster')), -- FR-A22 폐쇄(명부) 운영
   readonly_share       text not null default 'none' check (readonly_share in ('none','cards','link')), -- 명부 운영 시 회원 공개 범위
   invite_policy        text not null default 'admins_only' check (invite_policy in ('admins_only','all_members')), -- FR-A13
