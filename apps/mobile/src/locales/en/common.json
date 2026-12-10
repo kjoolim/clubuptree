@@ -1050,5 +1050,19 @@
       "unsupported": "Image sharing isn't available on this device yet. Share as text",
       "failed": "Couldn't share. Please try again"
     }
+  },
+  "home": {
+    "nextEvent": {
+      "label": "Next event",
+      "labelDays": "Next event · {{count}}d left to reply",
+      "labelHours": "Next event · {{count}}h left to reply",
+      "labelClosed": "Next event · Replies closed",
+      "count": "{{count}} going",
+      "capacity": " · {{count}} spots",
+      "empty": "No upcoming events",
+      "create": "Create event",
+      "open": "Open {{title}}",
+      "rsvpFailed": "Couldn't send your reply. Please try again"
+    }
   }
 }

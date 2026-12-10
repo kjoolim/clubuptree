@@ -2,7 +2,7 @@ import { View, type ViewStyle } from 'react-native';
 
 import { useTheme } from './theme';
 
-export type LineIconName = 'calendar' | 'pin' | 'clock' | 'person' | 'share' | 'check';
+export type LineIconName = 'calendar' | 'pin' | 'clock' | 'person' | 'share' | 'check' | 'chevronLeft';
 
 const STROKE = 2;
 
@@ -68,6 +68,19 @@ export function LineIcon({ name, color }: { name: LineIconName; color: string })
         borderWidth: STROKE,
         borderBottomWidth: 0,
         borderColor: color,
+      }),
+    ];
+  } else if (name === 'chevronLeft') {
+    parts = [
+      abs({
+        left: 9,
+        top: 7,
+        width: 10,
+        height: 10,
+        borderLeftWidth: STROKE,
+        borderBottomWidth: STROKE,
+        borderColor: color,
+        transform: [{ rotate: '45deg' }],
       }),
     ];
   } else if (name === 'share') {
