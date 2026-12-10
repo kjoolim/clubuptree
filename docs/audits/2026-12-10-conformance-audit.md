@@ -149,4 +149,7 @@
 | T-080 | `apps/web` Next.js 뼈대, 토큰 CSS, 랜딩(4.4), 약관·개인정보·지원, SEO(4.5), Vercel 배포(별도 프로젝트) |
 | T-081 | `/i/[code]` 착지 + OG 이미지, `/e`·`/m` 착지 |
 | T-080a | 웹앱 로그인 화면 `intent` 처리(create-club / join), 홈 화면 추가 안내 시점(4.3-5) |
-랜딩 디자인 목업은 설계 담당(Claude)이 별도로 제공한다. 목업이 오기 전에는 T-080 뼈대·SEO·정책 페이지만 진행한다.
+랜딩 디자인 목업: https://claude.ai/artifact/Q8HGqHwH71ECo9r1KFSUi6 (Design 캔버스, 사용자 계정으로 열람)
+- `Main` = 랜딩 `/`(WEB-01, 반응형: 휴대폰 폭에서 세로로 쌓임), `Invite` = 초대 착지 `/i/[code]`(WEB-02, 390×844)
+- 사용자가 캔버스를 `docs/design/mockups/source/Landing.dc.html`, `Invite.dc.html`로 내보내 주면 같은 폴더에 넣고, IMPLEMENTATION_GUIDE 1장 표에 WEB-01·WEB-02 행을 추가한다
+- 색은 `tokens.ts` 값, 글꼴은 Pretendard(목업은 Noto Sans KR로 대체 표시). `[요금 안내]`·`[운영자 정보]`·`[n]` 같은 대괄호는 확정 전 자리 표시
