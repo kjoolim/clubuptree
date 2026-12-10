@@ -21,6 +21,7 @@ import {
   deadlineState,
   eventShareText,
   initialOf,
+  optimisticRsvp,
   pairingAction,
   responseStatus,
   timeRangeLabel,
@@ -83,19 +84,7 @@ export function EventDetailScreen() {
     const prev = detail;
     setBusy(true);
     setError(false);
-    const wasGoing = detail.my_rsvp?.status === 'going';
-    setDetail({
-      ...detail,
-      my_rsvp: { status, waitlist_pos: null },
-      going_count:
-        status === 'going'
-          ? wasGoing
-            ? detail.going_count
-            : detail.going_count + 1
-          : wasGoing
-            ? Math.max(0, detail.going_count - 1)
-            : detail.going_count,
-    });
+    setDetail(optimisticRsvp(detail, status));
     try {
       const key = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${status}`;
       const result = await rsvpEvent(id, status, key);

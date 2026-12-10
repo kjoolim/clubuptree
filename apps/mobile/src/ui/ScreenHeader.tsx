@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { LineIcon } from './LineIcon';
 import { useTheme } from './theme';
 
 type Props = {
   title: string;
-  /** 왼쪽 버튼: close=✕(목업 JokguInput), back=‹ */
+  /** 왼쪽 버튼: close=✕(목업 JokguInput), back=선 아이콘 chevron(목업 EventDetail) */
   leading: { kind: 'close' | 'back'; label: string; onPress: () => void };
   /** 오른쪽 버튼: 글자(목업 JokguInput [규칙]) 또는 아이콘(목업 EventDetail 공유, icon이 있으면 label은 읽기 전용) */
   trailing?: { label: string; onPress: () => void; accessibilityLabel?: string; icon?: ReactNode };
@@ -38,9 +39,11 @@ export function ScreenHeader({ title, leading, trailing }: Props) {
           justifyContent: 'center',
         }}
       >
-        <Text style={{ ...theme.text.title, color: theme.colors.ink }}>
-          {leading.kind === 'close' ? '✕' : '‹'}
-        </Text>
+        {leading.kind === 'close' ? (
+          <Text style={{ ...theme.text.title, color: theme.colors.ink }}>✕</Text>
+        ) : (
+          <LineIcon name="chevronLeft" color={theme.colors.ink} />
+        )}
       </Pressable>
       <Text
         accessibilityRole="header"

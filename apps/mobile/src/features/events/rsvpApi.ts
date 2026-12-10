@@ -35,8 +35,11 @@ export function subscribeEventRsvps(eventId: string, onChange: () => void): () =
   };
 }
 
-export async function listClubEvents(clubId: string) {
-  const { data, error } = await getSupabase().rpc('list_club_events', { p_club_id: clubId });
+export async function listClubEvents(clubId: string, from?: string) {
+  const { data, error } = await getSupabase().rpc(
+    'list_club_events',
+    from ? { p_club_id: clubId, p_from: from } : { p_club_id: clubId },
+  );
   if (error) throw error;
   return z
     .array(

@@ -64,6 +64,19 @@ export function pairingAction(input: {
     : { labelKey: 'events.detail.teamsView', path: 'teams' };
 }
 
+/** 응답 버튼을 누른 직후 보여 줄 값 (서버 결과가 오면 다시 불러온다) */
+export function optimisticRsvp<
+  T extends { my_rsvp?: { status: RsvpState; waitlist_pos?: number | null } | null; going_count: number },
+>(detail: T, status: Exclude<RsvpState, 'waitlist'>): T {
+  const wasGoing = detail.my_rsvp?.status === 'going';
+  const delta = status === 'going' ? (wasGoing ? 0 : 1) : wasGoing ? -1 : 0;
+  return {
+    ...detail,
+    my_rsvp: { status, waitlist_pos: null },
+    going_count: Math.max(0, detail.going_count + delta),
+  };
+}
+
 /** 하단 응답 영역 위 문장 (목업 "참석으로 응답했어요") */
 export function responseStatus(
   mine: RsvpState | undefined,
