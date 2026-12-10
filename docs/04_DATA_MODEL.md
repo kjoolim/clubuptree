@@ -204,6 +204,67 @@ create or replace view club_directory with (security_invoker = false) as
   where s.visibility = 'public';
 ```
 
+### 2.2 공개 클럽·동네·모집·가입 관리 (v0.8, FR-A16·A26~A29)
+
+```sql
+alter table clubs
+  add column region_sido   text,             -- '경기도'
+  add column region_sigungu text,            -- '화성시'
+  add column region_dong   text,             -- '동탄2동' (행정동)
+  add column region_code   text,             -- 행정표준코드(법정/행정동) — 검색·인접 판단용
+  add column home_place    jsonb;            -- {"name":"위시티 체육공원","map_url":"…","lat":…,"lng":…}
+
+create table region_neighbors (              -- 인접 시군구 (정적 시드)
+  sigungu_code text, neighbor_code text, primary key (sigungu_code, neighbor_code)
+);
+
+alter table profiles add column home_region_code text;  -- '내 동네' (선택)
+
+create table club_recruitment (              -- 모집 안내 (FR-A26)
+  club_id      uuid primary key references clubs on delete cascade,
+  status       text not null default 'closed' check (status in ('open','closed')),
+  audience     jsonb not null default '{}',  -- {"gender":"any","age":["40s","50s"],"level":"초보 환영","grade_min":null}
+  schedule_summary text,                     -- '매주 목 19~22시, 토 07~10시'
+  time_slots   text[] not null default '{}', -- 필터용: {'wkday_eve','wkend_am',…}
+  dues_note    text,                         -- '월 3만원' / '문의'
+  bring_note   text,
+  trial_fee_note text,
+  methods      text[] not null default '{apply}' check (methods <@ array['apply','inquiry','trial','openchat']),
+  openchat_url text check (openchat_url is null or openchat_url ~ '^https://open\.kakao\.com/'),
+  questions    jsonb not null default '[]',  -- [{"id":"q1","label":"구력","type":"text","required":true}]
+  updated_at   timestamptz not null default now()
+);
+
+create table join_requests (                 -- 가입 신청·문의·체험 공용 (FR-A27·A28)
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  user_id     uuid not null references profiles on delete cascade,
+  kind        text not null check (kind in ('apply','inquiry','trial')),
+  status      text not null default 'pending' check (status in ('pending','held','approved','rejected','answered','accepted','withdrawn','expired')),
+  answers     jsonb,                         -- apply: 질문지 답변
+  message     text check (char_length(message) <= 500),
+  reply       text check (char_length(reply) <= 500),  -- inquiry 답변 / 거절 사유(선택)
+  trial_event_id uuid references events,     -- trial: 참석할 일정
+  handled_by  uuid references profiles,
+  handled_at  timestamptz,
+  created_at  timestamptz not null default now(),
+  purge_after timestamptz                    -- 거절·미처리 90일 뒤 삭제 (pg_cron)
+);
+create unique index one_open_request on join_requests (club_id, user_id, kind) where status in ('pending','held');
+
+create table reply_templates (
+  id uuid primary key default gen_random_uuid(),
+  club_id uuid not null references clubs on delete cascade,
+  label text not null, body text not null check (char_length(body) <= 500)
+);
+
+-- club_directory 뷰 확장: region_*, home_place(name·map_url만), recruitment(status, audience, schedule_summary, time_slots, dues_note, methods)
+```
+- 검색 RPC `search_clubs(region_code, sport?, time_slots?, level?, recruiting_only?, q?, cursor)`: 같은 동 → 같은 시군구 → 인접 시군구 → 나머지 순, 같은 단계 안에서는 모집 중·최근 활동 순. 위치 좌표는 정렬 보조로만 쓰고 저장하지 않음
+- RPC: `upsert_recruitment`(운영진), `submit_join_request(club, kind, answers|message|trial_event_id)`(로그인 사용자, FR-A29 제한 검사), `withdraw_join_request`, `handle_join_request(id, action, reply?)`(운영진: approve → club_members 생성 / accept trial → 게스트 RSVP 생성 / answer), `invite_trial_guest(id)`
+- RLS: join_requests는 본인 행 + 해당 클럽 운영진만. 쓰기는 RPC 전용
+- 알림 키: `join.requested`(기존), `join.inquiry`, `join.trial`, `join.answered`, `join.approved`, `join.rejected`, `join.trial_accepted`
+
 ---
 
 ## 3. 일정·참석·출석·공지·회비
