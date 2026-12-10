@@ -1,110 +1,82 @@
-import { View, type ViewStyle } from 'react-native';
+import { View } from "react-native";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
 
-import { useTheme } from './theme';
+import { useTheme } from "./theme";
 
-export type LineIconName = 'calendar' | 'pin' | 'clock' | 'person' | 'share' | 'check' | 'chevronLeft';
+type Shape =
+  | { d: string }
+  | { cx: number; cy: number; r: number }
+  | { x: number; y: number; width: number; height: number; rx: number };
 
-const STROKE = 2;
+/** 목업 .dc.html의 24×24 선 아이콘 경로 그대로 (EventDetail·Main·Record·Ranking·Rules) */
+const ICONS = {
+  calendar: [{ x: 3, y: 5, width: 18, height: 16, rx: 2 }, { d: "M16 3v4M8 3v4M3 10h18" }],
+  pin: [{ d: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" }, { cx: 12, cy: 10, r: 2.5 }],
+  clock: [{ cx: 12, cy: 12, r: 9 }, { d: "M12 7v5l3 2" }],
+  person: [{ cx: 9, cy: 8, r: 3.5 }, { d: "M2.5 20a6.5 6.5 0 0 1 13 0" }],
+  share: [
+    { cx: 18, cy: 5, r: 3 },
+    { cx: 6, cy: 12, r: 3 },
+    { cx: 18, cy: 19, r: 3 },
+    { d: "M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" },
+  ],
+  check: [{ d: "M5 12l5 5L20 7" }],
+  chevronLeft: [{ d: "M15 18l-6-6 6-6" }],
+  chevronDown: [{ d: "M6 9l6 6 6-6" }],
+  bell: [
+    { d: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" },
+    { d: "M10.3 21a1.94 1.94 0 0 0 3.4 0" },
+  ],
+  home: [{ d: "M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" }],
+  record: [{ d: "M12 20h9" }, { d: "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" }],
+  rank: [
+    { d: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z" },
+    { d: "M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" },
+  ],
+  club: [
+    { cx: 9, cy: 8, r: 3.5 },
+    { d: "M2.5 20a6.5 6.5 0 0 1 13 0" },
+    { d: "M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6" },
+  ],
+} satisfies Record<string, Shape[]>;
 
-/**
- * 목업(EventDetail 등)의 선 아이콘을 View로 그린다. 아이콘 라이브러리 없이 장식용이라 읽지 않는다.
- * 크기는 본문 한 줄 높이에 맞춘 space[6].
- */
-export function LineIcon({ name, color }: { name: LineIconName; color: string }) {
+/** 선택된 하단 탭: 목업은 채운 모양에서 보조 선(밑줄·손잡이·두 번째 사람)을 뺀다 */
+const FILLED: Partial<Record<LineIconName, Shape[]>> = {
+  home: ICONS.home,
+  record: [ICONS.record[1]!],
+  rank: [ICONS.rank[0]!],
+  club: ICONS.club.slice(0, 2),
+};
+
+/** 목업 EventDetail 응답 체크는 2.5, 나머지는 2 */
+const STROKE: Partial<Record<LineIconName, number>> = { check: 2.5 };
+
+export type LineIconName = keyof typeof ICONS;
+
+/** 목업의 선 아이콘. 장식용이라 읽지 않는다(라벨은 감싸는 버튼에). 기본 크기는 space[6] */
+export function LineIcon({
+  name,
+  color,
+  size,
+  filled = false,
+  strokeWidth,
+}: {
+  name: LineIconName;
+  color: string;
+  size?: number;
+  filled?: boolean;
+  strokeWidth?: number;
+}) {
   const theme = useTheme();
-  const box = theme.space[6];
-  const abs = (style: ViewStyle): ViewStyle => ({ position: 'absolute', ...style });
-  const ring = (size: number, style: ViewStyle = {}): ViewStyle =>
-    abs({
-      width: size,
-      height: size,
-      borderRadius: theme.radius.pill,
-      borderWidth: STROKE,
-      borderColor: color,
-      ...style,
-    });
-  const bar = (style: ViewStyle): ViewStyle => abs({ backgroundColor: color, borderRadius: STROKE, ...style });
-
-  let parts: ViewStyle[] = [];
-  if (name === 'calendar') {
-    parts = [
-      abs({ left: 3, top: 5, width: 18, height: 16, borderRadius: 3, borderWidth: STROKE, borderColor: color }),
-      bar({ left: 3, top: 10, width: 18, height: STROKE }),
-      bar({ left: 7, top: 2, width: STROKE, height: 5 }),
-      bar({ left: 15, top: 2, width: STROKE, height: 5 }),
-    ];
-  } else if (name === 'pin') {
-    parts = [
-      abs({
-        left: 5,
-        top: 2,
-        width: 14,
-        height: 14,
-        borderTopLeftRadius: theme.radius.pill,
-        borderTopRightRadius: theme.radius.pill,
-        borderBottomLeftRadius: theme.radius.pill,
-        borderWidth: STROKE,
-        borderColor: color,
-        transform: [{ rotate: '45deg' }],
-      }),
-      ring(5, { left: 9.5, top: 6.5 }),
-    ];
-  } else if (name === 'clock') {
-    parts = [
-      ring(18, { left: 3, top: 3 }),
-      bar({ left: 11, top: 7, width: STROKE, height: 6 }),
-      bar({ left: 11, top: 11, width: 5, height: STROKE }),
-    ];
-  } else if (name === 'person') {
-    parts = [
-      ring(8, { left: 6, top: 3 }),
-      abs({
-        left: 3,
-        top: 13,
-        width: 14,
-        height: 9,
-        borderTopLeftRadius: theme.radius.pill,
-        borderTopRightRadius: theme.radius.pill,
-        borderWidth: STROKE,
-        borderBottomWidth: 0,
-        borderColor: color,
-      }),
-    ];
-  } else if (name === 'chevronLeft') {
-    parts = [
-      abs({
-        left: 9,
-        top: 7,
-        width: 10,
-        height: 10,
-        borderLeftWidth: STROKE,
-        borderBottomWidth: STROKE,
-        borderColor: color,
-        transform: [{ rotate: '45deg' }],
-      }),
-    ];
-  } else if (name === 'share') {
-    parts = [
-      ring(7, { left: 14, top: 2 }),
-      ring(7, { left: 2, top: 8.5 }),
-      ring(7, { left: 14, top: 15 }),
-      bar({ left: 8, top: 8, width: 7.5, height: STROKE, transform: [{ rotate: '-30deg' }] }),
-      bar({ left: 8, top: 14, width: 7.5, height: STROKE, transform: [{ rotate: '30deg' }] }),
-    ];
-  } else {
-    parts = [
-      abs({
-        left: 8,
-        top: 3,
-        width: 7,
-        height: 13,
-        borderRightWidth: STROKE + 0.5,
-        borderBottomWidth: STROKE + 0.5,
-        borderColor: color,
-        transform: [{ rotate: '45deg' }],
-      }),
-    ];
-  }
+  const box = size ?? theme.space[6];
+  const shapes = (filled && FILLED[name]) || ICONS[name];
+  const paint = {
+    fill: filled ? color : "none",
+    stroke: color,
+    strokeWidth: strokeWidth ?? STROKE[name] ?? 2,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  } as const;
 
   return (
     <View
@@ -112,9 +84,17 @@ export function LineIcon({ name, color }: { name: LineIconName; color: string })
       importantForAccessibility="no-hide-descendants"
       style={{ width: box, height: box }}
     >
-      {parts.map((style, i) => (
-        <View key={i} style={style} />
-      ))}
+      <Svg width={box} height={box} viewBox="0 0 24 24">
+        {shapes.map((s, i) =>
+          "d" in s ? (
+            <Path key={i} d={s.d} {...paint} />
+          ) : "cx" in s ? (
+            <Circle key={i} cx={s.cx} cy={s.cy} r={s.r} {...paint} />
+          ) : (
+            <Rect key={i} x={s.x} y={s.y} width={s.width} height={s.height} rx={s.rx} {...paint} />
+          ),
+        )}
+      </Svg>
     </View>
   );
 }

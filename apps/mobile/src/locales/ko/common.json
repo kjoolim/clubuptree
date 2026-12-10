@@ -3,7 +3,8 @@
     "home": "홈",
     "record": "기록",
     "rank": "랭킹",
-    "club": "클럽"
+    "club": "클럽",
+    "recordPending": "기록, 확인 요청 {{count}}건"
   },
   "topBar": {
     "clubPlaceholder": "클럽 선택",

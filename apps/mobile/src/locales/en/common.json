@@ -3,7 +3,8 @@
     "home": "Home",
     "record": "Records",
     "rank": "Rankings",
-    "club": "Club"
+    "club": "Club",
+    "recordPending": "Record, {{count}} to confirm"
   },
   "topBar": {
     "clubPlaceholder": "Select club",

@@ -15,6 +15,7 @@ export { ScreenHeader } from './ScreenHeader';
 export { SegmentedControl } from './SegmentedControl';
 export { Skeleton } from './Skeleton';
 export { TabBar } from './TabBar';
+export { TabIcon } from './TabIcon';
 export { TimeField } from './TimeField';
 export { Toggle } from './Toggle';
 export { TopBar } from './TopBar';

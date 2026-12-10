@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { useClubStore } from "../features/club/clubStore";
 import { t } from "../lib/i18n";
 import { LevelAvatar } from "./LevelAvatar";
+import { LineIcon } from "./LineIcon";
 import { useTheme } from "./theme";
 
 type Props = {
@@ -27,7 +28,6 @@ export function TopBar({
   const clubLabel = activeClub?.name?.trim() || t("topBar.clubPlaceholder");
   const barBg = clubColor ?? theme.colors.surface;
   const onBar = clubColor ? theme.colors.onBrand : theme.colors.ink;
-  const onBarMuted = clubColor ? "rgba(255,255,255,0.85)" : theme.colors.inkMuted;
   const notifLabel =
     notificationCount > 0
       ? t("topBar.notificationsCount", { count: notificationCount })
@@ -61,13 +61,10 @@ export function TopBar({
           maxWidth: "58%",
         }}
       >
-        <Text
-          numberOfLines={1}
-          style={{ ...theme.text.bodyStrong, color: onBar, flexShrink: 1 }}
-        >
+        <Text numberOfLines={1} style={{ ...theme.text.bodyStrong, color: onBar, flexShrink: 1 }}>
           {clubLabel}
         </Text>
-        <Text style={{ ...theme.text.caption, color: onBarMuted }}>▾</Text>
+        <LineIcon name="chevronDown" color={onBar} size={theme.space[4] + theme.space[1]} />
       </Pressable>
 
       <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[1] }}>
@@ -82,15 +79,15 @@ export function TopBar({
             justifyContent: "center",
           }}
         >
-          <Text style={{ fontSize: 20, color: onBar }}>◎</Text>
+          <LineIcon name="bell" color={onBar} />
           {notificationCount > 0 ? (
             <View
               style={{
                 position: "absolute",
                 top: theme.space[2],
                 right: theme.space[2],
-                width: 8,
-                height: 8,
+                width: theme.space[2],
+                height: theme.space[2],
                 borderRadius: theme.radius.pill,
                 backgroundColor: theme.colors.accent,
               }}

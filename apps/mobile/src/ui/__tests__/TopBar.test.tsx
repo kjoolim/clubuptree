@@ -28,6 +28,19 @@ describe("TopBar", () => {
     expect(getByRole("button", { name: "내 프로필, 레벨 12" })).toBeTruthy();
   });
 
+  it("알림·클럽 전환은 문자 기호가 아니라 선 아이콘 (목업 Main 종·chevron)", async () => {
+    const { queryByText, toJSON } = await render(
+      <ThemeProvider>
+        <TopBar notificationCount={1} />
+      </ThemeProvider>,
+    );
+    expect(queryByText("◎")).toBeNull();
+    expect(queryByText("▾")).toBeNull();
+    const tree = JSON.stringify(toJSON());
+    expect(tree).toContain("M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9");
+    expect(tree).toContain("M6 9l6 6 6-6");
+  });
+
   it("activeClubId가 있으면 클럽 이름을 보여 준다", async () => {
     useClubStore.setState({
       activeClubId: "c1",

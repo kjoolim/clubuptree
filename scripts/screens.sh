@@ -29,6 +29,7 @@ APP_ENV=local \
 export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY"
 npx playwright test e2e-web/screens.spec.ts
 npx playwright test e2e-web/home-next-event.spec.ts
+npx playwright test e2e-web/app-bars.spec.ts
 npx playwright test e2e-web/event-detail.spec.ts
 npx playwright test e2e-web/event-editor.spec.ts
 npx playwright test e2e-web/jokgu-input.spec.ts
