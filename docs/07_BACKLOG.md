@@ -96,6 +96,7 @@
 | T-032 | 경기·레이팅 스키마 | 04 §4·5 | `0003_matches.sql`: team_sheets·team_slots·`can_make_teams`, matches·participants·jokgu_sets·confirmations·disputes·seasons·player_ratings·rating_events, 함수 `apply_match_rating`·`rebuild_ratings`, 확정 트리거. pgTAP: 편짜기 정책 3×3 매트릭스, 서버 전용 쓰기 거부, 재계산 결과 일치 | T-020, T-030 | P0 |
 | T-033 | 편짜기 화면 | FR-B22, B25~27, FLOW-04, SCR-205 | 자동/수동/드래프트 세그먼트, 드래그 + 탭 배정, 팀 평균·차이(50점 이상 경고), Edge `teams-balance`, `save_team_sheet` 낙관적 잠금(충돌 안내), Presence 표시, 확정 → 카톡 공유 | T-031, T-032, T-022 | P0 |
 | T-034 | 족구 경기 입력 | FR-B20, B03, SCR-202 | 편성 불러오기, 세트 스테퍼, 클럽 세트 규칙·듀스 상한 검증(core `sports/jokgu`), `submit_jokgu_match`(운영진 즉시 확정), 오프라인 저장 | T-033 | P0 |
+| T-034a | 족구 입력 보강 (감사 2026-12-10 §3.3-2) | FR-B20, SCR-202, FLOW-04 | ① 팀 선택(오늘·일정 편성 불러오기 또는 회원 목록에서 1팀/2팀 배정) ② 세트 점수(클럽 `club_settings` 세트 규칙으로 검증, 팀 카드 평균 실력 점수) ③ 저장(결과 요약 버튼, 확인 요청 대상·운영진 바로 확정 안내, 아웃박스 경유 오프라인 저장). E2E: 기록 탭에서 바로 경기 1건 저장, 클럽 규칙 바꾸면 검증 바뀜 | T-034 | P0 |
 | T-035 | 확인·이의제기·자동 확정 | FR-B02, B21, SCR-201·204·209 | 기록 탭 확인 요청함, `confirm_match`·`dispute_match`·`resolve_dispute`, pg_cron `auto_confirm_matches`, 확인 요청 푸시, 확정 시 실력 점수 반영 | T-034, T-024 | P0 |
 | T-036 | 랭킹·개인 기록 | FR-B04, B05, B24, SCR-301~303 | `get_leaderboard`(배치 중 표시), 내 순위 카드, `get_member_stats`(추이 그래프, 승률, 베스트 파트너), 계산 방식 설명 화면, 홈 Top3 블록 | T-035 | P0 |
 | T-037 | 시즌 | FR-B06, SCR-304 | 시즌 생성(기본 6개월), 종료 시 순위 박제·시즌 배지, 시즌 필터 | T-036 | P1 |
