@@ -34,6 +34,7 @@ npx playwright test e2e-web/event-detail.spec.ts
 npx playwright test e2e-web/event-editor.spec.ts
 npx playwright test e2e-web/jokgu-input.spec.ts
 npx playwright test e2e-web/golf-groups.spec.ts
+npx playwright test e2e-web/teams.spec.ts
 popd > /dev/null
 
 echo "캡처: artifacts/screens/  합성본: artifacts/screens/compare/"

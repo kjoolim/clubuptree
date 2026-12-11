@@ -10,10 +10,14 @@ type Props = {
   leading: { kind: 'close' | 'back'; label: string; onPress: () => void };
   /** 오른쪽 버튼: 글자(목업 JokguInput [규칙]) 또는 아이콘(목업 EventDetail 공유, icon이 있으면 label은 읽기 전용) */
   trailing?: { label: string; onPress: () => void; accessibilityLabel?: string; icon?: ReactNode };
+  /** 제목 아래 한 줄 (목업 Teams "토요일 정기 모임 · 출석 10명") */
+  subtitle?: string;
+  /** 오른쪽 상태 표시, 버튼 아님 (목업 Teams "이성민 보는 중") */
+  aside?: ReactNode;
 };
 
 /** 세부 화면 상단 바 — 목업 JokguInput 상단 (IMPLEMENTATION_GUIDE §5) */
-export function ScreenHeader({ title, leading, trailing }: Props) {
+export function ScreenHeader({ title, leading, trailing, subtitle, aside }: Props) {
   const theme = useTheme();
   return (
     <View
@@ -45,13 +49,21 @@ export function ScreenHeader({ title, leading, trailing }: Props) {
           <LineIcon name="chevronLeft" color={theme.colors.ink} />
         )}
       </Pressable>
-      <Text
-        accessibilityRole="header"
-        numberOfLines={1}
-        style={{ ...theme.text.bodyStrong, color: theme.colors.ink, flex: 1 }}
-      >
-        {title}
-      </Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text numberOfLines={1} style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {aside}
       {trailing ? (
         <Pressable
           accessibilityRole="button"

@@ -1,8 +1,10 @@
 import {
   invokeTeamsBalance,
   listGroupHandicaps,
+  listTeamRatings,
   loadGolfGroupsSheet,
   saveTeamSheet,
+  subscribeTeamsChannel,
 } from '../api';
 import { __setSupabaseForTest } from '../../../lib/supabase/client';
 
@@ -113,5 +115,64 @@ describe('teams api', () => {
     await expect(loadGolfGroupsSheet('33333333-3333-4333-8333-333333333333')).resolves.toEqual(sheet);
     chain.maybeSingle = async () => ({ data: null, error: null });
     await expect(loadGolfGroupsSheet('33333333-3333-4333-8333-333333333333')).resolves.toBeNull();
+  });
+  it('listTeamRatings는 클럽 족구 실력 점수를 회원별로 읽는다', async () => {
+    const calls: unknown[][] = [];
+    const chain: Record<string, unknown> = {};
+    chain.select = (...a: unknown[]) => (calls.push(['select', ...a]), chain);
+    chain.eq = (...a: unknown[]) => {
+      calls.push(['eq', ...a]);
+      return calls.filter((c) => c[0] === 'eq').length === 2
+        ? Promise.resolve({
+            data: [{ user_id: '11111111-1111-4111-8111-111111111111', value: '1612.5', provisional: true }],
+            error: null,
+          })
+        : chain;
+    };
+    __setSupabaseForTest({ from: (t: string) => (calls.push(['from', t]), chain) } as never);
+    await expect(listTeamRatings('33333333-3333-4333-8333-333333333333')).resolves.toEqual({
+      '11111111-1111-4111-8111-111111111111': { value: 1612.5, provisional: true },
+    });
+    expect(calls).toEqual([
+      ['from', 'player_ratings'],
+      ['select', 'user_id, value, provisional'],
+      ['eq', 'club_id', '33333333-3333-4333-8333-333333333333'],
+      ['eq', 'metric', 'elo'],
+    ]);
+  });
+
+  it('subscribeTeamsChannel은 private event:{id}:teams에 user_id만 싣고, 나를 뺀 편집자와 저장 알림을 넘긴다', () => {
+    const listeners: Record<string, (p?: unknown) => void> = {};
+    const channel = {
+      on: (type: string, filter: { event: string }, cb: () => void) => {
+        listeners[`${type}:${filter.event}`] = cb;
+        return channel;
+      },
+      subscribe: (cb: (status: string) => void) => {
+        cb('SUBSCRIBED');
+        return channel;
+      },
+      presenceState: () => ({ me: [{}], other: [{}] }),
+      track: jest.fn(async () => 'ok'),
+      send: jest.fn(async () => 'ok'),
+    };
+    const channelFn = jest.fn(() => channel);
+    const removeChannel = jest.fn(async () => 'ok');
+    __setSupabaseForTest({ channel: channelFn, removeChannel } as never);
+    const onViewers = jest.fn();
+    const onSaved = jest.fn();
+    const sub = subscribeTeamsChannel('e1', 'me', { onViewers, onSaved });
+    expect(channelFn).toHaveBeenCalledWith('event:e1:teams', {
+      config: { private: true, presence: { key: 'me' } },
+    });
+    expect(channel.track).toHaveBeenCalledWith({ user_id: 'me' });
+    listeners['presence:sync']!();
+    expect(onViewers).toHaveBeenCalledWith(['other']);
+    listeners['broadcast:saved']!();
+    expect(onSaved).toHaveBeenCalled();
+    sub.notifySaved();
+    expect(channel.send).toHaveBeenCalledWith({ type: 'broadcast', event: 'saved', payload: {} });
+    sub.close();
+    expect(removeChannel).toHaveBeenCalledWith(channel);
   });
 });

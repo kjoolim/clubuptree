@@ -22,6 +22,14 @@ const ICONS = {
   ],
   check: [{ d: "M5 12l5 5L20 7" }],
   chevronLeft: [{ d: "M15 18l-6-6 6-6" }],
+  grip: [
+    { cx: 8, cy: 6, r: 2 },
+    { cx: 16, cy: 6, r: 2 },
+    { cx: 8, cy: 12, r: 2 },
+    { cx: 16, cy: 12, r: 2 },
+    { cx: 8, cy: 18, r: 2 },
+    { cx: 16, cy: 18, r: 2 },
+  ],
   chevronDown: [{ d: "M6 9l6 6 6-6" }],
   bell: [
     { d: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" },
@@ -48,6 +56,9 @@ const FILLED: Partial<Record<LineIconName, Shape[]>> = {
   club: ICONS.club.slice(0, 2),
 };
 
+/** 선 없이 채우기만 하는 아이콘 (목업 Teams 끌기 손잡이) */
+const SOLID: Partial<Record<LineIconName, true>> = { grip: true };
+
 /** 목업 EventDetail 응답 체크는 2.5, 나머지는 2 */
 const STROKE: Partial<Record<LineIconName, number>> = { check: 2.5 };
 
@@ -70,9 +81,10 @@ export function LineIcon({
   const theme = useTheme();
   const box = size ?? theme.space[6];
   const shapes = (filled && FILLED[name]) || ICONS[name];
+  const solid = SOLID[name] ?? false;
   const paint = {
-    fill: filled ? color : "none",
-    stroke: color,
+    fill: filled || solid ? color : "none",
+    stroke: solid ? "none" : color,
     strokeWidth: strokeWidth ?? STROKE[name] ?? 2,
     strokeLinecap: "round",
     strokeLinejoin: "round",

@@ -7,6 +7,7 @@ import {
   ConstraintConflictError,
   type TeamConstraint,
 } from '../_shared/core/teams/balance.ts';
+import { resolveTeamRatings } from '../_shared/core/teams/teamRatings.ts';
 
 const bodySchema = z.object({
   event_id: z.string().uuid(),
@@ -78,21 +79,14 @@ Deno.serve(async (req) => {
     .in('user_id', body.player_ids);
 
   const ratingMap = new Map(
-    (ratings ?? []).map((r) => [r.user_id as string, r as { value: number; games: number; provisional: boolean }]),
+    (ratings ?? []).map((r) => [r.user_id as string, r as { value: number; provisional: boolean }]),
   );
-  const clubAvg =
-    (ratings ?? []).length > 0
-      ? (ratings ?? []).reduce((s, r) => s + Number(r.value), 0) / (ratings ?? []).length
-      : 1500;
-
-  const players = body.player_ids.map((id) => {
-    const r = ratingMap.get(id);
-    return {
-      id,
-      rating: r ? Number(r.value) : clubAvg,
-      provisional: r ? Boolean(r.provisional) : true,
-    };
-  });
+  const { players, clubAverage: clubAvg } = resolveTeamRatings(
+    body.player_ids.map((id) => {
+      const r = ratingMap.get(id);
+      return { id, value: r ? Number(r.value) : null, provisional: r ? Boolean(r.provisional) : true };
+    }),
+  );
 
   const constraints: TeamConstraint[] = body.constraints.map((c) =>
     c.type === 'same'
