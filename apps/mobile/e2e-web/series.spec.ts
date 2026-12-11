@@ -1,51 +1,20 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
+import { captureWithMockup, compareDir } from "./compose";
 import { anonKey, navigateInApp, pickClub, signIn } from "./demo";
 
-// T-020c 완료 기준 (FR-E01·E03, SCR-403·439, FLOW-10): 매월 반복 1년 → 미리보기가 맞고
+// T-020c 완료 기준 (FR-A31, SCR-403·439): 매월 반복 1년 → 미리보기가 맞고
 // 저장하면 12개가 생기며, 반복 일정 목록에 규칙·다음 날짜·남은 횟수가 보인다.
 // 다른 E2E의 "다음 일정"을 건드리지 않게 5주 뒤부터 만들고 screens.sh 끝쪽에서 돈다.
 
-const repoRoot = resolve(__dirname, "../../..");
-const compareDir = join(repoRoot, "artifacts/screens/compare");
-const mockup = join(repoRoot, "docs/design/mockups/png/EventRepeat.png");
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const NTH = ["첫째", "둘째", "셋째", "넷째"];
 
 function ymd(d: Date) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-function dataUrl(file: string) {
-  return `data:image/png;base64,${readFileSync(file).toString("base64")}`;
-}
-
-/** 목업 EventRepeat과 반복 영역 캡처를 좌우로 붙인다 (IMPLEMENTATION_GUIDE §7) */
-async function compose(page: Page, capture: string) {
-  const left = existsSync(mockup) ? `<img src="${dataUrl(mockup)}" />` : "목업 없음";
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-    body{margin:0;background:#eaf2ec;font-family:sans-serif;color:#16211c}
-    h1{font-size:18px;margin:12px 16px}
-    .row{display:flex;gap:16px;padding:0 16px 16px}
-    .col{width:390px}
-    .col p{margin:0 0 6px;font-size:14px;color:#56645d}
-    .frame{width:390px;height:844px;background:#fff;overflow:hidden;border:1px solid #d5ddd8}
-    .frame img{width:390px;display:block}
-  </style></head><body>
-    <h1>SCR-403 일정 만들기 · 반복</h1>
-    <div class="row">
-      <div class="col"><p>목업 EventRepeat</p><div class="frame">${left}</div></div>
-      <div class="col"><p>구현</p><div class="frame"><img src="${dataUrl(capture)}" /></div></div>
-    </div></body></html>`;
-  const sheet = await page.context().newPage();
-  await sheet.setViewportSize({ width: 828, height: 920 });
-  await sheet.setContent(html);
-  await sheet.screenshot({ path: join(compareDir, "SCR-403-repeat.png"), fullPage: true });
-  await sheet.close();
 }
 
 test.describe("반복 일정 (T-020c)", () => {
@@ -83,10 +52,11 @@ test.describe("반복 일정 (T-020c)", () => {
       .getByRole("tab", { name: "매월" })
       .evaluate((el) => el.scrollIntoView({ block: "start" }));
     await page.waitForTimeout(400);
-    mkdirSync(compareDir, { recursive: true });
-    const capture = join(repoRoot, "artifacts/screens/SCR-403-repeat.png");
-    await page.screenshot({ path: capture });
-    await compose(page, capture);
+    await captureWithMockup(page, {
+      name: "SCR-403-repeat",
+      title: "SCR-403 일정 만들기 · 반복",
+      mockup: "EventRepeat",
+    });
 
     await page.getByRole("button", { name: "1년 일정 만들기 · 12개" }).click();
     await expect(page.getByText("반복 일정 12개를 만들었어요")).toBeVisible();
