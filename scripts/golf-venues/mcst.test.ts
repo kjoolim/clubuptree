@@ -3,7 +3,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { diffVenues, displayName, nameKey, parseCsv, toUpsertSql, toVenueRows } from "./mcst.ts";
+import {
+  diffVenues,
+  displayName,
+  formatImportStats,
+  importFromCsv,
+  nameKey,
+  parseCsv,
+  toUpsertSql,
+  toVenueRows,
+} from "./mcst.ts";
 
 const sample = readFileSync(new URL("./fixtures/sample.csv", import.meta.url), "utf8");
 
@@ -14,8 +23,13 @@ test("BOM·따옴표가 있는 CSV를 읽는다", () => {
 });
 
 test("회원제·대중제로 나뉜 같은 골프장은 한 줄로 합친다", () => {
-  const venues = toVenueRows(parseCsv(sample));
+  const { venues, stats } = importFromCsv(parseCsv(sample));
   assert.equal(venues.length, 4);
+  assert.equal(stats.bodyRows, 5);
+  assert.equal(stats.skippedEmptyName, 0);
+  assert.equal(stats.mergedSameVenue, 1);
+  assert.equal(stats.venues, 4);
+  assert.match(formatImportStats(stats), /CSV 5줄 → 빈 이름 0줄 건너뜀, 같은 골프장 합침 1줄 → 4곳/);
   const nuri = venues.find((v) => v.name === "누리레이크GC");
   assert.equal(nuri?.holes_total, 27);
   assert.equal(nuri?.ownership, "회원제·대중제");

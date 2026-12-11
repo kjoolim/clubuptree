@@ -84,18 +84,40 @@ export function nameKey(name: string): string {
     );
 }
 
-export function toVenueRows(rows: string[][]): VenueRow[] {
+/** CSV 본문 → 골프장 건수와 건너뛴·합친 사유 (FR-B28 ①) */
+export type CsvImportStats = {
+  /** 머리글 제외 본문 줄 수 */
+  bodyRows: number;
+  /** 이름이 비어 건너뛴 줄 */
+  skippedEmptyName: number;
+  /** 같은 source_key로 이미 넣은 골프장에 합친 줄(회원제·대중제 등) */
+  mergedSameVenue: number;
+  /** 최종 골프장 수 */
+  venues: number;
+};
+
+export function importFromCsv(rows: string[][]): { venues: VenueRow[]; stats: CsvImportStats } {
   const [header, ...body] = rows;
-  if (!header) return [];
+  if (!header) {
+    return {
+      venues: [],
+      stats: { bodyRows: 0, skippedEmptyName: 0, mergedSameVenue: 0, venues: 0 },
+    };
+  }
   const col = new Map(header.map((h, i) => [h.trim(), i]));
   const missing = REQUIRED.filter((h) => !col.has(h));
   if (missing.length) throw new Error(`CSV 머리글이 달라요: ${missing.join(", ")}`);
   const get = (r: string[], h: string) => clean(r[col.get(h)!]);
 
   const byKey = new Map<string, VenueRow>();
+  let skippedEmptyName = 0;
+  let mergedSameVenue = 0;
   for (const r of body) {
     const raw = get(r, "이름");
-    if (!raw) continue;
+    if (!raw) {
+      skippedEmptyName++;
+      continue;
+    }
     const name = displayName(raw).slice(0, 60);
     const region = get(r, "행정구역_시군구코드") ?? get(r, "행정구역_시도코드") ?? get(r, "지역") ?? "-";
     const key = `${region}:${nameKey(name) || name}`;
@@ -104,6 +126,7 @@ export function toVenueRows(rows: string[][]): VenueRow[] {
     const ownership = get(r, "구분");
     const prev = byKey.get(key);
     if (prev) {
+      mergedSameVenue++;
       prev.holes_total =
         prev.holes_total === null && holes === null
           ? null
@@ -128,7 +151,28 @@ export function toVenueRows(rows: string[][]): VenueRow[] {
       verified: true,
     });
   }
-  return [...byKey.values()];
+  const venues = [...byKey.values()];
+  return {
+    venues,
+    stats: {
+      bodyRows: body.length,
+      skippedEmptyName,
+      mergedSameVenue,
+      venues: venues.length,
+    },
+  };
+}
+
+export function toVenueRows(rows: string[][]): VenueRow[] {
+  return importFromCsv(rows).venues;
+}
+
+/** 사람·로그용 한 줄 요약 (키 값 없음) */
+export function formatImportStats(stats: CsvImportStats): string {
+  return (
+    `CSV ${stats.bodyRows}줄 → 빈 이름 ${stats.skippedEmptyName}줄 건너뜀, ` +
+    `같은 골프장 합침 ${stats.mergedSameVenue}줄 → ${stats.venues}곳`
+  );
 }
 
 /** 이미 들어간 값과 비교해 새로 넣을 것·바꿀 것만 고른다 (멱등) */
@@ -180,7 +224,7 @@ export function toUpsertSql(rows: VenueRow[]): string {
           .join(", ")})`,
     )
     .join(",\n");
-  return `-- scripts/golf-venues/import-mcst.ts --sql (${rows.length}건)
+  return `-- scripts/golf-venues/import-mcst.ts --sql (${rows.length}곳; CSV는 회원제·대중제 나뉨을 합친 뒤 건수)
 with src (source_key, name, sido, sigungu, address, region_code, holes_total, ownership) as (
   values
 ${values}
