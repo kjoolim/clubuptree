@@ -97,10 +97,11 @@ select is(
   '구독자 0명'
 );
 
--- 방해금지 이연 (push-dispatch 전제)
+-- 방해금지 이연 (push-dispatch 전제). 시각 고정: quiet 22–08, 스케줄 23:00 KST → 다음날 08:00 KST
+-- (quiet_start=quiet_end=0 + now()+10분 비교는 서울 자정 직전(UTC 14:50–14:59)에 플레이키)
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select public.update_notification_prefs(
-  jsonb_build_object('quiet_start', 0, 'quiet_end', 0, 'disabled_keys', '[]'::jsonb)
+  jsonb_build_object('quiet_start', 22, 'quiet_end', 8, 'disabled_keys', '[]'::jsonb)
 );
 reset role;
 create temporary table tmp_quiet as
@@ -108,14 +109,12 @@ select public.enqueue_notification(
   'b2222222-2222-4222-8222-222222222222',
   (select club_id from tmp_club),
   'notice.created',
-  't', 'b', '{}'::jsonb, '/notice/y', 'quiet-test', now()
+  't', 'b', '{}'::jsonb, '/notice/y', 'quiet-test',
+  timestamptz '2024-01-15 14:00:00+00'
 ) as nid;
-select ok(
-  (
-    select n.scheduled_at > now() + interval '10 minutes'
-    from notifications n
-    join tmp_quiet q on q.nid = n.id
-  ),
+select is(
+  (select n.scheduled_at from notifications n join tmp_quiet q on q.nid = n.id),
+  timestamptz '2024-01-15 23:00:00+00',
   '방해금지 시 scheduled_at 이연'
 );
 
