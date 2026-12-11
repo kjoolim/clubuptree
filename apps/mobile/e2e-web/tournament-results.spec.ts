@@ -68,6 +68,11 @@ test.describe("월례회 결과·시상 카드 (T-044a)", () => {
 
     await expect(page.getByRole("heading", { name: "월례회 순위" })).toBeVisible();
     await expect(page.getByText(/^11월 월례회 · 11월 \d+일 \(.\)$/)).toBeVisible();
+    await expect(page.getByRole("tab", { name: "그로스" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(page.getByRole("tab", { name: "네트" })).toHaveAttribute("aria-selected", "false");
     await expect(page.getByLabel(/^1위 .+, \d+타, 네트 \d+$/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "시상" })).toBeVisible();
     await expect(page.getByLabel(/^메달리스트: .+ \(트로피\)$/)).toBeVisible();
@@ -75,6 +80,7 @@ test.describe("월례회 결과·시상 카드 (T-044a)", () => {
     await shot(page, "SCR-208-gross.png");
 
     await page.getByRole("tab", { name: "네트" }).click();
+    await expect(page.getByRole("tab", { name: "네트" })).toHaveAttribute("aria-selected", "true");
     await expect(
       page.getByLabel(/^1위 .+, \d+타, 그로스 \d+ · 핸디 [\d.]+ \(.+ 핸디\)$/),
     ).toBeVisible();
