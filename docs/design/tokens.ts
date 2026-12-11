@@ -47,6 +47,16 @@ const dark = {
 export const colors = { light, dark };
 export type ColorName = keyof typeof light;
 
+/**
+ * 외부 로그인 버튼 색 — 각 회사 디자인 가이드 값 그대로라 테마와 상관없이 고정 (T-010c)
+ * 카카오: 로그인 버튼 가이드(컨테이너 #FEE500, 심볼 #000000, 레이블 #000000 85%, 모서리 12)
+ * Google: Sign in with Google 브랜딩 가이드 라이트(배경 #FFFFFF, 테두리 #747775, 글자 #1F1F1F, pill)
+ */
+export const partner = {
+  kakao: { container: "#FEE500", symbol: "#000000", label: "rgba(0, 0, 0, 0.85)", radius: 12 },
+  google: { container: "#FFFFFF", stroke: "#747775", label: "#1F1F1F" },
+} as const;
+
 export const space = {
   1: 4,
   2: 8,

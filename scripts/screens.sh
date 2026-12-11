@@ -28,6 +28,7 @@ APP_ENV=local \
 # 화면 대조를 먼저 찍고(데모 데이터 그대로), 데이터를 바꾸는 E2E는 그다음에 돌린다.
 export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY"
 npx playwright test e2e-web/screens.spec.ts
+npx playwright test e2e-web/login.spec.ts
 npx playwright test e2e-web/home-next-event.spec.ts
 npx playwright test e2e-web/app-bars.spec.ts
 npx playwright test e2e-web/event-detail.spec.ts
