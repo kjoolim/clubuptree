@@ -98,7 +98,14 @@ insert into allow_list(sig) values
   ('preview_awards(p_event_id uuid, p_manual jsonb)'),
   ('confirm_awards(p_event_id uuid, p_grants jsonb, p_overrides jsonb)'),
   ('get_award_history(p_club_id uuid, p_user_id uuid, p_award_type_id uuid, p_from timestamp with time zone, p_to timestamp with time zone)'),
-  ('update_club(p_club_id uuid, p_patch jsonb)');
+  ('update_club(p_club_id uuid, p_patch jsonb)'),
+  ('upsert_club_title(p_club_id uuid, p_title jsonb)'),
+  ('reorder_club_titles(p_club_id uuid, p_title_ids uuid[])'),
+  ('archive_club_title(p_title_id uuid)'),
+  ('create_term(p_club_id uuid, p_name text, p_starts_on date, p_ends_on date)'),
+  ('update_term(p_term_id uuid, p_patch jsonb)'),
+  ('set_term_officers(p_term_id uuid, p_officers jsonb)'),
+  ('get_term_summary(p_club_id uuid, p_term_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
