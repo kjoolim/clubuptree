@@ -65,16 +65,16 @@ export function TabBar({ items, activeKey, onChange }: Props) {
                   position: "absolute",
                   top: theme.space[1],
                   right: "28%",
-                  minWidth: 16,
-                  height: 16,
+                  minWidth: theme.space[4],
+                  height: theme.space[4],
                   borderRadius: theme.radius.pill,
                   backgroundColor: theme.colors.danger,
                   alignItems: "center",
                   justifyContent: "center",
-                  paddingHorizontal: 4,
+                  paddingHorizontal: theme.space[1],
                 }}
               >
-                <Text style={{ ...theme.text.caption, fontSize: 10, color: theme.colors.onBrand }}>
+                <Text style={{ ...theme.text.tabLabel, color: theme.colors.onBrand }}>
                   {item.badgeCount}
                 </Text>
               </View>

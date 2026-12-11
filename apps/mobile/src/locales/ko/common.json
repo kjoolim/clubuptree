@@ -928,7 +928,6 @@
       "golf": "골프"
     },
     "my": "내 순위",
-    "myLine": "{{rank}}위 · {{value}} · 30일 {{delta}}",
     "provisional": "배치 중 · {{n}}/{{min}}경기",
     "provisionalGolf": "배치 중 · {{n}}/{{min}}라운드",
     "handicapKind": {
@@ -937,7 +936,6 @@
       "field": "필드"
     },
     "list": "순위",
-    "rowMeta": "{{games}}경기 · {{value}} · {{delta}}",
     "howItWorks": "실력 점수는 어떻게 계산되나요?",
     "empty": "아직 랭킹이 없어요",
     "error": "랭킹을 불러오지 못했어요",
@@ -964,8 +962,6 @@
       }
     },
     "homeTop3": "랭킹 Top 3",
-    "filterAll": "전체",
-    "filterSeason": "시즌",
     "seasonsTitle": "시즌 기록",
     "seasonsEmpty": "시즌이 없어요",
     "seasonOpen": "진행 중",
@@ -973,7 +969,20 @@
     "seasonCreate": "시즌 시작",
     "seasonClose": "시즌 종료·박제",
     "seasonChampion": "시즌 챔피언",
-    "seasonRange": "{{start}} ~ {{end}}"
+    "seasonRange": "{{start}} ~ {{end}}",
+    "myHeadline": "{{rank}}위 · {{score}}",
+    "myDelta": "{{delta}} 최근 30일",
+    "myProvisionalHint": "{{count}}경기를 더 하면 순위가 생겨요",
+    "myProvisionalHintGolf": "{{count}}라운드를 더 하면 순위가 생겨요",
+    "games": "{{count}}경기",
+    "rounds": "{{count}}라운드",
+    "meName": "나 ({{name}})",
+    "unknownName": "이름 없음",
+    "levelBadge": "Lv.{{level}}",
+    "periodLabel": "기간",
+    "filterAllTime": "전체 기간",
+    "rowHint": "개인 기록을 봐요",
+    "rankLabel": "{{rank}}위"
   },
   "handicap": {
     "policy": {

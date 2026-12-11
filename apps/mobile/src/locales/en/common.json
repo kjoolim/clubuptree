@@ -928,7 +928,6 @@
       "golf": "Golf"
     },
     "my": "My rank",
-    "myLine": "#{{rank}} · {{value}} · 30d {{delta}}",
     "provisional": "Provisional · {{n}}/{{min}} games",
     "provisionalGolf": "Provisional · {{n}}/{{min}} rounds",
     "handicapKind": {
@@ -937,7 +936,6 @@
       "field": "Field"
     },
     "list": "Standings",
-    "rowMeta": "{{games}} games · {{value}} · {{delta}}",
     "howItWorks": "How is skill rating calculated?",
     "empty": "No rankings yet",
     "error": "Couldn’t load rankings",
@@ -964,8 +962,6 @@
       }
     },
     "homeTop3": "Top 3",
-    "filterAll": "All time",
-    "filterSeason": "Season",
     "seasonsTitle": "Season archive",
     "seasonsEmpty": "No seasons yet",
     "seasonOpen": "In progress",
@@ -973,7 +969,20 @@
     "seasonCreate": "Start season",
     "seasonClose": "Close & archive",
     "seasonChampion": "Season champion",
-    "seasonRange": "{{start}} – {{end}}"
+    "seasonRange": "{{start}} – {{end}}",
+    "myHeadline": "#{{rank}} · {{score}}",
+    "myDelta": "{{delta}} last 30 days",
+    "myProvisionalHint": "Play {{count}} more games to get a rank",
+    "myProvisionalHintGolf": "Play {{count}} more rounds to get a rank",
+    "games": "{{count}} games",
+    "rounds": "{{count}} rounds",
+    "meName": "Me ({{name}})",
+    "unknownName": "No name",
+    "levelBadge": "Lv.{{level}}",
+    "periodLabel": "Period",
+    "filterAllTime": "All time",
+    "rowHint": "Opens personal stats",
+    "rankLabel": "#{{rank}}"
   },
   "handicap": {
     "policy": {

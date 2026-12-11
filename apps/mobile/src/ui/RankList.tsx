@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { useTheme } from "./theme";
 import { fontFamily } from "./tokens";
@@ -13,7 +13,12 @@ export type RankListRow = {
   name: string;
   meta?: string;
   value?: string;
+  /** 점수 아래 변동 (목업 Ranking "▲ 8.1"). success는 좋아진 쪽, muted는 그 밖(빨강 금지) */
+  change?: { text: string; tone: "success" | "muted" };
   accessibilityLabel: string;
+  /** 있으면 줄 전체가 버튼 */
+  onPress?: () => void;
+  accessibilityHint?: string;
 };
 
 type Props = {
@@ -21,7 +26,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-/** 순위 목록 카드 — 목업 Ranking 순위 목록(순위·아바타·이름·보조 줄·점수) */
+/** 순위 목록 카드 — 목업 Ranking 순위 목록(순위·아바타·이름·보조 줄·점수·변동) */
 export function RankList({ rows, accessibilityLabel }: Props) {
   const theme = useTheme();
   const avatar = theme.size.avatarMd - theme.space[1];
@@ -37,82 +42,119 @@ export function RankList({ rows, accessibilityLabel }: Props) {
         paddingHorizontal: theme.space[4],
       }}
     >
-      {rows.map((row, i) => (
-        <View
-          key={row.key}
-          accessible
-          accessibilityRole="text"
-          accessibilityLabel={row.accessibilityLabel}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: theme.space[3],
-            minHeight: theme.size.touchMin + theme.space[3],
-            paddingVertical: theme.space[2],
-            borderTopWidth: i === 0 ? 0 : 1,
-            borderTopColor: theme.colors.line,
-          }}
-        >
-          {hasRank ? (
-            <Text
-              style={{
-                ...theme.text.bodyStrong,
-                fontFamily: fontFamily.bold,
-                width: theme.space[6] + theme.space[1],
-                textAlign: "center",
-                fontVariant: ["tabular-nums"],
-                color: row.highlight ? theme.colors.warning : theme.colors.ink,
-              }}
-            >
-              {row.rank ?? "–"}
-            </Text>
-          ) : null}
-          {row.initial ? (
-            <View
-              style={{
-                width: avatar,
-                height: avatar,
-                borderRadius: theme.radius.pill,
-                backgroundColor: theme.colors.surfaceAlt,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
+      {rows.map((row, i) => {
+        const style = {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: theme.space[3],
+          minHeight: theme.size.touchMin + theme.space[3],
+          paddingVertical: theme.space[2],
+          borderTopWidth: i === 0 ? 0 : 1,
+          borderTopColor: theme.colors.line,
+        } as const;
+        const body = (
+          <>
+            {hasRank ? (
               <Text
                 style={{
-                  ...theme.text.caption,
+                  ...theme.text.bodyStrong,
                   fontFamily: fontFamily.bold,
-                  color: theme.colors.ink,
+                  width: theme.space[6] + theme.space[1],
+                  textAlign: "center",
+                  fontVariant: ["tabular-nums"],
+                  color: row.highlight ? theme.colors.warning : theme.colors.ink,
                 }}
               >
-                {row.initial}
-              </Text>
-            </View>
-          ) : null}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
-              {row.name}
-            </Text>
-            {row.meta ? (
-              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                {row.meta}
+                {row.rank ?? "–"}
               </Text>
             ) : null}
+            {row.initial ? (
+              <View
+                style={{
+                  width: avatar,
+                  height: avatar,
+                  borderRadius: theme.radius.pill,
+                  backgroundColor: theme.colors.surfaceAlt,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text
+                  style={{
+                    ...theme.text.caption,
+                    fontFamily: fontFamily.bold,
+                    color: theme.colors.ink,
+                  }}
+                >
+                  {row.initial}
+                </Text>
+              </View>
+            ) : null}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
+                {row.name}
+              </Text>
+              {row.meta ? (
+                <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                  {row.meta}
+                </Text>
+              ) : null}
+            </View>
+            {row.value || row.change ? (
+              <View style={{ alignItems: "flex-end" }}>
+                {row.value ? (
+                  <Text
+                    style={{
+                      ...theme.text.bodyStrong,
+                      fontFamily: fontFamily.bold,
+                      fontVariant: ["tabular-nums"],
+                      color: theme.colors.ink,
+                    }}
+                  >
+                    {row.value}
+                  </Text>
+                ) : null}
+                {row.change ? (
+                  <Text
+                    style={{
+                      ...theme.text.caption,
+                      fontVariant: ["tabular-nums"],
+                      color:
+                        row.change.tone === "success"
+                          ? theme.colors.success
+                          : theme.colors.inkMuted,
+                    }}
+                  >
+                    {row.change.text}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </>
+        );
+        return row.onPress ? (
+          <Pressable
+            key={row.key}
+            accessibilityRole="button"
+            accessibilityLabel={row.accessibilityLabel}
+            accessibilityHint={row.accessibilityHint}
+            onPress={row.onPress}
+            style={style}
+          >
+            {body}
+          </Pressable>
+        ) : (
+          <View
+            key={row.key}
+            accessible
+            accessibilityRole="text"
+            accessibilityLabel={row.accessibilityLabel}
+            style={style}
+          >
+            {body}
           </View>
-          {row.value ? (
-            <Text
-              style={{
-                ...theme.text.bodyStrong,
-                fontFamily: fontFamily.bold,
-                fontVariant: ["tabular-nums"],
-                color: theme.colors.ink,
-              }}
-            >
-              {row.value}
-            </Text>
-          ) : null}
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
