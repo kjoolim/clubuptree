@@ -1,85 +1,104 @@
-import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { router } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { useAuth } from '../../../lib/auth/AuthContext';
-import { Banner } from '../../../ui/Banner';
-import { BottomActionBar } from '../../../ui/BottomActionBar';
-import { EmptyState } from '../../../ui/EmptyState';
-import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
-import { useClubStore } from '../../club/clubStore';
+import { useAuth } from "../../../lib/auth/AuthContext";
+import { deviceTimeZone } from "../../../lib/datetime";
+import { Banner } from "../../../ui/Banner";
+import { Button } from "../../../ui/Button";
+import { EmptyState } from "../../../ui/EmptyState";
+import { LineIcon } from "../../../ui/LineIcon";
+import { Skeleton } from "../../../ui/Skeleton";
+import { useTheme } from "../../../ui/theme";
+import { fontFamily } from "../../../ui/tokens";
+import { useClubStore } from "../../club/clubStore";
+import { listClubMembers } from "../../club/membersApi";
+import { confirmMatch } from "../../matches/api";
+import { needsMyConfirmation } from "../../matches/pending";
+import { useBarCountsRefresh } from "../../navigation/useBarCounts";
+import { listMyEloDeltas, listRecordFeed, type FeedMatch } from "../api";
 import {
-  confirmMatch,
-  listClubMatches,
-  listMatchParticipants,
-  type MatchParticipant,
-  type MatchRow,
-} from '../../matches/api';
-import { needsMyConfirmation } from '../../matches/pending';
-import { useBarCountsRefresh } from '../../navigation/useBarCounts';
+  buildPendingCard,
+  buildRecentRow,
+  type PendingCard,
+  type RecentRow,
+  type RecentTone,
+} from "../recordView";
 
-type Enriched = MatchRow & {
-  mySide: number | null;
-  enteredSide: number | null;
-  setSummary: string;
+type Loaded = {
+  matches: FeedMatch[];
+  names: Record<string, string>;
+  deltas: Record<string, number>;
 };
 
-function hoursLeft(iso: string | null): number | null {
-  if (!iso) return null;
-  const ms = new Date(iso).getTime() - Date.now();
-  if (ms <= 0) return 0;
-  return Math.ceil(ms / (1000 * 60 * 60));
-}
-
+/** SCR-201 기록 탭 — 목업 Record (IMPLEMENTATION_GUIDE §5.3) */
 export function RecordScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { user } = useAuth();
   const clubId = useClubStore((s) => s.activeClubId);
-  const clubSport = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.sport ?? 'jokgu');
-  const [rows, setRows] = useState<Enriched[]>([]);
+  const clubSport = useClubStore(
+    (s) => s.clubs.find((c) => c.id === s.activeClubId)?.sport ?? "jokgu",
+  );
+  const locale = i18n?.language ?? "ko";
+  const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!clubId || !user?.id) return;
-    const matches = await listClubMatches(clubId);
-    const enriched: Enriched[] = [];
-    for (const m of matches) {
-      const parts: MatchParticipant[] = await listMatchParticipants(m.id);
-      const mine = parts.find((p) => p.user_id === user.id);
-      const entered = parts.find((p) => p.user_id === m.entered_by);
-      enriched.push({
-        ...m,
-        mySide: mine?.side ?? null,
-        enteredSide: entered?.side ?? null,
-        setSummary: '',
+    setError(false);
+    try {
+      const [matches, members] = await Promise.all([
+        listRecordFeed(clubId),
+        listClubMembers(clubId),
+      ]);
+      const deltas = await listMyEloDeltas(
+        clubId,
+        user.id,
+        matches.filter((m) => m.status === "confirmed" && m.sport !== "golf").map((m) => m.id),
+      ).catch(() => ({}));
+      setData({
+        matches,
+        names: Object.fromEntries(members.map((m) => [m.user_id, m.name])),
+        deltas,
       });
+    } catch {
+      setError(true);
     }
-    setRows(enriched);
   }, [clubId, user?.id]);
 
   useEffect(() => {
-    void reload().catch(() => setError(true));
+    void reload();
   }, [reload]);
 
-  const pendingForMe = useMemo(
-    () =>
-      rows.filter((m) =>
-        needsMyConfirmation({
-          status: m.status,
-          enteredBy: m.entered_by,
-          mySide: m.mySide,
-          enteredSide: m.enteredSide,
-          userId: user?.id,
-        }),
-      ),
-    [rows, user?.id],
-  );
-
-  const recent = useMemo(() => rows.slice(0, 20), [rows]);
+  const view = useMemo(() => {
+    if (!data || !user?.id) return null;
+    const ctx = {
+      me: user.id,
+      names: data.names,
+      now: Date.now(),
+      timeZone: deviceTimeZone(),
+      locale,
+      t: (key: string, opts?: Record<string, unknown>) => t(key, opts ?? {}),
+    };
+    const pending = data.matches.filter((m) => {
+      const side = (uid: string) =>
+        m.match_participants.find((p) => p.user_id === uid)?.side ?? null;
+      return needsMyConfirmation({
+        status: m.status,
+        enteredBy: m.entered_by,
+        mySide: side(user.id),
+        enteredSide: side(m.entered_by),
+        userId: user.id,
+      });
+    });
+    return {
+      pending: pending.map((m) => buildPendingCard(m, ctx)),
+      recent: data.matches.map((m) => buildRecentRow(m, data.deltas[m.id], ctx)),
+    };
+  }, [data, user?.id, locale, t]);
 
   async function onConfirm(matchId: string) {
     setBusyId(matchId);
@@ -96,153 +115,273 @@ export function RecordScreen() {
   }
 
   function goRecord() {
-    router.push(clubSport === 'golf' ? '/match/new/golf' : '/match/new/jokgu');
+    router.push(clubSport === "golf" ? "/match/new/golf" : "/match/new/jokgu");
   }
 
   if (!clubId) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg, justifyContent: "center" }}>
         <EmptyState
-          message={t('record.noClub')}
-          actionLabel={t('record.refresh')}
+          message={t("record.noClub")}
+          actionLabel={t("record.refresh")}
           onAction={() => undefined}
         />
       </View>
     );
   }
 
+  const heading = { ...theme.text.heading, color: theme.colors.ink } as const;
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <FlatList
-        data={recent}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ padding: theme.space[4], paddingBottom: theme.space[8] * 3, gap: theme.space[3] }}
-        ListHeaderComponent={
-          <View style={{ gap: theme.space[3], marginBottom: theme.space[2] }}>
-            <Text
-              accessibilityRole="header"
-              style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}
-            >
-              {t('record.title')}
+      <ScrollView
+        contentContainerStyle={{
+          padding: theme.space[4],
+          paddingBottom: theme.size.buttonLg + theme.space[8],
+          gap: theme.space[3],
+        }}
+      >
+        <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+          {t("record.title")}
+        </Text>
+        {error ? (
+          <>
+            <Banner tone="danger" message={t("record.error")} />
+            <Button label={t("record.refresh")} variant="secondary" onPress={() => void reload()} />
+          </>
+        ) : null}
+        {!view && !error ? (
+          <>
+            <Skeleton height={theme.size.touchMin * 3} />
+            <Skeleton height={theme.size.touchMin * 2} />
+          </>
+        ) : null}
+        {view && view.pending.length > 0 ? (
+          <>
+            <Text accessibilityRole="header" style={{ ...heading, marginTop: theme.space[2] }}>
+              {t("record.pending.title", { n: view.pending.length })}
             </Text>
-            {error ? <Banner tone="danger" message={t('record.error')} /> : null}
-            {pendingForMe.length > 0 ? (
-              <View style={{ gap: theme.space[2] }}>
-                <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-                  {t('record.pending.title', { n: pendingForMe.length })}
-                </Text>
-                {pendingForMe.map((m) => (
-                  <View
-                    key={`pending-${m.id}`}
-                    style={{
-                      padding: theme.space[3],
-                      backgroundColor: theme.colors.surface,
-                      borderRadius: theme.radius.md,
-                      borderWidth: 1,
-                      borderColor: theme.colors.line,
-                      gap: theme.space[2],
-                    }}
-                  >
-                    <Pressable onPress={() => router.push(`/match/${m.id}`)}>
-                      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-                        {m.sport === 'golf'
-                          ? t('record.golfCard')
-                          : t('record.jokguCard', { side: m.mySide ?? 2 })}
-                      </Text>
-                      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-                        {new Date(m.played_at).toLocaleString()}
-                      </Text>
-                    </Pressable>
-                    <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
-                      <View style={{ flex: 2 }}>
-                        <Pressable
-                          accessibilityRole="button"
-                          disabled={busyId === m.id}
-                          onPress={() => void onConfirm(m.id)}
-                          style={{
-                            minHeight: theme.size.buttonLg,
-                            borderRadius: theme.radius.md,
-                            backgroundColor: theme.colors.brand,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            opacity: busyId === m.id ? 0.6 : 1,
-                          }}
-                        >
-                          <Text style={{ ...theme.text.label, color: theme.colors.onBrand }}>
-                            {t('record.confirm')}
-                          </Text>
-                        </Pressable>
-                      </View>
-                      <View style={{ flex: 1, justifyContent: 'center' }}>
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={() => router.push(`/match/${m.id}`)}
-                        >
-                          <Text
-                            style={{
-                              ...theme.text.label,
-                              color: theme.colors.danger,
-                              textAlign: 'center',
-                            }}
-                          >
-                            {t('record.dispute')}
-                          </Text>
-                        </Pressable>
-                      </View>
-                    </View>
-                  </View>
+            {view.pending.map((card) => (
+              <PendingMatchCard
+                key={card.id}
+                card={card}
+                busy={busyId === card.id}
+                onConfirm={() => void onConfirm(card.id)}
+                onDispute={() => router.push(`/match/${card.id}`)}
+              />
+            ))}
+          </>
+        ) : null}
+        {view ? (
+          view.recent.length === 0 ? (
+            <EmptyState
+              message={t("record.empty")}
+              actionLabel={t("record.firstCta")}
+              onAction={goRecord}
+            />
+          ) : (
+            <>
+              <Text accessibilityRole="header" style={{ ...heading, marginTop: theme.space[3] }}>
+                {t("record.recent")}
+              </Text>
+              <View
+                style={{
+                  backgroundColor: theme.colors.surface,
+                  borderRadius: theme.radius.md,
+                  paddingHorizontal: theme.space[4],
+                }}
+              >
+                {view.recent.map((row, i) => (
+                  <RecentMatchRow
+                    key={row.id}
+                    row={row}
+                    first={i === 0}
+                    onPress={() => router.push(`/match/${row.id}`)}
+                  />
                 ))}
               </View>
-            ) : null}
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-              {t('record.recent')}
-            </Text>
-          </View>
-        }
-        ListEmptyComponent={
-          <EmptyState
-            message={t('record.empty')}
-            actionLabel={t('record.firstCta')}
-            onAction={goRecord}
+            </>
+          )
+        ) : null}
+      </ScrollView>
+      <View
+        style={{
+          position: "absolute",
+          left: theme.space[4],
+          right: theme.space[4],
+          bottom: theme.space[4],
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("record.cta")}
+          onPress={goRecord}
+          style={({ pressed }) => ({
+            minHeight: theme.size.buttonLg,
+            borderRadius: theme.radius.md,
+            backgroundColor: theme.colors.brand,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: theme.space[2],
+            opacity: pressed ? 0.85 : 1,
+            ...theme.shadow.float,
+          })}
+        >
+          <LineIcon
+            name="plus"
+            color={theme.colors.onBrand}
+            size={theme.space[4] + theme.space[1]}
           />
-        }
-        renderItem={({ item }) => {
-          const waiting = item.status === 'pending';
-          const hours = hoursLeft(item.auto_confirm_at);
-          return (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`/match/${item.id}`)}
+          <Text
+            style={{
+              ...theme.text.bodyStrong,
+              fontFamily: fontFamily.bold,
+              color: theme.colors.onBrand,
+            }}
+          >
+            {t("record.cta")}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function PendingMatchCard({
+  card,
+  busy,
+  onConfirm,
+  onDispute,
+}: {
+  card: PendingCard;
+  busy: boolean;
+  onConfirm: () => void;
+  onDispute: () => void;
+}) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const team = { ...theme.text.bodyStrong, fontFamily: fontFamily.bold, color: theme.colors.ink };
+  return (
+    <View
+      accessibilityLabel={t("record.pendingCardLabel", { header: card.header })}
+      style={{
+        backgroundColor: theme.colors.surface,
+        borderRadius: theme.radius.md,
+        padding: theme.space[4],
+        ...theme.shadow.card,
+      }}
+    >
+      <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{card.header}</Text>
+      {card.jokgu ? (
+        <>
+          <View
+            style={{
+              marginTop: theme.space[2],
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Text style={team}>{card.jokgu.left.label}</Text>
+            <Text
               style={{
-                padding: theme.space[3],
-                backgroundColor: theme.colors.surface,
-                borderRadius: theme.radius.md,
-                borderWidth: 1,
-                borderColor: theme.colors.line,
-                gap: theme.space[1],
+                ...theme.text.display,
+                fontVariant: ["tabular-nums"],
+                color: theme.colors.ink,
               }}
             >
-              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-                {item.sport === 'golf' ? t('record.golfRow') : t('record.jokguRow')}
-              </Text>
-              <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-                {waiting
-                  ? hours == null
-                    ? t('record.waitingNoAuto')
-                    : t('record.waiting', { hours })
-                  : item.status === 'confirmed'
-                    ? t('record.confirmed')
-                    : item.status === 'disputed'
-                      ? t('record.disputed')
-                      : item.status}
-              </Text>
-            </Pressable>
-          );
-        }}
-      />
-      <BottomActionBar
-        actions={[{ label: t('record.cta'), onPress: goRecord, variant: 'primary' }]}
-      />
+              {card.jokgu.score}
+            </Text>
+            <Text style={team}>{card.jokgu.right.label}</Text>
+          </View>
+          {card.jokgu.sets ? (
+            <Text
+              style={{ ...theme.text.caption, color: theme.colors.inkMuted, textAlign: "center" }}
+            >
+              {card.jokgu.sets}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+      {card.golf ? (
+        <>
+          <Text
+            style={{ ...theme.text.bodyStrong, color: theme.colors.ink, marginTop: theme.space[1] }}
+          >
+            {card.golf.title}
+          </Text>
+          <Text
+            style={{
+              ...theme.text.label,
+              fontFamily: fontFamily.regular,
+              color: theme.colors.inkMuted,
+            }}
+          >
+            {card.golf.scores}
+          </Text>
+        </>
+      ) : null}
+      <View style={{ marginTop: theme.space[3], flexDirection: "row", gap: theme.space[2] }}>
+        <View style={{ flex: 2 }}>
+          <Button label={t("record.confirm")} onPress={onConfirm} loading={busy} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button label={t("record.dispute")} variant="danger-outline" onPress={onDispute} />
+        </View>
+      </View>
     </View>
+  );
+}
+
+const TONE_ICON: Record<RecentTone, "clock" | "check"> = {
+  waiting: "clock",
+  disputed: "clock",
+  confirmed: "check",
+};
+
+function RecentMatchRow({
+  row,
+  first,
+  onPress,
+}: {
+  row: RecentRow;
+  first: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const toneColor =
+    row.tone === "confirmed"
+      ? theme.colors.success
+      : row.tone === "waiting"
+        ? theme.colors.warning
+        : theme.colors.danger;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${row.title}, ${row.meta}`}
+      onPress={onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: theme.space[3],
+        minHeight: theme.size.touchMin + theme.space[4],
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: theme.colors.line,
+      }}
+    >
+      <LineIcon name={TONE_ICON[row.tone]} color={toneColor} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>{row.title}</Text>
+        <Text
+          style={{
+            ...theme.text.caption,
+            color: row.tone === "confirmed" ? theme.colors.inkMuted : toneColor,
+          }}
+        >
+          {row.meta}
+        </Text>
+      </View>
+    </Pressable>
   );
 }

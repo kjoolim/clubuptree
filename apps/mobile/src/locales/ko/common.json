@@ -267,10 +267,35 @@
     "error": "기록을 불러오지 못했어요",
     "refresh": "새로고침",
     "noClub": "클럽을 선택해 주세요",
-    "jokguCard": "족구 · {{side}}팀 확인 요청",
-    "jokguRow": "족구 경기",
-    "golfCard": "골프 · 동반자 확인 요청",
-    "golfRow": "골프 라운드"
+    "golfRow": "골프 라운드",
+    "when": {
+      "today": "오늘 {{time}}",
+      "yesterday": "어제 {{time}}",
+      "date": "{{date}} {{time}}"
+    },
+    "header": {
+      "jokgu": "족구 · {{when}} · 입력 {{name}}",
+      "golf": "골프 · {{kind}} · {{when}} · 입력 {{name}}"
+    },
+    "roundKind": {
+      "screen": "스크린",
+      "field": "필드"
+    },
+    "unknownMember": "알 수 없는 회원",
+    "team": "{{symbol}} {{n}}팀",
+    "teamPlain": "{{n}}팀",
+    "mine": "{{team}} (나)",
+    "me": "나",
+    "sets": "세트 {{list}}",
+    "golfTitle": "{{course}} · {{holes}}홀 · 파 {{par}}",
+    "golfScore": "{{name}} {{gross}}",
+    "golfMine": "{{gross}}타 · {{course}}",
+    "golfOthers": "{{course}} · {{count}}명",
+    "win": "승 {{score}} · {{team}}",
+    "loss": "패 {{score}} · {{team}}",
+    "jokguOthers": "{{left}} {{score}} {{right}}",
+    "confirmedDelta": "확정 · 실력 점수 {{delta}}",
+    "pendingCardLabel": "확인 요청: {{header}}"
   },
   "push": {
     "match": {

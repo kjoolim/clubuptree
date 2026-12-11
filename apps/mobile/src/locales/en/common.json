@@ -267,10 +267,35 @@
     "error": "Couldn’t load records",
     "refresh": "Refresh",
     "noClub": "Pick a club first",
-    "jokguCard": "Jokgu · team {{side}} confirm",
-    "jokguRow": "Jokgu match",
-    "golfCard": "Golf · confirm with partners",
-    "golfRow": "Golf round"
+    "golfRow": "Golf round",
+    "when": {
+      "today": "Today {{time}}",
+      "yesterday": "Yesterday {{time}}",
+      "date": "{{date}} {{time}}"
+    },
+    "header": {
+      "jokgu": "Jokgu · {{when}} · entered by {{name}}",
+      "golf": "Golf · {{kind}} · {{when}} · entered by {{name}}"
+    },
+    "roundKind": {
+      "screen": "Screen",
+      "field": "Field"
+    },
+    "unknownMember": "Unknown member",
+    "team": "{{symbol}} Team {{n}}",
+    "teamPlain": "Team {{n}}",
+    "mine": "{{team}} (me)",
+    "me": "Me",
+    "sets": "Sets {{list}}",
+    "golfTitle": "{{course}} · {{holes}} holes · par {{par}}",
+    "golfScore": "{{name}} {{gross}}",
+    "golfMine": "{{gross}} · {{course}}",
+    "golfOthers": "{{course}} · {{count}} players",
+    "win": "Won {{score}} · {{team}}",
+    "loss": "Lost {{score}} · {{team}}",
+    "jokguOthers": "{{left}} {{score}} {{right}}",
+    "confirmedDelta": "Confirmed · skill score {{delta}}",
+    "pendingCardLabel": "Confirmation request: {{header}}"
   },
   "push": {
     "match": {

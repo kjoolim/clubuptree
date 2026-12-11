@@ -28,7 +28,16 @@ test("탭 바는 선 아이콘, 기록 탭에 확인 요청 배지가 있고 확
 
   await record.click();
   await page.waitForURL("**/record");
+  // SCR-201 목업 Record 순서: 확인 요청 n건 카드([결과 맞아요]·[이의제기]) → 최근 경기 → 경기 기록하기
+  await expect(page.getByRole("heading", { name: "확인 요청 1건" })).toBeVisible();
+  await expect(page.getByText("● 1팀", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^세트 /)).toBeVisible();
+  await expect(page.getByRole("button", { name: "이의제기" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "최근 경기" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /상대 확인을 기다리는 중/ }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "경기 기록하기" })).toBeVisible();
   await page.getByRole("button", { name: "결과 맞아요" }).first().click();
   await expect(page.getByRole("tab", { name: "기록", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: /확인 요청/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /확인 요청/ })).toHaveCount(0);
 });

@@ -19,6 +19,7 @@ import {
   Toggle,
 } from '../index';
 import { ThemeProvider } from '../theme';
+import { colors } from '../tokens';
 
 function wrap(ui: React.ReactElement, mode: 'light' | 'dark' = 'light') {
   return (
@@ -102,5 +103,13 @@ describe('UI 기본 컴포넌트', () => {
       selected: true,
     });
     expect(getByRole('button', { name: '확인' })).toBeTruthy();
+  });
+
+  it('danger-outline 버튼은 테두리와 위험 색 글자로 그린다 (목업 Record [이의제기])', async () => {
+    const { getByRole, getByText } = await render(
+      wrap(<Button label="이의제기" variant="danger-outline" />),
+    );
+    expect(getByRole('button', { name: '이의제기' })).toHaveStyle({ borderWidth: 1 });
+    expect(getByText('이의제기')).toHaveStyle({ color: colors.light.danger });
   });
 });
