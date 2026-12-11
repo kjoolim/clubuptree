@@ -80,6 +80,15 @@ create table profiles (
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
+-- 이메일은 profiles에 복사하지 않는다. 본인만 auth.users·세션에서 읽는다(FR-A34, 03 §5.1a).
+
+-- 카카오가 알려 준 이메일 인증 여부 (T-010d, FR-A34). GoTrue가 카카오 이메일을 항상 인증됨으로 저장해서 따로 둔다.
+-- service role(`kakao-oidc`)만 쓰고 읽는다. 클라이언트 grant 없음, `account_status()`로만 결과가 보인다.
+create table kakao_email_checks (
+  kakao_sub      text primary key,                  -- 카카오 회원번호 = id_token sub = identities.provider_id
+  email_verified boolean not null,                  -- is_email_valid && is_email_verified
+  checked_at     timestamptz not null default now()
+);
 
 create table clubs (
   id            uuid primary key default gen_random_uuid(),

@@ -221,7 +221,7 @@ clubuptree/
   4. Edge `kakao-oidc`(`action: exchange`)가 Client Secret으로 코드를 교환해 **id_token만** 돌려준다(카카오 access·refresh token은 앱에 넘기지 않음).
   5. 앱이 `signInWithIdToken({ provider: 'kakao', token, nonce })`를 부른다. nonce는 해시 전 원래 값이고, GoTrue가 `sha256(nonce)`를 id_token의 `nonce`와 비교한다.
 - Client Secret·REST API 키·허용 Redirect URI는 Edge Function secrets(`KAKAO_CLIENT_SECRET`, `KAKAO_REST_API_KEY`, `KAKAO_REDIRECT_URIS`)에만 둔다. 웹 번들에는 넣지 않는다. Edge는 `KAKAO_REDIRECT_URIS`에 없는 `redirect_uri`를 거절한다.
-- 카카오 디벨로퍼스 위치(콘솔 개편 후): REST API 키·**리다이렉트 URI**·**클라이언트 시크릿**은 모두 **[앱] > [플랫폼 키] > [REST API 키]** 에 있다. 리다이렉트 URI는 거기 등록한 값과 `KAKAO_REDIRECT_URIS`(쉼표 구분)가 정확히 같아야 한다. 동의항목(`profile_nickname`, `profile_image`)과 OpenID Connect 활성화는 카카오 로그인 설정에서 켠다.
+- 카카오 디벨로퍼스 위치(콘솔 개편 후): REST API 키·**리다이렉트 URI**·**클라이언트 시크릿**은 모두 **[앱] > [플랫폼 키] > [REST API 키]** 에 있다. 리다이렉트 URI는 거기 등록한 값과 `KAKAO_REDIRECT_URIS`(쉼표 구분)가 정확히 같아야 한다. 동의항목(`profile_nickname`, `profile_image`, `account_email`)과 OpenID Connect 활성화는 카카오 로그인 설정에서 켠다.
 - secrets가 하나라도 비면 `kakao-oidc`는 503 `KAKAO_NOT_CONFIGURED`를 돌려주고 함수 로그에 빈 secret **이름만** 남긴다. `deploy-dev` 워크플로 마지막 단계(`scripts/smoke-kakao-oidc.sh`)가 authorize를 호출해 이 경우 워크플로를 실패시킨다.
 - `kakao-oidc`는 로그인 전에 불리므로 `verify_jwt = false`(`supabase/config.jsonc`)다. 하는 일은 인가 주소 만들기와 1회용 코드 교환뿐이다.
 - supabase-js의 URL 세션 감지(`detectSessionInUrl`)는 `/auth/kakao`를 건너뛴다. 그 주소의 `code`·`error`는 카카오 값이다.
@@ -231,12 +231,17 @@ clubuptree/
 ### 5.1a 이메일로 한 계정 (FR-A34)
 - 기준: `auth.users.email`(소문자) + `email_confirmed_at`이 있는 것이 '인증된 이메일'이다. 계정 1개당 1개.
 - **1단계 — Supabase 자동 연결을 먼저 쓴다.** GoTrue는 로그인한 identity의 이메일이 인증된 상태이고 같은 인증된 이메일의 사용자가 이미 있으면 그 사용자에 identity를 붙인다. Google(`email_verified`)·이메일 OTP는 그대로 해당된다.
-- **카카오 id_token의 이메일 인증 처리는 T-010d 첫 작업으로 실제 동작을 확인한다.** GoTrue가 카카오 id_token의 이메일을 인증된 것으로 보지 않으면(자동 연결이 안 되면) 2단계로 처리한다.
+- **카카오 id_token의 이메일 (T-010d 확인 결과, GoTrue v2.199.0):** GoTrue는 카카오 id_token의 `email`을 **항상 인증된 것으로** 저장하고(`identity_data.email_verified: true`), 같은 이메일 사용자가 있으면 1단계 자동 연결을 한다. 카카오가 미인증이라고 하는 이메일도 그렇다. 그래서 `kakao-oidc` `exchange`가 막는다:
+  - 사용자 정보 API로 `is_email_valid && is_email_verified`를 확인해 `kakao_email_checks`(service role 전용)에 남긴다.
+  - **미인증인데 같은 이메일의 다른 계정이 있으면**(이 카카오 회원이 아직 그 계정에 연결돼 있지 않을 때) id_token을 주지 않고 409 `EMAIL_LINK_REQUIRED`(`details.providers`·`email`)를 돌려준다. 앱은 `/account-link`로 가서 기존 수단으로 로그인한 뒤 `linkIdentity`로 연결한다(`exchange`에 `link: true` + 사용자 JWT).
+  - 미인증·이메일 없음이어도 충돌이 없으면 로그인은 그대로 된다(1차는 막지 않음). `account_status`는 `kakao_email_checks`를 보고 '이메일 미확인'으로 표시한다.
+  - **남는 한계:** 충돌이 없을 때 GoTrue는 그 미인증 이메일을 `auth.users.email`·`email_confirmed_at`에 인증된 것으로 저장한다. 나중에 같은 이메일로 이메일 OTP·Google 로그인하면 이 계정에 자동 연결된다. 2차 `/verify-email`(SCR-012a)에서 인증번호로 확인할 때까지 남는다.
 - **2단계 — 앱 단계 확인 (`account_status` RPC, 로그인 직후 매번):**
   - 이메일 없음·미인증 → **1차는 막지 않는다**(자동 연결만 안 함, 내 정보에 '이메일 미확인'). 2차(P1): `/verify-email`(SCR-012a) — `updateUser({ email })` → 인증번호 확인(`verifyOtp type: 'email_change'`).
   - 확인하려는 이메일을 이미 다른 계정이 인증해 쓰고 있음 → `/account-link`(SCR-012b): 기존 계정의 수단으로 로그인 → 기존 계정 세션에서 `linkIdentity`로 새 수단 연결 → 새로 생긴 빈 계정은 Edge `account-cleanup`(service role)이 지운다. **빈 계정**(클럽·기록·명부 연결 없음)만 지우고, 데이터가 있으면 지우지 않고 운영 문의로 안내한다.
 - 계정 병합(데이터가 있는 두 계정 합치기)은 하지 않는다. 명부 회원 연결(FR-A21, `merge_member_references`)과는 별개다.
-- 로그인 수단 해제: `unlinkIdentity`, 마지막 1개는 막는다(앱·서버 둘 다).
+- 로그인 수단 연결·해제: `linkIdentity`·`unlinkIdentity`(Supabase Auth **Manual Linking** 켜야 함, 로컬은 `config.jsonc` `enable_manual_linking`). 마지막 1개는 막는다(앱은 버튼 비활성, 서버는 GoTrue `single_identity_not_deletable`).
+- 자동 연결이 안 돼 새 계정이 생긴 경우(로그인 직후 `account_status.conflict`): 연결할 identity가 이 새 계정에 붙어 있으므로 **먼저** `account-cleanup`으로 빈 새 계정을 지우고 로그아웃한 뒤 기존 수단으로 로그인 → 다시 그 수단으로 `linkIdentity`.
 - 이메일은 RLS상 본인만 읽는다(`auth.users`는 클라이언트에서 직접 못 읽고, 본인 이메일은 세션의 user 객체로만). `profiles`에 이메일을 복사하지 않는다.
 - 설정 안 된 수단은 버튼을 숨긴다: `EXPO_PUBLIC_AUTH_PROVIDERS=kakao,email`(쉼표, 기본값). Google은 콘솔·Supabase 설정 후 `google`을 추가한다.
 
