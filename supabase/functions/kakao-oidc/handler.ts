@@ -56,14 +56,33 @@ function fail(status: number, code: string, details?: Record<string, unknown>): 
   });
 }
 
-export function readConfig(get: (key: string) => string | undefined): KakaoOidcConfig | null {
+export const KAKAO_SECRET_NAMES = [
+  'KAKAO_REST_API_KEY',
+  'KAKAO_CLIENT_SECRET',
+  'KAKAO_REDIRECT_URIS',
+] as const;
+
+// 서버 로그에는 비어 있는 secret 이름만 남긴다. 값은 절대 넣지 않는다.
+export function readConfig(
+  get: (key: string) => string | undefined,
+  log: (message: string) => void = console.error,
+): KakaoOidcConfig | null {
   const restApiKey = get('KAKAO_REST_API_KEY')?.trim();
   const clientSecret = get('KAKAO_CLIENT_SECRET')?.trim();
   const redirectUris = (get('KAKAO_REDIRECT_URIS') ?? '')
     .split(',')
     .map((v) => v.trim())
     .filter(Boolean);
-  if (!restApiKey || !clientSecret || redirectUris.length === 0) return null;
+  const present: Record<(typeof KAKAO_SECRET_NAMES)[number], boolean> = {
+    KAKAO_REST_API_KEY: Boolean(restApiKey),
+    KAKAO_CLIENT_SECRET: Boolean(clientSecret),
+    KAKAO_REDIRECT_URIS: redirectUris.length > 0,
+  };
+  const missing = KAKAO_SECRET_NAMES.filter((name) => !present[name]);
+  if (missing.length > 0 || !restApiKey || !clientSecret) {
+    log(`kakao-oidc KAKAO_NOT_CONFIGURED missing secrets: ${missing.join(', ')}`);
+    return null;
+  }
   return { restApiKey, clientSecret, redirectUris };
 }
 
