@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
+import { savePendingLink } from '../../account/pendingLink';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { useTheme } from '../../../ui/theme';
@@ -31,11 +32,29 @@ export function KakaoCallbackScreen() {
       code: first(params.code),
       state: first(params.state),
       error: first(params.error),
-    }).then((result) => {
-      if (result.ok) setSignedIn(true);
-      else setErrorKey(result.messageKey);
+    }).then(async (result) => {
+      if (result.ok && result.linked) {
+        router.replace('/me' as Href);
+        return;
+      }
+      if (result.ok) {
+        setSignedIn(true);
+        return;
+      }
+      if (result.linkRequired) {
+        // 카카오 미인증 이메일이 다른 계정 것 → 그 계정으로 로그인해서 연결 (SCR-012b, FR-A34 ③)
+        await savePendingLink({
+          provider: 'kakao',
+          email: result.linkRequired.email,
+          providers: result.linkRequired.providers,
+          stage: 'confirm',
+        });
+        router.replace('/account-link' as Href);
+        return;
+      }
+      setErrorKey(result.messageKey);
     });
-  }, [completeKakaoLogin, params.code, params.state, params.error]);
+  }, [completeKakaoLogin, params.code, params.state, params.error, router]);
 
   useEffect(() => {
     if (!signedIn || !session || !profile) return;

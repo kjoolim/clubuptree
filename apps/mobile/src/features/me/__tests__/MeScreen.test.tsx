@@ -14,7 +14,11 @@ const mockSaveProfileSetup = jest.fn();
 const mockSignOut = jest.fn();
 const mockListMyClubs = jest.fn();
 const mockSavePrefs = jest.fn();
+const mockFetchStatus = jest.fn();
+const mockUnlink = jest.fn();
+const mockLinkProvider = jest.fn();
 let mockSession: object | null = { access_token: 'x' };
+let mockProviders = ['kakao', 'google', 'email'];
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn(), canGoBack: () => true }),
@@ -32,8 +36,23 @@ jest.mock('../../../lib/auth/AuthContext', () => ({
     profile: { id: 'u1', nickname: '김민준', locale: 'ko' },
     signOut: mockSignOut,
     saveProfileSetup: mockSaveProfileSetup,
+    linkProvider: (p: string) => mockLinkProvider(p),
+    authProviders: mockProviders,
   }),
 }));
+
+jest.mock('../../account/api', () => ({
+  fetchAccountStatus: () => mockFetchStatus(),
+  unlinkProvider: (p: string) => mockUnlink(p),
+}));
+
+const STATUS = {
+  email: 'minjun@example.com',
+  email_verified: true,
+  providers: ['email', 'kakao'],
+  needs_email: false,
+  conflict: null,
+};
 
 jest.mock('../../club/membersApi', () => ({
   listMyClubs: () => mockListMyClubs(),
@@ -84,6 +103,10 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
     mockLogout.mockResolvedValue(undefined);
     mockSavePrefs.mockResolvedValue(undefined);
     useClubStore.setState({ activeClubId: 'c1', clubs: [] });
+    mockProviders = ['kakao', 'google', 'email'];
+    mockFetchStatus.mockResolvedValue(STATUS);
+    mockUnlink.mockResolvedValue(undefined);
+    mockLinkProvider.mockResolvedValue(undefined);
   });
 
   it('목업 순서대로 프로필·내 클럽·설정·계정을 보여 준다', async () => {
@@ -94,7 +117,7 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
     expect(getByRole('button', { name: '닉네임 수정' })).toBeTruthy();
     expect(await findByRole('button', { name: '위시티 자이 굿샷 클럽 프로필, 운영진' })).toBeTruthy();
     expect(getByRole('button', { name: '위시티 족구 클럽 프로필, 회원' })).toBeTruthy();
-    expect(getByText('Lv.7 · 카카오로 로그인')).toBeTruthy();
+    expect(getByText('Lv.7')).toBeTruthy();
     for (const name of ['내 클럽', '설정', '계정']) {
       expect(getByRole('header', { name })).toBeTruthy();
     }
@@ -208,6 +231,76 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
     const { findByText, getByRole } = await renderMe();
     expect(await findByText('클럽 목록을 불러오지 못했어요')).toBeTruthy();
     expect(getByRole('button', { name: '다시 시도' })).toBeTruthy();
+  });
+
+  it('로그인 방법: 대표 이메일·연결된 수단·연결하기·이메일 인증번호 사용 가능 (목업 Me, FR-A34 ⑤)', async () => {
+    const { findByRole, getByRole, getByText } = await renderMe();
+    expect(await findByRole('header', { name: '로그인 방법 · minjun@example.com' })).toBeTruthy();
+    expect(getByRole('button', { name: '카카오 연결됨, 누르면 연결 해제' })).toBeTruthy();
+    expect(getByRole('button', { name: 'Google 연결하기' })).toBeTruthy();
+    expect(getByText('이메일 인증번호')).toBeTruthy();
+    expect(getByText('사용 가능')).toBeTruthy();
+    expect(getByText(/계정 확인·중복 가입 방지·계정 복구에만/)).toBeTruthy();
+  });
+
+  it('TC-AUTH-10 설정 안 된 Google은 연결하기도 숨긴다', async () => {
+    mockProviders = ['kakao', 'email'];
+    const { findByRole, queryByRole } = await renderMe();
+    expect(await findByRole('button', { name: '카카오 연결됨, 누르면 연결 해제' })).toBeTruthy();
+    expect(queryByRole('button', { name: 'Google 연결하기' })).toBeNull();
+  });
+
+  it("TC-AUTH-03 카카오 이메일이 미인증이면 '이메일 미확인'", async () => {
+    mockFetchStatus.mockResolvedValue({ ...STATUS, email_verified: false, providers: ['kakao'] });
+    const { findByText } = await renderMe();
+    expect(await findByText('이메일 미확인')).toBeTruthy();
+  });
+
+  it("TC-AUTH-04 이메일이 없으면 제목에 이메일 없이 '이메일 미확인'", async () => {
+    mockFetchStatus.mockResolvedValue({
+      ...STATUS,
+      email: null,
+      email_verified: false,
+      needs_email: true,
+      providers: ['kakao'],
+    });
+    const { findByText, getByRole } = await renderMe();
+    expect(await findByText('이메일 미확인')).toBeTruthy();
+    expect(getByRole('header', { name: '로그인 방법' })).toBeTruthy();
+  });
+
+  it('연결하기를 누르면 그 수단 연결을 시작한다', async () => {
+    const { findByRole } = await renderMe();
+    await fireEvent.press(await findByRole('button', { name: 'Google 연결하기' }));
+    expect(mockLinkProvider).toHaveBeenCalledWith('google');
+  });
+
+  it('연결된 수단은 확인 후 해제하고 다시 불러온다', async () => {
+    const { findByRole, getByRole, findByText } = await renderMe();
+    await fireEvent.press(await findByRole('button', { name: '카카오 연결됨, 누르면 연결 해제' }));
+    await fireEvent.press(getByRole('button', { name: '연결 해제' }));
+    await waitFor(() => expect(mockUnlink).toHaveBeenCalledWith('kakao'));
+    expect(await findByText('카카오 연결을 해제했어요')).toBeTruthy();
+    expect(mockFetchStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('TC-AUTH-07 마지막 로그인 방법은 해제 버튼이 비활성이다', async () => {
+    mockFetchStatus.mockResolvedValue({ ...STATUS, providers: ['kakao'] });
+    const { findByRole, getByRole, getByText } = await renderMe();
+    await fireEvent.press(await findByRole('button', { name: '카카오 연결됨, 누르면 연결 해제' }));
+    expect(getByText(/마지막 로그인 방법은 해제할 수 없어요/)).toBeTruthy();
+    const button = getByRole('button', { name: '연결 해제' });
+    expect(button.props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(button);
+    expect(mockUnlink).not.toHaveBeenCalled();
+  });
+
+  it('해제가 서버에서 거부되면 오류를 보여 준다', async () => {
+    mockUnlink.mockRejectedValue(new Error('single_identity_not_deletable'));
+    const { findByRole, getByRole, findByText } = await renderMe();
+    await fireEvent.press(await findByRole('button', { name: '카카오 연결됨, 누르면 연결 해제' }));
+    await fireEvent.press(getByRole('button', { name: '연결 해제' }));
+    expect(await findByText('연결을 해제하지 못했어요. 다시 시도해 주세요')).toBeTruthy();
   });
 
   it('세션이 없으면 로그인 화면으로 보낸다', async () => {

@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
+import { AccountLinkGate } from '../src/features/account/AccountLinkGate';
 import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
 import { AuthProvider } from '../src/lib/auth/AuthContext';
 import '../src/lib/i18n';
@@ -63,6 +64,7 @@ function RootNavigator() {
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <KakaoInAppBanner />
+      <AccountLinkGate />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -73,6 +75,7 @@ function RootNavigator() {
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="login" />
         <Stack.Screen name="auth/kakao" />
+        <Stack.Screen name="account-link" />
         <Stack.Screen name="setup-profile" />
         <Stack.Screen name="start" />
         <Stack.Screen name="club/new" />

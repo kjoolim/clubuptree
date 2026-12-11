@@ -9,15 +9,19 @@ import {
   type ReactNode,
 } from 'react';
 
+import { linkGoogle } from '../../features/account/api';
 import { ensureProfile, fetchOwnProfile, updateProfile } from '../../features/auth/api';
 import { setLocale } from '../i18n';
 import { getSupabase } from '../supabase/client';
 import { completeKakaoLogin, startKakaoLogin } from './kakaoOidc';
+import { getAuthProviders } from './providers';
 import { consumeReturnTo, getOAuthRedirectTo, rememberReturnTo } from './redirect';
 import type { AuthProviderId, AuthState, Profile, SignInEmailResult } from './types';
 
 type AuthContextValue = AuthState & {
   signInWithOAuth: (provider: AuthProviderId) => Promise<void>;
+  /** 로그인한 계정에 수단 연결 (FR-A34). 카카오·Google 페이지로 이동한다 */
+  linkProvider: (provider: 'kakao' | 'google') => Promise<void>;
   completeKakaoLogin: typeof completeKakaoLogin;
   requestEmailOtp: (email: string) => Promise<SignInEmailResult>;
   verifyEmailOtp: (email: string, token: string) => Promise<SignInEmailResult>;
@@ -27,12 +31,14 @@ type AuthContextValue = AuthState & {
   rememberReturnTo: typeof rememberReturnTo;
   consumeReturnTo: typeof consumeReturnTo;
   appleEnabled: boolean;
+  /** EXPO_PUBLIC_AUTH_PROVIDERS로 켠 수단만 (기본 kakao,email) */
+  authProviders: AuthProviderId[];
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function isAppleEnabled(): boolean {
-  return process.env.EXPO_PUBLIC_APPLE_AUTH === '1';
+  return getAuthProviders().includes('apple');
 }
 
 function needsSetup(profile: Profile | null): boolean {
@@ -97,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (provider === 'email') return;
     if (provider === 'kakao') {
       // Supabase Kakao 제공자는 account_email을 항상 요청해 KOE205가 나므로 OIDC를 직접 쓴다 (03 §5.1)
-      await startKakaoLogin();
+      await startKakaoLogin('login');
       return;
     }
     if (provider === 'apple' && !isAppleEnabled()) {
@@ -116,6 +122,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
     if (error) throw error;
+  }, []);
+
+  const linkProvider = useCallback(async (provider: 'kakao' | 'google') => {
+    if (provider === 'kakao') await startKakaoLogin('link');
+    else await linkGoogle();
   }, []);
 
   const requestEmailOtp = useCallback(async (email: string): Promise<SignInEmailResult> => {
@@ -178,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       needsProfileSetup: needsSetup(profile),
       signInWithOAuth,
+      linkProvider,
       completeKakaoLogin,
       requestEmailOtp,
       verifyEmailOtp,
@@ -187,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       rememberReturnTo,
       consumeReturnTo,
       appleEnabled: isAppleEnabled(),
+      authProviders: getAuthProviders(),
     }),
     [
       ready,
@@ -194,6 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       profile,
       signInWithOAuth,
+      linkProvider,
       requestEmailOtp,
       verifyEmailOtp,
       signOut,

@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-// T-010c: 로그아웃 상태에서 / → 로그인 한 화면(목업 Login). 카카오·Google 버튼은 각 가이드 색,
+// T-010c: 로그아웃 상태에서 / → 로그인 한 화면(목업 Login). 카카오 버튼은 가이드 색,
 // 시스템이 다크 모드여도 로그인 전 화면은 라이트로 고정 (FR-A00, SCR-001·003)
 
 const outDir = join(resolve(__dirname, "../../.."), "artifacts/screens");
@@ -28,14 +28,11 @@ test("로그아웃 상태로 /에 들어오면 로그인 화면이고 새로고�
   await expect(page.getByRole("heading", { name: "ClubUpTree" })).toBeVisible();
   await expect(page.getByText(/단톡방 대신,/)).toBeVisible();
   const kakao = page.getByRole("button", { name: "카카오로 시작하기" });
-  const google = page.getByRole("button", { name: "Google 계정으로 계속하기" });
   await expect(kakao).toBeVisible();
-  await expect(google).toBeVisible();
   await expect(kakao).toHaveCSS("background-color", "rgb(254, 229, 0)");
-  await expect(google).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(google).toHaveCSS("border-top-color", "rgb(116, 119, 117)");
   await expect(kakao.locator("svg")).toHaveCount(1);
-  await expect(google.locator("svg path")).toHaveCount(4);
+  // T-010d: Google은 EXPO_PUBLIC_AUTH_PROVIDERS에 넣어야 보인다(기본 kakao,email, TC-AUTH-10)
+  await expect(page.getByRole("button", { name: "Google 계정으로 계속하기" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "인증번호 받기" })).toBeVisible();
   await expect(page.getByRole("link", { name: "초대 링크를 받았어요" })).toBeVisible();
 

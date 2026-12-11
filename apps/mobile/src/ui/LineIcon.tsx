@@ -26,6 +26,7 @@ const ICONS = {
   chevronRight: [{ d: "M9 6l6 6-6 6" }],
   /** 로고 마크 (목업 Login·Landing) */
   arrowUp: [{ d: "M12 19V5M5 12l7-7 7 7" }],
+  link: [{ d: "M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" }],
   grip: [
     { cx: 8, cy: 6, r: 2 },
     { cx: 16, cy: 6, r: 2 },

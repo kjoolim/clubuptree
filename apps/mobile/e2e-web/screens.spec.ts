@@ -99,6 +99,39 @@ const LOGIN: Shot = {
   ready: /비밀번호 없이 바로 시작해요/,
 };
 
+const ACCOUNT_LINK: Shot = {
+  scr: "SCR-012b",
+  title: "이미 가입된 이메일",
+  path: "/account-link",
+  mockup: "AccountLink",
+  ready: /원래 방법으로 한 번 로그인하면/,
+};
+
+/** SCR-012b는 진행 상태(keyValueStore = IndexedDB clubuptree/kv)가 있어야 열린다 */
+async function seedPendingLink(page: Page) {
+  await page.evaluate(
+    (value) =>
+      new Promise<void>((done, fail) => {
+        const open = indexedDB.open("clubuptree");
+        open.onupgradeneeded = () => open.result.createObjectStore("kv");
+        open.onerror = () => fail(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction("kv", "readwrite");
+          tx.objectStore("kv").put(value, "clubuptree:accountLink");
+          tx.oncomplete = () => done();
+          tx.onerror = () => fail(tx.error);
+        };
+      }),
+    JSON.stringify({
+      provider: "google",
+      email: "minjun@example.com",
+      providers: ["kakao"],
+      stage: "confirm",
+      createdAt: Date.now(),
+    }),
+  );
+}
+
 async function settle(page: Page, ready?: RegExp) {
   if (ready)
     await expect(page.getByText(ready).filter({ visible: true }).first()).toBeVisible({
@@ -167,6 +200,13 @@ test.describe("화면 대조 캡처", () => {
   test("로그인 화면 (로그아웃 상태)", async ({ page }) => {
     await page.goto("/login");
     await captureAll(page, [LOGIN]);
+  });
+
+  test("이미 가입된 이메일 (로그아웃 상태, 목업 AccountLink)", async ({ page }) => {
+    await page.goto("/login");
+    await seedPendingLink(page);
+    await page.goto(ACCOUNT_LINK.path);
+    await captureAll(page, [ACCOUNT_LINK]);
   });
 
   test("족구 클럽 화면", async ({ page }) => {

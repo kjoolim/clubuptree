@@ -43,6 +43,8 @@
 | `CONSTRAINT_CONFLICT` | 422 | 조편성 고정 조건끼리 모순 (`details.conflicts`) |
 | `HANDOVER_OPEN` | 409 | 진행 중인 인수인계가 이미 있음 |
 | `ROSTER_CLAIM_INVALID` | 410 | 만료·사용된 계정 연결 링크, 또는 이미 같은 클럽 회원 |
+| `EMAIL_LINK_REQUIRED` | 409 | 카카오 미인증 이메일을 다른 계정이 쓰고 있음 → `/account-link` (`details.providers`·`email`, FR-A34) |
+| `ACCOUNT_NOT_EMPTY` | 409 | 정리하려는 새 계정에 이미 데이터가 있음 (`account-cleanup`, FR-A34) |
 
 - 앱은 `message_key`로 다국어 문구를 표시한다
 
@@ -56,8 +58,10 @@
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
 | `account_status` | – | {email, email_verified, providers[], needs_email, conflict: {providers[]} \| null} | 로그인 직후 매번. `conflict`는 같은 인증된 이메일을 쓰는 다른 계정의 수단 이름만(그 계정 id·닉네임은 주지 않음) | A34 |
-| Edge `account-cleanup` | – (세션 사용자) | {deleted: boolean} | '이미 가입된 이메일' 연결 직후, 방금 만든 **빈 계정**만 삭제(service role). 클럽·기록·명부 연결이 있으면 409 `ACCOUNT_NOT_EMPTY` | A34 |
-| Edge `kakao-oidc` `exchange` 응답 확장 | – | {id_token, email_verified} | 카카오 사용자 정보로 이메일 인증·유효 여부 확인 | A34 |
+| Edge `account-cleanup` | – (세션 사용자) | {deleted: true} | '이미 가입된 이메일'에서 기존 수단으로 넘어가기 **직전**, 자동 연결 안 돼 방금 생긴 **빈 계정**만 삭제(service role, `account_cleanup_check`). 같은 이메일 계정이 없으면 403 `FORBIDDEN`, 클럽·기록·명부 연결이 있으면 409 `ACCOUNT_NOT_EMPTY`, 세션 없음 401 | A34 |
+| Edge `kakao-oidc` `exchange` 응답 확장 | `link?: boolean` | {id_token, email_verified} | 카카오 사용자 정보로 이메일 인증·유효 여부 확인. 미인증인데 다른 계정 이메일이면 409 `EMAIL_LINK_REQUIRED`. `link: true`는 사용자 JWT 필수(내 계정에 연결) | A34 |
+| `kakao_exchange_check` | p_sub, p_email, p_verified, p_caller | {conflict, providers?} | `kakao-oidc` 전용(service role). 카카오 인증 여부 저장 + 충돌 판정 | A34 |
+| `account_cleanup_check` | p_user | 'ok' \| 'not_empty' \| 'no_conflict' | `account-cleanup` 전용(service role) | A34 |
 
 ### 2.1 클럽·가입
 | 함수 | 인자 | 반환 | 설명 | FR |
@@ -254,8 +258,9 @@
 
 ### 3.5a `POST /kakao-oidc` (로그인 전, FR-A00, 03 §5.1)
 - `verify_jwt = false`. secrets `KAKAO_REST_API_KEY`·`KAKAO_CLIENT_SECRET`·`KAKAO_REDIRECT_URIS`(쉼표 구분 허용 목록)
-- 인가 주소: `{ "action": "authorize", "redirect_uri": "https://…/auth/kakao", "state": "<base64url 16~128자>", "nonce": "<sha256 hex>" }` → `{ "url": "https://kauth.kakao.com/oauth/authorize?…" }` (scope `openid,profile_nickname,profile_image`)
-- 코드 교환: `{ "action": "exchange", "redirect_uri": "…", "code": "…" }` → `{ "id_token": "…" }`
+- 인가 주소: `{ "action": "authorize", "redirect_uri": "https://…/auth/kakao", "state": "<base64url 16~128자>", "nonce": "<sha256 hex>" }` → `{ "url": "https://kauth.kakao.com/oauth/authorize?…" }` (scope `openid,profile_nickname,profile_image,account_email`)
+- 코드 교환: `{ "action": "exchange", "redirect_uri": "…", "code": "…", "link"?: true }` → `{ "id_token": "…", "email_verified": true }`. 코드 교환 뒤 `GET /v2/user/me`로 `is_email_valid && is_email_verified`를 확인한다(2.0, 03 §5.1a). `link: true`면 `Authorization` 사용자 JWT 필수(없으면 401 `UNAUTHENTICATED`, 카카오 호출 전에 거절)
+- `EMAIL_LINK_REQUIRED` 409(`message_key` `auth.errors.emailLinkRequired`): 미인증 이메일이 다른 계정 것 — id_token을 주지 않는다
 - 오류: `VALIDATION_FAILED` 422, `FORBIDDEN` 403(허용 목록에 없는 redirect_uri), `KAKAO_AUTH_FAILED` 400(`details.kakao_error`), `KAKAO_ID_TOKEN_MISSING` 502(카카오 OpenID Connect 꺼짐), `KAKAO_UNAVAILABLE` 502, `KAKAO_NOT_CONFIGURED` 503, `METHOD_NOT_ALLOWED` 405. `message_key`는 모두 `auth.errors.oauthFailed`
 
 ### 3.6 `POST /push-dispatch` (내부, pg_cron 1분)
