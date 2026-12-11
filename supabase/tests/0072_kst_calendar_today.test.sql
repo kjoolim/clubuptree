@@ -2,7 +2,7 @@
 -- 자정~09시 KST 경계: 시각 주입(clubuptree.freeze_now), now()/current_date에 기대지 않음
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -73,6 +73,7 @@ select is(
 );
 
 -- close_due_seasons: ends_on이 KST 오늘 이전이면 종료
+-- service_role은 temp 테이블을 못 읽으므로 조회는 reset 뒤에
 reset role;
 insert into seasons (club_id, name, starts_on, ends_on)
 values (
@@ -83,9 +84,14 @@ values (
 );
 set local role service_role;
 select ok(
-  public.close_due_seasons() >= 1
-  and (select closed_at is not null from seasons where name = '만료경계' and club_id = (select club_id from tmp_kst)),
-  'close_due_seasons도 KST 오늘 기준으로 ends_on < 오늘 종료'
+  public.close_due_seasons() >= 1,
+  'close_due_seasons도 KST 오늘 기준으로 ends_on < 오늘인 시즌 종료'
+);
+reset role;
+select ok(
+  (select closed_at is not null from seasons
+   where name = '만료경계' and club_id = (select club_id from tmp_kst)),
+  '만료경계 시즌 closed_at 기록'
 );
 
 select * from finish();
