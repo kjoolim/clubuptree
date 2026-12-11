@@ -19,11 +19,12 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
   await signIn(page);
   await pickClub(page, "위시티 자이 굿샷");
 
-  await expect(page.getByText("다음 일정 · 마감까지 1일")).toBeVisible();
+  // 데모 시드: 실제 화요일이라 마감까지 남은 날은 그날그날 달라요
+  await expect(page.getByText(/^다음 일정 · 마감까지 \d+(일|시간)$/)).toBeVisible();
   const title = page.getByRole("heading", { name: "화요 스크린 라운드" });
   await expect(title).toBeVisible();
   await expect(
-    page.getByText(/^\d+월 \d+일 \(.\) 오[전후] \d+:00 · 골프존파크 위시티점$/),
+    page.getByText(/^\d+월 \d+일 \(화\) 오후 8:00 · 골프존파크 위시티점$/),
   ).toBeVisible();
   await expect(page.getByText("참석 8명", { exact: false })).toBeVisible();
   await expect(page.getByText("· 정원 12명")).toBeVisible();

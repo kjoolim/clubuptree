@@ -10,7 +10,7 @@ import { anonKey, demoEmail, navigateInApp, pickClub, signIn } from "./demo";
 
 const compareDir = join(resolve(__dirname, "../../.."), "artifacts/screens/compare");
 const JOKGU_NEXT = "e0000000-0000-4000-8000-000000000011";
-const GOLF_NOVEMBER = "e0000000-0000-4000-8000-000000000002";
+const GOLF_LAST_MONTHLY = "e0000000-0000-4000-8000-000000000002";
 const JOKGU_CLUB = "위시티 족구";
 const GOLF_CLUB = "위시티 자이 굿샷";
 
@@ -111,8 +111,8 @@ test.describe("일정 상세 (T-021a)", () => {
   test("월례회는 순위·핸디·일괄 입력·시상을 한 카드로 묶는다", async ({ page }) => {
     await signIn(page);
     await pickClub(page, GOLF_CLUB);
-    await navigateInApp(page, `/event/${GOLF_NOVEMBER}`);
-    await expect(page.getByRole("heading", { name: "11월 월례회" })).toBeVisible();
+    await navigateInApp(page, `/event/${GOLF_LAST_MONTHLY}`);
+    await expect(page.getByRole("heading", { name: /^\d+월 월례회$/ })).toBeVisible();
     await expect(page.getByText("응답 마감됨", { exact: false })).toBeVisible();
     // 지난 월례회: 이미 참석으로 응답했고, 마감이라 바꿀 수 없다
     await expect(page.getByText("참석으로 응답했어요")).toBeVisible();

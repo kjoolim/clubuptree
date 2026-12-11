@@ -104,7 +104,7 @@ test.describe("골프 조편성 (T-043a)", () => {
     await page.getByRole("button", { name: "글로 공유", exact: true }).click();
     await expect(page.getByText("글을 복사했어요. 단톡방에 붙여 넣으세요")).toBeVisible();
     const text = await page.evaluate(() => navigator.clipboard.readText());
-    expect(text).toContain(`[${GOLF_CLUB}] 12월 월례회 조편성`);
+    expect(text).toMatch(new RegExp(`\\[${GOLF_CLUB}\\] \\d+월 월례회 조편성`));
     // 두 코스: 1조 OUT·2조 IN 같은 시각, 3조 OUT은 7분 뒤
     const tee = (n: number) =>
       text.match(new RegExp(`${n}조 · ((오전|오후) \\d+:\\d{2}) · (OUT|IN)`));
