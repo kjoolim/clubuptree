@@ -206,7 +206,7 @@ export function EventDetailScreen() {
                 { label: t('events.detail.bulkResults'), href: `/event/${ev.id}/bulk-results` },
                 { label: t('awards.preview.title'), href: `/tournament/${ev.id}/awards` },
               ]
-            : []),
+            : [{ label: t('awards.result.title'), href: `/tournament/${ev.id}/awards` }]),
         ]
       : [];
 

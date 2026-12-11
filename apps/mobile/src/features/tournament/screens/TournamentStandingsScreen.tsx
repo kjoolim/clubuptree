@@ -1,41 +1,68 @@
-import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { FlatList, Share, Text, View } from 'react-native';
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ScrollView, Text, View } from "react-native";
 
-import { Banner } from '../../../ui/Banner';
-import { BottomActionBar } from '../../../ui/BottomActionBar';
-import { SegmentedControl } from '../../../ui/SegmentedControl';
-import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
-import { getEventDetail } from '../../events/rsvpApi';
-import { getTournamentStandings, type TournamentStandingRow } from '../api';
+import { deviceTimeZone, formatDateLabel, utcToZoned } from "../../../lib/datetime";
+import { canRenderCardImage, type CardImage } from "../../../lib/platform/shareImage";
+import { Banner } from "../../../ui/Banner";
+import { Button } from "../../../ui/Button";
+import { RankList } from "../../../ui/RankList";
+import { ScreenHeader } from "../../../ui/ScreenHeader";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
+import { Skeleton } from "../../../ui/Skeleton";
+import { useTheme } from "../../../ui/theme";
+import { fontFamily } from "../../../ui/tokens";
+import { listEventAwards, type EventAward } from "../../awards/api";
+import { AwardList } from "../../awards/components/AwardList";
+import { useClubStore } from "../../club/clubStore";
+import { getEventDetail } from "../../events/rsvpApi";
+import { drawListCard, listCardSize } from "../../share/listCard";
+import { ShareActions } from "../../share/ShareActions";
+import { getTournamentStandings, type TournamentStandingRow } from "../api";
+import {
+  buildResultCardModel,
+  buildResultShareText,
+  standingMeta,
+  standingScore,
+  type StandingsMode,
+} from "../resultShare";
 
+type Loaded = {
+  title: string;
+  date: string;
+  rows: TournamentStandingRow[];
+  awards: EventAward[];
+};
+
+/** SCR-208 월례회 순위 (FR-B13·B16): 그로스/네트 → 순위 목록(목업 Ranking) → 확정된 시상 → 결과 카드 공유 */
 export function TournamentStandingsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [mode, setMode] = useState<'gross' | 'net'>('gross');
-  const [title, setTitle] = useState('');
-  const [rows, setRows] = useState<TournamentStandingRow[]>([]);
+  const clubName = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.name ?? "");
+  const locale = i18n?.language ?? "ko";
+  const [mode, setMode] = useState<StandingsMode>("gross");
+  const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {
     if (!id) return;
-    setBusy(true);
     setError(false);
     try {
-      const [detail, standings] = await Promise.all([
+      const [detail, rows] = await Promise.all([
         getEventDetail(id),
         getTournamentStandings(id, mode),
       ]);
-      setTitle(detail.event.title);
-      setRows(standings);
+      const awards = await listEventAwards(detail.event.club_id, id).catch(() => []);
+      setData({
+        title: detail.event.title,
+        date: utcToZoned(detail.event.starts_at, deviceTimeZone()).date,
+        rows,
+        awards,
+      });
     } catch {
       setError(true);
-    } finally {
-      setBusy(false);
     }
   }, [id, mode]);
 
@@ -43,89 +70,106 @@ export function TournamentStandingsScreen() {
     void reload();
   }, [reload]);
 
-  async function shareResults() {
-    if (!rows.length) return;
-    const lines = rows.map((r) => {
-      const score = mode === 'gross' ? r.gross : r.net;
-      const extra =
-        mode === 'net'
-          ? ` (${t('tournament.standings.grossShort', { n: r.gross })}, HDCP ${r.handicap})`
-          : '';
-      return `${r.rank}. ${r.name} — ${score}${extra}`;
-    });
-    const body = [title, t(`tournament.standings.mode.${mode}`), ...lines].join('\n');
-    await Share.share({ message: body, title: t('tournament.standings.shareTitle') });
-    // TODO(T-052): 이미지 결과 카드(FR-B07) — share-card 엔드포인트 연동
-    // TODO(T-052): hook_tournament_results / 명예의 전당 피드 반영
+  function back() {
+    if (router.canGoBack()) router.back();
+    else if (id) router.replace(`/event/${id}`);
   }
+
+  const dateLabel = data ? formatDateLabel(data.date, locale) : "";
+  const tr = (key: string, opts?: Record<string, unknown>) => t(key, opts ?? {});
+  const shareInput = data
+    ? { clubName, title: data.title, dateLabel, locale, mode, rows: data.rows, awards: data.awards }
+    : null;
+  const buildText = () => (shareInput ? buildResultShareText(shareInput, tr) : "");
+  const buildCard = (): CardImage => {
+    const model = buildResultCardModel(shareInput!, tr);
+    return {
+      ...listCardSize(model),
+      fileName: t("tournament.share.fileName", { date: data!.date }),
+      title: model.title,
+      text: buildText(),
+      draw: (ctx) => drawListCard(ctx, model),
+    };
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <FlatList
-        contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2], paddingBottom: 120 }}
-        data={rows}
-        keyExtractor={(item) => item.user_id}
-        ListHeaderComponent={
-          <View style={{ gap: theme.space[3], marginBottom: theme.space[2] }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-              {title || t('tournament.standings.title')}
-            </Text>
-            <SegmentedControl
-              value={mode}
-              onChange={(v) => setMode(v as 'gross' | 'net')}
-              options={[
-                { value: 'gross', label: t('tournament.standings.mode.gross') },
-                { value: 'net', label: t('tournament.standings.mode.net') },
-              ]}
+      <ScreenHeader
+        title={t("tournament.standings.title")}
+        subtitle={data ? `${data.title} · ${dateLabel}` : undefined}
+        leading={{ kind: "back", label: t("events.detail.back"), onPress: back }}
+      />
+      <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[4] }}>
+        <SegmentedControl
+          value={mode}
+          onChange={(v) => setMode(v as StandingsMode)}
+          accessibilityLabel={t("tournament.standings.modeLabel")}
+          options={[
+            { value: "gross", label: t("tournament.standings.mode.gross") },
+            { value: "net", label: t("tournament.standings.mode.net") },
+          ]}
+        />
+        {error ? (
+          <>
+            <Banner tone="danger" message={t("tournament.standings.error")} />
+            <Button label={t("teams.retry")} onPress={() => void reload()} />
+          </>
+        ) : !data ? (
+          <>
+            <Skeleton height={theme.size.touchMin * 3} />
+            <Skeleton height={theme.size.touchMin * 3} />
+          </>
+        ) : data.rows.length === 0 ? (
+          <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+            {t("tournament.standings.empty")}
+          </Text>
+        ) : (
+          <>
+            <RankList
+              accessibilityLabel={t(`tournament.share.section.${mode}`)}
+              rows={data.rows.map((r) => {
+                const meta = standingMeta(r, mode, locale, tr);
+                const score = standingScore(r, mode);
+                return {
+                  key: r.user_id,
+                  rank: String(r.rank),
+                  highlight: r.rank === 1,
+                  initial: r.name.slice(0, 1),
+                  name: r.name,
+                  meta,
+                  value: String(score),
+                  accessibilityLabel: t("tournament.standings.rowLabel", {
+                    rank: r.rank,
+                    name: r.name,
+                    score,
+                    meta,
+                  }),
+                };
+              })}
             />
-            {error ? <Banner tone="danger" message={t('tournament.standings.error')} /> : null}
-            <View style={{ flexDirection: 'row', paddingVertical: theme.space[2], borderBottomWidth: 1, borderColor: theme.colors.line }}>
-              <Text style={{ width: 40, fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>#</Text>
-              <Text style={{ flex: 1, fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>{t('tournament.standings.colName')}</Text>
-              <Text style={{ width: 48, textAlign: 'right', fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>
-                {mode === 'gross' ? t('tournament.standings.colGross') : t('tournament.standings.colNet')}
-              </Text>
-            </View>
-          </View>
-        }
-        renderItem={({ item }) => (
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: theme.space[2] }}>
-            <Text style={{ width: 40, fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{item.rank}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.ink }}>{item.name}</Text>
-              {mode === 'net' && item.handicap_metric ? (
-                <Text style={{ fontFamily: fontFamily.regular, fontSize: theme.text.caption.fontSize, color: theme.colors.inkMuted }}>
-                  {t('tournament.standings.handicapSource', { metric: item.handicap_metric, value: item.handicap })}
-                  {item.handicap_applied?.length
-                    ? ` · ${item.handicap_applied.map((a) => `${a.label}(+${a.delta})`).join(', ')}`
-                    : ''}
+            {data.awards.length ? (
+              <View style={{ gap: theme.space[2] }}>
+                <Text
+                  accessibilityRole="header"
+                  style={{
+                    ...theme.text.label,
+                    fontFamily: fontFamily.semibold,
+                    color: theme.colors.ink,
+                  }}
+                >
+                  {t("tournament.share.section.awards")}
                 </Text>
-              ) : null}
-            </View>
-            <Text style={{ width: 48, textAlign: 'right', fontFamily: fontFamily.bold, color: theme.colors.ink }}>
-              {mode === 'gross' ? item.gross : item.net}
-            </Text>
-          </View>
+                <AwardList awards={data.awards} />
+              </View>
+            ) : null}
+            <ShareActions
+              title={t("tournament.share.cardTitle", { title: data.title })}
+              buildText={buildText}
+              buildCard={canRenderCardImage ? buildCard : undefined}
+            />
+          </>
         )}
-        ListEmptyComponent={
-          !busy ? (
-            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-              {t('tournament.standings.empty')}
-            </Text>
-          ) : undefined
-        }
-      />
-      <BottomActionBar
-        hint={busy ? '…' : undefined}
-        actions={[
-          {
-            label: t('tournament.standings.share'),
-            onPress: () => void shareResults(),
-            variant: 'secondary',
-            disabled: !rows.length || busy,
-          },
-        ]}
-      />
+      </ScrollView>
     </View>
   );
 }

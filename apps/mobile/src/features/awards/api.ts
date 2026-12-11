@@ -126,3 +126,27 @@ export async function getAwardHistory(
   if (error) throw error;
   return z.array(historyRowSchema).parse(data ?? []);
 }
+export type EventAward = {
+  award_type_id: string;
+  award_name: string;
+  user_id: string;
+  user_name: string;
+  prize: string | null;
+};
+
+/** 대회에서 확정된 시상 (SCR-211 회원은 확정 결과만). 시상 항목 우선순위 순 */
+export async function listEventAwards(clubId: string, eventId: string): Promise<EventAward[]> {
+  const [history, types] = await Promise.all([getAwardHistory(clubId), listAwardTypes(clubId)]);
+  const typeById = new Map(types.map((x) => [x.id, x]));
+  const order = (id: string) => typeById.get(id)?.priority ?? Number.MAX_SAFE_INTEGER;
+  return history
+    .filter((g) => g.event_id === eventId)
+    .sort((a, b) => order(a.award_type_id) - order(b.award_type_id))
+    .map((g) => ({
+      award_type_id: g.award_type_id,
+      award_name: g.award_name,
+      user_id: g.user_id,
+      user_name: g.user_name,
+      prize: typeById.get(g.award_type_id)?.prize ?? null,
+    }));
+}

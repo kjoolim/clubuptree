@@ -1007,16 +1007,36 @@
         "gross": "Gross",
         "net": "Net"
       },
-      "colName": "Name",
-      "colGross": "G",
-      "colNet": "N",
-      "grossShort": "G {{n}}",
-      "handicapSource": "HCP {{value}} ({{metric}})",
       "netStubHint": "Net uses club handicap (screen/field) for now. Tournament snapshots ship in T-046.",
       "empty": "No confirmed scores yet",
       "error": "Could not load standings",
-      "share": "Share results",
-      "shareTitle": "Tournament results"
+      "modeLabel": "Ranking basis",
+      "metaGross": "Net {{net}}",
+      "metaNet": "Gross {{gross}} · HCP {{handicap}}",
+      "metaNetWithSource": "Gross {{gross}} · HCP {{handicap}} ({{source}})",
+      "metric": {
+        "snapshot": "event handicap",
+        "screen": "screen handicap",
+        "field": "field handicap"
+      },
+      "rowLabel": "Rank {{rank}} {{name}}, {{score}} strokes, {{meta}}"
+    },
+    "share": {
+      "heading": "[{{club}}] {{title}} results",
+      "awardsHeading": "[{{club}}] {{title}} awards",
+      "section": {
+        "gross": "Gross ranking",
+        "net": "Net ranking",
+        "awards": "Awards"
+      },
+      "row": "{{rank}}. {{name}} {{score}} · {{meta}}",
+      "award": "{{award}}: {{name}}",
+      "awardWithPrize": "{{award}}: {{name}} ({{prize}})",
+      "cardTitle": "{{title}} results",
+      "cardSubtitle": "{{date}} · {{count}} players",
+      "awardsCardTitle": "{{title}} awards",
+      "fileName": "results-{{date}}",
+      "awardsFileName": "awards-{{date}}"
     }
   },
   "golf": {
@@ -1056,7 +1076,10 @@
       "confirm": "Confirm awards",
       "confirmed": "Awards confirmed",
       "empty": "No preview rows — add award types first",
-      "error": "Could not load or confirm awards"
+      "error": "Could not load or confirm awards",
+      "unknownMember": "Unknown member",
+      "unknownAward": "Unknown award",
+      "overrideReasonFor": "Override reason for {{award}}"
     },
     "skip": {
       "max_per_event": "{{name}} (max per event)",
@@ -1072,6 +1095,10 @@
       "error": "Could not load history",
       "export": "Export CSV",
       "exportTitle": "Award history"
+    },
+    "result": {
+      "title": "Award results",
+      "notYet": "Awards aren't confirmed yet. You'll see them here once they are."
     }
   },
   "share": {
