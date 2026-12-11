@@ -47,6 +47,7 @@ test.describe("골프장 고르기 (T-049, SCR-438a)", () => {
     await expect(rows.nth(1)).toHaveAccessibleName(/^하늘레이크CC, 경기 화성/);
     await expect(rows.nth(2)).toHaveAccessibleName(/^누리레이크GC, .*코스 정보 없음$/);
     await expect(page.getByText("검색 결과 · 우리 동네 가까운 순")).toBeVisible();
+    await expect(page.getByRole("button", { name: "검색어 지우기" })).toBeVisible();
 
     await rows.nth(0).click();
     await expect(page.getByRole("button", { name: "후반 밸리" })).toHaveAttribute(
@@ -94,6 +95,7 @@ test.describe("골프장 고르기 (T-049, SCR-438a)", () => {
     await searchAndOpen(page, "솔빛", "솔빛레이크CC");
     await page.getByRole("button", { name: "솔빛레이크CC · 레이크/밸리 선택" }).click();
 
+    await expect(page.getByRole("button", { name: "솔빛레이크CC · 레이크/밸리 선택" })).toHaveCount(0);
     await expect(page.getByText("연결한 골프장")).toBeVisible();
     await expect(page.getByLabel("첫째 코스 이름")).toHaveValue("레이크");
     await expect(page.getByLabel("둘째 코스 이름")).toHaveValue("밸리");

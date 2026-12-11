@@ -121,6 +121,7 @@ export function GolfVenueSheet({ visible, clubId, initialKind = "field", onClose
               style={{
                 ...theme.text.body,
                 flex: 1,
+                minWidth: 0,
                 color: theme.colors.ink,
                 minHeight: theme.size.touchMin,
               }}
