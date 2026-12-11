@@ -248,6 +248,20 @@
 - TC-DB-TEAM-16: 일정별 진행자가 다른 일정의 편짜기 시도 → 거부
 - TC-DB-TEAM-17: `expected_version` 불일치 → `CONFLICT_VERSION`
 
+### 4.2-1 이메일로 한 계정 (T-010d, FR-A34)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-AUTH-01 | 이메일 OTP로 가입한 a@x.com, 이후 같은 이메일 Google 로그인 | 같은 계정(identity 2개), 새 계정 생기지 않음 |
+| TC-AUTH-02 | 카카오(이메일 인증됨, a@x.com)로 로그인, a@x.com 계정 이미 있음 | 같은 계정. 자동 연결이 안 되면 SCR-012b로 가고, 기존 수단 로그인 후 연결, 빈 새 계정 삭제 |
+| TC-AUTH-03 | 카카오 이메일 미인증 | 자동 연결 안 함, SCR-012a에서 인증번호 확인 요구 |
+| TC-AUTH-04 | 이메일 없는 기존 카카오 계정 로그인 | SCR-012a로 이동, 확인 전에는 다른 화면 접근 불가 |
+| TC-AUTH-05 | SCR-012a에서 남이 쓰는 이메일 입력 | 인증번호 확인 후 SCR-012b, 그 계정의 id·닉네임은 노출 안 함 |
+| TC-AUTH-06 | account-cleanup: 새 계정에 클럽 가입 기록 있음 | 409 ACCOUNT_NOT_EMPTY, 삭제 안 함 |
+| TC-AUTH-07 | 로그인 수단 1개만 남았을 때 해제 | 앱 버튼 비활성 + 서버 거부 |
+| TC-AUTH-08 | 대문자 A@X.com과 a@x.com | 같은 이메일로 취급 |
+| TC-AUTH-09 | 운영진이 회원 목록·회원 상세 조회 | 이메일 없음 |
+| TC-AUTH-10 | EXPO_PUBLIC_AUTH_PROVIDERS=kakao,email | Google 버튼 안 보임 |
+
 ### 4.3 초대·가입·탈퇴 (FR-A02, A13~A15)
 | ID | 상황 | 기대 |
 |---|---|---|

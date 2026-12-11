@@ -52,6 +52,13 @@
 
 > 모두 `security definer` + 내부에서 권한 함수로 검사. 이름은 `snake_case`.
 
+### 2.0 계정 (FR-A34)
+| 함수 | 인자 | 반환 | 설명 | FR |
+|---|---|---|---|---|
+| `account_status` | – | {email, email_verified, providers[], needs_email, conflict: {providers[]} \| null} | 로그인 직후 매번. `conflict`는 같은 인증된 이메일을 쓰는 다른 계정의 수단 이름만(그 계정 id·닉네임은 주지 않음) | A34 |
+| Edge `account-cleanup` | – (세션 사용자) | {deleted: boolean} | '이미 가입된 이메일' 연결 직후, 방금 만든 **빈 계정**만 삭제(service role). 클럽·기록·명부 연결이 있으면 409 `ACCOUNT_NOT_EMPTY` | A34 |
+| Edge `kakao-oidc` `exchange` 응답 확장 | – | {id_token, email_verified} | 카카오 사용자 정보로 이메일 인증·유효 여부 확인 | A34 |
+
 ### 2.1 클럽·가입
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
