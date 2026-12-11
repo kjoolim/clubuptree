@@ -5,5 +5,8 @@ export const pushRegistrar: PushRegistrar = {
   async register() {
     return null;
   },
+  async current() {
+    return null;
+  },
   async unregister() {},
 };

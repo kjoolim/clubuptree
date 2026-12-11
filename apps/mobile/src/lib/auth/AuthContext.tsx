@@ -148,7 +148,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const supabase = getSupabase();
-    await supabase.auth.signOut();
+    // 서버 호출이 실패하면 supabase-js가 저장된 세션을 남기므로, 새로고침 후에도 로그아웃이 유지되게 이 기기 세션만이라도 지운다
+    const { error } = await supabase.auth.signOut().catch((e: unknown) => ({ error: e }));
+    if (error) await supabase.auth.signOut({ scope: 'local' });
+    setSession(null);
+    setUser(null);
     setProfile(null);
   }, []);
 

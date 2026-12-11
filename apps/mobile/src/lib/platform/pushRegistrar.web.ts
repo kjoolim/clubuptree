@@ -42,6 +42,13 @@ export const pushRegistrar: PushRegistrar = {
     return subscriptionToPayload(sub);
   },
 
+  async current() {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return null;
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    return sub ? subscriptionToPayload(sub) : null;
+  },
+
   async unregister() {
     if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
     const reg = await navigator.serviceWorker.getRegistration();

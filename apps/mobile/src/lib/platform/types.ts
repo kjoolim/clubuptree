@@ -18,6 +18,8 @@ export type PushSubscriptionPayload = {
 export type PushRegistrar = {
   /** Returns null when push is unavailable (e.g. unsupported browser). */
   register(): Promise<PushSubscriptionPayload | null>;
+  /** Existing subscription on this device without prompting, or null. */
+  current(): Promise<PushSubscriptionPayload | null>;
   unregister(): Promise<void>;
 };
 
