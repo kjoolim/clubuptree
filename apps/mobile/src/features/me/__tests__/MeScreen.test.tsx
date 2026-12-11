@@ -264,9 +264,9 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
       needs_email: true,
       providers: ['kakao'],
     });
-    const { findByRole, getByText } = await renderMe();
-    expect(await findByRole('header', { name: '로그인 방법' })).toBeTruthy();
-    expect(getByText('이메일 미확인')).toBeTruthy();
+    const { findByText, getByRole } = await renderMe();
+    expect(await findByText('이메일 미확인')).toBeTruthy();
+    expect(getByRole('header', { name: '로그인 방법' })).toBeTruthy();
   });
 
   it('연결하기를 누르면 그 수단 연결을 시작한다', async () => {
