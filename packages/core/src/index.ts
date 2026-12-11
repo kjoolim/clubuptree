@@ -113,3 +113,21 @@ export type {
   StandingLine,
   StatLine,
 } from './awards/assign.js';
+export {
+  addDaysToDate,
+  addMonthsToDate,
+  continuousHorizon,
+  expandRecurrence,
+  formatRRule,
+  MAX_SERIES_COUNT,
+  oneYearUntil,
+  parseRRule,
+  yearEndUntil,
+} from './events/recurrence.js';
+export type {
+  ExpandInput,
+  MonthlyNth,
+  RecurrenceResult,
+  RecurrenceRule,
+  Weekday,
+} from './events/recurrence.js';

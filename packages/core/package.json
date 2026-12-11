@@ -15,7 +15,8 @@
     "./schemas/*": "./src/schemas/*.ts",
     "./handicap/*": "./src/handicap/*.ts",
     "./awards/*": "./src/awards/*.ts",
-    "./tournament/*": "./src/tournament/*.ts"
+    "./tournament/*": "./src/tournament/*.ts",
+    "./events/*": "./src/events/*.ts"
   },
   "scripts": {
     "build:shared": "node ../../scripts/copy-core-to-shared.mjs",
