@@ -30,6 +30,8 @@ insert into allow_list(sig) values
   ('update_club_settings(p_club_id uuid, p_patch jsonb)'),
   ('create_roster_link(p_club_id uuid, p_user_id uuid, p_expires_in_days integer)'),
   ('claim_roster_member(p_token text)'),
+  ('list_roster_members(p_club_id uuid)'),
+  ('preview_roster_claim(p_token text)'),
   ('update_member_private(p_club_id uuid, p_user_id uuid, p_patch jsonb)'),
   ('upsert_event(p_event jsonb)'),
   ('upsert_place(p_place jsonb, p_apply_to_future boolean)'),
