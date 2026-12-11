@@ -11,10 +11,12 @@ import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { confirmAttendance, issueAttendanceQr } from '../attendanceApi';
+import { AttendanceQrCode } from '../components/AttendanceQrCode';
 import { getEventDetail } from '../rsvpApi';
 
 type Mode = 'roster' | 'qr';
 
+/** SCR-404 출석 체크 — 명단 / QR 이미지 (T-022·T-022a, FR-A09, FLOW-03) */
 export function AttendanceScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -133,30 +135,30 @@ export function AttendanceScreen() {
           )}
         />
       ) : (
-        <View style={{ padding: theme.space[4], gap: theme.space[3] }}>
-          <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+        <View style={{ padding: theme.space[4], gap: theme.space[3], alignItems: 'center' }}>
+          <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink, alignSelf: 'stretch' }}>
             {t('events.attendance.qrHint')}
           </Text>
-          <View
-            accessibilityLabel={t('events.attendance.qrCode')}
-            style={{
-              minHeight: 180,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.colors.surface,
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: theme.space[4],
-            }}
-          >
-            <Text
-              selectable
-              style={{ ...theme.text.caption, color: theme.colors.ink }}
+          {qrToken ? (
+            <AttendanceQrCode value={qrToken} accessibilityLabel={t('events.attendance.qrCode')} />
+          ) : (
+            <View
+              accessibilityLabel={t('events.attendance.qrLoading')}
+              style={{
+                minHeight: theme.space[8] * 8,
+                alignSelf: 'stretch',
+                borderRadius: theme.radius.md,
+                backgroundColor: theme.colors.surface,
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: theme.space[4],
+              }}
             >
-              {qrToken ?? '…'}
-            </Text>
-          </View>
+              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>…</Text>
+            </View>
+          )}
           {qrExpires ? (
-            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted, alignSelf: 'stretch' }}>
               {t('events.attendance.expires', { at: new Date(qrExpires).toLocaleTimeString() })}
             </Text>
           ) : null}

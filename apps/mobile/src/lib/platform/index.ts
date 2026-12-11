@@ -19,6 +19,7 @@ export type {
 } from "./types";
 
 export { keyValueStore } from "./keyValueStore";
+export { qrScanner } from "./qrScanner";
 
 export { useOnline } from "./useOnline";
 export { onlineMonitor } from "./online";

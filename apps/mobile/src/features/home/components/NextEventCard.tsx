@@ -246,6 +246,17 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
           </View>
         ))}
       </View>
+      {/* FLOW-03 홈 [출석하기] → SCR-405 (T-022a) */}
+      {!cancelled ? (
+        <View style={{ marginTop: theme.space[2] }}>
+          <Button
+            label={t("home.nextEvent.scanQr")}
+            variant="soft"
+            onPress={() => router.push("/scan" as Href)}
+            accessibilityLabel={t("home.nextEvent.scanQr")}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

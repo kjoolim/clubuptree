@@ -289,6 +289,11 @@ from public.club_places p
 where p.club_id = e.club_id and p.name = e.place_name and p.archived_at is null
   and e.id::text like 'e0000000-0000-4000-8000-0000000000%';
 
+-- QR 출석 서명 비밀 (upsert_event와 동일, T-022a / FR-A09)
+update public.events
+set qr_secret = encode(extensions.gen_random_bytes(16), 'hex')
+where qr_secret is null;
+
 insert into public.event_facilitators (event_id, user_id) values
   ('e0000000-0000-4000-8000-000000000001', pg_temp.demo_uid(3)),
   ('e0000000-0000-4000-8000-000000000003', pg_temp.demo_uid(3)),

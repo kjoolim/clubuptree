@@ -187,6 +187,19 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
     expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}`);
   });
 
+  it("QR로 출석을 누르면 /scan으로 간다 (T-022a)", async () => {
+    await renderCard();
+    await fireEvent.press(await screen.findByRole("button", { name: "QR로 출석" }));
+    expect(mockPush).toHaveBeenCalledWith("/scan");
+  });
+
+  it("취소된 일정에는 QR로 출석이 없다", async () => {
+    mockNext.mockResolvedValue(next({}, { cancelled_at: "2026-12-10T00:00:00Z" }));
+    await renderCard();
+    await screen.findByText("취소된 일정이라 응답할 수 없어요");
+    expect(screen.queryByRole("button", { name: "QR로 출석" })).toBeNull();
+  });
+
   it("일정이 없으면 운영진에게 [일정 만들기]", async () => {
     mockNext.mockResolvedValue(null);
     await renderCard(true);
