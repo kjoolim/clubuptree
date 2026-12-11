@@ -1517,11 +1517,22 @@
     "history": {
       "title": "수상 이력",
       "hint": "확정된 수상 내역입니다. 다음 수상 가능일은 운영진만 볼 수 있어요.",
+      "hintAdmin": "확정된 수상 내역이에요. 잘못 확정한 상은 취소할 수 있어요.",
       "row": "{{date}} · 다음 가능 {{next}}",
       "empty": "수상 기록이 없어요",
       "error": "이력을 불러오지 못했어요",
       "export": "CSV 내보내기",
-      "exportTitle": "수상 이력"
+      "exportTitle": "수상 이력",
+      "revoke": "취소",
+      "revokeRow": "{{award}} · {{name}} 시상 취소",
+      "revokeTitle": "시상을 취소할까요?",
+      "revokeHint": "{{award}} · {{name}}",
+      "revokeReason": "취소 사유",
+      "revokeReasonPlaceholder": "예: 잘못 확정했어요",
+      "revokeConfirm": "시상 취소",
+      "revokeClose": "닫기",
+      "revokeError": "시상을 취소하지 못했어요. 잠시 후 다시 해 주세요",
+      "revoked": "시상을 취소했어요"
     },
     "result": {
       "title": "시상 결과",
