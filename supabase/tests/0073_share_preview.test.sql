@@ -1,5 +1,6 @@
 -- T-081: preview_invite 다음 일정·만료 주입, preview_event/match/bylaw 비회원 최소 정보
 -- 시각은 clubuptree.freeze_now 주입 (now()/current_date에 기대지 않음)
+-- anon/authenticated는 세션 소유자 temp 테이블을 못 읽음 → set_config로 id/code 전달
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(14);
@@ -36,19 +37,25 @@ select test_as_user('a8100000-0000-4000-8000-000000000001');
 select public.create_club('공유미리보기클럽', 'jokgu', '서울', 'KR', 'event_first', null);
 
 reset role;
-create temporary table tmp_share as
-select id as club_id from public.clubs where name = '공유미리보기클럽';
+select set_config(
+  'test.share_club',
+  (select id::text from public.clubs where name = '공유미리보기클럽'),
+  true
+);
 
 insert into public.club_members (club_id, user_id, role, status)
-select club_id, 'a8100000-0000-4000-8000-000000000002', 'member', 'active'
-from tmp_share;
+values (
+  current_setting('test.share_club')::uuid,
+  'a8100000-0000-4000-8000-000000000002',
+  'member',
+  'active'
+);
 
--- 다음 일정(미래) / 지난 일정
 insert into public.events (id, club_id, kind, title, starts_at, place_name, created_by)
 values
   (
     'b8100000-0000-4000-8000-000000000011',
-    (select club_id from tmp_share),
+    current_setting('test.share_club')::uuid,
     'regular',
     '지난 모임',
     '2026-06-14 14:00:00+00',
@@ -57,7 +64,7 @@ values
   ),
   (
     'b8100000-0000-4000-8000-000000000012',
-    (select club_id from tmp_share),
+    current_setting('test.share_club')::uuid,
     'tournament',
     '6월 월례회',
     '2026-06-20 22:00:00+00',
@@ -66,52 +73,58 @@ values
   );
 
 select test_as_user('a8100000-0000-4000-8000-000000000001');
-select public.create_invite((select club_id from tmp_share), '2026-06-30 15:00:00+00', null);
+select public.create_invite(
+  current_setting('test.share_club')::uuid,
+  '2026-06-30 15:00:00+00',
+  null
+);
 
 reset role;
-create temporary table tmp_invite as
-select code, expires_at
-from public.invites
-where club_id = (select club_id from tmp_share)
-order by created_at desc
-limit 1;
+select set_config(
+  'test.share_code',
+  (
+    select code
+    from public.invites
+    where club_id = current_setting('test.share_club')::uuid
+    order by created_at desc
+    limit 1
+  ),
+  true
+);
 
--- anon으로 preview_invite
 set local role anon;
 select ok(
-  (select (public.preview_invite((select code from tmp_invite))->>'member_count')::int >= 2),
+  (select (public.preview_invite(current_setting('test.share_code'))->>'member_count')::int >= 2),
   'anon preview_invite: 회원 수'
 );
 
 select is(
-  (select public.preview_invite((select code from tmp_invite))->'next_event'->>'title'),
+  (select public.preview_invite(current_setting('test.share_code'))->'next_event'->>'title'),
   '6월 월례회',
   'anon preview_invite: 다음 일정은 freeze_now 이후 첫 일정'
 );
 
 select ok(
   (
-    select (public.preview_invite((select code from tmp_invite))->>'expires_at')::timestamptz
+    select (public.preview_invite(current_setting('test.share_code'))->>'expires_at')::timestamptz
       = '2026-06-30 15:00:00+00'::timestamptz
   ),
   'anon preview_invite: expires_at'
 );
 
 select ok(
-  (select public.preview_invite((select code from tmp_invite))->'next_event' ? 'place_name'),
+  (select public.preview_invite(current_setting('test.share_code'))->'next_event' ? 'place_name'),
   'anon preview_invite: 다음 일정에 장소(회원 이름 필드 없음)'
 );
 
--- 만료: freeze를 만료 뒤로
 select set_config('clubuptree.freeze_now', '2026-07-01 00:00:00+00', true);
 select throws_ok(
-  $$select public.preview_invite((select code from tmp_invite))$$,
+  $$select public.preview_invite(current_setting('test.share_code'))$$,
   'P0001',
   'INVITE_INVALID',
   '만료된 초대는 INVITE_INVALID (주입 시각)'
 );
 
--- 다시 유효 시각
 select set_config('clubuptree.freeze_now', '2026-06-14 15:00:00+00', true);
 
 select is(
@@ -140,7 +153,7 @@ insert into public.matches (
 )
 values (
   'c8100000-0000-4000-8000-000000000021',
-  (select club_id from tmp_share),
+  current_setting('test.share_club')::uuid,
   'jokgu',
   'b8100000-0000-4000-8000-000000000012',
   '2026-06-20 23:00:00+00',
@@ -168,22 +181,21 @@ select ok(
 );
 
 select is(
-  (select public.preview_bylaw((select club_id from tmp_share), '제5조')->>'content_available'),
+  (select public.preview_bylaw(current_setting('test.share_club')::uuid, '제5조')->>'content_available'),
   'false',
   'anon preview_bylaw: 회칙 테이블 전 content_available=false'
 );
 
 select is(
-  (select public.preview_bylaw((select club_id from tmp_share), '제5조')->'article'->>'ref'),
+  (select public.preview_bylaw(current_setting('test.share_club')::uuid, '제5조')->'article'->>'ref'),
   '제5조',
   'anon preview_bylaw: 조항 ref만'
 );
 
--- 명부 운영 + readonly_share=none → SHARE_DISABLED
 reset role;
 update public.club_settings
 set operation_mode = 'roster', readonly_share = 'none'
-where club_id = (select club_id from tmp_share);
+where club_id = current_setting('test.share_club')::uuid;
 
 set local role anon;
 select is(
