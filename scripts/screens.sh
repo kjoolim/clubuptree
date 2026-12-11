@@ -48,6 +48,8 @@ npx playwright test e2e-web/series-scope.spec.ts
 npx playwright test e2e-web/series-plan.spec.ts
 # 데모 회원 5번이 새 클럽을 만들므로(SCR-101a) 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/club-tab.spec.ts
+# 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
+npx playwright test e2e-web/club-info.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
 npx playwright test e2e-web/me-logout.spec.ts
 popd > /dev/null

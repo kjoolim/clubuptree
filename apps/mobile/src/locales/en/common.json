@@ -286,6 +286,41 @@
       "leave": "Leave club · hand over",
       "manageMembersPending": "Members · join requests, {{count}} waiting",
       "memberCount": "{{count}} members"
+    },
+    "info": {
+      "title": "Club info",
+      "save": "Save",
+      "saved": "Saved",
+      "loadError": "Could not load club info",
+      "adminOnly": "Only admins can change club info",
+      "emblemPreview": "Emblem preview, {{letter}}",
+      "emblemHint": "The emblem shows the first letter of the club name in the club color. Photo emblems are coming soon.",
+      "name": "Club name",
+      "nameHint": "{{count}}/30 · at least 2",
+      "color": "Club color",
+      "colors": {
+        "current": "Current color",
+        "green": "Green",
+        "blue": "Blue",
+        "purple": "Purple",
+        "orange": "Orange",
+        "ink": "Charcoal"
+      },
+      "intro": "Intro",
+      "introPlaceholder": "e.g. Monthly meetup on the third Saturday",
+      "introCount": "{{count}}/{{max}}",
+      "sport": "Sport",
+      "sportHint": "Once games are recorded, the sport can't be changed",
+      "sportLocked": "Games are already recorded, so the sport can't be changed",
+      "region": "Region",
+      "regionPlaceholder": "e.g. Hwaseong",
+      "footer": "Changing the name doesn't change past records or shared cards.",
+      "errors": {
+        "forbidden": "Only admins can change club info",
+        "sportLocked": "Games are already recorded, so the sport can't be changed",
+        "invalid": "Please check what you entered",
+        "failed": "Could not save. Please try again shortly"
+      }
     }
   },
   "invites": {

@@ -34,9 +34,10 @@ export function SegmentedControl({ options, value, onChange, accessibilityLabel,
             key={option.value}
             accessibilityRole="tab"
             accessibilityLabel={option.label}
-            accessibilityState={{ selected }}
+            accessibilityState={disabled ? { selected, disabled } : { selected }}
+            disabled={disabled || undefined}
             aria-selected={selected}
-            onPress={() => { if (!disabled) onChange(option.value); }}
+            onPress={() => onChange(option.value)}
             style={{
               flex: 1,
               minHeight: theme.size.touchMin - theme.space[2],

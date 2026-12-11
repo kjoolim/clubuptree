@@ -286,6 +286,41 @@
       "displayName": "이 클럽에서 쓰는 이름",
       "switchClub": "다른 클럽으로 바꾸기 · 새 클럽",
       "leave": "클럽 나가기 · 운영 넘기기"
+    },
+    "info": {
+      "title": "클럽 정보",
+      "save": "저장",
+      "saved": "저장했어요",
+      "loadError": "클럽 정보를 불러오지 못했어요",
+      "adminOnly": "클럽 정보는 운영진만 바꿀 수 있어요",
+      "emblemPreview": "엠블럼 미리보기, {{letter}}",
+      "emblemHint": "엠블럼은 클럽 이름 첫 글자와 클럽 색으로 보여요. 사진 엠블럼은 곧 올릴 수 있어요.",
+      "name": "클럽 이름",
+      "nameHint": "{{count}}/30자 · 2자 이상",
+      "color": "클럽 색",
+      "colors": {
+        "current": "지금 색",
+        "green": "초록",
+        "blue": "파랑",
+        "purple": "보라",
+        "orange": "주황",
+        "ink": "먹색"
+      },
+      "intro": "소개",
+      "introPlaceholder": "예: 매달 셋째 주 토요일 월례회",
+      "introCount": "{{count}}/{{max}}자",
+      "sport": "종목",
+      "sportHint": "경기 기록이 생기면 종목은 바꿀 수 없어요",
+      "sportLocked": "경기 기록이 있어서 종목은 바꿀 수 없어요",
+      "region": "지역",
+      "regionPlaceholder": "예: 화성시",
+      "footer": "이름을 바꿔도 지난 기록과 공유 카드는 그대로예요.",
+      "errors": {
+        "forbidden": "클럽 정보는 운영진만 바꿀 수 있어요",
+        "sportLocked": "경기 기록이 있어서 종목은 바꿀 수 없어요",
+        "invalid": "입력한 내용을 다시 확인해 주세요",
+        "failed": "저장하지 못했어요. 잠시 후 다시 해 주세요"
+      }
     }
   },
   "invites": {

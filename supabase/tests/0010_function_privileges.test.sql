@@ -97,7 +97,8 @@ insert into allow_list(sig) values
   ('upsert_award_type(p_award_type jsonb)'),
   ('preview_awards(p_event_id uuid, p_manual jsonb)'),
   ('confirm_awards(p_event_id uuid, p_grants jsonb, p_overrides jsonb)'),
-  ('get_award_history(p_club_id uuid, p_user_id uuid, p_award_type_id uuid, p_from timestamp with time zone, p_to timestamp with time zone)');
+  ('get_award_history(p_club_id uuid, p_user_id uuid, p_award_type_id uuid, p_from timestamp with time zone, p_to timestamp with time zone)'),
+  ('update_club(p_club_id uuid, p_patch jsonb)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
