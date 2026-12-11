@@ -8,12 +8,13 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/gen-tokens-css.test.mjs src/lib/i18n.test.mjs",
+    "test": "node --experimental-strip-types --test scripts/gen-tokens-css.test.mjs src/lib/i18n.test.mjs src/lib/browser.test.mjs src/lib/format.test.mjs src/lib/site.test.mjs",
     "tokens:css": "node scripts/gen-tokens-css.mjs",
-    "e2e": "playwright test e2e/landing.spec.ts",
-    "e2e:capture": "playwright test e2e/landing-capture.spec.ts"
+    "e2e": "playwright test e2e/landing.spec.ts e2e/invite.spec.ts",
+    "e2e:capture": "playwright test e2e/landing-capture.spec.ts e2e/invite-capture.spec.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "next": "^15.5.7",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

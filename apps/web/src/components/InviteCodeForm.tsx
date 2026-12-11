@@ -2,20 +2,21 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import type { Messages } from "@/lib/i18n";
-import { appInviteUrl } from "@/lib/site";
+import { siteInvitePath } from "@/lib/site";
 import styles from "./landing.module.css";
 
 type Props = {
   messages: Messages;
+  locale?: "ko" | "en";
 };
 
-/** 랜딩 → 웹앱 초대 화면 (감사 4.3-3, T-080a intent는 후속) */
-export function InviteCodeForm({ messages }: Props) {
+/** 랜딩 → 초대 착지 `/i/[code]` (감사 4.3-3·4, T-081 WEB-02) */
+export function InviteCodeForm({ messages, locale = "ko" }: Props) {
   const i = messages.invite;
   const [code, setCode] = useState("");
   const cleaned = useMemo(() => code.replace(/[^A-Za-z0-9]/g, "").slice(0, 6), [code]);
   const canSubmit = cleaned.length >= 4;
-  const target = canSubmit ? appInviteUrl(cleaned) : undefined;
+  const target = canSubmit ? siteInvitePath(cleaned, locale) : undefined;
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();

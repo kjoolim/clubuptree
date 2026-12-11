@@ -157,7 +157,7 @@ export function LandingPage({ locale, messages }: Props) {
           </div>
         </section>
 
-        <InviteCodeForm messages={messages} />
+        <InviteCodeForm messages={messages} locale={locale} />
 
         <section id="start" className={styles.cta}>
           <div className={styles.ctaCard}>

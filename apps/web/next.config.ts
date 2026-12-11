@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-/** T-080 / FR-W01 — 소개·정책 정적 사이트. 초대·공유 착지는 T-081. */
+/** T-080·T-081 / FR-W01·W02·W03·W05 — 소개·정책 + 초대·공유 착지·OG. */
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // 정적 export는 OG·sitemap 동적 생성이 어려워 App Router SSG 유지 (Vercel)

@@ -31,12 +31,12 @@ test.describe("WEB-01 랜딩", () => {
     await expect(page.getByRole("link", { name: "Start our club" }).first()).toBeVisible();
   });
 
-  test("초대 코드 링크가 앱 invite 경로를 가리킨다", async ({ page }) => {
+  test("초대 코드 링크가 사이트 착지 /i/ 경로를 가리킨다", async ({ page }) => {
     await page.goto("/");
     await page.getByLabel("초대 코드").fill("AB3K7M");
     await expect(page.getByRole("link", { name: "앱에서 계속" })).toHaveAttribute(
       "href",
-      /\/invite\/AB3K7M$/,
+      /\/i\/AB3K7M$/,
     );
   });
 });

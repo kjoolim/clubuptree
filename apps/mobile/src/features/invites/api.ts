@@ -33,6 +33,17 @@ const previewSchema = z.object({
   requires_bylaw_consent: z.boolean(),
   require_real_name: z.boolean(),
   join_mode: z.string(),
+  expires_at: z.string().nullable().optional(),
+  next_event: z
+    .object({
+      title: z.string(),
+      starts_at: z.string(),
+      place_name: z.string().nullable().optional(),
+      kind: z.string().optional(),
+      round_kind: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export type InvitePreview = z.infer<typeof previewSchema>;
