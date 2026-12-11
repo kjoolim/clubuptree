@@ -20,6 +20,7 @@ insert into allow_list(sig) values
   ('list_my_clubs()'),
   ('account_status()'),
   ('list_club_members(p_club_id uuid)'),
+  ('list_pending_members(p_club_id uuid)'),
   ('set_member_role(p_club_id uuid, p_user_id uuid, p_role club_role)'),
   ('set_display_name(p_club_id uuid, p_user_id uuid, p_display_name text)'),
   ('leave_club(p_club_id uuid)'),

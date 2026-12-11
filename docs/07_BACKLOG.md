@@ -73,9 +73,11 @@
 | T-012 | 초대 링크·카톡 공유 | FR-A02, A13, SCR-408·425 | RPC `create_invite`·`list_invites`·`revoke_invite`, 6자리 코드(혼동 문자 제외), 만료·사용 한도, 카카오 공유 카드(클럽명·엠블럼·회원 수), 링크 관리 화면. pgTAP: 초대 권한 정책 2종 | T-011 | P0 |
 | T-013 | 초대 착지(웹앱) | FLOW-01, SCR-007·010·011, 03 §15.1 | `<도메인>/i/{code}` → [바로 시작] → `app.<도메인>/invite/{code}`, 로그인 후 초대 화면 복귀(리다이렉트 상태 보존), `preview_invite` 화면, 만료·차단 안내. 네이티브 지연 딥링크는 T-101 | T-012, T-081 | P0 |
 | T-014 | 가입 처리 | FR-A02, A14, A15, F06 | RPC `accept_invite`(자동/승인, 실명 필수 시 표시 이름, 회칙 동의는 T-065에서 연결할 자리, 예전 회원 복원), 가입 대기 화면, 운영진 승인·거절(`approve_member`/`reject_member`) + 푸시 자리 | T-013 | P0 |
+| T-014a | 운영진 가입 승인 화면 (감사 DoD·P0 목록) | FR-A02, SCR-407 | `list_pending_members` + 클럽 탭 [회원 관리 · 가입 승인] → 대기 카드에서 승인·거절. (문의·체험 탭·JoinInbox 전체는 T-144) | T-014, T-007b | P0 |
 | T-015 | 클럽 전환·회원 목록 | FR-A03, SCR-406·407 | 상단 클럽 전환, 회원 목록(표시 이름·역할·레벨), 운영진 회원 관리(역할 변경은 Owner만) | T-014 | P0 |
 | T-016 | 클럽 내 표시 이름 | FR-A14, SCR-426 | RPC `set_display_name`, 본인 수정·운영진 수정, 앱 전체에서 표시 이름 우선 사용 헬퍼 `useMemberName()` | T-015 | P0 |
 | T-017 | 나가기·강퇴·재가입·Owner 넘기기 | FR-A15, FLOW-14, SCR-426~429 | RPC `leave_club`·`remove_member`·`unblock_member`·`transfer_ownership`, 감사 로그, 중립 알림 문구, 랭킹에서 숨김. pgTAP: Owner 나가기 거부, Owner 강퇴 거부, 차단 회원 재가입 거부, 복원 시 xp 유지 | T-015 | P0 |
+| T-017a | 운영진 회원 상세·강퇴·표시 이름 (감사 DoD·P0 목록) | FR-A03, A14, A15, SCR-427 | 회원 관리에서 회원 상세 → 표시 이름 수정·역할(Owner)·강퇴(사유·재가입 차단). 차단 해제는 기존 `/club/membership` | T-017, T-014a | P0 |
 | T-018 | 클럽 설정 화면 | SCR-424 | 가입 방식, 초대 권한, 실명 필수, 공개 범위(P2라 비활성 표시), **운영 방식(초대 가입/명부 운영)·회원 공개 범위**, 자동 확정 시간, 족구 세트 규칙, 편짜기 권한·상시 진행자 | T-015 | P0 |
 | T-019 | 명부 회원·폐쇄 운영 | FR-A21, A22, FLOW-18, SCR-431·432, 04 §6-2 | profiles 자리 계정 열, roster_links, member_private(RLS P11), Edge `roster-add`(한 명·붙여넣기·엑셀), 명부 운영 시 초대·가입 차단, 명부 표시 배지, 계정 연결 링크와 `claim_roster_member`(모든 user_id 참조 병합 함수 `merge_member_references()` + "user_id 열을 가진 모든 테이블이 병합 목록에 있는지" pgTAP), 명부 회원이 낀 경기는 운영진 확인으로 확정. 테스트: 병합 후 출석·경기·레이팅·시상·찬조가 실제 계정으로 이어짐 | T-015, T-018 | P0 |
 

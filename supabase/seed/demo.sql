@@ -164,6 +164,30 @@ from generate_series(5, 14) n;
 update public.club_members set display_name = '김운영(회장)'
 where user_id = pg_temp.demo_uid(1) and club_id = (select golf from demo_club);
 
+-- T-014a: 골프 클럽 가입 대기 2명(족구만 있던 13·14). 승인·거절 화면 캡처·E2E용
+insert into public.club_members (club_id, user_id, role, status, display_name, join_message, joined_at)
+values
+  (
+    (select golf from demo_club),
+    pg_temp.demo_uid(13),
+    'member',
+    'pending',
+    '서준호',
+    '평일 저녁 스크린에 나가고 싶어요',
+    now() - interval '2 hours'
+  ),
+  (
+    (select golf from demo_club),
+    pg_temp.demo_uid(14),
+    'member',
+    'pending',
+    '신동욱',
+    '목요일 위주로 나갈게요',
+    now() - interval '1 day'
+  );
+update public.club_settings set join_mode = 'approval'
+where club_id = (select golf from demo_club);
+
 insert into public.member_private (club_id, user_id, birth_year, gender, joined_year)
 select (select golf from demo_club), pg_temp.demo_uid(n), 1958 + n * 2, 'male', 2019 + (n % 5)
 from generate_series(1, 12) n;

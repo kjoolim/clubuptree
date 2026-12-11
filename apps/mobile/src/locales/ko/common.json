@@ -131,7 +131,8 @@
     "members": {
       "title": "회원",
       "error": "회원 목록을 불러오지 못했어요",
-      "toggleRole": "역할 변경"
+      "toggleRole": "역할 변경",
+      "adminHint": "줄을 누르면 표시 이름·내보내기를 할 수 있어요"
     },
     "displayName": {
       "title": "클럽 내 표시 이름",
@@ -321,6 +322,45 @@
         "invalid": "입력한 내용을 다시 확인해 주세요",
         "failed": "저장하지 못했어요. 잠시 후 다시 해 주세요"
       }
+    },
+    "manage": {
+      "title": "회원 관리 · 가입 승인",
+      "detailTitle": "회원 상세",
+      "pendingSection": "가입 신청 {{count}}",
+      "pendingEmpty": "지금 기다리는 신청이 없어요",
+      "pendingCard": "{{name}} 가입 신청",
+      "pendingHint": "거절한 신청은 바로 지워져요. 신청 내용은 운영진만 봐요.",
+      "membersSection": "회원 {{count}}명",
+      "joinMessage": "하고 싶은 말",
+      "approve": "승인",
+      "reject": "거절",
+      "approveA11y": "{{name}} 승인",
+      "rejectA11y": "{{name}} 거절",
+      "approved": "가입을 승인했어요",
+      "rejected": "가입 신청을 거절했어요",
+      "openMember": "{{name}} 회원 상세",
+      "displayName": "표시 이름",
+      "saveName": "표시 이름 저장",
+      "nameSaved": "표시 이름을 저장했어요",
+      "roleSection": "앱 권한",
+      "makeAdmin": "운영진으로 바꾸기",
+      "makeMember": "일반 회원으로 바꾸기",
+      "roleSaved": "권한을 바꿨어요",
+      "removeSection": "클럽에서 내보내기",
+      "removeHint": "본인에게는 '클럽에서 나가게 되었어요'만 가요. 사유는 운영진만 봐요.",
+      "removeReason": "내보내는 이유",
+      "removeReasonPlaceholder": "운영진만 보는 메모",
+      "blockRejoin": "다시 가입하지 못하게 해요",
+      "remove": "내보내기",
+      "removeA11y": "{{name}} 내보내기",
+      "removed": "클럽에서 내보냈어요",
+      "memberGone": "이 회원은 목록에 없어요",
+      "forbidden": "운영진만 볼 수 있어요",
+      "error": "처리하지 못했어요. 잠시 후 다시 시도해 주세요",
+      "requestedMinutes": "{{count}}분 전",
+      "requestedHours": "{{count}}시간 전",
+      "requestedYesterday": "어제",
+      "requestedDays": "{{count}}일 전"
     }
   },
   "invites": {

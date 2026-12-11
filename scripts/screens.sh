@@ -55,6 +55,8 @@ npx playwright test e2e-web/golf-course-contrib.spec.ts
 npx playwright test e2e-web/club-tab.spec.ts
 # 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
 npx playwright test e2e-web/club-info.spec.ts
+# T-014a/T-017a 가입 승인·회원 상세(시드 대기 회원 13·14를 바꾸므로 데이터 의존 E2E 뒤)
+npx playwright test e2e-web/member-manage.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
 npx playwright test e2e-web/me-logout.spec.ts
 popd > /dev/null

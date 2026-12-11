@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect, type Href } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
 import { ListRow } from '../../../ui/ListRow';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../clubStore';
-import { listClubMembers, setMemberRole } from '../membersApi';
+import { listClubMembers, type ClubMember } from '../membersApi';
 
+/** SCR-406 회원 목록 (표시 이름·역할·레벨). 운영진은 줄을 눌러 SCR-427로 */
 export function MembersScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { activeClubId, clubs } = useClubStore();
   const me = clubs.find((c) => c.id === activeClubId);
-  const [rows, setRows] = useState<Awaited<ReturnType<typeof listClubMembers>>>([]);
+  const isAdmin = me?.role === 'owner' || me?.role === 'admin';
+  const [rows, setRows] = useState<ClubMember[]>([]);
   const [error, setError] = useState(false);
 
   const reload = useCallback(async () => {
@@ -22,40 +25,46 @@ export function MembersScreen() {
     setRows(await listClubMembers(activeClubId));
   }, [activeClubId]);
 
-  useEffect(() => {
-    void reload().catch(() => setError(true));
-  }, [reload]);
-
-  async function toggleRole(userId: string, role: 'admin' | 'member') {
-    if (!activeClubId || me?.role !== 'owner') return;
-    const next = role === 'admin' ? 'member' : 'admin';
-    await setMemberRole(activeClubId, userId, next);
-    await reload();
-  }
+  useFocusEffect(
+    useCallback(() => {
+      if (!activeClubId) return;
+      let alive = true;
+      setError(false);
+      void reload().catch(() => {
+        if (alive) setError(true);
+      });
+      return () => {
+        alive = false;
+      };
+    }, [activeClubId, reload]),
+  );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.space[4] }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-        {t('club.members.title')}
-      </Text>
+    <ScrollScreen
+      title={t('club.members.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/club' as Href}
+      contentContainerStyle={{ gap: theme.space[2] }}
+    >
       {error ? <Banner tone="danger" message={t('club.members.error')} /> : null}
-      <FlatList
-        data={rows}
-        keyExtractor={(item) => item.user_id}
-        renderItem={({ item }) => (
-          <ListRow
-            title={item.name}
-            subtitle={`${item.role} · Lv.${item.level}`}
-            value={me?.role === 'owner' && item.role !== 'owner' ? t('club.members.toggleRole') : undefined}
-            onPress={
-              me?.role === 'owner' && item.role !== 'owner'
-                ? () => void toggleRole(item.user_id, item.role === 'admin' ? 'admin' : 'member')
-                : undefined
-            }
-            accessibilityLabel={`${item.name}, ${item.role}`}
-          />
-        )}
-      />
-    </View>
+      {isAdmin ? (
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+          {t('club.members.adminHint')}
+        </Text>
+      ) : null}
+      {rows.map((item) => (
+        <ListRow
+          key={item.user_id}
+          title={item.name}
+          subtitle={`${t(`me.clubs.role.${item.role}`)} · Lv.${item.level}`}
+          onPress={
+            isAdmin
+              ? () => router.push(`/club/members/${item.user_id}` as Href)
+              : undefined
+          }
+          accessibilityLabel={`${item.name}, ${t(`me.clubs.role.${item.role}`)}`}
+        />
+      ))}
+    </ScrollScreen>
   );
 }
