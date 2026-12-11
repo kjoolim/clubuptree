@@ -176,7 +176,7 @@
 | `update_member_private` | club_id, user_id, patch | void | 운영진(본인은 읽기만) | A21, B16 |
 | `create_roster_link` | club_id, user_id(명부), expires_in_days | {url} | 운영진 | A22 |
 | `claim_roster_member` | token | {club_id, merged: true} | 로그인 사용자. 기록 병합(트랜잭션), `ROSTER_CLAIM_INVALID` | A22 |
-| `create_term` / `update_term` / `set_term_officers` | club_id, name, starts_on, ends_on? / term_id, patch{name, starts_on, ends_on} / term_id, officers[{user_id, title_id}] | term_id / void / void | 운영진. 지금 임기가 없으면 active, 있으면 planned로 만든다. 직책 이름·권한은 지정 시점 스냅샷으로 저장(지금·다음 임기 명단은 직책 이름 변경을 따라감). 지금 임기는 회장 직책 정확히 1명, 다음 임기는 0~1명. 마감(closed) 임기는 `INVALID_STATE`. 앱 권한(club_members.role)은 바꾸지 않는다(인수인계 A24) | A23 |
+| `create_term` / `update_term` / `set_term_officers` | club_id, name, starts_on, ends_on? / term_id, patch{name, starts_on, ends_on} / term_id, officers[{user_id, title_id}] | term_id / void / void | 운영진. 지금 임기가 없으면 active, 있으면 planned로 만든다. 직책 이름·권한은 지정 시점 스냅샷으로 저장(지금·다음 임기 명단은 직책 이름 변경을 따라감). 지금 임기는 회장 직책 정확히 1명이고 그 사람은 지금 Owner(club_members.role=owner)여야 함(아니면 `VALIDATION_FAILED`), 다음 임기는 0~1명이고 아무 회원이나 적어 둘 수 있음. 마감(closed) 임기는 `INVALID_STATE`. 앱 권한(club_members.role)은 바꾸지 않는다(인수인계 A24) | A23 |
 | `upsert_club_title` | club_id, title{id?, name, role, sort_order} | title_id | 운영진. 회장 직책의 role 변경 불가 | A23 |
 | `reorder_club_titles` | club_id, title_ids[] | void | 운영진 | A23 |
 | `archive_club_title` | title_id | void | 운영진. 회장 직책은 `INVALID_STATE`. 현 임기에 배정된 사람이 있으면 다른 직책으로 바꾸라는 `INVALID_STATE` | A23 |

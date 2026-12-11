@@ -307,6 +307,18 @@ begin
     raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
   end if;
 
+  -- 지금 임기의 회장 = 앱 Owner. 다음 임기 회장은 미리 적어 두고 Owner 넘기기는 인수인계(T-122)에서
+  if v_term.status = 'active' and not exists (
+    select 1
+    from jsonb_to_recordset(p_officers) as i(user_id uuid, title_id uuid)
+    join public.club_titles ti on ti.id = i.title_id and ti.is_owner
+    join public.club_members m
+      on m.user_id = i.user_id and m.club_id = v_term.club_id
+     and m.status = 'active' and m.role = 'owner'
+  ) then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+
   delete from public.term_officers where term_id = p_term_id;
   insert into public.term_officers (term_id, user_id, title_id, title, role)
   select p_term_id, i.user_id, ti.id, ti.name, ti.role

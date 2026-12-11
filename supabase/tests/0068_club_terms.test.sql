@@ -1,7 +1,7 @@
 -- T-120: 운영진 임기·직책 (FR-A23·A25, TC-DB-HO-08·09·10)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(31);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -137,6 +137,12 @@ select throws_ok(
 );
 select throws_ok(
   format('select public.set_term_officers(%L, %L)', (select term from tmp_c), jsonb_build_array(
+    jsonb_build_object('user_id', 'd4444444-4444-4444-8444-444444444444', 'title_id', (select owner_title from tmp_c))
+  )),
+  'P0001', 'VALIDATION_FAILED', '운영진이 지금 임기 회장을 자기로 바꿀 수 없다 (회장 = 앱 Owner)'
+);
+select throws_ok(
+  format('select public.set_term_officers(%L, %L)', (select term from tmp_c), jsonb_build_array(
     jsonb_build_object('user_id', 'a1111111-1111-4111-8111-111111111111', 'title_id', (select owner_title from tmp_c)),
     jsonb_build_object('user_id', 'c3333333-3333-4333-8333-333333333333', 'title_id', (select games from tmp_c))
   )),
@@ -157,6 +163,13 @@ select is(
 select throws_ok(
   format('select public.create_term(%L, %L, current_date, current_date - 1)', (select club from tmp_c), '거꾸로'),
   'P0001', 'VALIDATION_FAILED', '종료일이 시작일보다 빠르면 만들 수 없다'
+);
+select lives_ok(
+  format('select public.set_term_officers(%L, %L)', (select id from tmp_k where k = 'next'), jsonb_build_array(
+    jsonb_build_object('user_id', 'd4444444-4444-4444-8444-444444444444', 'title_id', (select owner_title from tmp_c)),
+    jsonb_build_object('user_id', 'b2222222-2222-4222-8222-222222222222', 'title_id', (select games from tmp_c))
+  )),
+  '다음 임기 회장은 Owner가 아닌 회원으로 미리 적어 둘 수 있다'
 );
 select lives_ok(
   format('select public.set_term_officers(%L, %L)', (select id from tmp_k where k = 'next'), jsonb_build_array(
