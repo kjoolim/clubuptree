@@ -67,6 +67,7 @@ const GOLF: Shot[] = [
   { scr: "SCR-206", title: "골프 조편성", path: `/event/${EVENT.golfTournamentNext}/groups` },
   { scr: "SCR-208", title: "월례회 순위", path: `/tournament/${EVENT.golfTournamentDone}` },
   { scr: "SCR-403", title: "일정 만들기", path: "/event/new" },
+  { scr: "SCR-502", title: "내 정보", path: "/me", mockup: "Me", ready: /클럽 프로필/ },
 ];
 
 async function settle(page: Page, ready?: RegExp) {
