@@ -25,6 +25,10 @@ jest.mock("expo-router", () => ({
     replace: jest.fn(),
     push: (...args: unknown[]) => mockPush(...args),
   },
+  useFocusEffect: (cb: () => void) => {
+    const { useEffect } = jest.requireActual<typeof import("react")>("react");
+    useEffect(cb, [cb]);
+  },
 }));
 
 jest.mock("../planApi", () => ({

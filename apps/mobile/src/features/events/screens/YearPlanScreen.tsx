@@ -1,4 +1,4 @@
-import { router, type Href } from "expo-router";
+import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -75,8 +75,14 @@ export function YearPlanScreen({ seriesId }: { seriesId: string }) {
     setPlan(null);
     setDraft({});
     setExpanded(false);
-    void load();
-  }, [load]);
+  }, [seriesId]);
+
+  // 다음 해를 만들고 돌아오면 [이어 만들기]가 [보기]로 바뀌어야 한다
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   useEffect(() => {
     if (!plan || !isAdmin) return;
@@ -158,6 +164,7 @@ export function YearPlanScreen({ seriesId }: { seriesId: string }) {
   const rowView = (row: PlanRow, i: number) => {
     const canEdit = isAdmin && row.editable;
     const struck = row.cancelled;
+    const highlight = row.changed && !struck;
     const label = [
       formatDateLabel(row.date, i18n.language),
       rowPlace(row, t),
@@ -173,11 +180,7 @@ export function YearPlanScreen({ seriesId }: { seriesId: string }) {
           style={{
             ...theme.text.bodyStrong,
             width: theme.space[8] + theme.space[6],
-            color: struck
-              ? theme.colors.inkMuted
-              : row.changed
-                ? theme.colors.onWarningSoft
-                : theme.colors.ink,
+            color: struck ? theme.colors.inkMuted : theme.colors.ink,
             textDecorationLine: struck ? "line-through" : "none",
           }}
         >
@@ -195,7 +198,7 @@ export function YearPlanScreen({ seriesId }: { seriesId: string }) {
           >
             {rowPlace(row, t)}
           </Text>
-          {row.changed && !struck ? (
+          {highlight ? (
             <Text
               style={{
                 ...theme.text.caption,
@@ -213,7 +216,7 @@ export function YearPlanScreen({ seriesId }: { seriesId: string }) {
         <Text
           style={{
             ...theme.text.body,
-            color: row.changed && !struck ? theme.colors.ink : theme.colors.inkMuted,
+            color: highlight ? theme.colors.ink : theme.colors.inkMuted,
           }}
         >
           {rowTime(row, isGolf, t)}
@@ -228,9 +231,9 @@ export function YearPlanScreen({ seriesId }: { seriesId: string }) {
       paddingVertical: theme.space[2],
       paddingHorizontal: theme.space[2],
       marginHorizontal: -theme.space[2],
-      borderRadius: row.changed ? theme.radius.sm : 0,
-      backgroundColor: row.changed ? theme.colors.warningSoft : "transparent",
-      borderTopWidth: i === 0 || row.changed ? 0 : 1,
+      borderRadius: highlight ? theme.radius.sm : 0,
+      backgroundColor: highlight ? theme.colors.warningSoft : "transparent",
+      borderTopWidth: i === 0 || highlight ? 0 : 1,
       borderTopColor: theme.colors.line,
     };
     return canEdit ? (
