@@ -18,12 +18,16 @@ import { fontFamily } from '../../../ui/tokens';
 import { deviceTimeZone } from '../../../lib/datetime';
 import { useClubStore } from '../../club/clubStore';
 import { listClubMembers } from '../../club/membersApi';
+import { listPlaces, type Place } from '../../places/api';
+import { PlaceChips } from '../../places/components/PlaceChips';
+import { activePlaces, defaultPlace } from '../../places/placeView';
 import { getEventForEdit, upsertEvent, type EventKind } from '../api';
 import {
   buildEventInput,
   emptyForm,
   formFromEvent,
   nextActionAfterSave,
+  withPlace,
   withStartTime,
   type DeadlinePreset,
   type EventForm,
@@ -88,6 +92,8 @@ export function EventEditorScreen() {
   const [busy, setBusy] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
   const [saved, setSaved] = useState<Saved | null>(null);
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [placesReady, setPlacesReady] = useState(false);
 
   useEffect(() => {
     if (!editId) return;
@@ -111,6 +117,28 @@ export function EventEditorScreen() {
       alive = false;
     };
   }, [clubId]);
+
+  useEffect(() => {
+    if (!clubId) return;
+    let alive = true;
+    listPlaces(clubId)
+      .then((list) => alive && setPlaces(list))
+      .catch(() => undefined)
+      .finally(() => alive && setPlacesReady(true));
+    return () => {
+      alive = false;
+    };
+  }, [clubId]);
+
+  // 새 일정은 클럽 기본 장소를 미리 고른다 (FR-A30)
+  useEffect(() => {
+    if (editId || !placesReady) return;
+    const def = defaultPlace(places);
+    if (def) setForm((f) => (f.placeId || f.placeName ? f : withPlace(f, def)));
+  }, [editId, placesReady, places]);
+
+  const placeChoices = places.filter((p) => !p.archived_at || p.id === form.placeId);
+  const hasSavedPlaces = activePlaces(places).length > 0;
 
   function set<K extends keyof EventForm>(key: K, value: EventForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -274,25 +302,42 @@ export function EventEditorScreen() {
                     invalid={fieldError === 'endTime'}
                   />
                 </Field>
-                <Field label={t('events.editor.place')}>
-                  <TextInput
-                    value={form.placeName}
-                    onChangeText={(v) => set('placeName', v)}
-                    accessibilityLabel={t('events.editor.place')}
-                    maxLength={80}
-                    style={inputStyle}
-                  />
-                </Field>
-                <Field label={t('events.editor.placeUrl')} hint={t('events.editor.placeUrlHint')} error={errorFor('placeUrl')}>
-                  <TextInput
-                    value={form.placeUrl}
-                    onChangeText={(v) => set('placeUrl', v)}
-                    accessibilityLabel={t('events.editor.placeUrl')}
-                    autoCapitalize="none"
-                    keyboardType="url"
-                    style={inputStyle}
-                  />
-                </Field>
+                <View style={{ gap: theme.space[2] }}>
+                  <Text style={labelStyle}>{t('events.editor.place')}</Text>
+                  {placeChoices.length > 0 ? (
+                    <PlaceChips
+                      places={placeChoices}
+                      selectedId={form.placeId}
+                      onSelect={(p) => setForm((f) => withPlace(f, p))}
+                    />
+                  ) : null}
+                  <Text style={hintStyle}>
+                    {hasSavedPlaces ? t('events.editor.placeHint') : t('events.editor.placeNoSaved')}
+                  </Text>
+                </View>
+                {form.placeId === null ? (
+                  <>
+                    <Field label={t('events.editor.placeName')}>
+                      <TextInput
+                        value={form.placeName}
+                        onChangeText={(v) => set('placeName', v)}
+                        accessibilityLabel={t('events.editor.placeName')}
+                        maxLength={80}
+                        style={inputStyle}
+                      />
+                    </Field>
+                    <Field label={t('events.editor.placeUrl')} hint={t('events.editor.placeUrlHint')} error={errorFor('placeUrl')}>
+                      <TextInput
+                        value={form.placeUrl}
+                        onChangeText={(v) => set('placeUrl', v)}
+                        accessibilityLabel={t('events.editor.placeUrl')}
+                        autoCapitalize="none"
+                        keyboardType="url"
+                        style={inputStyle}
+                      />
+                    </Field>
+                  </>
+                ) : null}
               </View>
             </Card>
 

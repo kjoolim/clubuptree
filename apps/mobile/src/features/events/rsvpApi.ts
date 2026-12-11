@@ -1,3 +1,4 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { getSupabase } from '../../lib/supabase/client';
@@ -20,18 +21,35 @@ export async function rsvpEvent(eventId: string, status: Exclude<RsvpStatus, 'wa
 }
 
 /** 참석 응답이 바뀌면 onChange (SCR-102 참석 인원 실시간). 돌려준 함수로 구독을 끊는다 */
+// 같은 일정 화면이 겹쳐 뜨면(수정 후 replace 등) supabase-js가 같은 topic의 구독된 채널을 돌려줘서
+// .on()을 더 붙일 수 없다. topic마다 채널 하나를 두고 화면들이 나눠 쓴다.
+const rsvpChannels = new Map<string, { channel: RealtimeChannel; listeners: Set<() => void> }>();
+
 export function subscribeEventRsvps(eventId: string, onChange: () => void): () => void {
   const supabase = getSupabase();
-  const channel = supabase
-    .channel(`event:${eventId}:rsvp`, { config: { private: true } })
-    .on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table: 'event_rsvps', filter: `event_id=eq.${eventId}` },
-      onChange,
-    )
-    .subscribe();
+  const topic = `event:${eventId}:rsvp`;
+  let entry = rsvpChannels.get(topic);
+  if (!entry) {
+    const listeners = new Set<() => void>();
+    const channel = supabase
+      .channel(topic, { config: { private: true } })
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'event_rsvps', filter: `event_id=eq.${eventId}` },
+        () => listeners.forEach((fn) => fn()),
+      )
+      .subscribe();
+    entry = { channel, listeners };
+    rsvpChannels.set(topic, entry);
+  }
+  const shared = entry;
+  shared.listeners.add(onChange);
   return () => {
-    void supabase.removeChannel(channel);
+    shared.listeners.delete(onChange);
+    if (shared.listeners.size === 0 && rsvpChannels.get(topic) === shared) {
+      rsvpChannels.delete(topic);
+      void supabase.removeChannel(shared.channel);
+    }
   };
 }
 

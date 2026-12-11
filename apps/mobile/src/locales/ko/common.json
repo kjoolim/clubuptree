@@ -202,7 +202,9 @@
       "visibilityValue": {
         "private": "비공개",
         "public": "공개"
-      }
+      },
+      "places": "장소 관리",
+      "placesHint": "자주 쓰는 장소와 기본 장소"
     }
   },
   "invites": {
@@ -497,7 +499,13 @@
       "deadlineDate": "응답 마감 날짜",
       "deadlineTime": "응답 마감 시간",
       "deadlineNone": "마감 없음",
-      "timeEmpty": "시간 선택"
+      "timeEmpty": "시간 선택",
+      "placeName": "장소 이름",
+      "placeHint": "설정의 기본 장소가 미리 들어가요. 이 일정만 바꿀 수 있어요.",
+      "placeNoSaved": "자주 쓰는 장소는 클럽 설정 > 장소 관리에 저장해 두면 다음부터 미리 들어가요.",
+      "placeOther": "다른 장소",
+      "placeOtherPlus": "+ 다른 장소",
+      "placeChipDefault": "{{name}}, 기본 장소"
     },
     "list": {
       "title": "일정",
@@ -1194,6 +1202,52 @@
       "version": "클럽업트리 v{{version}} ({{env}})",
       "terms": "이용약관",
       "privacy": "개인정보처리방침"
+    }
+  },
+  "places": {
+    "title": "장소 관리",
+    "back": "뒤로",
+    "frequent": "자주 쓰는 장소",
+    "defaultBadge": "기본",
+    "hasMap": "지도 링크 있음",
+    "courses": "코스 {{list}}",
+    "add": "장소 추가",
+    "addPlus": "+ 장소 추가",
+    "full": "장소는 {{n}}개까지 저장해요. 안 쓰는 장소를 보관해 주세요.",
+    "defaultTitle": "기본 장소를 바꾸면",
+    "defaultNew": "새로 만드는 일정부터 적용돼요.",
+    "defaultFuture": "이미 만든 앞으로의 일정 {{n}}개에도 적용할지 저장할 때 물어봐요. 지난 일정의 장소는 그대로 남아요.",
+    "defaultNoFuture": "이미 만든 앞으로의 일정이 있으면 적용할지 저장할 때 물어봐요. 지난 일정의 장소는 그대로 남아요.",
+    "archivedTitle": "보관한 장소 {{n}}개",
+    "archivedHint": "더 안 쓰는 장소는 보관해요. 지난 일정에는 계속 보여요.",
+    "empty": "자주 쓰는 장소가 아직 없어요",
+    "error": "장소를 불러오거나 저장하지 못했어요",
+    "retry": "다시 불러오기",
+    "editTitle": "장소 수정",
+    "save": "저장",
+    "saving": "저장 중…",
+    "cancel": "취소",
+    "makeDefault": "기본 장소로 정하기",
+    "archive": "보관하기",
+    "archiveAsk": "이 장소를 보관할까요?",
+    "archiveHint": "새 일정에서는 고를 수 없고, 지난 일정에는 계속 보여요.",
+    "applyAsk": "앞으로의 일정 {{n}}개에도 적용할까요?",
+    "applyHint": "지난 일정과 따로 장소를 바꾼 일정은 그대로예요.",
+    "applyYes": "{{n}}개 일정에도 적용",
+    "applyNo": "새 일정부터만",
+    "form": {
+      "name": "장소 이름",
+      "namePlaceholder": "예: 솔빛CC",
+      "mapUrl": "지도 링크",
+      "mapUrlHint": "카카오맵·네이버 지도 주소를 붙여 넣어요",
+      "mapUrlError": "http:// 또는 https://로 시작하는 주소를 넣어 주세요",
+      "note": "메모",
+      "noteHint": "예: 연습 모임, 비 올 때",
+      "courses": "코스 이름",
+      "coursesHint": "두 코스로 나눠 출발할 때 써요. 비우면 클럽 설정 이름을 써요",
+      "coursesError": "코스 이름을 두 개 모두 넣어 주세요",
+      "course1": "첫째 코스 이름",
+      "course2": "둘째 코스 이름"
     }
   }
 }

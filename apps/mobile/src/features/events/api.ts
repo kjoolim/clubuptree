@@ -12,6 +12,7 @@ const upsertInput = z.object({
   title: z.string().trim().min(1).max(80),
   starts_at: iso,
   ends_at: iso.optional().nullable(),
+  place_id: z.string().uuid().optional().nullable(),
   place_name: z.string().trim().max(80).optional().nullable(),
   place_url: z
     .string()
@@ -51,6 +52,7 @@ const editableEvent = z.object({
   title: z.string(),
   starts_at: z.string(),
   ends_at: z.string().nullable(),
+  place_id: z.string().uuid().nullable(),
   place_name: z.string().nullable(),
   place_url: z.string().nullable(),
   capacity: z.number().nullable(),
@@ -69,7 +71,7 @@ export async function getEventForEdit(eventId: string): Promise<EditableEvent> {
     supabase
       .from('events')
       .select(
-        'id, club_id, kind, title, starts_at, ends_at, place_name, place_url, capacity, rsvp_deadline, round_kind, course_name, tee_time',
+        'id, club_id, kind, title, starts_at, ends_at, place_id, place_name, place_url, capacity, rsvp_deadline, round_kind, course_name, tee_time',
       )
       .eq('id', eventId)
       .single(),

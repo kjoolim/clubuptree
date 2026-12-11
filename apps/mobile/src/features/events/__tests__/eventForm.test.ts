@@ -183,6 +183,7 @@ describe('eventForm (T-020a)', () => {
       title: '월례회',
       starts_at: '2026-12-18T22:00:00.000Z',
       ends_at: '2026-12-19T03:00:00.000Z',
+      place_id: null,
       place_name: null,
       place_url: null,
       capacity: null,

@@ -22,6 +22,7 @@ const ICONS = {
   ],
   check: [{ d: "M5 12l5 5L20 7" }],
   chevronLeft: [{ d: "M15 18l-6-6 6-6" }],
+  chevronRight: [{ d: "M9 6l6 6-6 6" }],
   /** 로고 마크 (목업 Login·Landing) */
   arrowUp: [{ d: "M12 19V5M5 12l7-7 7 7" }],
   grip: [

@@ -12,6 +12,7 @@ const MEMBER = 'b2222222-2222-4222-8222-222222222222';
 const mockUpsert = jest.fn();
 const mockGetForEdit = jest.fn();
 const mockReplace = jest.fn();
+const mockListPlaces = jest.fn();
 let mockParams: { id?: string } = {};
 
 jest.mock('expo-router', () => ({
@@ -49,6 +50,33 @@ jest.mock('../../../lib/platform/pickerInput', () => {
   };
 });
 
+jest.mock('../../places/api', () => ({
+  listPlaces: (...args: unknown[]) => mockListPlaces(...args),
+}));
+
+const SOL = 'f1111111-1111-4111-8111-111111111111';
+const SKY = 'f2222222-2222-4222-8222-222222222222';
+const OLD = 'f3333333-3333-4333-8333-333333333333';
+function place(id: string, name: string, over: Record<string, unknown> = {}) {
+  return {
+    id,
+    club_id: CLUB,
+    name,
+    map_url: null,
+    note: null,
+    course_labels: null,
+    is_default: false,
+    sort: 0,
+    archived_at: null,
+    ...over,
+  };
+}
+const PLACES = [
+  place(SOL, '솔빛CC', { is_default: true, map_url: 'https://map.kakao.com/?q=sol' }),
+  place(SKY, '하늘숲CC'),
+  place(OLD, '옛 연습장', { archived_at: '2026-01-01T00:00:00Z' }),
+];
+
 jest.mock('../../club/membersApi', () => ({
   listClubMembers: () =>
     Promise.resolve([
@@ -81,6 +109,8 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     mockUpsert.mockReset();
     mockGetForEdit.mockReset();
     mockReplace.mockReset();
+    mockListPlaces.mockReset();
+    mockListPlaces.mockResolvedValue([]);
     mockParams = {};
   });
 
@@ -151,6 +181,7 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
       title: '기존 월례회',
       starts_at: '2099-12-18T22:00:00.000Z',
       ends_at: null,
+      place_id: null,
       place_name: null,
       place_url: null,
       capacity: 20,
@@ -170,5 +201,84 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
       expect.objectContaining({ id: EVENT, kind: 'tournament', facilitator_ids: [MEMBER] }),
     );
     expect(mockReplace).toHaveBeenCalledWith(`/event/${EVENT}`);
+  }, 15000);
+
+  it('새 일정은 기본 장소가 미리 골라지고, 다른 저장 장소나 직접 입력으로 바꿀 수 있다 (FR-A30)', async () => {
+    setClub('golf');
+    mockListPlaces.mockResolvedValue(PLACES);
+    mockUpsert.mockResolvedValue(EVENT);
+    const screen = await render(wrap(<EventEditorScreen />));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'events.editor.placeChipDefault' }).props.accessibilityState,
+      ).toMatchObject({ selected: true }),
+    );
+    expect(screen.getByText('✓ 솔빛CC')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '옛 연습장' })).toBeNull();
+    expect(screen.queryByLabelText('events.editor.placeName')).toBeNull();
+    expect(screen.getByText('events.editor.placeHint')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '정기 라운드');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-12-19');
+    await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
+    expect(mockUpsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        place_id: SOL,
+        place_name: '솔빛CC',
+        place_url: 'https://map.kakao.com/?q=sol',
+      }),
+    );
+  }, 15000);
+
+  it('다른 장소를 고르면 이름·지도 칸이 나오고 place_id 없이 저장한다', async () => {
+    setClub('jokgu');
+    mockListPlaces.mockResolvedValue(PLACES);
+    mockUpsert.mockResolvedValue(EVENT);
+    const screen = await render(wrap(<EventEditorScreen />));
+    await waitFor(() => expect(screen.getByText('✓ 솔빛CC')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: '하늘숲CC' }));
+    expect(screen.getByText('✓ 하늘숲CC')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'events.editor.placeOther' }));
+    await fireEvent.changeText(screen.getByLabelText('events.editor.placeName'), '동네 공원');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '번개');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-12-19');
+    await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
+    expect(mockUpsert).toHaveBeenLastCalledWith(
+      expect.objectContaining({ place_id: null, place_name: '동네 공원', place_url: null }),
+    );
+  }, 15000);
+
+  it('저장 장소가 없으면 직접 입력 칸과 장소 관리 안내를 보여 준다', async () => {
+    setClub('jokgu');
+    const screen = await render(wrap(<EventEditorScreen />));
+    await waitFor(() => expect(mockListPlaces).toHaveBeenCalledWith(CLUB));
+    expect(screen.getByLabelText('events.editor.placeName')).toBeTruthy();
+    expect(screen.getByText('events.editor.placeNoSaved')).toBeTruthy();
+  });
+
+  it('수정 모드: 보관한 장소를 쓰던 일정은 그 장소를 고른 채로 보여 준다', async () => {
+    setClub('golf');
+    mockParams = { id: EVENT };
+    mockListPlaces.mockResolvedValue(PLACES);
+    mockGetForEdit.mockResolvedValue({
+      id: EVENT,
+      club_id: CLUB,
+      kind: 'regular',
+      title: '지난 장소 일정',
+      starts_at: '2099-12-18T22:00:00.000Z',
+      ends_at: null,
+      place_id: OLD,
+      place_name: '옛 연습장',
+      place_url: null,
+      capacity: null,
+      rsvp_deadline: null,
+      round_kind: null,
+      course_name: null,
+      tee_time: null,
+      facilitator_ids: [],
+    });
+    const screen = await render(wrap(<EventEditorScreen />));
+    await waitFor(() => expect(screen.getByText('✓ 옛 연습장')).toBeTruthy());
+    expect(screen.queryByText('✓ 솔빛CC')).toBeNull();
   }, 15000);
 });

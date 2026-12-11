@@ -75,6 +75,7 @@ describe('getEventForEdit', () => {
       title: '월례회',
       starts_at: '2026-12-19T22:00:00+00:00',
       ends_at: null,
+      place_id: null,
       place_name: null,
       place_url: null,
       capacity: null,
