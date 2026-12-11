@@ -26,10 +26,11 @@ expect() {
 }
 
 psql "$DB_URL" -qc "delete from public.golf_venues where source = 'mcst'"
-expect "REST 1회차" "$(run_rest)" '{"rows":4,"inserted":4,"updated":0,"unchanged":0,"dryRun":false}'
-expect "REST 2회차" "$(run_rest)" '{"rows":4,"inserted":0,"updated":0,"unchanged":4,"dryRun":false}'
+# REST 요약 JSON에 CSV 합치기 통계(csvBodyRows·skippedEmptyName·mergedSameVenue)가 포함된다
+expect "REST 1회차" "$(run_rest)" '{"csvBodyRows":5,"skippedEmptyName":0,"mergedSameVenue":1,"rows":4,"inserted":4,"updated":0,"unchanged":0,"dryRun":false}'
+expect "REST 2회차" "$(run_rest)" '{"csvBodyRows":5,"skippedEmptyName":0,"mergedSameVenue":1,"rows":4,"inserted":0,"updated":0,"unchanged":4,"dryRun":false}'
 psql "$DB_URL" -qc "update public.golf_venues set holes_total = 9 where source = 'mcst' and name = '하늘레이크CC'"
-expect "REST 홀 수 바뀜" "$(run_rest)" '{"rows":4,"inserted":0,"updated":1,"unchanged":3,"dryRun":false}'
+expect "REST 홀 수 바뀜" "$(run_rest)" '{"csvBodyRows":5,"skippedEmptyName":0,"mergedSameVenue":1,"rows":4,"inserted":0,"updated":1,"unchanged":3,"dryRun":false}'
 expect "SQL 2회차(이미 들어감)" "$(run_sql)" '0 0 4'
 psql "$DB_URL" -qc "delete from public.golf_venues where source = 'mcst'"
 expect "SQL 1회차" "$(run_sql)" '4 0 0'

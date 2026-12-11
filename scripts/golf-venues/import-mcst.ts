@@ -7,7 +7,16 @@
 
 import { readFileSync } from "node:fs";
 
-import { diffVenues, parseCsv, toUpsertSql, toVenueRows, UPDATABLE, type Existing, type VenueRow } from "./mcst.ts";
+import {
+  diffVenues,
+  formatImportStats,
+  importFromCsv,
+  parseCsv,
+  toUpsertSql,
+  UPDATABLE,
+  type Existing,
+  type VenueRow,
+} from "./mcst.ts";
 
 const BATCH = 200;
 
@@ -76,18 +85,41 @@ async function main() {
     console.error("사용법: node scripts/golf-venues/import-mcst.ts <csv> [--dry-run | --sql]");
     process.exit(2);
   }
-  const rows = toVenueRows(parseCsv(decode(readFileSync(file))));
+  const { venues: rows, stats } = importFromCsv(parseCsv(decode(readFileSync(file))));
+  // 사유 요약은 stderr — --sql stdout은 SQL만 나와야 한다
+  console.error(formatImportStats(stats));
   if (args.includes("--sql")) {
     process.stdout.write(toUpsertSql(rows));
     return;
   }
+  const csvSummary = {
+    csvBodyRows: stats.bodyRows,
+    skippedEmptyName: stats.skippedEmptyName,
+    mergedSameVenue: stats.mergedSameVenue,
+    rows: rows.length,
+  };
+  // 키 없이 --dry-run이면 CSV 합치기 결과만 보여 준다
+  if (
+    args.includes("--dry-run") &&
+    (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)
+  ) {
+    console.log(JSON.stringify({ ...csvSummary, dryRun: true, dbCompare: false }));
+    return;
+  }
   const { insert, update, unchanged } = diffVenues(rows, await loadExisting());
-  const summary = { rows: rows.length, inserted: insert.length, updated: update.length, unchanged };
   if (!args.includes("--dry-run")) {
     await insertRows(insert);
     await updateRows(update);
   }
-  console.log(JSON.stringify({ ...summary, dryRun: args.includes("--dry-run") }));
+  console.log(
+    JSON.stringify({
+      ...csvSummary,
+      inserted: insert.length,
+      updated: update.length,
+      unchanged,
+      dryRun: args.includes("--dry-run"),
+    }),
+  );
 }
 
 main().catch((e: unknown) => {
