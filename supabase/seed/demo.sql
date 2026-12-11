@@ -170,6 +170,33 @@ from generate_series(1, 12) n;
 
 update public.club_settings set operation_mode = 'invite', team_making_policy = 'admins_and_facilitators'
 where club_id = (select golf from demo_club);
+
+-- ── 골프 임기·직책 (T-120, SCR-433·433a): 고문(일반 회원 권한) 추가, 지금 임기 운영진 4명, 지난 임기 1개 ──
+insert into public.club_titles (club_id, name, role, is_owner, sort_order)
+values ((select golf from demo_club), '고문', 'member', false, 3);
+insert into public.term_officers (term_id, user_id, title_id, title, role)
+select t.id, pg_temp.demo_uid(x.n), ti.id, ti.name, ti.role
+from public.club_terms t
+join (values (2, '총무'), (3, '경기이사'), (4, '고문')) as x(n, title) on true
+join public.club_titles ti on ti.club_id = t.club_id and ti.name = x.title
+where t.club_id = (select golf from demo_club) and t.status = 'active';
+with past as (
+  insert into public.club_terms (club_id, name, starts_on, ends_on, status, created_at)
+  values (
+    (select golf from demo_club),
+    (extract(year from timezone('Asia/Seoul', now()))::int - 1) || '년 운영진',
+    make_date(extract(year from timezone('Asia/Seoul', now()))::int - 1, 1, 1),
+    make_date(extract(year from timezone('Asia/Seoul', now()))::int - 1, 12, 31),
+    'closed',
+    now() - interval '1 year'
+  )
+  returning id, club_id
+)
+insert into public.term_officers (term_id, user_id, title_id, title, role)
+select past.id, pg_temp.demo_uid(x.n), ti.id, x.title, ti.role
+from past
+join (values (1, '회장'), (3, '총무'), (2, '경기이사'), (5, '고문')) as x(n, title) on true
+join public.club_titles ti on ti.club_id = past.club_id and ti.name = x.title;
 update public.club_settings set jokgu_players = 4, jokgu_sets_to_win = 2, jokgu_points_per_set = 15, jokgu_deuce_cap = 17
 where club_id = (select jokgu from demo_club);
 
