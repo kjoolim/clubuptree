@@ -43,8 +43,19 @@ export function provisionalLine(row: LeaderboardRow, metric: LeaderboardMetric, 
   });
 }
 
-export function gamesLine(row: LeaderboardRow, metric: LeaderboardMetric, t: Translate) {
-  return t(metric === "elo" ? "rank.games" : "rank.rounds", { count: row.games });
+/** 목업 Ranking: 줄은 "24경기 · 18승", 내 순위 카드는 "21경기 14승" */
+export function gamesLine(
+  row: LeaderboardRow,
+  metric: LeaderboardMetric,
+  t: Translate,
+  variant: "row" | "card" = "row",
+) {
+  if (metric !== "elo") return t("rank.rounds", { count: row.games });
+  if (row.wins == null) return t("rank.games", { count: row.games });
+  return t(variant === "card" ? "rank.gamesWinsCard" : "rank.gamesWins", {
+    count: row.games,
+    wins: row.wins,
+  });
 }
 
 export function rowMeta(row: LeaderboardRow, metric: LeaderboardMetric, t: Translate) {

@@ -113,7 +113,7 @@
 ### 2.4 랭킹·통계 (읽기)
 | 함수 | 인자 | 반환 | FR |
 |---|---|---|---|
-| `get_leaderboard` | club_id, metric, season_id?, limit, offset | [{rank, user, value, games, provisional, delta_30d}] | B04 |
+| `get_leaderboard` | club_id, metric, season_id?, limit, offset | [{rank, user, value, games, provisional, delta_30d, wins}] (wins: 족구 확정 경기 승수, 골프는 null) | B04 |
 | `get_member_stats` | club_id, user_id, sport | {rating_series[], recent[], stats{}, head_to_head[]} | B05, B14, B24 |
 | `get_tournament_standings` | event_id, mode('gross'\|'net') | [{rank, user, gross, handicap, net}] | B13 |
 

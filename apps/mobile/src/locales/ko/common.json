@@ -1216,7 +1216,9 @@
     "periodLabel": "기간",
     "filterAllTime": "전체 기간",
     "rowHint": "개인 기록을 봐요",
-    "rankLabel": "{{rank}}위"
+    "rankLabel": "{{rank}}위",
+    "gamesWins": "{{count}}경기 · {{wins}}승",
+    "gamesWinsCard": "{{count}}경기 {{wins}}승"
   },
   "handicap": {
     "policy": {

@@ -43,6 +43,7 @@ const BOARD: LeaderboardRow[] = [
     user: { id: "a1111111-1111-4111-8111-111111111111", nickname: "박정훈" },
     value: 1642,
     games: 24,
+    wins: 18,
     delta_30d: 8.1,
   }),
   row("a2222222-2222-4222-8222-222222222222", {
@@ -52,7 +53,14 @@ const BOARD: LeaderboardRow[] = [
     games: 22,
     delta_30d: -3.2,
   }),
-  row(ME, { rank: 5, user: { id: ME, nickname: "민수" }, value: 1532, games: 21, delta_30d: 12.4 }),
+  row(ME, {
+    rank: 5,
+    user: { id: ME, nickname: "민수" },
+    value: 1532,
+    games: 21,
+    wins: 14,
+    delta_30d: 12.4,
+  }),
   row("a7777777-7777-4777-8777-777777777777", {
     user: { id: "a7777777-7777-4777-8777-777777777777", nickname: "오준서" },
     value: 1500,
@@ -92,7 +100,7 @@ describe("SCR-301 RankScreen (목업 Ranking)", () => {
     await renderScreen();
     expect(
       await screen.findByRole("button", {
-        name: "내 순위, 5위 · 1,532, ▲ 12.4 최근 30일 · 21경기",
+        name: "내 순위, 5위 · 1,532, ▲ 12.4 최근 30일 · 21경기 14승",
       }),
     ).toBeTruthy();
     expect(screen.getByText("족구 랭킹")).toBeTruthy();
@@ -106,11 +114,11 @@ describe("SCR-301 RankScreen (목업 Ranking)", () => {
   it("순위 목록: 1위 강조·나 표시·변동, 배치 중은 – ", async () => {
     await renderScreen();
     expect(
-      await screen.findByRole("button", { name: "1위, 박정훈, 24경기, 1,642, ▲ 8.1" }),
+      await screen.findByRole("button", { name: "1위, 박정훈, 24경기 · 18승, 1,642, ▲ 8.1" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "2위, 이성민, 22경기, 1,618, ▼ 3.2" })).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "5위, 나 (민수), 21경기, 1,532, ▲ 12.4" }),
+      screen.getByRole("button", { name: "5위, 나 (민수), 21경기 · 14승, 1,532, ▲ 12.4" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "오준서, 배치 중 · 3/10경기" })).toBeTruthy();
     await fireEvent.press(screen.getByRole("button", { name: /^1위, 박정훈/ }));

@@ -1216,7 +1216,9 @@
     "periodLabel": "Period",
     "filterAllTime": "All time",
     "rowHint": "Opens personal stats",
-    "rankLabel": "#{{rank}}"
+    "rankLabel": "#{{rank}}",
+    "gamesWins": "{{count}} games · {{wins}} wins",
+    "gamesWinsCard": "{{count}} games, {{wins}} wins"
   },
   "handicap": {
     "policy": {
