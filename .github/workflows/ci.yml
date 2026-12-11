@@ -125,7 +125,17 @@ jobs:
           version: 3.5.0
 
       - name: Start Supabase
-        run: supabase start
+        run: |
+          # runner에 이전 컨테이너/포트(54324 등)가 남으면 bind 실패할 수 있음
+          for i in 1 2 3; do
+            supabase stop || true
+            if supabase start; then
+              exit 0
+            fi
+            echo "supabase start 실패 (시도 $i) — 재시도"
+            sleep 5
+          done
+          exit 1
 
       - name: pgTAP
         run: supabase test db
