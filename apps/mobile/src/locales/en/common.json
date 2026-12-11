@@ -703,6 +703,7 @@
     },
     "detail": {
       "error": "Could not save your RSVP",
+      "queued": "We'll send your reply when you're back online",
       "goingCount": "{{count}} going",
       "attendees": "Attendees",
       "noAttendees": "No one has RSVP’d yet",
@@ -1545,7 +1546,8 @@
       "empty": "No upcoming events",
       "create": "Create event",
       "open": "Open {{title}}",
-      "rsvpFailed": "Couldn't send your reply. Please try again"
+      "rsvpFailed": "Couldn't send your reply. Please try again",
+      "queued": "We'll send your reply when you're back online"
     },
     "setup": {
       "title": "Let's get your club started",

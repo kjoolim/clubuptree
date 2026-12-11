@@ -1,0 +1,88 @@
+# apps/web 소개 사이트 (T-080). 웹앱 deploy-web.yml 과 별도 Vercel 프로젝트.
+#
+# Required secrets (없으면 스킵 안내):
+#   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_WEB_PROJECT_ID
+# Variables:
+#   NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_APP_URL, NEXT_PUBLIC_SUPPORT_EMAIL (선택)
+
+name: Deploy web site (Vercel)
+
+on:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "docs/design/tokens.ts"
+      - ".github/workflows/deploy-web-site.yml"
+      - "pnpm-lock.yaml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "docs/design/tokens.ts"
+      - ".github/workflows/deploy-web-site.yml"
+      - "pnpm-lock.yaml"
+
+concurrency:
+  group: deploy-web-site-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: vercel · apps/web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_WEB_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+      NEXT_PUBLIC_SUPPORT_EMAIL: ${{ vars.NEXT_PUBLIC_SUPPORT_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Vercel secrets
+        id: secrets
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::notice::Skipping apps/web deploy — missing VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_WEB_PROJECT_ID. Create Vercel project clubuptree-web (Root Directory: apps/web) and add secrets."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.secrets.outputs.skip != 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - if: steps.secrets.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Install
+        run: pnpm install --frozen-lockfile
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Install Vercel CLI
+        run: npm install -g vercel@68.9.0
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Pull Vercel env
+        run: vercel pull --yes --environment=${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'production' || 'preview' }} --token=$VERCEL_TOKEN
+        working-directory: apps/web
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Build
+        run: |
+          pnpm --filter @clubuptree/web tokens:css
+          vercel build ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && '--prod' || '' }} --token=$VERCEL_TOKEN
+        working-directory: apps/web
+
+      - if: steps.secrets.outputs.skip != 'true'
+        name: Deploy
+        run: vercel deploy --prebuilt ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && '--prod' || '' }} --token=$VERCEL_TOKEN
+        working-directory: apps/web

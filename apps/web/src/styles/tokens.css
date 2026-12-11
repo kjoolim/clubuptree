@@ -1,0 +1,80 @@
+/* GENERATED from docs/design/tokens.ts — do not edit by hand. Run: pnpm --filter @clubuptree/web tokens:css */
+:root {
+  --color-bg: #f6f8f6;
+  --color-surface: #ffffff;
+  --color-surface-alt: #eaf2ec;
+  --color-ink: #16211c;
+  --color-ink-muted: #56645d;
+  --color-line: #d5ddd8;
+  --color-line-strong: #7e8e85;
+  --color-brand: #1e7a4c;
+  --color-on-brand: #ffffff;
+  --color-brand-soft: #ddf0e4;
+  --color-brand-text: #17663f;
+  --color-accent: #f2b01e;
+  --color-on-accent: #16211c;
+  --color-success: #2e7d32;
+  --color-warning: #a65400;
+  --color-warning-soft: #fff1d6;
+  --color-on-warning-soft: #7a4300;
+  --color-danger: #c62828;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --size-touch-min: 48px;
+  --size-button-lg: 56px;
+  --size-avatar-md: 40px;
+  --size-tab-bar: 64px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --text-score-size: 48px;
+  --text-score-line: 52px;
+  --text-display-size: 30px;
+  --text-display-line: 38px;
+  --text-title-size: 22px;
+  --text-title-line: 30px;
+  --text-heading-size: 19px;
+  --text-heading-line: 26px;
+  --text-body-size: 17px;
+  --text-body-line: 26px;
+  --text-body-strong-size: 17px;
+  --text-body-strong-line: 26px;
+  --text-label-size: 16px;
+  --text-label-line: 22px;
+  --text-caption-size: 14px;
+  --text-caption-line: 20px;
+  --text-tab-label-size: 13px;
+  --text-tab-label-line: 16px;
+  --font-sans: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  --shadow-card: 0 1px 3px rgba(22, 33, 28, 0.06);
+  --shadow-float: 0 24px 48px rgba(22, 33, 28, 0.18);
+}
+
+@media (prefers-color-scheme: dark) {
+  /* 랜딩·정책은 라이트 고정(목업). 다크 변수는 이후 테마 전환용으로만 보관 */
+  .theme-follow {
+  --color-bg: #0f1512;
+  --color-surface: #18201c;
+  --color-surface-alt: #1f2a24;
+  --color-ink: #eef3f0;
+  --color-ink-muted: #a3b1a9;
+  --color-line: #2c3832;
+  --color-line-strong: #66766d;
+  --color-brand: #4cc38a;
+  --color-on-brand: #0f1512;
+  --color-brand-soft: #1c3a2a;
+  --color-brand-text: #6fd3a1;
+  --color-accent: #f5c044;
+  --color-on-accent: #16211c;
+  --color-success: #57c47a;
+  --color-warning: #f0a04b;
+  --color-warning-soft: #3a2a12;
+  --color-on-warning-soft: #f5c044;
+  --color-danger: #ff7a7a;
+  }
+}
