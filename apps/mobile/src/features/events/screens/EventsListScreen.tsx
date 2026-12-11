@@ -39,6 +39,11 @@ export function EventsListScreen() {
         onPress={() => router.push('/event/new' as Href)}
         accessibilityLabel={t('events.editor.title')}
       />
+      <Button
+        label={t('events.plan.entry')}
+        variant="secondary"
+        onPress={() => router.push('/club/series' as Href)}
+      />
       <FlatList
         data={rows}
         keyExtractor={(item) => item.id}
@@ -46,9 +51,10 @@ export function EventsListScreen() {
           <ListRow
             title={item.title}
             subtitle={`${new Date(item.starts_at).toLocaleString()}${item.place_name ? ` · ${item.place_name}` : ''}`}
-            value={t('events.list.going', { count: item.going_count })}
+            value={item.cancelled_at ? t('events.cancelledBadge') : t('events.list.going', { count: item.going_count })}
+            struck={Boolean(item.cancelled_at)}
             onPress={() => router.push(`/event/${item.id}` as Href)}
-            accessibilityLabel={item.title}
+            accessibilityLabel={item.cancelled_at ? `${item.title}, ${t('events.cancelledBadge')}` : item.title}
           />
         )}
         ListEmptyComponent={

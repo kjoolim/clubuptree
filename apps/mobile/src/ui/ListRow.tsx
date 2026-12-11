@@ -8,9 +8,11 @@ type Props = {
   value?: string;
   onPress?: () => void;
   accessibilityLabel?: string;
+  /** 취소된 일정처럼 줄을 긋는다 (FR-A32 ④) */
+  struck?: boolean;
 };
 
-export function ListRow({ title, subtitle, value, onPress, accessibilityLabel }: Props) {
+export function ListRow({ title, subtitle, value, onPress, accessibilityLabel, struck = false }: Props) {
   const theme = useTheme();
   const label = accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ');
 
@@ -32,7 +34,15 @@ export function ListRow({ title, subtitle, value, onPress, accessibilityLabel }:
       }}
     >
       <View style={{ flex: 1, paddingRight: theme.space[3] }}>
-        <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>{title}</Text>
+        <Text
+          style={{
+            ...theme.text.bodyStrong,
+            color: struck ? theme.colors.inkMuted : theme.colors.ink,
+            textDecorationLine: struck ? 'line-through' : 'none',
+          }}
+        >
+          {title}
+        </Text>
         {subtitle ? (
           <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{subtitle}</Text>
         ) : null}

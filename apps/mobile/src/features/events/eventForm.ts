@@ -4,10 +4,10 @@ import {
   isDate,
   isTime,
   utcToZoned,
-  weekdayOf,
   zonedToUtc,
 } from '../../lib/datetime';
 import type { EditableEvent, EventKind, UpsertEventInput } from './api';
+import { emptyRepeat, type RepeatForm } from './repeatForm';
 
 export type DeadlinePreset = 'dayBefore18' | 'sameDay09' | 'custom';
 
@@ -23,10 +23,13 @@ export type EventForm = {
   /** custom일 때만. 둘 다 비우면 마감 없음 */
   deadlineDate: string;
   deadlineTime: string;
+  /** 고른 저장 장소(FR-A30). null이면 직접 입력 */
+  placeId: string | null;
   placeName: string;
   placeUrl: string;
   capacity: string;
-  weekly: boolean;
+  /** 반복 (FR-A31). 새 일정만 */
+  repeat: RepeatForm;
   roundKind: 'screen' | 'field' | null;
   courseName: string;
   /** 시작일 기준 첫 티타임 */
@@ -59,10 +62,11 @@ export function emptyForm(now: Date, timeZone: string): EventForm {
     deadlinePreset: 'dayBefore18',
     deadlineDate: '',
     deadlineTime: '',
+    placeId: null,
     placeName: '',
     placeUrl: '',
     capacity: '16',
-    weekly: false,
+    repeat: emptyRepeat,
     roundKind: null,
     courseName: '',
     teeTime: start.time,
@@ -108,18 +112,17 @@ export function formFromEvent(ev: EditableEvent, timeZone: string): EventForm {
     deadlinePreset,
     deadlineDate: deadlinePreset === 'custom' ? deadline.date : '',
     deadlineTime: deadlinePreset === 'custom' ? deadline.time : '',
+    placeId: ev.place_id,
     placeName: ev.place_name ?? '',
     placeUrl: ev.place_url ?? '',
     capacity: ev.capacity != null ? String(ev.capacity) : '',
-    weekly: false,
+    repeat: emptyRepeat,
     roundKind: ev.round_kind,
     courseName: ev.course_name ?? '',
     teeTime: ev.tee_time ? utcToZoned(ev.tee_time, timeZone).time : '',
     facilitatorIds: ev.facilitator_ids,
   };
 }
-
-const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
 /** 폼 → upsert_event 입력. 서버(0054 upsert_event)와 같은 규칙으로 먼저 검사한다. */
 export function buildEventInput(
@@ -176,17 +179,25 @@ export function buildEventInput(
       starts_at: starts.toISOString(),
       ends_at: ends?.toISOString() ?? null,
       rsvp_deadline: deadline?.toISOString() ?? null,
+      place_id: form.placeId,
       place_name: form.placeName.trim() || null,
       place_url: placeUrl || null,
       capacity,
-      recurrence:
-        !opts.id && form.weekly ? `FREQ=WEEKLY;BYDAY=${BYDAY[weekdayOf(form.startDate)]}` : null,
       round_kind: golf ? form.roundKind : null,
       course_name: golf ? form.courseName.trim() || null : null,
       tee_time: tee?.toISOString() ?? null,
       facilitator_ids: form.facilitatorIds,
     },
   };
+}
+
+/** 저장 장소 칩을 고르면 이름·링크를 그 장소로, '다른 장소'면 직접 입력 칸을 비운다 */
+export function withPlace(
+  form: EventForm,
+  place: { id: string; name: string; map_url: string | null } | null,
+): EventForm {
+  if (!place) return { ...form, placeId: null, placeName: '', placeUrl: '' };
+  return { ...form, placeId: place.id, placeName: place.name, placeUrl: place.map_url ?? '' };
 }
 
 /** 저장 후 다음 행동 (감사 2.2: 월례회 → 조편성) */
