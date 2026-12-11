@@ -21,6 +21,7 @@ const ICONS = {
     { d: "M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" },
   ],
   check: [{ d: "M5 12l5 5L20 7" }],
+  plus: [{ d: "M12 5v14M5 12h14" }],
   chevronLeft: [{ d: "M15 18l-6-6 6-6" }],
   /** 로고 마크 (목업 Login·Landing) */
   arrowUp: [{ d: "M12 19V5M5 12l7-7 7 7" }],

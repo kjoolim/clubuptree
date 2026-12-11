@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, Text, type AccessibilityState } from 'rea
 import { ariaPressed } from './ariaPressed';
 import { useTheme } from './theme';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'danger-text';
+/** danger-outline: 흰 바탕·테두리·danger 글자 (목업 Record [이의제기]) */
+export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'danger-text' | 'danger-outline';
 export type ButtonSize = 'md' | 'lg';
 
 type Props = {
@@ -37,16 +38,18 @@ export function Button({
       ? theme.colors.brand
       : variant === 'soft'
         ? theme.colors.brandSoft
-        : 'transparent';
+        : variant === 'danger-outline'
+          ? theme.colors.surface
+          : 'transparent';
   const color =
     variant === 'primary'
       ? theme.colors.onBrand
-      : variant === 'danger-text'
+      : variant === 'danger-text' || variant === 'danger-outline'
         ? theme.colors.danger
         : variant === 'soft'
           ? theme.colors.brandText
           : theme.colors.ink;
-  const borderWidth = variant === 'secondary' ? 1 : 0;
+  const borderWidth = variant === 'secondary' || variant === 'danger-outline' ? 1 : 0;
 
   const accessibilityState: AccessibilityState = {
     disabled: isDisabled,
