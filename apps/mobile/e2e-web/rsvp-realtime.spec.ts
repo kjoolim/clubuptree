@@ -39,7 +39,12 @@ test.describe("참석 인원 실시간 (private 채널)", () => {
     await pickClub(otherPage, JOKGU_CLUB);
     await navigateInApp(otherPage, `/event/${JOKGU_NEXT}`);
     await otherPage.getByRole("button", { name: "참석", exact: true }).click();
-    await expect(otherPage.getByText("참석으로 응답했어요")).toBeVisible();
+    // T-021c 이후 응답 문장은 낙관 UI라 RPC 전에 뜬다. 서버 반영(진행 바)까지 기다린 뒤 닫는다.
+    await expect(
+      otherPage.getByRole("progressbar", {
+        name: new RegExp(`^참석 ${before + 1}명, 정원 \\d+명$`),
+      }),
+    ).toBeVisible({ timeout: 15_000 });
     await other.close();
 
     await expect(
