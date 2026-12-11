@@ -38,13 +38,13 @@ test.describe("참석 인원 실시간 (private 채널)", () => {
     await signIn(otherPage, demoEmail(13));
     await pickClub(otherPage, JOKGU_CLUB);
     await navigateInApp(otherPage, `/event/${JOKGU_NEXT}`);
+    // T-021c: 낙관 UI가 문장·진행 바를 먼저 올린다. RPC(rsvp)가 끝난 뒤에만 창을 닫는다.
+    const rsvpRpc = otherPage.waitForResponse(
+      (res) => res.url().includes("/rest/v1/rpc/rsvp") && res.ok(),
+      { timeout: 15_000 },
+    );
     await otherPage.getByRole("button", { name: "참석", exact: true }).click();
-    // T-021c 이후 응답 문장은 낙관 UI라 RPC 전에 뜬다. 서버 반영(진행 바)까지 기다린 뒤 닫는다.
-    await expect(
-      otherPage.getByRole("progressbar", {
-        name: new RegExp(`^참석 ${before + 1}명, 정원 \\d+명$`),
-      }),
-    ).toBeVisible({ timeout: 15_000 });
+    await rsvpRpc;
     await other.close();
 
     await expect(
