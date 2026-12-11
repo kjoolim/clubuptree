@@ -187,7 +187,7 @@ export function ClubSettingsScreen() {
                   .join(" · ")
               : undefined
           }
-          soonLabel={soon}
+          onPress={go("/club/terms")}
         />
         {choiceRow("readonly_share", true)}
       </MenuSection>

@@ -129,9 +129,7 @@ describe("SCR-424 ClubSettingsScreen (T-007b)", () => {
 
     expect(await screen.findByRole("button", { name: "운영 방식, 명부 운영" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "회원 공개 범위, 카드만 공유" })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "임기·직책, 2026 · 직책 4개, 준비 중" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "임기·직책, 2026 · 직책 4개" })).toBeEnabled();
     expect(await screen.findByRole("button", { name: "장소 관리, 기본 솔빛CC" })).toBeTruthy();
     expect(await screen.findByRole("button", { name: "반복 일정·연간 일정표, 1개" })).toBeTruthy();
     expect(await screen.findByRole("button", { name: "시상 항목, 2개" })).toBeTruthy();
@@ -160,9 +158,10 @@ describe("SCR-424 ClubSettingsScreen (T-007b)", () => {
     },
   );
 
-  it("하위 화면이 있는 줄은 그 화면으로 간다 (핸디캡·시상·장소·반복 일정·클럽 정보)", async () => {
+  it("하위 화면이 있는 줄은 그 화면으로 간다 (임기·직책·핸디캡·시상·장소·반복 일정·클럽 정보)", async () => {
     mockOverview.mockResolvedValue(overview("golf"));
     await renderScreen();
+    await fireEvent.press(await screen.findByRole("button", { name: /^임기·직책/ }));
     await fireEvent.press(await screen.findByRole("button", { name: "핸디캡 규칙" }));
     await fireEvent.press(await screen.findByRole("button", { name: /^시상 항목/ }));
     await fireEvent.press(await screen.findByRole("button", { name: /^장소 관리/ }));
@@ -170,6 +169,7 @@ describe("SCR-424 ClubSettingsScreen (T-007b)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "이름·엠블럼·소개, 위시티 굿샷" }));
     await fireEvent.press(screen.getByRole("button", { name: "종목·지역, 골프 · 화성시" }));
     expect(mockPush.mock.calls.map((c) => c[0])).toEqual([
+      "/club/terms",
       "/club/handicap-policy",
       "/club/awards",
       "/club/places",
