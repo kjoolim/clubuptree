@@ -4,7 +4,7 @@ import { captureWithMockup } from "./compose";
 import { anonKey, demoEmail, demoRest, navigateInApp, pickClub, signIn } from "./demo";
 
 // T-049a 코스 정보 등록·수정 제안·직접 추가 (FR-B29, SCR-438b, 목업 CourseEdit, TC-GV-03):
-// 데모 골프장 누리레이크GC는 코스 정보가 없다. 운영진(김운영)이 처음 등록하고, 회원(정현우)은 수정 제안을 보낸다.
+// 데모 골프장 누리레이크GC는 코스 정보가 없다. 운영진(김운영)이 처음 등록하고, 어느 클럽에서도 운영진이 아닌 회원(데모 4번)은 수정 제안을 보낸다.
 
 const NURI = "9d000000-0000-4000-8000-000000000003";
 
@@ -20,7 +20,7 @@ test.describe("코스 정보 등록·수정 제안 (T-049a, SCR-438b)", () => {
   });
 
   test("회원: 솔빛레이크CC 밸리 이름 바꾸기 제안을 보낸다", async ({ page }) => {
-    await signIn(page, demoEmail(5));
+    await signIn(page, demoEmail(4));
     await pickClub(page, "위시티 자이 굿샷");
     await openSheet(page);
     await page.getByRole("button", { name: "필드" }).click();
