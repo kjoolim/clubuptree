@@ -23,7 +23,7 @@ export async function rsvpEvent(eventId: string, status: Exclude<RsvpStatus, 'wa
 export function subscribeEventRsvps(eventId: string, onChange: () => void): () => void {
   const supabase = getSupabase();
   const channel = supabase
-    .channel(`rsvp-${eventId}`)
+    .channel(`event:${eventId}:rsvp`, { config: { private: true } })
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'event_rsvps', filter: `event_id=eq.${eventId}` },
