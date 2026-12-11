@@ -331,6 +331,8 @@ create table event_series (
   generated_until date not null,             -- 여기까지 인스턴스를 만들었음
   ended_at      timestamptz,                 -- [끝내기] 또는 규칙 변경으로 나뉨
   split_from    uuid references event_series,-- '이후 일정' 규칙 변경으로 나뉜 이전 시리즈
+  season_label  text check (char_length(season_label) <= 40),  -- '2027 월례회' (연간 일정표 제목, FR-A33)
+  next_of       uuid references event_series,-- '다음 해 이어 만들기'로 만든 경우 이전 해 시리즈
   created_by    uuid not null references profiles,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()

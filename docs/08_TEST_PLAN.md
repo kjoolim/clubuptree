@@ -282,7 +282,7 @@
 | TC-DB-PL-02 | 21번째 장소 추가 | VALIDATION_FAILED |
 | TC-DB-PL-03 | 장소 이름 수정 + apply_to_future | 미래·장소 안 바꾼 일정만 갱신, 지난 일정·`overridden`에 place 있는 일정 그대로 |
 | TC-DB-PL-04 | 회원이 club_places insert | 거부 |
-| TC-DB-SER-01 | 매월 셋째 일요일, 계속 | 6개월치 인스턴스, KST 같은 시각 |
+| TC-DB-SER-01 | 매월 셋째 일요일, 1년 | 12개 인스턴스(1월~12월), KST 같은 시각. '계속'이면 12개월치 |
 | TC-DB-SER-02 | 매월 31일 | 31일 없는 달 건너뜀 / 말일(-1)은 매달 생성 |
 | TC-DB-SER-03 | 매주 화·목, 10회 | 정확히 10개, 이후 extend_series가 더 만들지 않음 |
 | TC-DB-SER-04 | extend_series 2번 실행 | 중복 0 (series_index 고유) |
@@ -294,6 +294,9 @@
 | TC-DB-SER-10 | 시리즈 수정 알림 | 일정 5개가 바뀌어도 알림 1번(묶음 키) |
 | TC-DB-SER-11 | 지원하지 않는 rrule(FREQ=DAILY) | VALIDATION_FAILED |
 | TC-DB-SER-12 | 0054로 만든 기존 매주 반복 | 마이그레이션 후 event_series에 이어 붙고 series_index 1..n |
+| TC-DB-SER-13 | update_series_plan: 2월 장소, 7·8월 취소, 출석 기록 있는 1월 시각 변경 | 2월·7월·8월 반영, 1월은 skipped_with_records, 알림 1번 |
+| TC-DB-SER-14 | copy_series_next_year(carry_month_places) | 2028년 12개, 2월만 하늘숲CC, 쉬는 달은 가져오지 않음(새 해는 모두 생성), next_of 연결 |
+| TC-DB-SER-15 | 회원이 update_series_plan | FORBIDDEN, get_series_plan은 허용 |
 
 ### 4.5 경기·레이팅 (FR-B01~B06, NFR-08)
 | ID | 상황 | 기대 |

@@ -26,6 +26,7 @@
 | 일정 만들기 장소·반복 | SCR-403 | `EventRepeat` (소스 `source/html/`) | `/event/new` | T-020b·c | T-020a |
 | 반복 수정·취소 범위 | SCR-403a | `EventScope` | 시트 | T-020d | T-020c |
 | 장소 관리 | SCR-438 | `Places` | `/club/places` | T-020b | – |
+| 연간 일정표 | SCR-439a | `YearPlan` | `/club/series/[id]` | T-020e | T-020d, T-043a(카드 틀) |
 | 기록 탭 | SCR-201 | `Record` | `/(tabs)/record` | T-035 | T-034, T-042 |
 | 랭킹 | SCR-301 | `Ranking` | `/(tabs)/rank` | T-036 | T-045(골프), T-053(레벨 아바타) |
 | 규칙 검색 | SCR-411 | `Rules` | `/rules` | T-061 | T-062(로컬 규칙), T-064(회칙 링크) |

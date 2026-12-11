@@ -77,12 +77,15 @@
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
 | `upsert_event` | event(jsonb) | event_id | 운영진. 단일 일정 생성·수정. `place_id`를 주면 장소를 복사, 없으면 직접 쓴 장소. 기존 일정 수정 시 반복 일정이면 `update_series`를 써야 함(이 RPC로 고치면 '이 일정만'과 같음, `overridden`에 항목 기록). recurrence를 주면 `create_series`로 넘김(호환) | A04 |
-| `create_series` | series(jsonb: rrule, dtstart_local, until_date?, max_count?, template) | {series_id, event_ids[]} | 운영진. 규칙 검사(core와 같은 벡터) → 매주 12주·매월 6개월 앞까지 인스턴스 생성. 생성 알림 1번 | A31 |
+| `create_series` | series(jsonb: rrule, dtstart_local, until_date?, max_count?, template) | {series_id, event_ids[]} | 운영진. 규칙 검사(core와 같은 벡터) → 끝 조건까지(1년이면 12회) 생성, '계속'이면 매주 12주·매월 12개월 앞까지. 생성 알림 1번 | A31 |
 | `update_series` | event_id, scope('this'\|'following'\|'all'), patch(jsonb), overwrite_overridden bool | {updated, recreated, cancelled, skipped_with_records} | 운영진. FR-A32 규칙. 미래 + 기록 없는 일정만. 규칙 변경이면 시리즈 분할. 알림 1번(`event.updated`, 묶음 키 series+버전) | A32 |
 | `cancel_event` | event_id, scope('this'\|'following'), reason? | {cancelled} | 운영진. 취소 표시, 'following'이면 시리즈 ended_at. 응답자에게 `event.cancelled` 알림 1번 | A32 |
+| `get_series_plan` | series_id | {series, items[{event_id, starts_at, place_name, tee_time, cancelled, overridden, has_records}]} | 회원(읽기). 연간 일정표 | A33 |
+| `update_series_plan` | series_id, items[{event_id, starts_at?, place_id?, place_name?, place_url?, tee_time?, cancel?}] | {updated, cancelled, skipped_with_records} | 운영진. 여러 회차를 한 트랜잭션으로 '이 일정만' 수정·취소, 알림 1번 | A33 |
+| `copy_series_next_year` | series_id, carry_month_places bool | {series_id, event_ids[]} | 운영진. 같은 규칙으로 다음 해 1월~12월(또는 같은 기간) 생성, next_of 연결 | A33 |
 | `preview_series` | rrule, dtstart_local, until_date?, max_count?, n | timestamptz[] | 회원 이상. 화면 미리보기용(서버 계산과 화면이 같은 결과인지 E2E로 확인) | A31 |
 | `upsert_place` / `archive_place` / `set_default_place` | place(jsonb) / place_id / place_id | place_id / void / void | 운영진. 20개 제한, 기본 1개. `upsert_place`에 `apply_to_future: true`면 그 장소를 쓰고 따로 안 바꾼 미래 일정의 장소 복사본도 갱신 | A30 |
-| pg_cron `extend_series` (매일 03:10 KST) | – | – | 끝나지 않은 시리즈를 매주 12주·매월 6개월 앞까지 이어서 생성. 멱등(`series_index` 고유) | A31 |
+| pg_cron `extend_series` (매일 03:10 KST) | – | – | 끝 조건이 '계속'인 시리즈를 매주 12주·매월 12개월 앞까지 이어서 생성. 멱등(`series_index` 고유) | A31 |
 | `rsvp` | event_id, status, idempotency_key | {status, waitlist_pos} | 정원 초과 시 waitlist. +XP(rsvp) | A05 |
 | `issue_attendance_qr` | event_id | {token, expires_at} | 운영진. 30초마다 갱신되는 서명 토큰 | A09 |
 | `check_in_qr` | token | {ok} | 회원 스캔 | A09 |
