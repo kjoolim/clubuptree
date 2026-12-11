@@ -1,0 +1,129 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.nav {
+  padding-block: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  width: min(1200px, 100%);
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+
+.brand {
+  text-decoration: none;
+  color: var(--color-ink);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.navLinks {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+}
+
+.navLinks a {
+  padding: 12px 14px;
+  color: var(--color-ink-muted);
+  text-decoration: none;
+  font-weight: 500;
+  min-height: var(--size-touch-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+.navActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.langLink,
+.loginLink {
+  padding: 12px 16px;
+  color: var(--color-ink);
+  text-decoration: none;
+  font-weight: 700;
+  min-height: var(--size-touch-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .nav {
+    gap: var(--space-2);
+  }
+
+  .brand {
+    flex: 1 1 auto;
+  }
+
+  .navLinks {
+    order: 2;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .navActions {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .langLink {
+    margin-left: auto;
+    font-weight: 500;
+    color: var(--color-ink-muted);
+  }
+}
+
+.footer {
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface);
+}
+
+.footerInner {
+  width: min(1200px, 100%);
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: center;
+  font-size: 15px;
+  color: var(--color-ink-muted);
+}
+
+.footerBrand {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.footerInner a {
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+
+.footerPrivacy {
+  font-weight: 700;
+}
+
+.footerOperator {
+  margin-left: auto;
+}
