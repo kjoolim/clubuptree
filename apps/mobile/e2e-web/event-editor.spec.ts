@@ -51,7 +51,9 @@ test.describe("일정 편집 (T-020a)", () => {
     await page.getByLabel("시작 날짜").fill(ymd(start));
     await page.getByLabel("시작 시간").fill("07:00");
     // 끝·티타임은 시작 시간을 따라간다(기본 3시간)
-    await expect(page.getByText("오전 10:00")).toBeVisible();
+    // 목록의 일정 시각("…오전 10:00:00")과 겹치지 않게 칸 값과 정확한 표시 글자로 본다
+    await expect(page.getByLabel("끝나는 시간")).toHaveValue("10:00");
+    await expect(page.getByText("오전 10:00", { exact: true })).toBeVisible();
     await page.getByLabel("장소", { exact: true }).fill("자이 CC");
     await page.getByLabel("지도 링크").fill("https://map.naver.com/p/e2e");
     await page.getByLabel("정원").fill("24");
@@ -60,7 +62,8 @@ test.describe("일정 편집 (T-020a)", () => {
     await page.getByLabel("코스·매장").fill("자이 CC 동·서");
     await page.getByLabel("첫 티타임").fill("07:12");
     await page.getByRole("button", { name: "박총무" }).click();
-    await expect(page.getByText("오전 7:12")).toBeVisible();
+    await expect(page.getByLabel("첫 티타임")).toHaveValue("07:12");
+    await expect(page.getByText("오전 7:12", { exact: true })).toBeVisible();
 
     await captureFull(page, "SCR-403-tournament-full.png");
 
