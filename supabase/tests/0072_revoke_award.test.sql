@@ -103,8 +103,8 @@ select is(
   (select count(*)::int from audit_logs
    where club_id = (select club_id from tmp_club)
      and action = 'award.revoke'
-     and target->>'grant_id' = (select grant_id from tmp_grant)::text
-     and target->>'reason' = '잘못 확정'),
+     and target = (select grant_id from tmp_grant)::text
+     and after->>'reason' = '잘못 확정'),
   1,
   '감사 로그'
 );
@@ -122,7 +122,7 @@ select is(
   (select count(*)::int from audit_logs
    where club_id = (select club_id from tmp_club)
      and action = 'award.revoke'
-     and target->>'grant_id' = (select grant_id from tmp_grant)::text),
+     and target = (select grant_id from tmp_grant)::text),
   1,
   '멱등 시 감사 로그 중복 없음'
 );

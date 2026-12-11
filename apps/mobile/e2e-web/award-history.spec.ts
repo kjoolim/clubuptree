@@ -21,9 +21,13 @@ test("SCR-437 수상 이력에서 시상 취소를 연다", async ({ page }) => 
     mockup: "Ranking",
   });
 
-  await page.getByRole("button", { name: /시상 취소/ }).first().click();
+  await page.getByRole("button", { name: "롱기스트 · 강지훈 시상 취소" }).click();
   await expect(page.getByRole("heading", { name: "시상을 취소할까요?" })).toBeVisible();
-  await expect(page.getByLabel("취소 사유")).toBeVisible();
+  const reason = page.getByLabel("취소 사유");
+  await expect(reason).toBeVisible();
+  await reason.fill("잘못 확정했어요");
+  await expect(page.getByRole("button", { name: "시상 취소", exact: true })).toBeEnabled();
+  await page.waitForTimeout(400);
 
   await captureWithMockup(page, {
     name: "SCR-437-revoke",

@@ -44,15 +44,15 @@ begin
     v_grant.club_id,
     v_uid,
     'award.revoke',
+    v_grant.id::text,
+    jsonb_build_object('status', v_grant.status),
     jsonb_build_object(
-      'grant_id', v_grant.id,
+      'status', 'revoked',
+      'reason', v_reason,
       'award_type_id', v_grant.award_type_id,
       'user_id', v_grant.user_id,
-      'event_id', v_grant.event_id,
-      'reason', v_reason
-    ),
-    jsonb_build_object('status', v_grant.status),
-    jsonb_build_object('status', 'revoked')
+      'event_id', v_grant.event_id
+    )
   );
 end;
 $$;
