@@ -97,9 +97,9 @@ describe("SCR-012b 이미 가입된 이메일 (T-010d, 목업 AccountLink)", () 
       stage: "confirm",
       createdAt: 0,
     });
-    const { findByRole, getByText, getByRole } = await renderScreen();
-    expect(await findByRole("header", { name: "이미 가입된 이메일이에요" })).toBeTruthy();
-    expect(getByText("minjun@example.com")).toBeTruthy();
+    const { findByText, getByText, getByRole } = await renderScreen();
+    expect(await findByText("minjun@example.com")).toBeTruthy();
+    expect(getByRole("header", { name: "이미 가입된 이메일이에요" })).toBeTruthy();
     expect(
       getByText(/원래 방법으로 한 번 로그인하면 카카오 로그인을 같은 계정에 연결해요/),
     ).toBeTruthy();
