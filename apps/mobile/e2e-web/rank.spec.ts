@@ -13,19 +13,20 @@ type Row = {
   games: number;
   provisional: boolean;
   delta_30d: number;
+  wins?: number | null;
 };
 
-const PEOPLE: [string, number, number, number][] = [
-  ["박정훈", 1642, 24, 8.1],
-  ["이성민", 1618, 22, -3.2],
-  ["김도윤", 1597, 19, 15],
-  ["최현우", 1561, 25, 0],
-  ["", 1532, 21, 12.4],
-  ["정태영", 1508, 18, -6.7],
+const PEOPLE: [string, number, number, number, number][] = [
+  ["박정훈", 1642, 24, 8.1, 18],
+  ["이성민", 1618, 22, -3.2, 16],
+  ["김도윤", 1597, 19, 15, 13],
+  ["최현우", 1561, 25, 0, 15],
+  ["", 1532, 21, 12.4, 14],
+  ["정태영", 1508, 18, -6.7, 9],
 ];
 
 function mockupBoard(me: Row["user"]): Row[] {
-  const rows = PEOPLE.map(([name, value, games, delta], i): Row => ({
+  const rows = PEOPLE.map(([name, value, games, delta, wins], i): Row => ({
     rank: i + 1,
     user: name
       ? { id: `b0000000-0000-4000-8000-00000000000${i + 1}`, nickname: name }
@@ -34,6 +35,7 @@ function mockupBoard(me: Row["user"]): Row[] {
     games,
     provisional: false,
     delta_30d: delta,
+    wins,
   }));
   rows.push({
     rank: null,
@@ -79,10 +81,10 @@ test.describe("랭킹 (SCR-301)", () => {
 
     const myCard = page.getByRole("button", { name: /^내 순위, 5위 · 1,532/ });
     await expect(myCard).toBeVisible({ timeout: 15_000 });
-    await expect(myCard).toContainText("▲ 12.4 최근 30일 · 21경기");
+    await expect(myCard).toContainText("▲ 12.4 최근 30일 · 21경기 14승");
     await expect(page.getByRole("tab", { name: "2026 하반기 시즌", selected: true })).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "1위, 박정훈, 24경기, 1,642, ▲ 8.1" }),
+      page.getByRole("button", { name: "1위, 박정훈, 24경기 · 18승, 1,642, ▲ 8.1" }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /^5위, 나 \(김운영\)/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "오준서, 배치 중 · 3/10경기" })).toBeVisible();

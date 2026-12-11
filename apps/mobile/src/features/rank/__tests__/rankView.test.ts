@@ -1,5 +1,12 @@
 import type { LeaderboardRow } from "../api";
-import { displayName, formatDelta, formatScore, provisionalMin, rowMeta } from "../rankView";
+import {
+  displayName,
+  formatDelta,
+  gamesLine,
+  formatScore,
+  provisionalMin,
+  rowMeta,
+} from "../rankView";
 
 const t = (key: string, opts?: Record<string, unknown>) =>
   opts && Object.keys(opts).length ? `${key}:${JSON.stringify(opts)}` : key;
@@ -43,6 +50,15 @@ describe("rankView (SCR-301, 목업 Ranking)", () => {
       'rank.provisionalGolf:{"n":1,"min":3}',
     );
     expect(provisionalMin("elo")).toBe(10);
+  });
+
+  it("승수가 있으면 줄은 '24경기 · 18승', 카드는 '24경기 18승', 골프는 라운드만", () => {
+    expect(rowMeta(row({ wins: 18 }), "elo", t)).toBe('rank.gamesWins:{"count":24,"wins":18}');
+    expect(gamesLine(row({ wins: 18 }), "elo", t, "card")).toBe(
+      'rank.gamesWinsCard:{"count":24,"wins":18}',
+    );
+    expect(rowMeta(row({ wins: 0 }), "elo", t)).toBe('rank.gamesWins:{"count":24,"wins":0}');
+    expect(rowMeta(row({ wins: null }), "handicap_screen", t)).toBe('rank.rounds:{"count":24}');
   });
 
   it("내 줄은 '나 (이름)'", () => {

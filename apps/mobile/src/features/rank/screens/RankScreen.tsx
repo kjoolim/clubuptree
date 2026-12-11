@@ -112,7 +112,7 @@ export function RankScreen() {
         })
       : [
           delta.text === "–" ? null : t("rank.myDelta", { delta: delta.text }),
-          gamesLine(mine, metric, tr),
+          gamesLine(mine, metric, tr, "card"),
         ]
           .filter(Boolean)
           .join(" · ");
