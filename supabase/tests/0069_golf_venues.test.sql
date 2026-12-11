@@ -67,12 +67,12 @@ select ok(
 select is(
   (select name from public.search_golf_venues('솔빛레이크컨트리클럽', 'field', null, false, 5) limit 1),
   '솔빛레이크CC',
-  "'솔빛레이크컨트리클럽'으로 찾으면 솔빛레이크CC"
+  '''솔빛레이크컨트리클럽''으로 찾으면 솔빛레이크CC'
 );
 select is(
   (select name from public.search_golf_venues('솔빛 레이크 CC', 'field', null, false, 5) limit 1),
   '솔빛레이크CC',
-  "'솔빛 레이크 CC'로 찾아도 솔빛레이크CC"
+  '''솔빛 레이크 CC''로 찾아도 솔빛레이크CC'
 );
 select is(
   (select array_agg(c->>'name' order by ord) from public.search_golf_venues('솔빛', 'field', null, false, 5) s,
@@ -98,7 +98,7 @@ select is(
 select throws_ok(
   $$select * from public.search_golf_venues('레이크', null, null, true, 20)$$,
   'P0001', 'VALIDATION_FAILED',
-  "'우리 클럽이 간 곳'은 클럽이 있어야 한다"
+  '''우리 클럽이 간 곳''은 클럽이 있어야 한다'
 );
 
 -- TC-GV-05: 직접 쓰기 거부
@@ -158,7 +158,7 @@ select ok(
 select is(
   (select array_agg(name) from public.search_golf_venues('', 'field', (select club from tmp_c), true, 20)),
   array['하늘레이크CC'],
-  "'우리 클럽이 간 곳'은 장소에 연결한 골프장"
+  '''우리 클럽이 간 곳''은 장소에 연결한 골프장'
 );
 select is(
   (select name from public.search_golf_venues('레이크', 'field', (select club from tmp_c), false, 20) limit 1),
