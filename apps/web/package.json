@@ -1,0 +1,30 @@
+{
+  "name": "@clubuptree/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "pnpm tokens:css && next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/gen-tokens-css.test.mjs src/lib/i18n.test.mjs",
+    "tokens:css": "node scripts/gen-tokens-css.mjs",
+    "e2e": "playwright test e2e/landing.spec.ts",
+    "e2e:capture": "playwright test e2e/landing-capture.spec.ts"
+  },
+  "dependencies": {
+    "next": "^15.5.7",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@clubuptree/config": "workspace:^",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2"
+  }
+}

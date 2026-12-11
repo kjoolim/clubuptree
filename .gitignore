@@ -6,6 +6,8 @@ node_modules/
 dist/
 build/
 .expo/
+.next/
+out/
 .turbo/
 *.tsbuildinfo
 coverage/

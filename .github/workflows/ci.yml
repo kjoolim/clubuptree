@@ -63,6 +63,12 @@ jobs:
           test -f apps/mobile/dist/manifest.json
           bash scripts/check-web-bundle.sh apps/mobile/dist
 
+      - name: apps/web Next.js build smoke (T-080)
+        env:
+          NEXT_PUBLIC_SITE_URL: https://clubuptree.app
+          NEXT_PUBLIC_APP_URL: https://app.clubuptree.app
+        run: pnpm --filter @clubuptree/web build
+
   deno-edge-tests:
     name: deno · edge function tests
     runs-on: ubuntu-latest

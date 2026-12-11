@@ -88,7 +88,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       favicon: "./assets/images/favicon.png",
       name: "ClubUpTree",
       shortName: "클럽업트리",
-      description: "동호회의 기록이 자라는 나무",
+      description:
+        "단톡방 대신 기록이 쌓이는 동호회. 골프·족구 일정, 조편성, 경기 기록, 랭킹, 회비를 한곳에서.",
       themeColor: "#1e7a4c",
       backgroundColor: "#f6f8f6",
     },
