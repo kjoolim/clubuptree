@@ -38,6 +38,7 @@ test.describe("골프장 고르기 (T-049, SCR-438a)", () => {
     await navigateInApp(page, "/record");
     await navigateInApp(page, "/match/new/golf");
     await page.getByRole("button", { name: "골프장 고르기" }).click();
+    await page.getByRole("button", { name: "필드" }).click();
 
     await page.getByLabel("골프장 이름", { exact: true }).fill("레이크");
     const rows = page.getByRole("button", { name: /레이크(CC|GC), / });
@@ -115,7 +116,7 @@ test.describe("골프장 고르기 (T-049, SCR-438a)", () => {
     await page.getByRole("button", { name: "골프장 고르기" }).click();
     await searchAndOpen(page, "하늘", "하늘레이크CC");
     await page.getByRole("button", { name: "하늘레이크CC 선택" }).click();
-    await expect(page.getByLabel("코스", { exact: true })).toHaveValue("하늘레이크CC");
+    await expect(page.getByLabel("코스·매장", { exact: true })).toHaveValue("하늘레이크CC");
     await expect(page.getByRole("button", { name: "레이크우드CC, 기본 장소" })).toHaveAttribute(
       "aria-pressed",
       "true",
