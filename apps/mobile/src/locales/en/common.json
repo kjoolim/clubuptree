@@ -131,7 +131,8 @@
     "members": {
       "title": "Members",
       "error": "Could not load members",
-      "toggleRole": "Change role"
+      "toggleRole": "Change role",
+      "adminHint": "Tap a row to edit the display name or remove the member"
     },
     "displayName": {
       "title": "Name in this club",
@@ -321,6 +322,45 @@
         "invalid": "Please check what you entered",
         "failed": "Could not save. Please try again shortly"
       }
+    },
+    "manage": {
+      "title": "Members · join requests",
+      "detailTitle": "Member details",
+      "pendingSection": "Join requests {{count}}",
+      "pendingEmpty": "No pending requests",
+      "pendingCard": "Join request from {{name}}",
+      "pendingHint": "Rejected requests are removed right away. Only admins see request details.",
+      "membersSection": "{{count}} members",
+      "joinMessage": "Message",
+      "approve": "Approve",
+      "reject": "Decline",
+      "approveA11y": "Approve {{name}}",
+      "rejectA11y": "Decline {{name}}",
+      "approved": "Membership approved",
+      "rejected": "Join request declined",
+      "openMember": "Open {{name}}",
+      "displayName": "Display name",
+      "saveName": "Save display name",
+      "nameSaved": "Display name saved",
+      "roleSection": "App role",
+      "makeAdmin": "Make admin",
+      "makeMember": "Make member",
+      "roleSaved": "Role updated",
+      "removeSection": "Remove from club",
+      "removeHint": "They only see that they left the club. The reason stays with admins.",
+      "removeReason": "Reason",
+      "removeReasonPlaceholder": "Admin-only note",
+      "blockRejoin": "Block rejoining",
+      "remove": "Remove",
+      "removeA11y": "Remove {{name}}",
+      "removed": "Removed from the club",
+      "memberGone": "This member is no longer listed",
+      "forbidden": "Admins only",
+      "error": "Couldn't complete that. Try again in a moment",
+      "requestedMinutes": "{{count}} min ago",
+      "requestedHours": "{{count}} hr ago",
+      "requestedYesterday": "Yesterday",
+      "requestedDays": "{{count}} days ago"
     }
   },
   "invites": {

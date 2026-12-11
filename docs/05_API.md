@@ -82,6 +82,7 @@
 | `preview_invite` | code | {club 공개 정보, member_count, requires_bylaw_consent, bylaw_summary} | 로그인 전 호출 가능(anon) | A02 |
 | `accept_invite` | code, bylaw_version_id?, display_name? | {status: 'active'\|'pending', restored: bool} | 회칙 동의 필요 시 version_id, 실명 필수 클럽이면 display_name 필수. 만료·폐기 코드 → `INVITE_INVALID`, 재가입 차단 → `REJOIN_BLOCKED`. 예전 회원이면 기존 행을 되살려 기록·레벨 이어받기(`restored: true`) | A02, A14, A15, F06 |
 | `approve_member` / `reject_member` | club_id, user_id | void | 운영진 | A02 |
+| `list_pending_members` | club_id | [{user_id, name, display_name?, join_message?, requested_at}] | 운영진. 가입 대기(`pending`) 목록 | A02 |
 | `set_member_role` | club_id, user_id, role | void | Owner만 admin 지정. 감사로그 | A03 |
 | `set_display_name` | club_id, user_id, display_name | void | 본인 또는 운영진(타인 수정) | A14 |
 | `leave_club` | club_id | void | Owner는 `OWNER_MUST_TRANSFER` 오류. 미납 회비는 응답에 안내만 | A15 |

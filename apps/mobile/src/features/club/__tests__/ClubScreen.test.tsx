@@ -111,11 +111,15 @@ describe("SCR-401 ClubScreen (T-007b ①)", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "회원 초대하기" }));
     await fireEvent.press(screen.getByRole("button", { name: "일정" }));
     await fireEvent.press(screen.getByRole("button", { name: "클럽 설정" }));
+    await fireEvent.press(
+      screen.getByRole("button", { name: "회원 관리 · 가입 승인, 승인 대기 2명" }),
+    );
     await fireEvent.press(screen.getByRole("button", { name: "다른 클럽으로 바꾸기 · 새 클럽" }));
     expect(mockPush.mock.calls.map((c) => c[0])).toEqual([
       `/club/invites?clubId=${CLUB}&clubName=${encodeURIComponent("위시티 굿샷")}&memberCount=12`,
       "/events",
       "/club/settings",
+      "/club/members/manage",
       "/club/switch",
     ]);
   });

@@ -233,7 +233,7 @@ export function ClubScreen() {
                 ? t("club.menu.manageMembersPending", { count: summary.pendingCount })
                 : t("club.menu.manageMembers")
             }
-            onPress={go("/club/members")}
+            onPress={go("/club/members/manage")}
           />
           <MenuRow title={t("club.menu.roster")} onPress={go("/club/roster")} />
           <MenuRow title={t("club.menu.duesLedger")} onPress={go("/dues")} />

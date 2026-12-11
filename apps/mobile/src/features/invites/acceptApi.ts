@@ -23,20 +23,5 @@ export async function acceptInvite(input: {
   return resultSchema.parse(data);
 }
 
-export async function approveMember(clubId: string, userId: string) {
-  const supabase = getSupabase();
-  const { error } = await supabase.rpc('approve_member', {
-    p_club_id: clubId,
-    p_user_id: userId,
-  });
-  if (error) throw error;
-}
-
-export async function rejectMember(clubId: string, userId: string) {
-  const supabase = getSupabase();
-  const { error } = await supabase.rpc('reject_member', {
-    p_club_id: clubId,
-    p_user_id: userId,
-  });
-  if (error) throw error;
-}
+/** @deprecated T-014a — `membersApi`의 approveMember/rejectMember를 쓴다 */
+export { approveMember, rejectMember } from '../club/membersApi';

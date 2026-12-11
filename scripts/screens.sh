@@ -60,6 +60,8 @@ npx playwright test e2e-web/club-tab.spec.ts
 npx playwright test e2e-web/club-info.spec.ts
 # T-015a 활성 클럽 KeyValueStore 복원(새로고침). 클럽 전환만 하고 데이터를 바꾸지 않는다
 npx playwright test e2e-web/active-club.spec.ts
+# T-014a/T-017a 가입 승인·회원 상세(시드 대기 회원 13·14를 바꾸므로 데이터 의존 E2E 뒤)
+npx playwright test e2e-web/member-manage.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
 npx playwright test e2e-web/me-logout.spec.ts
 popd > /dev/null
