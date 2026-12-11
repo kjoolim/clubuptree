@@ -69,6 +69,14 @@ const GOLF: Shot[] = [
   { scr: "SCR-403", title: "일정 만들기", path: "/event/new" },
 ];
 
+const LOGIN: Shot = {
+  scr: "SCR-003",
+  title: "로그인",
+  path: "/login",
+  mockup: "Login",
+  ready: /비밀번호 없이 바로 시작해요/,
+};
+
 async function settle(page: Page, ready?: RegExp) {
   if (ready)
     await expect(page.getByText(ready).filter({ visible: true }).first()).toBeVisible({
@@ -132,6 +140,11 @@ async function captureAll(page: Page, shots: Shot[]) {
 test.describe("화면 대조 캡처", () => {
   test.beforeAll(() => {
     if (!anonKey) throw new Error("SUPABASE_ANON_KEY가 필요해요 (scripts/screens.sh 참고)");
+  });
+
+  test("로그인 화면 (로그아웃 상태)", async ({ page }) => {
+    await page.goto("/login");
+    await captureAll(page, [LOGIN]);
   });
 
   test("족구 클럽 화면", async ({ page }) => {
