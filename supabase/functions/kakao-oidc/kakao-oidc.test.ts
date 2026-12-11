@@ -161,11 +161,57 @@ Deno.test('readConfig는 세 값이 모두 있어야 하고 redirect 목록을 �
     KAKAO_CLIENT_SECRET: 's',
     KAKAO_REDIRECT_URIS: ' https://a.example/auth/kakao , http://localhost:8081/auth/kakao,',
   };
-  assertEquals(readConfig((key) => env[key]), {
+  const noop = () => {};
+  assertEquals(readConfig((key) => env[key], noop), {
     restApiKey: 'k',
     clientSecret: 's',
     redirectUris: ['https://a.example/auth/kakao', 'http://localhost:8081/auth/kakao'],
   });
-  assertEquals(readConfig((key) => (key === 'KAKAO_CLIENT_SECRET' ? undefined : env[key])), null);
-  assertEquals(readConfig(() => undefined), null);
+  assertEquals(
+    readConfig((key) => (key === 'KAKAO_CLIENT_SECRET' ? undefined : env[key]), noop),
+    null,
+  );
+  assertEquals(readConfig(() => undefined, noop), null);
+});
+
+Deno.test('비밀값이 비면 서버 로그에 빈 secret 이름만 남기고 값은 남기지 않는다', () => {
+  const env: Record<string, string> = {
+    KAKAO_REST_API_KEY: 'rest-key-VALUE-1234',
+    KAKAO_CLIENT_SECRET: '   ',
+    KAKAO_REDIRECT_URIS: ' , ,',
+  };
+  const logs: string[] = [];
+  assertEquals(
+    readConfig(
+      (key) => env[key],
+      (m) => logs.push(m),
+    ),
+    null,
+  );
+  assertEquals(logs.length, 1);
+  assert(logs[0].includes('KAKAO_CLIENT_SECRET'));
+  assert(logs[0].includes('KAKAO_REDIRECT_URIS'));
+  assert(!logs[0].includes('KAKAO_REST_API_KEY'));
+  assert(!logs[0].includes('rest-key-VALUE-1234'));
+
+  const all: string[] = [];
+  readConfig(
+    () => undefined,
+    (m) => all.push(m),
+  );
+  assertEquals(all, [
+    'kakao-oidc KAKAO_NOT_CONFIGURED missing secrets: KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET, KAKAO_REDIRECT_URIS',
+  ]);
+
+  const ok: string[] = [];
+  readConfig(
+    (key) =>
+      ({
+        KAKAO_REST_API_KEY: 'k',
+        KAKAO_CLIENT_SECRET: 's',
+        KAKAO_REDIRECT_URIS: REDIRECT,
+      })[key],
+    (m) => ok.push(m),
+  );
+  assertEquals(ok, []);
 });
