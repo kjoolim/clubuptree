@@ -893,7 +893,7 @@
       }
     },
     "golf": {
-      "title": "Record golf round",
+      "title": "Log a golf round",
       "ruleBanner": "After partners confirm, your club handicap updates",
       "roundKind": "Round type",
       "kind": {
@@ -909,7 +909,6 @@
       },
       "par": "Par",
       "companions": "Playing partners",
-      "me": "Me",
       "addCompanion": "+ Add",
       "soloHint": "You can save without partners",
       "companionScoresHint": "Tap a partner to enter their score",
@@ -921,11 +920,9 @@
       "padHoles": "By hole",
       "holeByHole": "Score by hole",
       "hole": "Hole {{n}}",
-      "mulligan": "Mulligan used",
+      "mulligan": "Used 1 mulligan",
       "mulliganHint": "Recorded as a local-rules round",
       "saveAndRequest": "Save and ask partners to confirm",
-      "saveSolo": "Saved without partner confirmation",
-      "fixHint": "Enter course and scores to save",
       "error": "Couldn’t save the round",
       "validationFailed": "Some fields aren’t valid",
       "pendingTitle": "Waiting for confirmation",
@@ -937,7 +934,35 @@
         "par": "Check par",
         "gross": "Enter a score for every player",
         "noClub": "Pick a club first"
-      }
+      },
+      "close": "Close",
+      "rules": "Rules",
+      "rulesSheet": {
+        "title": "Golf round rules",
+        "confirm": "Confirmation",
+        "range": "Score range"
+      },
+      "recentCourses": "Recent courses",
+      "parInline": "Par",
+      "parValue": "Par {{n}}",
+      "parButton": "Par {{n}}, change",
+      "parMinus": "Lower par by 1",
+      "parPlus": "Raise par by 1",
+      "companionChip": "Enter {{name}}'s score",
+      "companionSheet": {
+        "title": "Add partners",
+        "hint": "Pick who played with you (up to {{max}})",
+        "empty": "No members to pick"
+      },
+      "scoreOf": "{{name}}'s score",
+      "noScore": "Not entered",
+      "unknownMember": "Member",
+      "holeMinus": "{{hole}}: minus 1",
+      "holePlus": "{{hole}}: plus 1",
+      "clubRule": "· Club rule",
+      "saveOnly": "Save",
+      "saving": "Saving…",
+      "savedSolo": "Saved without partners"
     },
     "detail": {
       "title": "Match detail",
