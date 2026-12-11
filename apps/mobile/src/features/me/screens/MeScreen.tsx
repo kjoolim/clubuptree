@@ -17,6 +17,7 @@ import { useTheme } from '../../../ui/theme';
 import { fetchAccountStatus, unlinkProvider } from '../../account/api';
 import { useClubStore } from '../../club/clubStore';
 import { listMyClubs } from '../../club/membersApi';
+import { selectActiveClub } from '../../club/selectActiveClub';
 import { logout } from '../logout';
 import {
   DEFAULT_DISPLAY_PREFS,
@@ -136,7 +137,7 @@ export function MeScreen() {
   const queryClient = useQueryClient();
   const { ready, session, user, profile, signOut, saveProfileSetup, linkProvider, authProviders } =
     useAuth();
-  const { activeClubId, setActiveClubId, clubs: storeClubs, setClubs } = useClubStore();
+  const { activeClubId, clubs: storeClubs, setClubs } = useClubStore();
 
   const [sheet, setSheet] = useState<Sheet>(null);
   const [nickname, setNickname] = useState('');
@@ -273,7 +274,8 @@ export function MeScreen() {
   const lastMethod = linked.length <= 1;
 
   function openClubProfile(clubId: string) {
-    setActiveClubId(clubId);
+    if (user) void selectActiveClub(user.id, clubId);
+    else useClubStore.getState().setActiveClubId(clubId);
     router.push('/club/display-name' as Href);
   }
 
