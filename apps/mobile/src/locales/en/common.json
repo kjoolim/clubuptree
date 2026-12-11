@@ -670,6 +670,7 @@
       "notGoing": "Not going",
       "maybe": "Maybe",
       "attendance": "Take attendance",
+      "scanQr": "Check in with QR",
       "standings": "Tournament standings",
       "bulkResults": "Bulk score entry",
       "edit": "Edit event",
@@ -723,14 +724,17 @@
       "confirmed": "{{attended}} present · {{noShows}} no-shows",
       "error": "Could not save attendance",
       "qrHint": "Members scan this code to check in. It refreshes every 30 seconds.",
-      "qrCode": "Attendance QR token",
+      "qrCode": "Attendance QR code",
       "expires": "Expires {{at}}"
     },
     "scan": {
       "title": "QR check-in",
-      "hint": "Enter or scan the token shown on the admin phone.",
-      "token": "Attendance token",
-      "placeholder": "Paste token",
+      "back": "Back",
+      "hint": "Scan the QR on the admin phone, or paste the code.",
+      "camera": "Scan with camera",
+      "cameraUnavailable": "Camera isn't available. Paste the code instead.",
+      "token": "Attendance code",
+      "placeholder": "Paste code",
       "submit": "Check in",
       "ok": "Checked in",
       "error": "Check-in failed"
@@ -1505,6 +1509,7 @@
       "empty": "No upcoming events",
       "create": "Create event",
       "open": "Open {{title}}",
+      "scanQr": "Check in with QR",
       "rsvpFailed": "Couldn't send your reply. Please try again"
     },
     "setup": {

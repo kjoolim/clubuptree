@@ -670,6 +670,7 @@
       "notGoing": "불참",
       "maybe": "미정",
       "attendance": "출석 체크",
+      "scanQr": "QR로 출석",
       "standings": "월례회 순위",
       "bulkResults": "성적 일괄 입력",
       "edit": "일정 수정",
@@ -722,15 +723,18 @@
       "confirm": "출석 확정",
       "confirmed": "출석 {{attended}}명 · 노쇼 {{noShows}}명",
       "error": "출석을 저장하지 못했어요",
-      "qrHint": "회원이 이 코드를 스캔하면 출석됩니다. 30초마다 갱신됩니다.",
-      "qrCode": "출석 QR 토큰",
+      "qrHint": "회원이 이 코드를 스캔하면 출석돼요. 30초마다 바뀌어요.",
+      "qrCode": "출석 QR 코드",
       "expires": "만료 {{at}}"
     },
     "scan": {
       "title": "QR 출석",
-      "hint": "운영진 화면에 보이는 토큰을 입력하거나 스캔하세요.",
-      "token": "출석 토큰",
-      "placeholder": "토큰 붙여넣기",
+      "back": "뒤로",
+      "hint": "운영진 화면에 보이는 QR을 찍거나, 코드를 붙여 넣으세요.",
+      "camera": "카메라로 스캔",
+      "cameraUnavailable": "카메라를 쓸 수 없어요. 코드를 붙여 넣어 주세요.",
+      "token": "출석 코드",
+      "placeholder": "코드 붙여넣기",
       "submit": "출석하기",
       "ok": "출석 완료",
       "error": "출석에 실패했어요"
@@ -1505,6 +1509,7 @@
       "empty": "예정된 일정이 없어요",
       "create": "일정 만들기",
       "open": "{{title}} 일정 보기",
+      "scanQr": "QR로 출석",
       "rsvpFailed": "응답을 보내지 못했어요. 다시 눌러 주세요"
     },
     "setup": {

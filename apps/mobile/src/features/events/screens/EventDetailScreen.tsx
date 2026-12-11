@@ -232,8 +232,10 @@ export function EventDetailScreen() {
 
   const card = { backgroundColor: theme.colors.surface, borderRadius: theme.radius.md } as const;
 
-  const adminRows: { label: string; onPress: () => void }[] = [
-    { label: t('events.detail.attendance'), onPress: () => go('/attendance') },
+  // FLOW-03: 운영진은 명단/QR 표시(SCR-404), 회원은 QR 스캔(SCR-405) — T-022a
+  const actionRows: { label: string; onPress: () => void }[] = [
+    ...(isAdmin ? [{ label: t('events.detail.attendance'), onPress: () => go('/attendance') }] : []),
+    ...(!cancelled ? [{ label: t('events.detail.scanQr'), onPress: () => router.push('/scan' as Href) }] : []),
     ...(isAdmin && !cancelled ? [{ label: t('events.detail.edit'), onPress: () => go('/edit') }] : []),
     ...(isAdmin && !cancelled && !facilitator
       ? [{ label: t('events.detail.assignFacilitator'), onPress: () => go('/edit') }]
@@ -412,11 +414,13 @@ export function EventDetailScreen() {
           </View>
         ) : null}
 
-        <View style={{ ...card, overflow: 'hidden' }}>
-          {adminRows.map((r) => (
-            <ListRow key={r.label} title={r.label} onPress={r.onPress} />
-          ))}
-        </View>
+        {actionRows.length > 0 ? (
+          <View style={{ ...card, overflow: 'hidden' }}>
+            {actionRows.map((r) => (
+              <ListRow key={r.label} title={r.label} onPress={r.onPress} />
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
       <BottomActionBar
         status={status ? { text: t(status.key, status.params ?? {}), tone: status.tone } : undefined}

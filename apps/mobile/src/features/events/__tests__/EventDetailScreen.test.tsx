@@ -219,12 +219,26 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     expect(text).toContain(`https://app.test/event/${EVENT}`);
   });
 
-  it('족구 회원은 편성이 확정되기 전이면 편짜기 보기가 없다', async () => {
+  it('족구 회원은 편성이 확정되기 전이면 편짜기 보기가 없고 QR로 출석만 보인다', async () => {
     mockGet.mockResolvedValue(detail({ team_sheet_status: 'editing' }));
     await renderScreen();
     expect(screen.queryByRole('button', { name: '편짜기 보기' })).toBeNull();
     expect(screen.queryByRole('button', { name: '일정 수정' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '출석 체크' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'QR로 출석' })).toBeTruthy();
+  });
+
+  it('회원이 QR로 출석을 누르면 /scan으로 간다 (T-022a)', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'QR로 출석' }));
+    expect(mockPush).toHaveBeenCalledWith('/scan');
+  });
+
+  it('운영진은 출석 체크와 QR로 출석이 함께 보인다', async () => {
+    setClub('jokgu', 'owner');
+    await renderScreen();
     expect(screen.getByRole('button', { name: '출석 체크' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'QR로 출석' })).toBeTruthy();
   });
 
   it('족구 확정 편성은 편짜기 보기로 들어간다', async () => {
