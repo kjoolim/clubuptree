@@ -23,6 +23,7 @@ test.describe("코스 정보 등록·수정 제안 (T-049a, SCR-438b)", () => {
     await signIn(page, demoEmail(5));
     await pickClub(page, "위시티 자이 굿샷");
     await openSheet(page);
+    await page.getByRole("button", { name: "필드" }).click();
     await page.getByLabel("골프장 이름", { exact: true }).fill("솔빛");
     await page.getByRole("button", { name: /^솔빛레이크CC, / }).click();
     await expect(page.getByRole("button", { name: "직접 추가하기 ›" })).toHaveCount(0);
