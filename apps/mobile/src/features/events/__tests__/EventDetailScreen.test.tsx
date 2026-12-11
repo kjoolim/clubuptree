@@ -16,6 +16,8 @@ const mockRsvp = jest.fn();
 const mockCanMake = jest.fn();
 const mockPush = jest.fn();
 const mockShareText = jest.fn();
+const mockCancel = jest.fn();
+const mockListScope = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: {
@@ -31,6 +33,11 @@ jest.mock('../rsvpApi', () => ({
   getEventDetail: (...args: unknown[]) => mockGet(...args),
   rsvpEvent: (...args: unknown[]) => mockRsvp(...args),
   subscribeEventRsvps: () => () => undefined,
+}));
+
+jest.mock('../api', () => ({
+  cancelEvent: (...args: unknown[]) => mockCancel(...args),
+  listScopeEvents: (...args: unknown[]) => mockListScope(...args),
 }));
 
 jest.mock('../../teams/api', () => ({
@@ -277,5 +284,86 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     );
     await screen.findByText('일정을 불러오지 못했어요');
     expect(screen.getByRole('button', { name: '뒤로' })).toBeTruthy();
+  });
+});
+
+describe('일정 취소 (T-020d, FR-A32 ④)', () => {
+  const SERIES = 'a9999999-9999-4999-8999-999999999999';
+
+  beforeAll(async () => {
+    await setLocale('ko');
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(Date, 'now').mockReturnValue(NOW);
+    mockCanMake.mockResolvedValue(false);
+    mockShareText.mockResolvedValue('copied');
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('취소된 일정: 줄 긋고 사유를 보이며 응답·수정·취소를 막는다', async () => {
+    setClub('jokgu', 'owner');
+    mockGet.mockResolvedValue(
+      detail({}, { cancelled_at: '2026-12-09T00:00:00Z', cancel_reason: '우천', series_id: SERIES }),
+    );
+    await renderScreen();
+    expect(screen.getByText('취소됨')).toBeTruthy();
+    expect(screen.getByText('취소된 일정이에요 · 우천')).toBeTruthy();
+    expect(screen.getByText('취소된 일정이라 응답할 수 없어요')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '참석' }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    expect(screen.queryByRole('button', { name: '일정 수정' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '일정 취소' })).toBeNull();
+  });
+
+  it('반복 일정: 이후 일정 모두 취소를 고르고 사유와 함께 보낸다', async () => {
+    setClub('jokgu', 'owner');
+    mockGet.mockResolvedValue(detail({}, { series_id: SERIES }));
+    mockListScope.mockResolvedValue([
+      { id: EVENT, startsAt: '2026-12-12T06:00:00.000Z', seriesIndex: 3, overridden: false, responders: ['u1', 'u2'] },
+      { id: 'e4', startsAt: '2026-12-19T06:00:00.000Z', seriesIndex: 4, overridden: true, responders: ['u3'] },
+    ]);
+    mockCancel.mockResolvedValue({ cancelled: 2, skipped_with_records: 0 });
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '일정 취소' }));
+    expect(screen.getByText('반복 일정을 취소해요')).toBeTruthy();
+    expect(mockListScope).toHaveBeenCalledWith(SERIES, expect.any(Date));
+    await waitFor(() =>
+      expect(screen.getByText('참석 응답한 2명에게 취소 알림을 보내요.')).toBeTruthy(),
+    );
+    await fireEvent.press(
+      screen.getByRole('radio', { name: '이후 일정 모두 취소, 12월 12일부터 2개를 취소하고 반복을 끝내요' }),
+    );
+    expect(screen.getByText('참석 응답한 3명에게 취소 알림을 보내요.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('취소 사유 (선택)'), '연말 휴식');
+    await fireEvent.press(screen.getAllByRole('button', { name: '일정 취소' }).at(-1)!);
+    expect(mockCancel).toHaveBeenCalledWith(EVENT, 'following', '연말 휴식');
+    expect(await screen.findByText('일정 2개를 취소했어요')).toBeTruthy();
+  });
+
+  it('반복이 아닌 일정은 범위 없이 취소한다', async () => {
+    setClub('jokgu', 'owner');
+    mockGet.mockResolvedValue(detail());
+    mockCancel.mockResolvedValue({ cancelled: 1, skipped_with_records: 0 });
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '일정 취소' }));
+    expect(screen.getByText('일정을 취소할까요?')).toBeTruthy();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.getByText('참석 응답한 15명에게 취소 알림을 보내요.')).toBeTruthy();
+    await fireEvent.press(screen.getAllByRole('button', { name: '일정 취소' }).at(-1)!);
+    expect(mockCancel).toHaveBeenCalledWith(EVENT, 'this', '');
+    expect(mockListScope).not.toHaveBeenCalled();
+  });
+
+  it('회원에게는 일정 취소가 없다', async () => {
+    setClub('jokgu', 'member');
+    mockGet.mockResolvedValue(detail());
+    await renderScreen();
+    expect(screen.queryByRole('button', { name: '일정 취소' })).toBeNull();
   });
 });

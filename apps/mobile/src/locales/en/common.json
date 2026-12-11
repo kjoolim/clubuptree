@@ -336,6 +336,14 @@
       "waitlist_promoted": {
         "title": "Promoted from waitlist",
         "body": "{{title}}"
+      },
+      "updated": {
+        "title": "Event changed",
+        "body": "{{title}}"
+      },
+      "cancelled": {
+        "title": "Event cancelled",
+        "body": "{{title}}"
       }
     }
   },
@@ -582,11 +590,17 @@
         "not_going": "You're not going",
         "maybe": "You answered maybe",
         "waitlist": "It's full. You're #{{pos}} on the waitlist",
-        "closed": "Replies are closed"
+        "closed": "Replies are closed",
+        "cancelled": "Cancelled — responses are closed"
       },
       "shareRsvp": "Reply here",
       "shareCopied": "Copied. Paste it in your group chat",
-      "shareFailed": "Couldn't share. Please try again"
+      "shareFailed": "Couldn't share. Please try again",
+      "cancel": "Cancel event",
+      "cancelledBanner": "This event was cancelled",
+      "cancelledReason": "This event was cancelled · {{reason}}",
+      "cancelledDone": "Event cancelled",
+      "cancelledMany": "Cancelled {{count}} events"
     },
     "attendance": {
       "title": "Attendance",
@@ -700,7 +714,55 @@
       "noUpcoming": "No upcoming events",
       "error": "Couldn't load repeating events",
       "retry": "Try again",
-      "back": "Back"
+      "back": "Back",
+      "end": "End",
+      "endLabel": "End {{title}}",
+      "endAsk": "End this repeating event?",
+      "endHint": "We'll cancel the remaining {{count}} events from {{date}} and stop making new ones. People who responded will be notified.",
+      "endConfirm": "End",
+      "endClose": "Close",
+      "ended": "Ended {{title}}"
+    },
+    "cancelledBadge": "Cancelled",
+    "scope": {
+      "editTitle": "Edit repeating event",
+      "cancelTitle": "Cancel this event?",
+      "cancelSeriesTitle": "Cancel repeating event",
+      "changed": "Changed: {{items}}",
+      "item": {
+        "place": "Place {{from}} → {{to}}",
+        "time": "Time {{from}} → {{to}}",
+        "date": "Date {{from}} → {{to}}",
+        "capacity": "Capacity {{from}} → {{to}}",
+        "title": "Title",
+        "duration": "End time",
+        "deadline": "RSVP deadline",
+        "round": "Round·course",
+        "tee": "Tee time",
+        "facilitators": "Host"
+      },
+      "itemsJoin": ", ",
+      "date": "{{month}}/{{day}}",
+      "option": {
+        "this": "This event",
+        "thisCancel": "Cancel this event only",
+        "following": "This and following events",
+        "all": "All upcoming events",
+        "cancelFollowing": "Cancel all following events"
+      },
+      "thisHint": "Only {{date}} changes",
+      "followingHint": "{{count}} events from {{date}}",
+      "keptHint": "{{count}} separately edited events stay as they are",
+      "allHint": "Past events and events with records don't change",
+      "cancelThisHint": "Skip {{date}} only. The repeat continues",
+      "cancelFollowingHint": "Cancel {{count}} events from {{date}} and end the repeat",
+      "reason": "Reason (optional)",
+      "reasonPlaceholder": "e.g. Course closed",
+      "notify": "We'll notify {{count}} people who responded.",
+      "notifyCancel": "We'll tell {{count}} people who responded that it's cancelled.",
+      "save": "Save",
+      "confirmCancel": "Cancel event",
+      "close": "Close"
     }
   },
   "match": {

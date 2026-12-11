@@ -336,6 +336,14 @@
       "waitlist_promoted": {
         "title": "대기에서 참석으로",
         "body": "{{title}}"
+      },
+      "updated": {
+        "title": "일정 변경",
+        "body": "{{title}}"
+      },
+      "cancelled": {
+        "title": "일정 취소",
+        "body": "{{title}}"
       }
     }
   },
@@ -582,11 +590,17 @@
         "not_going": "불참으로 응답했어요",
         "maybe": "미정으로 응답했어요",
         "waitlist": "정원이 차서 대기 {{pos}}번째예요",
-        "closed": "응답이 마감됐어요"
+        "closed": "응답이 마감됐어요",
+        "cancelled": "취소된 일정이라 응답할 수 없어요"
       },
       "shareRsvp": "참석 응답은 여기서 해 주세요",
       "shareCopied": "글을 복사했어요. 단톡방에 붙여 넣으세요",
-      "shareFailed": "공유하지 못했어요. 다시 해 주세요"
+      "shareFailed": "공유하지 못했어요. 다시 해 주세요",
+      "cancel": "일정 취소",
+      "cancelledBanner": "취소된 일정이에요",
+      "cancelledReason": "취소된 일정이에요 · {{reason}}",
+      "cancelledDone": "일정을 취소했어요",
+      "cancelledMany": "일정 {{count}}개를 취소했어요"
     },
     "attendance": {
       "title": "출석 체크",
@@ -700,7 +714,55 @@
       "noUpcoming": "남은 일정이 없어요",
       "error": "반복 일정을 불러오지 못했어요",
       "retry": "다시 불러오기",
-      "back": "뒤로"
+      "back": "뒤로",
+      "end": "끝내기",
+      "endLabel": "{{title}} 끝내기",
+      "endAsk": "반복 일정을 끝낼까요?",
+      "endHint": "{{date}}부터 남은 {{count}}개를 취소하고 더 만들지 않아요. 참석 응답한 사람에게 알려요.",
+      "endConfirm": "끝내기",
+      "endClose": "닫기",
+      "ended": "{{title}} 반복을 끝냈어요"
+    },
+    "cancelledBadge": "취소됨",
+    "scope": {
+      "editTitle": "반복 일정을 수정해요",
+      "cancelTitle": "일정을 취소할까요?",
+      "cancelSeriesTitle": "반복 일정을 취소해요",
+      "changed": "바뀐 것: {{items}}",
+      "item": {
+        "place": "장소 {{from}} → {{to}}",
+        "time": "시간 {{from}} → {{to}}",
+        "date": "날짜 {{from}} → {{to}}",
+        "capacity": "정원 {{from}} → {{to}}",
+        "title": "제목",
+        "duration": "끝나는 시간",
+        "deadline": "참석 마감",
+        "round": "라운드·코스",
+        "tee": "티오프",
+        "facilitators": "진행자"
+      },
+      "itemsJoin": ", ",
+      "date": "{{month}}월 {{day}}일",
+      "option": {
+        "this": "이 일정만",
+        "thisCancel": "이 일정만 취소",
+        "following": "이 일정과 이후 일정",
+        "all": "앞으로의 모든 일정",
+        "cancelFollowing": "이후 일정 모두 취소"
+      },
+      "thisHint": "{{date}}만 바꿔요",
+      "followingHint": "{{date}}부터 {{count}}개",
+      "keptHint": "따로 고친 일정 {{count}}개는 그대로 둬요",
+      "allHint": "지난 일정과 기록은 바뀌지 않아요",
+      "cancelThisHint": "{{date}}만 쉬어요. 반복은 그대로예요",
+      "cancelFollowingHint": "{{date}}부터 {{count}}개를 취소하고 반복을 끝내요",
+      "reason": "취소 사유 (선택)",
+      "reasonPlaceholder": "예: 골프장 사정",
+      "notify": "참석 응답한 {{count}}명에게 변경 알림을 보내요.",
+      "notifyCancel": "참석 응답한 {{count}}명에게 취소 알림을 보내요.",
+      "save": "저장",
+      "confirmCancel": "일정 취소",
+      "close": "닫기"
     }
   },
   "match": {

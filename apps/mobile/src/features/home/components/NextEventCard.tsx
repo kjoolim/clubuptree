@@ -103,7 +103,10 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
   const label = nextEventLabel(ev.rsvp_deadline, now);
   const closed = ev.rsvp_deadline ? new Date(ev.rsvp_deadline).getTime() < now : false;
   const mine = event.my_rsvp?.status;
-  const status = responseStatus(mine, event.my_rsvp?.waitlist_pos, closed);
+  const cancelled = Boolean(ev.cancelled_at);
+  const status = cancelled
+    ? { key: "events.detail.status.cancelled", tone: "muted" as const, params: undefined }
+    : responseStatus(mine, event.my_rsvp?.waitlist_pos, closed);
   const highlighted: RsvpStatus = mine === "waitlist" ? "going" : (mine ?? "going");
 
   return (
@@ -123,7 +126,14 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
         onPress={() => router.push(`/event/${ev.id}` as Href)}
         style={{ marginTop: theme.space[1] }}
       >
-        <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+        <Text
+          accessibilityRole="header"
+          style={{
+            ...theme.text.title,
+            color: cancelled ? theme.colors.inkMuted : theme.colors.ink,
+            textDecorationLine: cancelled ? "line-through" : "none",
+          }}
+        >
           {ev.title}
         </Text>
         <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
@@ -183,7 +193,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
               label={t(`events.detail.${s === "not_going" ? "notGoing" : s}`)}
               variant={highlighted === s ? "primary" : "secondary"}
               selected={mine === s || (s === "going" && mine === "waitlist")}
-              disabled={busy || closed}
+              disabled={busy || closed || cancelled}
               onPress={() => void respond(s)}
             />
           </View>

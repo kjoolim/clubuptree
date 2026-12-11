@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { deviceTimeZone } from '../../../lib/datetime';
+import { deviceTimeZone, utcToZoned } from '../../../lib/datetime';
 import { getSiteUrl } from '../../../lib/env';
 import { shareText } from '../../../lib/platform/shareImage';
 import { Badge } from '../../../ui/Badge';
@@ -17,6 +17,8 @@ import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
 import { useClubStore } from '../../club/clubStore';
 import { canMakeTeams } from '../../teams/api';
+import { cancelEvent, listScopeEvents, type ScopeEvent } from '../api';
+import { ScopeSheet, type SheetScope } from '../components/ScopeSheet';
 import {
   deadlineState,
   eventShareText,
@@ -27,6 +29,7 @@ import {
   timeRangeLabel,
   visibleAttendees,
 } from '../eventDetailView';
+import { scopeCounts } from '../scopeForm';
 import { getEventDetail, rsvpEvent, subscribeEventRsvps, type RsvpStatus } from '../rsvpApi';
 
 type Detail = Awaited<ReturnType<typeof getEventDetail>>;
@@ -50,6 +53,9 @@ export function EventDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // FR-A32 일정 취소 (SCR-403a 취소 범위)
+  const [cancelAsk, setCancelAsk] = useState(false);
+  const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -100,6 +106,37 @@ export function EventDetailScreen() {
     }
   }
 
+  function askCancel() {
+    const seriesId = detail?.event.series_id;
+    setCancelAsk(true);
+    if (seriesId) {
+      void listScopeEvents(seriesId, new Date())
+        .then(setScopeEvents)
+        .catch(() => setScopeEvents([]));
+    }
+  }
+
+  async function confirmCancel(scope: SheetScope, reason: string) {
+    if (!id) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const res = await cancelEvent(id, scope === 'cancelFollowing' ? 'following' : 'this', reason);
+      setCancelAsk(false);
+      setNotice(
+        res.cancelled > 1
+          ? t('events.detail.cancelledMany', { count: res.cancelled })
+          : t('events.detail.cancelledDone'),
+      );
+      await reload();
+    } catch {
+      setCancelAsk(false);
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!detail) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -125,7 +162,11 @@ export function EventDetailScreen() {
   const deadline = deadlineState(ev.rsvp_deadline, Date.now(), tz, locale);
   const closed = deadline?.closed ?? false;
   const pairing = pairingAction({ sport, canPair, sheetStatus: detail.team_sheet_status });
-  const status = responseStatus(mine, detail.my_rsvp?.waitlist_pos, closed);
+  const cancelled = Boolean(ev.cancelled_at);
+  const upcoming = new Date(ev.starts_at).getTime() > Date.now();
+  const status = cancelled
+    ? { key: 'events.detail.status.cancelled', tone: 'muted' as const, params: undefined }
+    : responseStatus(mine, detail.my_rsvp?.waitlist_pos, closed);
   const { shown, more } = visibleAttendees(detail.going, expanded);
   const kind = (KINDS as readonly string[]).includes(ev.kind) ? ev.kind : 'regular';
   const facilitator = detail.facilitators[0];
@@ -191,11 +232,16 @@ export function EventDetailScreen() {
 
   const card = { backgroundColor: theme.colors.surface, borderRadius: theme.radius.md } as const;
 
-  const adminRows: { label: string; path: string }[] = [
-    { label: t('events.detail.attendance'), path: '/attendance' },
-    ...(isAdmin ? [{ label: t('events.detail.edit'), path: '/edit' }] : []),
-    ...(isAdmin && !facilitator ? [{ label: t('events.detail.assignFacilitator'), path: '/edit' }] : []),
+  const adminRows: { label: string; onPress: () => void }[] = [
+    { label: t('events.detail.attendance'), onPress: () => go('/attendance') },
+    ...(isAdmin && !cancelled ? [{ label: t('events.detail.edit'), onPress: () => go('/edit') }] : []),
+    ...(isAdmin && !cancelled && !facilitator
+      ? [{ label: t('events.detail.assignFacilitator'), onPress: () => go('/edit') }]
+      : []),
+    ...(isAdmin && !cancelled && upcoming ? [{ label: t('events.detail.cancel'), onPress: askCancel }] : []),
   ];
+  const pivotDate = utcToZoned(ev.starts_at, tz).date;
+  const responders = detail.going_count + detail.waitlist_count + detail.maybe_count;
   const tournamentRows: { label: string; href: string }[] =
     ev.kind === 'tournament'
       ? [
@@ -229,11 +275,32 @@ export function EventDetailScreen() {
         }}
       >
         <View style={{ gap: theme.space[2], alignItems: 'flex-start' }}>
-          <Badge label={t(`events.kind.${kind}`)} variant="brand-soft" />
-          <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+          <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
+            <Badge label={t(`events.kind.${kind}`)} variant="brand-soft" />
+            {cancelled ? <Badge label={t('events.cancelledBadge')} /> : null}
+          </View>
+          <Text
+            accessibilityRole="header"
+            style={{
+              ...theme.text.title,
+              color: cancelled ? theme.colors.inkMuted : theme.colors.ink,
+              textDecorationLine: cancelled ? 'line-through' : 'none',
+            }}
+          >
             {ev.title}
           </Text>
         </View>
+
+        {cancelled ? (
+          <Banner
+            tone="warning"
+            message={
+              ev.cancel_reason
+                ? t('events.detail.cancelledReason', { reason: ev.cancel_reason })
+                : t('events.detail.cancelledBanner')
+            }
+          />
+        ) : null}
 
         {notice ? <Banner tone="info" message={notice} /> : null}
         {error ? <Banner tone="danger" message={t('events.detail.error')} /> : null}
@@ -347,7 +414,7 @@ export function EventDetailScreen() {
 
         <View style={{ ...card, overflow: 'hidden' }}>
           {adminRows.map((r) => (
-            <ListRow key={r.label} title={r.label} onPress={() => go(r.path)} />
+            <ListRow key={r.label} title={r.label} onPress={r.onPress} />
           ))}
         </View>
       </ScrollView>
@@ -358,8 +425,23 @@ export function EventDetailScreen() {
           onPress: () => void respond(s),
           variant: mine === s ? 'primary' : 'secondary',
           selected: mine === s,
-          disabled: busy || closed,
+          disabled: busy || closed || cancelled,
         }))}
+      />
+      <ScopeSheet
+        visible={cancelAsk}
+        mode="cancel"
+        isSeries={Boolean(ev.series_id)}
+        pivotDate={pivotDate}
+        scopes={['this', 'cancelFollowing']}
+        countsFor={(scope) =>
+          ev.series_id
+            ? scopeCounts(scopeEvents, ev.id, scope === 'cancelFollowing' ? 'cancelFollowing' : 'this')
+            : { count: 1, kept: 0, notify: responders }
+        }
+        busy={busy}
+        onClose={() => setCancelAsk(false)}
+        onConfirm={(scope, reason) => void confirmCancel(scope, reason)}
       />
     </View>
   );

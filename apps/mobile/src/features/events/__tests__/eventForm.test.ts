@@ -164,6 +164,9 @@ describe('eventForm (T-020a)', () => {
         round_kind: null,
         course_name: null,
         tee_time: null,
+        series_id: null,
+        overridden: [],
+        cancelled_at: null,
         facilitator_ids: [],
       },
       TZ,
@@ -215,6 +218,9 @@ describe('eventForm (T-020a)', () => {
       round_kind: 'screen' as const,
       course_name: '골프존',
       tee_time: '2026-12-18T22:10:00.000Z',
+      series_id: null,
+      overridden: [],
+      cancelled_at: null,
       facilitator_ids: [MEMBER],
     };
     expect(formFromEvent(base, TZ)).toMatchObject({

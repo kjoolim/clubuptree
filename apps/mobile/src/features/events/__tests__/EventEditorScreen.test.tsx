@@ -12,6 +12,8 @@ const MEMBER = 'b2222222-2222-4222-8222-222222222222';
 const mockUpsert = jest.fn();
 const mockCreateSeries = jest.fn();
 const mockGetForEdit = jest.fn();
+const mockUpdateSeries = jest.fn();
+const mockListScope = jest.fn();
 const mockReplace = jest.fn();
 const mockListPlaces = jest.fn();
 let mockParams: { id?: string } = {};
@@ -29,6 +31,8 @@ jest.mock('../api', () => ({
   upsertEvent: (...args: unknown[]) => mockUpsert(...args),
   createSeries: (...args: unknown[]) => mockCreateSeries(...args),
   getEventForEdit: (...args: unknown[]) => mockGetForEdit(...args),
+  updateSeries: (...args: unknown[]) => mockUpdateSeries(...args),
+  listScopeEvents: (...args: unknown[]) => mockListScope(...args),
 }));
 
 jest.mock('../../../lib/datetime', () => ({
@@ -111,6 +115,8 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     mockUpsert.mockReset();
     mockCreateSeries.mockReset();
     mockGetForEdit.mockReset();
+    mockUpdateSeries.mockReset();
+    mockListScope.mockReset();
     mockReplace.mockReset();
     mockListPlaces.mockReset();
     mockListPlaces.mockResolvedValue([]);
@@ -194,6 +200,9 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
       round_kind: 'screen',
       course_name: null,
       tee_time: null,
+      series_id: null,
+      overridden: [],
+      cancelled_at: null,
       facilitator_ids: [MEMBER],
     });
     mockUpsert.mockResolvedValue(EVENT);
@@ -207,6 +216,89 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     );
     expect(mockReplace).toHaveBeenCalledWith(`/event/${EVENT}`);
   }, 15000);
+
+  describe('반복 일정 수정 범위 (T-020d, FR-A32, SCR-403a)', () => {
+    const SERIES = 'a9999999-9999-4999-8999-999999999999';
+    const seriesEvent = {
+      id: EVENT,
+      club_id: CLUB,
+      kind: 'tournament',
+      title: '굿샷 월례회',
+      starts_at: '2099-02-20T22:30:00.000Z',
+      ends_at: null,
+      place_id: SOL,
+      place_name: '솔빛CC',
+      place_url: 'https://map.kakao.com/?q=sol',
+      capacity: 24,
+      rsvp_deadline: null,
+      round_kind: null,
+      course_name: null,
+      tee_time: null,
+      series_id: SERIES,
+      overridden: [],
+      cancelled_at: null,
+      facilitator_ids: [],
+    };
+
+    beforeEach(() => {
+      setClub('golf');
+      mockParams = { id: EVENT };
+      mockListPlaces.mockResolvedValue(PLACES);
+      mockGetForEdit.mockResolvedValue(seriesEvent);
+      mockListScope.mockResolvedValue([
+        { id: EVENT, startsAt: seriesEvent.starts_at, seriesIndex: 2, overridden: false, responders: ['u1'] },
+        { id: 'e3', startsAt: '2099-03-20T22:30:00.000Z', seriesIndex: 3, overridden: true, responders: ['u2'] },
+        { id: 'e4', startsAt: '2099-04-17T22:30:00.000Z', seriesIndex: 4, overridden: false, responders: ['u1', 'u3'] },
+      ]);
+      mockUpdateSeries.mockResolvedValue({ updated: 2, recreated: 0, cancelled: 0, skipped_with_records: 0 });
+    });
+
+    it('장소를 바꾸면 범위를 묻고, 이후 일정으로 저장한다', async () => {
+      const screen = await render(wrap(<EventEditorScreen />));
+      await waitFor(() => expect(screen.getByDisplayValue('굿샷 월례회')).toBeTruthy());
+      expect(mockListScope).toHaveBeenCalledWith(SERIES, expect.any(Date));
+      await fireEvent.press(screen.getByRole('button', { name: '하늘숲CC' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
+
+      expect(mockUpsert).not.toHaveBeenCalled();
+      expect(screen.getByText('events.scope.editTitle')).toBeTruthy();
+      expect(screen.getByText('events.scope.changed')).toBeTruthy();
+      expect(screen.getAllByRole('radio')).toHaveLength(3);
+      expect(screen.getByText('events.scope.notify')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('radio', { name: /^events.scope.option.following, / }));
+      expect(screen.getByRole('radio', { name: /^events.scope.option.following, / }).props.accessibilityState).toMatchObject({
+        checked: true,
+      });
+      // 따로 고친 3회차는 그대로 둔다
+      expect(screen.getByText('events.scope.followingHint. events.scope.keptHint')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'events.scope.save' }));
+      expect(mockUpdateSeries).toHaveBeenCalledWith(EVENT, 'following', {
+        place_id: SKY,
+        place_name: '하늘숲CC',
+        place_url: null,
+      });
+      expect(mockReplace).toHaveBeenCalledWith(`/event/${EVENT}`);
+    }, 15000);
+
+    it('날짜를 옮기면 이 일정만 고를 수 있다', async () => {
+      const screen = await render(wrap(<EventEditorScreen />));
+      await waitFor(() => expect(screen.getByDisplayValue('굿샷 월례회')).toBeTruthy());
+      await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-02-28');
+      await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
+      expect(screen.getAllByRole('radio')).toHaveLength(1);
+      await fireEvent.press(screen.getByRole('button', { name: 'events.scope.save' }));
+      expect(mockUpdateSeries).toHaveBeenCalledWith(EVENT, 'this', { date: '2099-02-28' });
+    }, 15000);
+
+    it('바꾼 게 없으면 묻지 않고 일정 상세로 돌아간다', async () => {
+      const screen = await render(wrap(<EventEditorScreen />));
+      await waitFor(() => expect(screen.getByDisplayValue('굿샷 월례회')).toBeTruthy());
+      await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
+      expect(screen.queryByText('events.scope.editTitle')).toBeNull();
+      expect(mockUpdateSeries).not.toHaveBeenCalled();
+      expect(mockReplace).toHaveBeenCalledWith(`/event/${EVENT}`);
+    }, 15000);
+  });
 
   it('새 일정은 기본 장소가 미리 골라지고, 다른 저장 장소나 직접 입력으로 바꿀 수 있다 (FR-A30)', async () => {
     setClub('golf');
@@ -280,6 +372,9 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
       round_kind: null,
       course_name: null,
       tee_time: null,
+      series_id: null,
+      overridden: [],
+      cancelled_at: null,
       facilitator_ids: [],
     });
     const screen = await render(wrap(<EventEditorScreen />));
