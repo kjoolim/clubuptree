@@ -1,5 +1,12 @@
 import type { ClubTerm, ClubTitle } from "../termsApi";
-import { initialTerm, moveTitle, officersValid, shortDate, termPeriod } from "../termView";
+import {
+  initialTerm,
+  moveTitle,
+  officersValid,
+  presidentIsOwner,
+  shortDate,
+  termPeriod,
+} from "../termView";
 
 const t = (key: string, o?: Record<string, unknown>) => `${key}:${JSON.stringify(o ?? {})}`;
 
@@ -49,5 +56,13 @@ describe("termView (T-120)", () => {
     expect(officersValid([tr], TITLES, "active")).toBe(false);
     expect(officersValid([tr], TITLES, "planned")).toBe(true);
     expect(officersValid([owner, second], TITLES, "planned")).toBe(false);
+  });
+
+  it("지금 임기 회장은 클럽 회장만, 다음 임기 회장은 누구나 적어 둔다", () => {
+    const owner = { user_id: "u1", title_id: "own" };
+    const other = { user_id: "u2", title_id: "own" };
+    expect(presidentIsOwner([owner], TITLES, "active", ["u1"])).toBe(true);
+    expect(presidentIsOwner([other], TITLES, "active", ["u1"])).toBe(false);
+    expect(presidentIsOwner([other], TITLES, "planned", ["u1"])).toBe(true);
   });
 });

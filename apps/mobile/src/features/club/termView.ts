@@ -63,3 +63,17 @@ export function officersValid(
   const owners = officers.filter((o) => ownerIds.has(o.title_id)).length;
   return status === "active" ? owners === 1 : owners <= 1;
 }
+
+/** 서버 규칙: 지금 임기 회장 직책은 클럽 회장(앱 Owner)만. 다음 임기는 누구나 적어 둘 수 있다 */
+export function presidentIsOwner(
+  officers: OfficerDraft[],
+  titles: ClubTitle[],
+  status: ClubTerm["status"] | "new",
+  ownerUserIds: string[],
+): boolean {
+  if (status !== "active") return true;
+  const ownerIds = new Set(titles.filter((x) => x.is_owner).map((x) => x.id));
+  return officers
+    .filter((o) => ownerIds.has(o.title_id))
+    .every((o) => ownerUserIds.includes(o.user_id));
+}

@@ -26,9 +26,9 @@ import {
   type ClubTerm,
   type ClubTitle,
 } from "../termsApi";
-import { activeTitles, officersValid, type OfficerDraft } from "../termView";
+import { activeTitles, officersValid, presidentIsOwner, type OfficerDraft } from "../termView";
 
-type Member = { user_id: string; name: string };
+type Member = { user_id: string; name: string; role: "owner" | "admin" | "member" };
 
 /** SCR-433 편집(운영진): 임기 이름·기간과 운영진 지정 (FR-A23, 05_API create_term·update_term·set_term_officers) */
 export function TermEditScreen() {
@@ -62,7 +62,7 @@ export function TermEditScreen() {
         ]);
         if (!alive) return;
         setTitles(activeTitles(titleRows));
-        setMembers(memberRows.map((m) => ({ user_id: m.user_id, name: m.name })));
+        setMembers(memberRows.map((m) => ({ user_id: m.user_id, name: m.name, role: m.role })));
         setHasActive(terms.some((x) => x.status === "active"));
         const current = id ? (terms.find((x) => x.id === id) ?? null) : null;
         if (current) {
@@ -118,6 +118,9 @@ export function TermEditScreen() {
     if (!name.trim()) return setError(t("terms.form.nameError"));
     if (!startsOn || (endsOn && endsOn < startsOn)) return setError(t("terms.form.dateError"));
     if (!officersValid(officers, titles, status)) return setError(t("terms.form.ownerRequired"));
+    const ownerUserIds = members.filter((m) => m.role === "owner").map((m) => m.user_id);
+    if (!presidentIsOwner(officers, titles, status, ownerUserIds))
+      return setError(t("terms.form.ownerMustBeCurrent"));
     setBusy(true);
     try {
       const input = { name: name.trim(), starts_on: startsOn, ends_on: endsOn || null };

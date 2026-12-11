@@ -1696,6 +1696,7 @@
       "activeHint": "This only changes the officer record. Change app roles in Members.",
       "newHint": "If a term is running, this becomes the next term. Roles move over at handover.",
       "ownerRequired": "The current term needs exactly one president",
+      "ownerMustBeCurrent": "Only the current club president can hold the president title this term. Hand over the club to change it",
       "nameError": "Enter a term name",
       "dateError": "End date must be on or after the start date",
       "saveError": "Couldn't save. Try again later"
