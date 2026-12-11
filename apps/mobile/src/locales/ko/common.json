@@ -1807,6 +1807,82 @@
     "chooseNone": "골프장을 골라 주세요",
     "open": "골프장 고르기",
     "linked": "연결한 골프장",
-    "unlink": "연결 끊기"
+    "unlink": "연결 끊기",
+    "register": "코스 정보 등록",
+    "suggestAdd": "코스 추가 제안하기",
+    "suggest": "코스 정보가 틀렸나요? 수정 제안",
+    "addVenuePrompt": "찾는 곳이 없나요?",
+    "addVenue": "직접 추가하기 ›",
+    "unverified": "확인 전",
+    "unverifiedCourses": "확인 전 코스 정보예요. 운영팀이 확인하고 있어요."
+  },
+  "courseEdit": {
+    "registerTitle": "코스 정보 등록",
+    "suggestTitle": "코스 수정 제안",
+    "addVenueTitle": "골프장 직접 추가",
+    "back": "뒤로",
+    "publicData": "(공공데이터)",
+    "intro": "이 골프장의 코스를 처음 등록해요.",
+    "introMuted": "등록하면 다른 클럽도 함께 써요.",
+    "colName": "코스 이름",
+    "colHoles": "홀",
+    "colPar": "파",
+    "namePlaceholder": "예: 레이크",
+    "rowName": "코스 {{n}} 이름",
+    "rowHoles": "코스 {{n}} 홀 수",
+    "rowPar": "코스 {{n}} 파",
+    "rowRemove": "코스 {{n}} 지우기",
+    "addRow": "+ 코스 추가",
+    "total": "합계 {{n}}홀",
+    "match": " · 공공데이터 홀 수와 같아요 ✓",
+    "mismatch": " · 공공데이터는 {{n}}홀이에요. 맞는지 한 번 더 봐 주세요",
+    "later": "틀린 곳이 있으면 나중에 '수정 제안'으로 고칠 수 있어요. 운영팀이 확인해요.",
+    "submitPick": "등록하고 고르기",
+    "submit": "등록하기",
+    "memberNoCourses": "코스 정보는 클럽 운영진이 등록해요. 코스 추가를 제안할 수도 있어요.",
+    "rowError": {
+      "name": "코스 이름을 1–20자로 넣어 주세요",
+      "duplicate": "같은 이름의 코스가 있어요",
+      "holes": "홀은 9 또는 18이에요",
+      "par": "파를 확인해 주세요 (9홀 27–40, 18홀 54–80)"
+    },
+    "errors": {
+      "forbidden": "코스 등록과 골프장 추가는 클럽 운영진이 할 수 있어요.",
+      "rateLimited": "오늘은 더 보낼 수 없어요. 하루 10건까지예요.",
+      "hasCourses": "이미 코스가 있어요. 수정 제안으로 고쳐 주세요.",
+      "duplicate": "이미 있는 골프장이에요.",
+      "invalid": "입력한 내용을 확인해 주세요.",
+      "failed": "보내지 못했어요. 잠시 뒤 다시 해 주세요."
+    },
+    "suggest": {
+      "intro": "고칠 내용을 보내면 운영팀이 확인하고 반영해요.",
+      "current": "지금 코스",
+      "kind": {
+        "add_course": "코스 추가",
+        "rename": "이름 바꾸기",
+        "par": "파 고치기",
+        "archive": "코스 닫기",
+        "close_venue": "폐업"
+      },
+      "course": "어느 코스",
+      "newName": "새 이름",
+      "newPar": "새 파",
+      "note": "메모 (선택)",
+      "closeVenueHint": "이 골프장이 문을 닫았다고 알려요.",
+      "submit": "제안 보내기",
+      "sent": "제안을 보냈어요. 운영팀이 확인하면 반영돼요.",
+      "pending": "운영팀 확인을 기다리는 중 {{n}}건"
+    },
+    "addVenue": {
+      "name": "골프장 이름",
+      "sido": "시도",
+      "sidoPlaceholder": "예: 경기",
+      "sigungu": "시군구",
+      "sigunguPlaceholder": "예: 양주시",
+      "holes": "홀 수",
+      "hint": "직접 추가한 골프장은 운영팀이 확인하기 전까지 '확인 전'으로 보여요.",
+      "submit": "추가하기",
+      "findExisting": "검색에서 찾기"
+    }
   }
 }

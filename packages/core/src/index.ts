@@ -140,3 +140,14 @@ export {
   pickFront,
 } from './golf/venueCourses.js';
 export type { CourseCombo, CoursePick, VenueCourse } from './golf/venueCourses.js';
+export {
+  canSubmitCourses,
+  COURSE_ENTRY_MAX,
+  COURSE_NAME_MAX,
+  courseEntryError,
+  courseEntryErrors,
+  defaultPar,
+  holeCheck,
+  initialCourseEntries,
+} from './golf/courseEntry.js';
+export type { CourseEntry, CourseEntryError, HoleCheck } from './golf/courseEntry.js';
