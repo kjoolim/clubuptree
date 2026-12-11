@@ -175,7 +175,9 @@
 |---|---|---|---|---|
 | Edge `roster-add` | club_id, members[{display_name, birth_year?, gender?, joined_year?, tags?, memo?}] | [{user_id}] | 운영진. 자리 계정 생성(서버 전용) + club_members + member_private. 붙여넣기·엑셀 가져오기도 이 함수 사용 | A21 |
 | `update_member_private` | club_id, user_id, patch | void | 운영진(본인은 읽기만) | A21, B16 |
-| `create_roster_link` | club_id, user_id(명부), expires_in_days | {url} | 운영진 | A22 |
+| `list_roster_members` | club_id | [{user_id, name, birth_year?, gender?, joined_year?}] | 운영진. 활성 명부(자리) 회원만 | A21, A22 |
+| `create_roster_link` | club_id, user_id(명부), expires_in_days | {url} | 운영진. 해당 클럽 활성 명부 회원만 | A22 |
+| `preview_roster_claim` | token | {club_id, club_name, member_name, expires_at} | 로그인 전 호출 가능(anon). 만료·사용됨 → `ROSTER_CLAIM_INVALID` | A22 |
 | `claim_roster_member` | token | {club_id, merged: true} | 로그인 사용자. 기록 병합(트랜잭션), `ROSTER_CLAIM_INVALID` | A22 |
 | `create_term` / `update_term` / `set_term_officers` | club_id, name, starts_on, ends_on? / term_id, patch{name, starts_on, ends_on} / term_id, officers[{user_id, title_id}] | term_id / void / void | 운영진. 지금 임기가 없으면 active, 있으면 planned로 만든다. 직책 이름·권한은 지정 시점 스냅샷으로 저장(지금·다음 임기 명단은 직책 이름 변경을 따라감). 지금 임기는 회장 직책 정확히 1명이고 그 사람은 지금 Owner(club_members.role=owner)여야 함(아니면 `VALIDATION_FAILED`), 다음 임기는 0~1명이고 아무 회원이나 적어 둘 수 있음. 마감(closed) 임기는 `INVALID_STATE`. 앱 권한(club_members.role)은 바꾸지 않는다(인수인계 A24) | A23 |
 | `upsert_club_title` | club_id, title{id?, name, role, sort_order} | title_id | 운영진. 회장 직책의 role 변경 불가 | A23 |

@@ -28,7 +28,7 @@
 | T-016 클럽 내 표시 이름 | 1 | 2 | 1 |
 | T-017 나가기·강퇴·재가입·Owner 넘기기 | 9 | 1 | 1 |
 | T-018 클럽 설정 화면 | 1 | 4 | 4 |
-| T-019 명부 회원·폐쇄 운영 | 7 | 5 | 1 |
+| T-019 명부 회원·폐쇄 운영 | 9 | 3 | 1 |
 | T-020 일정 스키마·생성 | 2 | 1 | 6 |
 | T-021 일정 목록·상세·참석 응답 | 5 | 1 | 2 |
 | T-022 출석 | 2 | 2 | 0 |
@@ -312,9 +312,9 @@
 | Edge `roster-add`(한 명·붙여넣기) | `supabase/functions/roster-add/`, `RosterScreen.tsx` | 클럽 탭 → 명부 `/club/roster` | `roster-add.test.ts` | 부분 | 엑셀 없음·스토어 의존 |
 | Edge `roster-add` 엑셀 | – | – | 없음 | 누락 | |
 | 명부 운영 시 초대·가입 차단 | `create_invite`/`accept_invite` 가드 | 해당 없음 | `0009_roster.test.sql` | 완료 | |
-| 명부 표시 배지 | `RosterScreen` `Badge` | `/club/roster` | 없음 | 부분 | 목록/경기 배지 약함 |
-| 계정 연결 링크 UI | `roster/api.ts` `createRosterLink`만 | 라우트 `/roster/claim/[token]`만 | 없음 | 부분 | 발급 버튼 없음 |
-| `claim_roster_member` | `0009_roster.sql`, claim 라우트 | 딥링크 `/roster/claim/{token}` | `0009_roster.test.sql` | 부분 | 발급 UI 없어 도달 어려움 |
+| 명부 표시 배지 | `RosterScreen` `Badge` | `/club/roster` | `RosterScreen.test.tsx` | 부분 | 명부 행 배지 완료. 경기·회원 목록 배지는 후속 |
+| 계정 연결 링크 UI | `list_roster_members` + `RosterScreen` 행 [보내기] | 클럽 탭 → `/club/roster` | `RosterScreen.test.tsx`, `roster-claim.spec.ts` | 완료 | T-019a |
+| `claim_roster_member` | `0009` + `RosterClaimScreen` 미리보기 | 딥링크 `/roster/claim/{token}` | `0009`·`0072`·`RosterClaimScreen.test.tsx` | 완료 | T-019a `preview_roster_claim` |
 | `merge_member_references()` | `0009_roster.sql` (+후속 확장) | 해당 없음 | `0009` ACL·smoke | 완료 | |
 | user_id 열 병합 목록 pgTAP | `0009_roster.test.sql` TC-DB-RS-04 | 해당 없음 | 동 파일 | 완료 | |
 | 명부 낀 경기 → 운영진 확인 확정 | `0042`/`0043`/`0048` placeholder 가드 | 경기 확정 플로우(M3) | `0043…RS-06`, `0048` | 완료 | |
