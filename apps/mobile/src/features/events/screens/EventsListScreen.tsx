@@ -39,6 +39,11 @@ export function EventsListScreen() {
         onPress={() => router.push('/event/new' as Href)}
         accessibilityLabel={t('events.editor.title')}
       />
+      <Button
+        label={t('events.plan.entry')}
+        variant="secondary"
+        onPress={() => router.push('/club/series' as Href)}
+      />
       <FlatList
         data={rows}
         keyExtractor={(item) => item.id}

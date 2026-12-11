@@ -42,6 +42,7 @@ npx playwright test e2e-web/rsvp-realtime.spec.ts
 # 5주 뒤부터 반복 일정을 만들어 "다음 일정"을 바꿀 수 있으니 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/series.spec.ts
 npx playwright test e2e-web/series-scope.spec.ts
+npx playwright test e2e-web/series-plan.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
 npx playwright test e2e-web/me-logout.spec.ts
 popd > /dev/null
