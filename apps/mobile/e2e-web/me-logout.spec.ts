@@ -1,12 +1,15 @@
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { anonKey, pickClub, signInOnce, supabaseUrl } from "./demo";
 
 // T-010b: 상단 바 아바타 → 내 정보(SCR-502) → 로그아웃 → 로그인 화면, 새로고침해도 로그아웃 유지 (FR-A00)
 // 서버 세션을 모두 끊으므로(scope global) scripts/screens.sh 맨 마지막에 돌린다.
+
+// T-010c에서 로그인 화면 문구가 바뀌어도 맞도록 카카오 버튼으로 로그인 화면을 알아본다
+const loginScreen = (page: Page) => page.getByRole("button", { name: /^카카오로/ });
 
 const outDir = join(resolve(__dirname, "../../.."), "artifacts/screens");
 
@@ -36,18 +39,18 @@ test("아바타로 내 정보에 들어가 로그아웃하면 새로고침해도
   await page.getByRole("button", { name: "로그아웃" }).last().click();
 
   await page.waitForURL("**/login");
-  await expect(page.getByText("클럽업트리 로그인")).toBeVisible();
+  await expect(loginScreen(page)).toBeVisible();
   expect(await page.evaluate((key) => localStorage.getItem(key), storageKey)).toBeNull();
 
   await page.reload();
-  await expect(page.getByText("클럽업트리 로그인")).toBeVisible();
+  await expect(loginScreen(page)).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/login");
 
   await page.goto("/me");
   await page.waitForURL("**/login");
   await page.goto("/");
   await page.waitForURL("**/login");
-  await expect(page.getByText("클럽업트리 로그인")).toBeVisible();
+  await expect(loginScreen(page)).toBeVisible();
 
   const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
     method: "POST",
