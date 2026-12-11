@@ -95,7 +95,9 @@ test.describe("골프장 고르기 (T-049, SCR-438a)", () => {
     await searchAndOpen(page, "솔빛", "솔빛레이크CC");
     await page.getByRole("button", { name: "솔빛레이크CC · 레이크/밸리 선택" }).click();
 
-    await expect(page.getByRole("button", { name: "솔빛레이크CC · 레이크/밸리 선택" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "솔빛레이크CC · 레이크/밸리 선택" })).toHaveCount(
+      0,
+    );
     await expect(page.getByText("연결한 골프장")).toBeVisible();
     await expect(page.getByLabel("첫째 코스 이름")).toHaveValue("레이크");
     await expect(page.getByLabel("둘째 코스 이름")).toHaveValue("밸리");
