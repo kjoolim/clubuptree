@@ -126,6 +126,16 @@ export async function getAwardHistory(
   if (error) throw error;
   return z.array(historyRowSchema).parse(data ?? []);
 }
+
+/** 시상 취소 (T-048 / FR-H03). 사유 trim 후 필수 */
+export async function revokeAward(grantId: string, reason: string): Promise<void> {
+  const trimmed = z.string().trim().min(1).max(200).parse(reason);
+  const { error } = await getSupabase().rpc('revoke_award', {
+    p_grant_id: grantId,
+    p_reason: trimmed,
+  });
+  if (error) throw error;
+}
 export type EventAward = {
   award_type_id: string;
   award_name: string;

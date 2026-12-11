@@ -99,6 +99,7 @@ insert into allow_list(sig) values
   ('preview_awards(p_event_id uuid, p_manual jsonb)'),
   ('confirm_awards(p_event_id uuid, p_grants jsonb, p_overrides jsonb)'),
   ('get_award_history(p_club_id uuid, p_user_id uuid, p_award_type_id uuid, p_from timestamp with time zone, p_to timestamp with time zone)'),
+  ('revoke_award(p_grant_id uuid, p_reason text)'),
   ('update_club(p_club_id uuid, p_patch jsonb)'),
   ('upsert_club_title(p_club_id uuid, p_title jsonb)'),
   ('reorder_club_titles(p_club_id uuid, p_title_ids uuid[])'),

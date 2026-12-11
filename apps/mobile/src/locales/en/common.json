@@ -1517,11 +1517,22 @@
     "history": {
       "title": "Award history",
       "hint": "Past grants. Next eligible date is visible to admins only.",
+      "hintAdmin": "Past grants. Admins can cancel a grant that was confirmed by mistake.",
       "row": "{{date}} · next eligible {{next}}",
       "empty": "No awards recorded yet",
       "error": "Could not load history",
       "export": "Export CSV",
-      "exportTitle": "Award history"
+      "exportTitle": "Award history",
+      "revoke": "Cancel",
+      "revokeRow": "Cancel {{award}} for {{name}}",
+      "revokeTitle": "Cancel this award?",
+      "revokeHint": "{{award}} · {{name}}",
+      "revokeReason": "Reason",
+      "revokeReasonPlaceholder": "e.g. Confirmed by mistake",
+      "revokeConfirm": "Cancel award",
+      "revokeClose": "Close",
+      "revokeError": "Could not cancel the award. Please try again",
+      "revoked": "Award cancelled"
     },
     "result": {
       "title": "Award results",

@@ -41,6 +41,7 @@ npx playwright test e2e-web/jokgu-input.spec.ts
 npx playwright test e2e-web/golf-groups.spec.ts
 npx playwright test e2e-web/teams.spec.ts
 npx playwright test e2e-web/tournament-results.spec.ts
+npx playwright test e2e-web/award-history.spec.ts
 npx playwright test e2e-web/rank.spec.ts
 npx playwright test e2e-web/golf-input.spec.ts
 npx playwright test e2e-web/rsvp-realtime.spec.ts
