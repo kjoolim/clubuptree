@@ -674,6 +674,7 @@
       "previewMore": "외 {{count}}개 · {{last}}까지",
       "previewForever": "이후로도 계속 이어져요",
       "dateWithYear": "{{year}}년 {{date}}",
+      "lastDate": "{{year}}년 {{month}}월 {{day}}일",
       "noteGolf": "티오프·조편성은 회차마다 따로 정해요.",
       "noteJokgu": "편짜기는 회차마다 따로 정해요.",
       "ctaYear": "1년 일정 만들기 · {{count}}개",

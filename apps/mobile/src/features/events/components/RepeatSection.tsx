@@ -17,7 +17,7 @@ import {
   type RepeatForm,
   type RepeatFreq,
 } from "../repeatForm";
-import { dateWithYear, monthlyModeLabel, previewDateLabels, type Translate } from "../repeatView";
+import { lastDateLabel, monthlyModeLabel, previewDateLabels, type Translate } from "../repeatView";
 
 /** 월요일부터 (목업 순서) */
 const WEEK: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
@@ -181,7 +181,7 @@ export function RepeatSection({ repeat, startDate, startTime, sport, error, onCh
                         ? t("events.repeat.previewForever")
                         : t("events.repeat.previewMore", {
                             count: preview.total - preview.first.length,
-                            last: dateWithYear(preview.last.slice(0, 10), i18n.language, t),
+                            last: lastDateLabel(preview.last.slice(0, 10), t),
                           })}
                     </Text>
                   ) : null}

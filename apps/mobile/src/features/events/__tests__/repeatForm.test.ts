@@ -13,7 +13,13 @@ import {
   withFreq,
   type RepeatForm,
 } from "../repeatForm";
-import { dateWithYear, monthlyModeLabel, previewDateLabels, ruleLabel } from "../repeatView";
+import {
+  dateWithYear,
+  lastDateLabel,
+  monthlyModeLabel,
+  previewDateLabels,
+  ruleLabel,
+} from "../repeatView";
 
 const CLUB = "c1111111-1111-4111-8111-111111111111";
 const MEMBER = "b2222222-2222-4222-8222-222222222222";
@@ -258,5 +264,11 @@ describe("repeatView 문구", () => {
       "2028년 1월 16일 (일)",
     ]);
     expect(dateWithYear("2027-12-19", "ko", ko)).toBe("2027년 12월 19일 (일)");
+  });
+
+  it("미리보기 마지막 날은 요일 없이 연·월·일", () => {
+    const t = (key: string, o?: Record<string, unknown>) =>
+      `${key}:${String(o?.year)}-${String(o?.month)}-${String(o?.day)}`;
+    expect(lastDateLabel("2027-02-07", t)).toBe("events.repeat.lastDate:2027-2-7");
   });
 });

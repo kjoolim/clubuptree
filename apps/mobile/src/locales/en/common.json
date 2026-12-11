@@ -674,6 +674,7 @@
       "previewMore": "{{count}} more · until {{last}}",
       "previewForever": "Keeps going after this",
       "dateWithYear": "{{date}}, {{year}}",
+      "lastDate": "{{month}}/{{day}}/{{year}}",
       "noteGolf": "Tee times and groups are set for each event.",
       "noteJokgu": "Teams are set for each event.",
       "ctaYear": "Create 1 year · {{count}}",

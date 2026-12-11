@@ -53,6 +53,15 @@ export function dateWithYear(date: string, locale: string, t: Translate): string
   });
 }
 
+/** 미리보기 마지막 날 '2027년 12월 19일' (요일 없이, 목업 EventRepeat) */
+export function lastDateLabel(date: string, t: Translate): string {
+  return t("events.repeat.lastDate", {
+    year: date.slice(0, 4),
+    month: Number(date.slice(5, 7)),
+    day: Number(date.slice(8, 10)),
+  });
+}
+
 /** 미리보기 줄 날짜: 첫 줄과 해가 바뀌는 줄에만 연도를 붙인다 (목업 EventRepeat) */
 export function previewDateLabels(dates: string[], locale: string, t: Translate): string[] {
   return dates.map((d, i) =>
