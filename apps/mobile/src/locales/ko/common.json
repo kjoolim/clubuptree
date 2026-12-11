@@ -84,7 +84,8 @@
       "otpSendFailed": "인증번호를 보내지 못했어요",
       "otpInvalid": "인증번호가 맞지 않아요",
       "oauthFailed": "로그인을 시작하지 못했어요",
-      "kakaoCancelled": "카카오 로그인을 취소했어요"
+      "kakaoCancelled": "카카오 로그인을 취소했어요",
+      "emailLinkRequired": "이미 가입된 이메일이에요. 원래 방법으로 로그인해서 연결해 주세요"
     },
     "kakaoCallback": {
       "loading": "로그인하는 중",
@@ -1405,13 +1406,7 @@
       "save": "저장",
       "saved": "닉네임을 바꿨어요",
       "saveError": "닉네임을 저장하지 못했어요",
-      "nicknameInvalid": "닉네임은 1~20자로 적어 주세요",
-      "provider": {
-        "kakao": "카카오로 로그인",
-        "google": "Google로 로그인",
-        "apple": "Apple로 로그인",
-        "email": "이메일로 로그인"
-      }
+      "nicknameInvalid": "닉네임은 1~20자로 적어 주세요"
     },
     "clubs": {
       "title": "내 클럽",
@@ -1462,6 +1457,55 @@
       "version": "클럽업트리 v{{version}} ({{env}})",
       "terms": "이용약관",
       "privacy": "개인정보처리방침"
+    },
+    "loginMethods": {
+      "title": "로그인 방법",
+      "titleWithEmail": "로그인 방법 · {{email}}",
+      "provider": {
+        "kakao": "카카오",
+        "google": "Google",
+        "apple": "Apple",
+        "email": "이메일 인증번호"
+      },
+      "linked": "연결됨",
+      "link": "연결하기",
+      "linkedA11y": "{{provider}} 연결됨, 누르면 연결 해제",
+      "linkA11y": "{{provider}} 연결하기",
+      "emailAvailable": "사용 가능",
+      "emailUnverified": "이메일 미확인",
+      "error": "로그인 방법을 불러오지 못했어요",
+      "linkFailed": "연결하지 못했어요. 다시 시도해 주세요",
+      "unlinkFailed": "연결을 해제하지 못했어요. 다시 시도해 주세요",
+      "unlinked": "{{provider}} 연결을 해제했어요",
+      "unlinkTitle": "{{provider}} 연결 해제",
+      "unlinkBody": "해제하면 {{provider}}로는 로그인할 수 없어요. 연결된 다른 방법으로 로그인해요",
+      "lastMethod": "마지막 로그인 방법은 해제할 수 없어요. 다른 방법을 먼저 연결해 주세요",
+      "unlink": "연결 해제",
+      "privacy": "이메일은 계정 확인·중복 가입 방지·계정 복구에만 쓰고, 나만 볼 수 있어요"
+    }
+  },
+  "accountLink": {
+    "title": "이미 가입된 이메일이에요",
+    "thisEmail": "이 이메일",
+    "body": "{{email}} 계정이 {{existing}}로 가입되어 있어요. 원래 방법으로 한 번 로그인하면 {{next}} 로그인을 같은 계정에 연결해요.",
+    "provider": {
+      "kakao": "카카오",
+      "google": "Google",
+      "apple": "Apple",
+      "email": "이메일 인증번호"
+    },
+    "whatHappens": "연결하면",
+    "keepData": "· 클럽·기록·레벨은 그대로 한 계정에 있어요",
+    "bothWork": "· 다음부터 {{existing}}와 {{next}} 어느 쪽으로도 로그인돼요",
+    "continue": {
+      "kakao": "카카오로 로그인해서 연결",
+      "google": "Google로 로그인해서 연결",
+      "email": "이메일 인증번호로 로그인해서 연결"
+    },
+    "startOver": "다른 이메일로 새로 시작",
+    "errors": {
+      "notEmpty": "이 계정에 이미 기록이 있어 자동으로 정리할 수 없어요. 운영 문의로 알려 주세요",
+      "failed": "진행하지 못했어요. 다시 시도해 주세요"
     }
   },
   "places": {

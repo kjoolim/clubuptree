@@ -14,6 +14,7 @@ import { Button } from '../../../ui/Button';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
+import { fetchAccountStatus, unlinkProvider } from '../../account/api';
 import { useClubStore } from '../../club/clubStore';
 import { listMyClubs } from '../../club/membersApi';
 import { logout } from '../logout';
@@ -27,15 +28,11 @@ import {
 } from '../preferences';
 
 const APP_VERSION = '0.1';
-const PROVIDERS = ['kakao', 'google', 'apple', 'email'] as const;
-type Provider = (typeof PROVIDERS)[number];
+/** 연결·해제할 수 있는 수단 순서 (목업 Me: 카카오 → Google → 이메일 인증번호) */
+const SOCIAL = ['kakao', 'google', 'apple'] as const;
+type Social = (typeof SOCIAL)[number];
 
-type Sheet = 'nickname' | 'themeMode' | 'textSize' | 'logout' | 'delete' | null;
-
-function providerOf(meta: Record<string, unknown> | undefined): Provider | null {
-  const value = meta?.provider;
-  return PROVIDERS.find((p) => p === value) ?? null;
-}
+type Sheet = 'nickname' | 'themeMode' | 'textSize' | 'logout' | 'delete' | `unlink:${Social}` | null;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const theme = useTheme();
@@ -69,6 +66,7 @@ function Row({
   chevron = true,
   muted = false,
   last = false,
+  valueTone = 'muted',
   onPress,
   accessibilityLabel,
 }: {
@@ -78,15 +76,24 @@ function Row({
   chevron?: boolean;
   muted?: boolean;
   last?: boolean;
-  onPress: () => void;
+  valueTone?: 'muted' | 'brand' | 'warning';
+  /** 없으면 누를 수 없는 표시 행 */
+  onPress?: () => void;
   accessibilityLabel?: string;
 }) {
   const theme = useTheme();
+  const valueColor =
+    valueTone === 'brand'
+      ? theme.colors.brandText
+      : valueTone === 'warning'
+        ? theme.colors.warning
+        : theme.colors.inkMuted;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityLabel={accessibilityLabel ?? [title, badge, value].filter(Boolean).join(', ')}
       onPress={onPress}
+      disabled={!onPress}
       style={{
         minHeight: theme.size.touchMin + theme.space[1],
         flexDirection: 'row',
@@ -106,7 +113,13 @@ function Row({
         {badge ? <Badge label={badge} variant="brand-soft" /> : null}
       </View>
       {value || chevron ? (
-        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+        <Text
+          style={{
+            ...theme.text.caption,
+            ...(valueTone === 'muted' ? null : { fontFamily: theme.text.title.fontFamily }),
+            color: valueColor,
+          }}
+        >
           {[value, chevron ? '›' : null].filter(Boolean).join(' ')}
         </Text>
       ) : null}
@@ -121,7 +134,8 @@ export function MeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
-  const { ready, session, user, profile, signOut, saveProfileSetup } = useAuth();
+  const { ready, session, user, profile, signOut, saveProfileSetup, linkProvider, authProviders } =
+    useAuth();
   const { activeClubId, setActiveClubId, clubs: storeClubs, setClubs } = useClubStore();
 
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -132,6 +146,7 @@ export function MeScreen() {
   const [prefsError, setPrefsError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
+  const [methodError, setMethodError] = useState<string | null>(null);
 
   const clubsQuery = useQuery({
     queryKey: ['me', 'clubs', user?.id],
@@ -139,6 +154,19 @@ export function MeScreen() {
     enabled: Boolean(user?.id),
   });
   const clubs = clubsQuery.data ?? [];
+
+  // FR-A34 ⑤ 로그인 방법. 이메일은 본인 세션으로만 읽는다(⑥)
+  const statusQuery = useQuery({
+    queryKey: ['account', 'status', user?.id],
+    queryFn: fetchAccountStatus,
+    enabled: Boolean(user?.id),
+  });
+  const status = statusQuery.data;
+  const linked = status?.providers ?? [];
+  const socialRows = SOCIAL.filter(
+    (p) => linked.includes(p) || (p !== 'apple' && authProviders.includes(p)),
+  );
+  const showEmailRow = authProviders.includes('email') || linked.includes('email');
 
   useEffect(() => {
     void loadDisplayPrefs().then(setPrefs);
@@ -154,15 +182,9 @@ export function MeScreen() {
   if (ready && !session) return <Redirect href={'/login' as Href} />;
 
   const name = profile?.nickname ?? '';
-  const provider = providerOf(user?.app_metadata as Record<string, unknown> | undefined);
   const activeLevel = clubs.find((c) => c.id === activeClubId)?.level;
   const level = activeLevel ?? (clubs.length ? Math.max(...clubs.map((c) => c.level)) : null);
-  const meta = [
-    level !== null ? t('me.profile.level', { level }) : null,
-    provider ? t(`me.profile.provider.${provider}`) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const meta = level !== null ? t('me.profile.level', { level }) : '';
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -219,6 +241,36 @@ export function MeScreen() {
       setBusy(false);
     }
   }
+
+  async function startLink(provider: 'kakao' | 'google') {
+    setMethodError(null);
+    try {
+      await linkProvider(provider);
+    } catch {
+      setMethodError(t('me.loginMethods.linkFailed'));
+    }
+  }
+
+  async function confirmUnlink(provider: Social) {
+    setBusy(true);
+    setMethodError(null);
+    try {
+      await unlinkProvider(provider);
+      setSheet(null);
+      setNotice(t('me.loginMethods.unlinked', { provider: t(`me.loginMethods.provider.${provider}`) }));
+      await statusQuery.refetch();
+    } catch {
+      setSheet(null);
+      setMethodError(t('me.loginMethods.unlinkFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const unlinkTarget = typeof sheet === 'string' && sheet.startsWith('unlink:')
+    ? (sheet.slice('unlink:'.length) as Social)
+    : null;
+  const lastMethod = linked.length <= 1;
 
   function openClubProfile(clubId: string) {
     setActiveClubId(clubId);
@@ -341,6 +393,76 @@ export function MeScreen() {
           />
         </Section>
 
+        <Section
+          title={
+            status?.email
+              ? t('me.loginMethods.titleWithEmail', { email: status.email })
+              : t('me.loginMethods.title')
+          }
+        >
+          {statusQuery.isLoading ? (
+            <View style={{ paddingVertical: theme.space[3], gap: theme.space[3] }}>
+              <Skeleton height={theme.space[6]} />
+              <Skeleton height={theme.space[6]} />
+            </View>
+          ) : statusQuery.isError || !status ? (
+            <View style={{ paddingVertical: theme.space[3], gap: theme.space[2] }}>
+              <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+                {t('me.loginMethods.error')}
+              </Text>
+              <Button
+                label={t('me.clubs.retry')}
+                variant="secondary"
+                onPress={() => void statusQuery.refetch()}
+              />
+            </View>
+          ) : (
+            <>
+              {socialRows.map((p, i) => {
+                const isLinked = linked.includes(p);
+                const label = t(`me.loginMethods.provider.${p}`);
+                return (
+                  <Row
+                    key={p}
+                    title={label}
+                    value={isLinked ? t('me.loginMethods.linked') : t('me.loginMethods.link')}
+                    valueTone={isLinked ? 'brand' : 'muted'}
+                    chevron={!isLinked}
+                    last={!showEmailRow && i === socialRows.length - 1}
+                    accessibilityLabel={
+                      isLinked
+                        ? t('me.loginMethods.linkedA11y', { provider: label })
+                        : t('me.loginMethods.linkA11y', { provider: label })
+                    }
+                    onPress={() => {
+                      setMethodError(null);
+                      if (isLinked) setSheet(`unlink:${p}`);
+                      else if (p !== 'apple') void startLink(p);
+                    }}
+                  />
+                );
+              })}
+              {showEmailRow ? (
+                <Row
+                  title={t('me.loginMethods.provider.email')}
+                  value={
+                    status.email_verified
+                      ? t('me.loginMethods.emailAvailable')
+                      : t('me.loginMethods.emailUnverified')
+                  }
+                  valueTone={status.email_verified ? 'brand' : 'warning'}
+                  chevron={false}
+                  last
+                />
+              ) : null}
+            </>
+          )}
+        </Section>
+        {methodError ? <Banner tone="danger" message={methodError} /> : null}
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted, marginTop: -theme.space[2] }}>
+          {t('me.loginMethods.privacy')}
+        </Text>
+
         <Section title={t('me.account.title')}>
           <Row
             title={t('me.account.logout')}
@@ -432,6 +554,30 @@ export function MeScreen() {
         <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>{t('me.account.logoutConfirmBody')}</Text>
         {logoutError ? <Banner tone="danger" message={t('me.account.logoutError')} /> : null}
         <Button label={t('me.account.logoutConfirm')} loading={busy} onPress={() => void confirmLogout()} />
+      </BottomSheet>
+
+      <BottomSheet
+        visible={unlinkTarget !== null}
+        title={t('me.loginMethods.unlinkTitle', {
+          provider: unlinkTarget ? t(`me.loginMethods.provider.${unlinkTarget}`) : '',
+        })}
+        closeLabel={t('me.account.logoutCancel')}
+        onClose={() => setSheet(null)}
+      >
+        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+          {lastMethod
+            ? t('me.loginMethods.lastMethod')
+            : t('me.loginMethods.unlinkBody', {
+                provider: unlinkTarget ? t(`me.loginMethods.provider.${unlinkTarget}`) : '',
+              })}
+        </Text>
+        <Button
+          label={t('me.loginMethods.unlink')}
+          variant="secondary"
+          disabled={lastMethod}
+          loading={busy}
+          onPress={() => unlinkTarget && void confirmUnlink(unlinkTarget)}
+        />
       </BottomSheet>
 
       <BottomSheet

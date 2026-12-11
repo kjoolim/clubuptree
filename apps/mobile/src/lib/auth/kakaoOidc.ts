@@ -1,11 +1,19 @@
+import { linkKakaoIdToken } from '../../features/account/api';
 import {
   exchangeKakaoCode,
+  KakaoLinkRequiredError,
   requestKakaoAuthorizeUrl,
   signInWithKakaoIdToken,
 } from '../../features/auth/api';
 import { kakaoRedirect } from '../platform/kakaoRedirect';
 import { KAKAO_CALLBACK_PATH } from './redirect';
-import type { SignInEmailResult } from './types';
+
+/** 'link'는 로그인한 계정에 카카오를 연결한다 (FR-A34, 내 정보 '로그인 방법'·SCR-012b) */
+export type KakaoMode = 'login' | 'link';
+
+export type KakaoResult =
+  | { ok: true; linked: boolean }
+  | { ok: false; messageKey: string; linkRequired?: { email: string | null; providers: string[] } };
 
 /**
  * 카카오 로그인 (FR-A00, 03 §5.1).
@@ -14,7 +22,7 @@ import type { SignInEmailResult } from './types';
  * `signInWithIdToken({ provider: 'kakao' })`. GoTrue는 sha256(nonce) hex를 id_token의
  * nonce와 비교하므로 카카오에는 해시를, Supabase에는 원래 값을 보낸다.
  */
-type Pending = { state: string; nonce: string; redirectUri: string };
+type Pending = { state: string; nonce: string; redirectUri: string; mode: KakaoMode };
 
 /** 설정값(EXPO_PUBLIC_SITE_URL·Supabase Site URL)이 아니라 지금 열린 origin을 쓴다 */
 export function getKakaoRedirectUri(): string {
@@ -42,12 +50,13 @@ export async function sha256Hex(value: string): Promise<string> {
     .join('');
 }
 
-export async function startKakaoLogin(): Promise<void> {
+export async function startKakaoLogin(mode: KakaoMode = 'login'): Promise<void> {
   if (!kakaoRedirect.supported) throw new Error('KAKAO_LOGIN_UNSUPPORTED');
   const pending: Pending = {
     state: randomToken(),
     nonce: randomToken(),
     redirectUri: getKakaoRedirectUri(),
+    mode,
   };
   const url = await requestKakaoAuthorizeUrl({
     redirect_uri: pending.redirectUri,
@@ -68,7 +77,12 @@ function readPending(): Pending | null {
       typeof value.nonce === 'string' &&
       typeof value.redirectUri === 'string'
     ) {
-      return { state: value.state, nonce: value.nonce, redirectUri: value.redirectUri };
+      return {
+        state: value.state,
+        nonce: value.nonce,
+        redirectUri: value.redirectUri,
+        mode: value.mode === 'link' ? 'link' : 'login',
+      };
     }
   } catch {
     // 손상된 값은 버린다
@@ -80,7 +94,7 @@ export async function completeKakaoLogin(params: {
   code?: string;
   state?: string;
   error?: string;
-}): Promise<SignInEmailResult> {
+}): Promise<KakaoResult> {
   const pending = readPending();
   if (params.error) {
     return {
@@ -92,11 +106,24 @@ export async function completeKakaoLogin(params: {
   if (!pending || !params.code || !params.state || params.state !== pending.state) {
     return { ok: false, messageKey: 'auth.errors.oauthFailed' };
   }
+  const link = pending.mode === 'link';
   try {
-    const token = await exchangeKakaoCode({ redirect_uri: pending.redirectUri, code: params.code });
-    await signInWithKakaoIdToken({ token, nonce: pending.nonce });
-    return { ok: true };
-  } catch {
-    return { ok: false, messageKey: 'auth.errors.oauthFailed' };
+    const { idToken } = await exchangeKakaoCode({
+      redirect_uri: pending.redirectUri,
+      code: params.code,
+      ...(link ? { link: true } : {}),
+    });
+    if (link) await linkKakaoIdToken({ token: idToken, nonce: pending.nonce });
+    else await signInWithKakaoIdToken({ token: idToken, nonce: pending.nonce });
+    return { ok: true, linked: link };
+  } catch (e) {
+    if (e instanceof KakaoLinkRequiredError) {
+      return {
+        ok: false,
+        messageKey: 'auth.errors.emailLinkRequired',
+        linkRequired: { email: e.email, providers: e.providers },
+      };
+    }
+    return { ok: false, messageKey: link ? 'me.loginMethods.linkFailed' : 'auth.errors.oauthFailed' };
   }
 }

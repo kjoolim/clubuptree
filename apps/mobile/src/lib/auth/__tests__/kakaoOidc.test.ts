@@ -3,15 +3,38 @@ import { completeKakaoLogin, randomToken, sha256Hex, startKakaoLogin } from '../
 const mockRequestAuthorizeUrl = jest.fn();
 const mockExchange = jest.fn();
 const mockSignInWithIdToken = jest.fn();
+const mockLinkIdToken = jest.fn();
 const mockOpen = jest.fn();
 let mockPending: string | null = null;
 let mockSupported = true;
 let mockOrigin = 'https://app.example';
 
-jest.mock('../../../features/auth/api', () => ({
-  requestKakaoAuthorizeUrl: (input: unknown) => mockRequestAuthorizeUrl(input),
-  exchangeKakaoCode: (input: unknown) => mockExchange(input),
-  signInWithKakaoIdToken: (input: unknown) => mockSignInWithIdToken(input),
+jest.mock('../../../features/auth/api', () => {
+  class KakaoLinkRequiredError extends Error {
+    mockEmail: string | null;
+    mockProviders: string[];
+    constructor(mockEmail: string | null, mockProviders: string[]) {
+      super('EMAIL_LINK_REQUIRED');
+      this.mockEmail = mockEmail;
+      this.mockProviders = mockProviders;
+    }
+    get email() {
+      return this.mockEmail;
+    }
+    get providers() {
+      return this.mockProviders;
+    }
+  }
+  return {
+    KakaoLinkRequiredError,
+    requestKakaoAuthorizeUrl: (input: unknown) => mockRequestAuthorizeUrl(input),
+    exchangeKakaoCode: (input: unknown) => mockExchange(input),
+    signInWithKakaoIdToken: (input: unknown) => mockSignInWithIdToken(input),
+  };
+});
+
+jest.mock('../../../features/account/api', () => ({
+  linkKakaoIdToken: (input: unknown) => mockLinkIdToken(input),
 }));
 
 jest.mock('../../platform/kakaoRedirect', () => ({
@@ -42,7 +65,8 @@ describe('카카오 OIDC 로그인', () => {
     mockSupported = true;
     mockOrigin = 'https://app.example';
     mockRequestAuthorizeUrl.mockReset().mockResolvedValue(AUTHORIZE_URL);
-    mockExchange.mockReset().mockResolvedValue('id.token.value');
+    mockExchange.mockReset().mockResolvedValue({ idToken: 'id.token.value', emailVerified: true });
+    mockLinkIdToken.mockReset().mockResolvedValue(undefined);
     mockSignInWithIdToken.mockReset().mockResolvedValue(undefined);
     mockOpen.mockReset();
   });
@@ -97,7 +121,7 @@ describe('카카오 OIDC 로그인', () => {
 
     const result = await completeKakaoLogin({ code: 'c0de', state: pending.state });
 
-    expect(result).toEqual({ ok: true });
+    expect(result).toEqual({ ok: true, linked: false });
     expect(mockExchange).toHaveBeenCalledWith({
       redirect_uri: 'https://app.example/auth/kakao',
       code: 'c0de',
@@ -137,5 +161,40 @@ describe('카카오 OIDC 로그인', () => {
     mockSignInWithIdToken.mockRejectedValueOnce(new Error('Nonces mismatch'));
     const result = await completeKakaoLogin({ code: 'c0de', state });
     expect(result).toEqual({ ok: false, messageKey: 'auth.errors.oauthFailed' });
+  });
+
+  it('연결 모드는 로그인한 세션으로 교환해 그 계정에 카카오를 연결한다 (FR-A34 ⑤)', async () => {
+    await startKakaoLogin('link');
+    const pending = JSON.parse(mockPending ?? '{}');
+    expect(pending.mode).toBe('link');
+
+    const result = await completeKakaoLogin({ code: 'c0de', state: pending.state });
+
+    expect(result).toEqual({ ok: true, linked: true });
+    expect(mockExchange).toHaveBeenCalledWith({
+      redirect_uri: 'https://app.example/auth/kakao',
+      code: 'c0de',
+      link: true,
+    });
+    expect(mockLinkIdToken).toHaveBeenCalledWith({ token: 'id.token.value', nonce: pending.nonce });
+    expect(mockSignInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it('미인증 이메일이 다른 계정 것이면 세션을 만들지 않고 연결 안내 정보를 돌려준다 (TC-AUTH-05)', async () => {
+    const { KakaoLinkRequiredError } = jest.requireMock('../../../features/auth/api') as {
+      KakaoLinkRequiredError: new (email: string | null, providers: string[]) => Error;
+    };
+    await startKakaoLogin();
+    const { state } = JSON.parse(mockPending ?? '{}');
+    mockExchange.mockRejectedValueOnce(new KakaoLinkRequiredError('a@x.com', ['email']));
+
+    const result = await completeKakaoLogin({ code: 'c0de', state });
+
+    expect(result).toEqual({
+      ok: false,
+      messageKey: 'auth.errors.emailLinkRequired',
+      linkRequired: { email: 'a@x.com', providers: ['email'] },
+    });
+    expect(mockSignInWithIdToken).not.toHaveBeenCalled();
   });
 });

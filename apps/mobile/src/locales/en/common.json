@@ -84,7 +84,8 @@
       "otpSendFailed": "Could not send the code",
       "otpInvalid": "That code does not match",
       "oauthFailed": "Could not start sign-in",
-      "kakaoCancelled": "Kakao sign-in was cancelled"
+      "kakaoCancelled": "Kakao sign-in was cancelled",
+      "emailLinkRequired": "This email is already registered. Sign in the original way to link it"
     },
     "kakaoCallback": {
       "loading": "Signing in",
@@ -1405,13 +1406,7 @@
       "save": "Save",
       "saved": "Nickname updated",
       "saveError": "Couldn't save your nickname",
-      "nicknameInvalid": "Use 1–20 characters",
-      "provider": {
-        "kakao": "Signed in with Kakao",
-        "google": "Signed in with Google",
-        "apple": "Signed in with Apple",
-        "email": "Signed in with email"
-      }
+      "nicknameInvalid": "Use 1–20 characters"
     },
     "clubs": {
       "title": "My clubs",
@@ -1462,6 +1457,55 @@
       "version": "ClubUpTree v{{version}} ({{env}})",
       "terms": "Terms",
       "privacy": "Privacy"
+    },
+    "loginMethods": {
+      "title": "Sign-in methods",
+      "titleWithEmail": "Sign-in methods · {{email}}",
+      "provider": {
+        "kakao": "Kakao",
+        "google": "Google",
+        "apple": "Apple",
+        "email": "Email code"
+      },
+      "linked": "Linked",
+      "link": "Link",
+      "linkedA11y": "{{provider}} linked, tap to unlink",
+      "linkA11y": "Link {{provider}}",
+      "emailAvailable": "Available",
+      "emailUnverified": "Email not verified",
+      "error": "Couldn't load sign-in methods",
+      "linkFailed": "Couldn't link. Please try again",
+      "unlinkFailed": "Couldn't unlink. Please try again",
+      "unlinked": "{{provider}} unlinked",
+      "unlinkTitle": "Unlink {{provider}}",
+      "unlinkBody": "After unlinking you can't sign in with {{provider}}. Use another linked method",
+      "lastMethod": "You can't unlink your last sign-in method. Link another one first",
+      "unlink": "Unlink",
+      "privacy": "Your email is only used to identify your account, prevent duplicate sign-ups and recover your account. Only you can see it"
+    }
+  },
+  "accountLink": {
+    "title": "This email is already registered",
+    "thisEmail": "This email",
+    "body": "{{email}} is registered with {{existing}}. Sign in the original way once and we will link {{next}} sign-in to the same account.",
+    "provider": {
+      "kakao": "Kakao",
+      "google": "Google",
+      "apple": "Apple",
+      "email": "Email code"
+    },
+    "whatHappens": "After linking",
+    "keepData": "· Your clubs, records and level stay in one account",
+    "bothWork": "· You can sign in with either {{existing}} or {{next}}",
+    "continue": {
+      "kakao": "Sign in with Kakao to link",
+      "google": "Sign in with Google to link",
+      "email": "Sign in with email code to link"
+    },
+    "startOver": "Start over with another email",
+    "errors": {
+      "notEmpty": "This account already has records, so we can not clean it up automatically. Please contact support",
+      "failed": "Something went wrong. Please try again"
     }
   },
   "places": {

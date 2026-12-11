@@ -102,7 +102,29 @@ export async function fetchOwnProfile(): Promise<Profile | null> {
 }
 
 const kakaoAuthorizeSchema = z.object({ url: z.string().url().startsWith('https://kauth.kakao.com/') });
-const kakaoExchangeSchema = z.object({ id_token: z.string().min(1) });
+const kakaoExchangeSchema = z.object({
+  id_token: z.string().min(1),
+  email_verified: z.boolean().optional(),
+});
+
+const kakaoErrorSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    details: z
+      .object({ providers: z.array(z.string()).optional(), email: z.string().nullable().optional() })
+      .optional(),
+  }),
+});
+
+/** 카카오 미인증 이메일이 다른 계정 것이라 id_token 대신 연결 안내 (FR-A34, 05_API §2.0) */
+export class KakaoLinkRequiredError extends Error {
+  constructor(
+    public readonly email: string | null,
+    public readonly providers: string[],
+  ) {
+    super('EMAIL_LINK_REQUIRED');
+  }
+}
 
 /** Edge `kakao-oidc`: 카카오 인가 주소 (03 §5.1). nonce는 SHA-256 hex */
 export async function requestKakaoAuthorizeUrl(input: {
@@ -117,16 +139,31 @@ export async function requestKakaoAuthorizeUrl(input: {
   return kakaoAuthorizeSchema.parse(data).url;
 }
 
-/** Edge `kakao-oidc`: 인가 코드 → 카카오 id_token (client secret은 서버에만 있음) */
+/**
+ * Edge `kakao-oidc`: 인가 코드 → 카카오 id_token (client secret은 서버에만 있음).
+ * link면 로그인한 세션으로 호출해 그 계정에 연결할 id_token을 받는다.
+ */
 export async function exchangeKakaoCode(input: {
   redirect_uri: string;
   code: string;
-}): Promise<string> {
+  link?: boolean;
+}): Promise<{ idToken: string; emailVerified: boolean }> {
   const { data, error } = await getSupabase().functions.invoke('kakao-oidc', {
     body: { action: 'exchange', ...input },
   });
-  if (error) throw error;
-  return kakaoExchangeSchema.parse(data).id_token;
+  if (error) {
+    const context = (error as { context?: unknown }).context;
+    if (context instanceof Response && context.status === 409) {
+      const body = kakaoErrorSchema.safeParse(await context.json().catch(() => null));
+      if (body.success && body.data.error.code === 'EMAIL_LINK_REQUIRED') {
+        const details = body.data.error.details;
+        throw new KakaoLinkRequiredError(details?.email ?? null, details?.providers ?? []);
+      }
+    }
+    throw error;
+  }
+  const parsed = kakaoExchangeSchema.parse(data);
+  return { idToken: parsed.id_token, emailVerified: parsed.email_verified === true };
 }
 
 /** 카카오 id_token으로 Supabase 세션 만들기. nonce는 해시 전 원래 값 */

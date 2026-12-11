@@ -17,6 +17,11 @@ jest.mock('../../../lib/auth/AuthContext', () => ({
   useAuth: () => mockAuth,
 }));
 
+const mockSavePending = jest.fn();
+jest.mock('../../account/pendingLink', () => ({
+  savePendingLink: (v: unknown) => mockSavePending(v),
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
@@ -76,5 +81,28 @@ describe('카카오 로그인 콜백 화면', () => {
     await waitFor(() => expect(screen.getByLabelText('auth.errors.kakaoCancelled')).toBeTruthy());
     fireEvent.press(screen.getByRole('button', { name: 'auth.kakaoCallback.retry' }));
     expect(mockReplace).toHaveBeenCalledWith('/login');
+  });
+
+  it('카카오 연결(link)이 끝나면 내 정보로 돌아간다', async () => {
+    mockComplete.mockResolvedValue({ ok: true, linked: true });
+    await renderScreen();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/me'));
+  });
+
+  it('미인증 이메일이 다른 계정 것이면 연결 정보를 저장하고 SCR-012b로 간다 (TC-AUTH-05)', async () => {
+    mockSavePending.mockResolvedValue(undefined);
+    mockComplete.mockResolvedValue({
+      ok: false,
+      messageKey: 'auth.errors.emailLinkRequired',
+      linkRequired: { email: 'a@x.com', providers: ['email'] },
+    });
+    await renderScreen();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/account-link'));
+    expect(mockSavePending).toHaveBeenCalledWith({
+      provider: 'kakao',
+      email: 'a@x.com',
+      providers: ['email'],
+      stage: 'confirm',
+    });
   });
 });

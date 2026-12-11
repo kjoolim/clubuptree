@@ -11,10 +11,13 @@ const mockSignInWithOAuth = jest.fn();
 const mockRequestEmailOtp = jest.fn();
 const mockVerifyEmailOtp = jest.fn();
 const mockPush = jest.fn();
-let mockAppleEnabled = false;
+let mockProviders = ['kakao', 'google', 'email'];
+
+let mockParams: { email?: string } = {};
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
+  useLocalSearchParams: () => mockParams,
 }));
 
 jest.mock('../../../lib/auth/AuthContext', () => ({
@@ -22,7 +25,7 @@ jest.mock('../../../lib/auth/AuthContext', () => ({
     signInWithOAuth: mockSignInWithOAuth,
     requestEmailOtp: mockRequestEmailOtp,
     verifyEmailOtp: mockVerifyEmailOtp,
-    appleEnabled: mockAppleEnabled,
+    authProviders: mockProviders,
   }),
 }));
 
@@ -45,7 +48,8 @@ describe('TC-APP-AUTH-02 SCR-003 로그인 (T-010c, 목업 Login)', () => {
   beforeEach(async () => {
     await setLocale('ko');
     jest.clearAllMocks();
-    mockAppleEnabled = false;
+    mockProviders = ['kakao', 'google', 'email'];
+    mockParams = {};
   });
 
   it('목업 순서대로 로고·헤드라인·카카오·Google·이메일·약관·초대 링크가 있다', async () => {
@@ -130,8 +134,29 @@ describe('TC-APP-AUTH-02 SCR-003 로그인 (T-010c, 목업 Login)', () => {
   });
 
   it('Apple을 켜면 Apple 버튼도 보인다', async () => {
-    mockAppleEnabled = true;
+    mockProviders = ['kakao', 'google', 'apple', 'email'];
     const { getByRole } = await renderLogin();
     expect(getByRole('button', { name: 'Apple로 계속' })).toBeTruthy();
+  });
+
+  it('TC-AUTH-10 설정 안 된 수단은 숨긴다: 기본(kakao,email)이면 Google 버튼이 없다', async () => {
+    mockProviders = ['kakao', 'email'];
+    const { getByRole, queryByRole, getByLabelText } = await renderLogin();
+    expect(getByRole('button', { name: '카카오로 시작하기' })).toBeTruthy();
+    expect(queryByRole('button', { name: 'Google 계정으로 계속하기' })).toBeNull();
+    expect(getByLabelText('email@example.com')).toBeTruthy();
+  });
+
+  it('이메일 수단이 꺼져 있으면 이메일 입력도 없다', async () => {
+    mockProviders = ['kakao'];
+    const { queryByLabelText, queryByText } = await renderLogin();
+    expect(queryByLabelText('email@example.com')).toBeNull();
+    expect(queryByText('또는 이메일로')).toBeNull();
+  });
+
+  it('연결 흐름에서 넘어오면 이메일을 미리 채운다 (SCR-012b)', async () => {
+    mockParams = { email: 'a@x.com' };
+    const { getByLabelText } = await renderLogin();
+    expect(getByLabelText('email@example.com').props.value).toBe('a@x.com');
   });
 });
