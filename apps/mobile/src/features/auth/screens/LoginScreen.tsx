@@ -1,22 +1,33 @@
+import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { Banner } from '../../../ui/Banner';
+import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
+import { LineIcon } from '../../../ui/LineIcon';
 import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
+import { GoogleLoginButton, KakaoLoginButton } from '../components/SocialLoginButton';
+import { parseInviteCode } from '../inviteCode';
 
+/** SCR-003 로그인 — 목업 Login (T-010c, FR-A00). 온보딩 3장 대신 이 한 화면 */
 export function LoginScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { signInWithOAuth, requestEmailOtp, verifyEmailOtp, appleEnabled } = useAuth();
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [invite, setInvite] = useState('');
+  const [inviteError, setInviteError] = useState(false);
 
   async function onOAuth(provider: 'kakao' | 'google' | 'apple') {
     setErrorKey(null);
@@ -56,153 +67,194 @@ export function LoginScreen() {
     }
   }
 
+  function openInvite() {
+    const code = parseInviteCode(invite);
+    if (!code) {
+      setInviteError(true);
+      return;
+    }
+    setInviteOpen(false);
+    router.push(`/invite/${code}` as Href);
+  }
+
+  const inputStyle = {
+    ...theme.text.body,
+    minHeight: theme.size.touchMin,
+    borderWidth: 1,
+    borderColor: theme.colors.lineStrong,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: theme.space[4],
+    color: theme.colors.ink,
+    backgroundColor: theme.colors.surface,
+  } as const;
+
   return (
-    <ScrollView
-      contentContainerStyle={[styles.root, { backgroundColor: theme.colors.bg, padding: theme.space[4] }]}
-      keyboardShouldPersistTaps="handled"
-    >
-      <Text
-        accessibilityRole="header"
-        style={{
-          fontFamily: fontFamily.bold,
-          fontSize: theme.text.title.fontSize,
-          lineHeight: theme.text.title.lineHeight,
-          color: theme.colors.ink,
-          marginBottom: theme.space[2],
+    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingHorizontal: theme.space[6],
+          paddingTop: insets.top + theme.space[6],
+          paddingBottom: insets.bottom + theme.space[6],
         }}
       >
-        {t('auth.login.title')}
-      </Text>
-      <Text
-        style={{
-          fontFamily: fontFamily.regular,
-          fontSize: theme.text.body.fontSize,
-          lineHeight: theme.text.body.lineHeight,
-          color: theme.colors.inkMuted,
-          marginBottom: theme.space[6],
-        }}
-      >
-        {t('auth.login.subtitle')}
-      </Text>
-
-      {errorKey ? (
-        <View style={{ marginBottom: theme.space[4] }}>
-          <Banner tone="danger" message={t(errorKey)} />
+        <View
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={t('auth.login.brand')}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}
+        >
+          <View
+            style={{
+              width: theme.space[6] + theme.space[1],
+              height: theme.space[6] + theme.space[1],
+              borderRadius: theme.radius.sm,
+              backgroundColor: theme.colors.brand,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <LineIcon name="arrowUp" color={theme.colors.onBrand} size={theme.space[4] + theme.space[1]} strokeWidth={2.5} />
+          </View>
+          <Text style={{ ...theme.text.heading, fontFamily: theme.text.title.fontFamily, color: theme.colors.ink }}>
+            {t('auth.login.brand')}
+          </Text>
         </View>
-      ) : null}
 
-      <View style={{ gap: theme.space[3], marginBottom: theme.space[6] }}>
-        <Button
-          label={t('auth.login.kakao')}
-          onPress={() => onOAuth('kakao')}
-          loading={busy}
-          accessibilityLabel={t('auth.login.kakao')}
-          size="lg"
-        />
-        <Button
-          label={t('auth.login.google')}
-          onPress={() => onOAuth('google')}
-          loading={busy}
-          variant="secondary"
-          accessibilityLabel={t('auth.login.google')}
-          size="lg"
-        />
-        {appleEnabled ? (
-          <Button
-            label={t('auth.login.apple')}
-            onPress={() => onOAuth('apple')}
-            loading={busy}
-            variant="secondary"
-            accessibilityLabel={t('auth.login.apple')}
-            size="lg"
-          />
+        <View style={{ marginTop: theme.space[8] + theme.space[8], gap: theme.space[3] }}>
+          <View
+            style={{
+              alignSelf: 'flex-start',
+              paddingHorizontal: theme.space[3],
+              paddingVertical: theme.space[1],
+              borderRadius: theme.radius.pill,
+              borderWidth: 1,
+              borderColor: theme.colors.brand,
+              backgroundColor: theme.colors.brandSoft,
+            }}
+          >
+            <Text style={{ ...theme.text.caption, fontFamily: theme.text.label.fontFamily, color: theme.colors.brandText }}>
+              {t('auth.login.tagline')}
+            </Text>
+          </View>
+          <Text
+            accessibilityRole="header"
+            style={{ ...theme.text.display, color: theme.colors.ink }}
+          >
+            {t('auth.login.headline1')}
+            {'\n'}
+            {t('auth.login.headline2')}
+            <Text style={{ color: theme.colors.brandText }}>{t('auth.login.headlineAccent')}</Text>
+          </Text>
+          <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>{t('auth.login.subtitle')}</Text>
+        </View>
+
+        {errorKey ? (
+          <View style={{ marginTop: theme.space[4] }}>
+            <Banner tone="danger" message={t(errorKey)} />
+          </View>
         ) : null}
-      </View>
 
-      <Text
-        style={{
-          fontFamily: fontFamily.semibold,
-          fontSize: theme.text.label.fontSize,
-          color: theme.colors.ink,
-          marginBottom: theme.space[2],
-        }}
-      >
-        {t('auth.login.emailSection')}
-      </Text>
-      <TextInput
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        placeholder={t('auth.login.emailPlaceholder')}
-        accessibilityLabel={t('auth.login.emailPlaceholder')}
-        style={[
-          styles.input,
-          {
-            borderColor: theme.colors.lineStrong,
-            color: theme.colors.ink,
-            backgroundColor: theme.colors.surface,
-            fontFamily: fontFamily.regular,
-            minHeight: theme.size.touchMin,
-            borderRadius: theme.radius.md,
-            paddingHorizontal: theme.space[3],
-            marginBottom: theme.space[3],
-          },
-        ]}
-      />
-      {!otpSent ? (
-        <Button
-          label={t('auth.login.sendOtp')}
-          onPress={onSendOtp}
-          loading={busy}
-          variant="soft"
-          accessibilityLabel={t('auth.login.sendOtp')}
-        />
-      ) : (
+        <View style={{ marginTop: theme.space[8], gap: theme.space[3] }}>
+          <KakaoLoginButton label={t('auth.login.kakao')} onPress={() => void onOAuth('kakao')} loading={busy} />
+          <GoogleLoginButton label={t('auth.login.google')} onPress={() => void onOAuth('google')} loading={busy} />
+          {appleEnabled ? (
+            <Button
+              label={t('auth.login.apple')}
+              onPress={() => void onOAuth('apple')}
+              loading={busy}
+              variant="secondary"
+            />
+          ) : null}
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: theme.space[3],
+            marginTop: theme.space[6],
+            marginBottom: theme.space[4],
+          }}
+        >
+          <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.line }} />
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('auth.login.emailDivider')}</Text>
+          <View style={{ flex: 1, height: 1, backgroundColor: theme.colors.line }} />
+        </View>
+
         <View style={{ gap: theme.space[3] }}>
           <TextInput
-            value={otp}
-            onChangeText={setOtp}
-            keyboardType="number-pad"
-            placeholder={t('auth.login.otpPlaceholder')}
-            accessibilityLabel={t('auth.login.otpPlaceholder')}
-            style={[
-              styles.input,
-              {
-                borderColor: theme.colors.lineStrong,
-                color: theme.colors.ink,
-                backgroundColor: theme.colors.surface,
-                fontFamily: fontFamily.regular,
-                minHeight: theme.size.touchMin,
-                borderRadius: theme.radius.md,
-                paddingHorizontal: theme.space[3],
-              },
-            ]}
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            placeholder={t('auth.login.emailPlaceholder')}
+            placeholderTextColor={theme.colors.lineStrong}
+            accessibilityLabel={t('auth.login.emailPlaceholder')}
+            style={inputStyle}
           />
-          <Button
-            label={t('auth.login.verifyOtp')}
-            onPress={onVerifyOtp}
-            loading={busy}
-            accessibilityLabel={t('auth.login.verifyOtp')}
-          />
+          {!otpSent ? (
+            <Button label={t('auth.login.sendOtp')} onPress={() => void onSendOtp()} loading={busy} variant="soft" />
+          ) : (
+            <>
+              <TextInput
+                value={otp}
+                onChangeText={setOtp}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                placeholder={t('auth.login.otpPlaceholder')}
+                placeholderTextColor={theme.colors.lineStrong}
+                accessibilityLabel={t('auth.login.otpPlaceholder')}
+                style={inputStyle}
+              />
+              <Button label={t('auth.login.verifyOtp')} onPress={() => void onVerifyOtp()} loading={busy} />
+            </>
+          )}
         </View>
-      )}
 
-      <Text
-        style={{
-          marginTop: theme.space[6],
-          fontFamily: fontFamily.regular,
-          fontSize: theme.text.caption.fontSize,
-          color: theme.colors.inkMuted,
-        }}
+        <View style={{ marginTop: 'auto', paddingTop: theme.space[8], gap: theme.space[1] }}>
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('auth.login.terms')}</Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={t('auth.login.inviteA11y')}
+            onPress={() => {
+              setInvite('');
+              setInviteError(false);
+              setInviteOpen(true);
+            }}
+            style={{ minHeight: theme.size.touchMin, justifyContent: 'center', alignSelf: 'flex-start' }}
+          >
+            <Text style={{ ...theme.text.caption, fontFamily: theme.text.title.fontFamily, color: theme.colors.brandText }}>
+              {t('auth.login.invite')}
+            </Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+
+      <BottomSheet
+        visible={inviteOpen}
+        title={t('auth.login.inviteTitle')}
+        closeLabel={t('auth.login.close')}
+        onClose={() => setInviteOpen(false)}
       >
-        {t('auth.login.under14')}
-      </Text>
-    </ScrollView>
+        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>{t('auth.login.inviteHint')}</Text>
+        {inviteError ? <Banner tone="danger" message={t('auth.login.inviteInvalid')} /> : null}
+        <TextInput
+          value={invite}
+          onChangeText={(v) => {
+            setInvite(v);
+            setInviteError(false);
+          }}
+          autoCapitalize="none"
+          accessibilityLabel={t('auth.login.inviteLabel')}
+          placeholder={t('auth.login.inviteLabel')}
+          placeholderTextColor={theme.colors.lineStrong}
+          style={inputStyle}
+        />
+        <Button label={t('auth.login.inviteOpen')} onPress={openInvite} />
+      </BottomSheet>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flexGrow: 1, justifyContent: 'center' },
-  input: { borderWidth: 1 },
-});

@@ -91,6 +91,11 @@ export function ThemeProvider({
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/** 로그인 전 화면은 시스템 다크 모드와 상관없이 라이트로 고정한다 (T-010c, 목업 Login·Landing). 로그인 후엔 설정을 따른다 */
+export function LightThemeScope({ children }: { children: ReactNode }) {
+  return <ThemeProvider initialMode="light">{children}</ThemeProvider>;
+}
+
 export function useTheme(): Theme {
   const theme = useContext(ThemeContext);
   if (!theme) {
