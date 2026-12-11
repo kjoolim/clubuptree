@@ -32,15 +32,22 @@ const feedMatchSchema = z.object({
 
 export type FeedMatch = z.infer<typeof feedMatchSchema>;
 
-export async function listRecordFeed(clubId: string, limit = 20): Promise<FeedMatch[]> {
+/** 내가 뛴 경기만 (me 별칭 !inner로 거르고, match_participants는 전원을 그대로 받는다) */
+export async function listRecordFeed(
+  clubId: string,
+  userId: string,
+  limit = 20,
+): Promise<FeedMatch[]> {
   const { data, error } = await getSupabase()
     .from("matches")
     .select(
       "id,sport,status,played_at,entered_by,auto_confirm_at," +
+        "me:match_participants!inner(user_id)," +
         "match_participants(user_id,side,result),jokgu_sets(set_no,side1,side2)," +
         "golf_rounds(round_kind,course_name,holes,par),golf_scores(user_id,gross)",
     )
     .eq("club_id", clubId)
+    .eq("me.user_id", userId)
     .in("status", ["pending", "confirmed", "disputed"])
     .order("played_at", { ascending: false })
     .limit(limit);

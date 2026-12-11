@@ -147,6 +147,7 @@ describe("SCR-201 RecordScreen (T-035a)", () => {
       screen.getByRole("button", { name: "패 1:2 · 2팀, 확정 · 실력 점수 −9.4" }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "경기 기록하기" })).toBeTruthy();
+    expect(mockFeed).toHaveBeenCalledWith(CLUB, ME);
     expect(mockDeltas).toHaveBeenCalledWith(CLUB, ME, [CONFIRMED_ID]);
   });
 

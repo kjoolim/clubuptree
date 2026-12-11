@@ -1,3 +1,6 @@
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+
 import { expect, test } from "@playwright/test";
 
 import { anonKey, pickClub, signIn } from "./demo";
@@ -35,7 +38,30 @@ test("탭 바는 선 아이콘, 기록 탭에 확인 요청 배지가 있고 확
   await expect(page.getByRole("button", { name: "이의제기" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "최근 경기" })).toBeVisible();
   await expect(page.getByRole("button", { name: /상대 확인을 기다리는 중/ }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "경기 기록하기" })).toBeVisible();
+  const cta = page.getByRole("button", { name: "경기 기록하기" });
+  await expect(cta).toBeVisible();
+  // 최근 경기는 내가 뛴 경기만 (#86 리뷰): 남의 경기 줄 "● 1팀 … ▲ 2팀"이 없다
+  const rows = page.getByRole("button", { name: /^(승|패) .*, (상대 확인을|확정|이의제기)/ });
+  await expect(rows.first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^● 1팀 .* ▲ 2팀,/ })).toHaveCount(0);
+  // 떠 있는 버튼이 마지막 줄을 가리지 않는다: 끝까지 스크롤하면 마지막 줄 전체가 버튼 위에 보인다
+  const last = rows.last();
+  await last.scrollIntoViewIfNeeded();
+  await page.getByRole("heading", { name: "최근 경기" }).hover();
+  await page.mouse.wheel(0, 2000);
+  await expect
+    .poll(async () => {
+      const r = (await last.boundingBox())!;
+      return r.y + r.height;
+    })
+    .toBeLessThanOrEqual((await cta.boundingBox())!.y);
+  const compareDir = join(resolve(__dirname, "../../.."), "artifacts/screens/compare");
+  mkdirSync(compareDir, { recursive: true });
+  await page.screenshot({ path: join(compareDir, "SCR-201-bottom.png") });
+  await expect(last).toBeInViewport({ ratio: 1 });
+  const rowBox = (await last.boundingBox())!;
+  const ctaBox = (await cta.boundingBox())!;
+  expect(rowBox.y + rowBox.height).toBeLessThanOrEqual(ctaBox.y);
   await page.getByRole("button", { name: "결과 맞아요" }).first().click();
   await expect(page.getByRole("tab", { name: "기록", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: /확인 요청/ })).toHaveCount(0);

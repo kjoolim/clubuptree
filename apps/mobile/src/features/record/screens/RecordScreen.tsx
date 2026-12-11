@@ -51,7 +51,7 @@ export function RecordScreen() {
     setError(false);
     try {
       const [matches, members] = await Promise.all([
-        listRecordFeed(clubId),
+        listRecordFeed(clubId, user.id),
         listClubMembers(clubId),
       ]);
       const deltas = await listMyEloDeltas(
