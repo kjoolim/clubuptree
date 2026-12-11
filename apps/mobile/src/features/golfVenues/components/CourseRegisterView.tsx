@@ -124,7 +124,7 @@ export function CourseRegisterView({ venue, submitLabel, onBack, onDone }: Props
                     maxLength={COURSE_NAME_MAX}
                     style={[
                       input.base,
-                      { flex: 1 },
+                      { flex: 1, minWidth: 0 },
                       err === "name" || err === "duplicate" ? input.invalid : null,
                     ]}
                   />

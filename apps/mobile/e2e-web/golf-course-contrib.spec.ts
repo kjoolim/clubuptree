@@ -53,6 +53,8 @@ test.describe("코스 정보 등록·수정 제안 (T-049a, SCR-438b)", () => {
     await page.getByLabel("코스 1 이름").fill("레이크");
     await page.getByLabel("코스 2 이름").fill("힐");
     await page.getByLabel("코스 3 이름").fill("포레스트");
+    await expect(page.getByLabel("코스 3 파")).toBeInViewport();
+    await expect(page.getByRole("button", { name: "코스 3 지우기" })).toBeInViewport();
     await expect(page.getByText("합계 27홀")).toBeVisible();
     await expect(page.getByText(/공공데이터 홀 수와 같아요 ✓/)).toBeVisible();
     await page.waitForTimeout(400);
