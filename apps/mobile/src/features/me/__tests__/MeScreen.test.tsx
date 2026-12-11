@@ -131,7 +131,7 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
   it('클럽 프로필을 누르면 그 클럽을 고르고 SCR-426 화면으로 간다', async () => {
     const { findByRole } = await renderMe();
     await fireEvent.press(await findByRole('button', { name: '위시티 족구 클럽 프로필, 회원' }));
-    expect(useClubStore.getState().activeClubId).toBe('c2');
+    await waitFor(() => expect(useClubStore.getState().activeClubId).toBe('c2'));
     expect(mockPush).toHaveBeenCalledWith('/club/display-name');
   });
 

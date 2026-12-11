@@ -44,7 +44,11 @@ describe('T-010b logout', () => {
     expect(mockUnregisterToken).toHaveBeenCalledWith('https://push.example/abc');
     expect(calls).toEqual(['serverUnregister', 'browserUnsubscribe', 'signOut']);
     expect(queryClient.clear).toHaveBeenCalled();
-    expect(useClubStore.getState()).toMatchObject({ activeClubId: null, clubs: [] });
+    expect(useClubStore.getState()).toMatchObject({
+      activeClubId: null,
+      clubs: [],
+      hydrated: true,
+    });
   });
 
   it('구독이 없으면 서버 호출 없이 signOut 한다', async () => {

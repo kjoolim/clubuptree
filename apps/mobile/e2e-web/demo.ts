@@ -72,7 +72,11 @@ export async function pickClub(page: Page, name: string) {
   await page.waitForURL("**/home");
 }
 
-/** 활성 클럽이 메모리에만 있어서 새로고침 없이 앱 안에서 이동한다 */
+/**
+ * 앱 안에서 경로만 바꾼다(전체 새로고침 없음).
+ * T-015a 이후 활성 클럽은 KeyValueStore에 남지만, 느린 부트스트랩을 피하려고
+ * 캡처·연속 이동 시나리오에서는 여전히 이 헬퍼를 쓴다.
+ */
 export async function navigateInApp(page: Page, path: string) {
   await page.evaluate((to) => {
     window.history.pushState({}, "", to);

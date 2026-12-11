@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput, View } from 'react-native';
 
+import { useAuth } from '../../../lib/auth/AuthContext';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
@@ -11,6 +12,7 @@ import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { createClub, type ClubTemplate, type OperationMode } from '../api';
 import { useClubStore } from '../clubStore';
+import { selectActiveClub } from '../selectActiveClub';
 
 type Step = 'basics' | 'template' | 'ops';
 
@@ -27,6 +29,7 @@ export function CreateClubScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
+  const { user } = useAuth();
   const [step, setStep] = useState<Step>('basics');
   const [name, setName] = useState('');
   const [sport, setSport] = useState<'jokgu' | 'golf'>('jokgu');
@@ -61,13 +64,14 @@ export function CreateClubScreen() {
             }
           : null,
       });
-      // 새 클럽을 바로 고른 상태로 홈에 가야 시작 카드(SCR-101a)가 보인다
-      const { clubs, setClubs, setActiveClubId } = useClubStore.getState();
+      // 새 클럽을 바로 고른 상태로 홈에 가야 시작 카드(SCR-101a)가 보인다 (T-015a 기억)
+      const { clubs, setClubs } = useClubStore.getState();
       setClubs([
         ...clubs.filter((c) => c.id !== clubId),
         { id: clubId, name: name.trim(), sport, role: 'owner', level: 1 },
       ]);
-      setActiveClubId(clubId);
+      if (user) await selectActiveClub(user.id, clubId);
+      else useClubStore.getState().setActiveClubId(clubId);
       router.replace(`/home?clubId=${clubId}` as Href);
     } catch {
       setErrorKey('club.create.errors.failed');

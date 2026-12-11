@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
 import { AccountLinkGate } from '../src/features/account/AccountLinkGate';
+import { ActiveClubBootstrap } from '../src/features/club/ActiveClubBootstrap';
 import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
 import { AuthProvider } from '../src/lib/auth/AuthContext';
 import '../src/lib/i18n';
@@ -50,7 +51,9 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <RootNavigator />
+          <ActiveClubBootstrap>
+            <RootNavigator />
+          </ActiveClubBootstrap>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

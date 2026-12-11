@@ -55,6 +55,8 @@ npx playwright test e2e-web/golf-course-contrib.spec.ts
 npx playwright test e2e-web/club-tab.spec.ts
 # 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
 npx playwright test e2e-web/club-info.spec.ts
+# T-015a 활성 클럽 KeyValueStore 복원(새로고침). 클럽 전환만 하고 데이터를 바꾸지 않는다
+npx playwright test e2e-web/active-club.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
 npx playwright test e2e-web/me-logout.spec.ts
 popd > /dev/null
