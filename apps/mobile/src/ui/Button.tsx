@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, Text, type AccessibilityState } from 'react-native';
 
+import { ariaPressed } from './ariaPressed';
 import { useTheme } from './theme';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'danger-text';
@@ -58,6 +59,8 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={accessibilityState}
+      aria-busy={loading || undefined}
+      {...ariaPressed(selected)}
       disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => ({

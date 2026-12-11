@@ -1,5 +1,6 @@
 import { Pressable, Text } from 'react-native';
 
+import { ariaPressed } from './ariaPressed';
 import { useTheme } from './theme';
 
 type Props = {
@@ -24,6 +25,7 @@ export function Chip({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected }}
+      {...ariaPressed(selected)}
       onPress={onPress}
       style={{
         minHeight: theme.size.touchMin,

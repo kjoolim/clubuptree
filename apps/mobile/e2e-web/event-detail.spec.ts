@@ -10,7 +10,7 @@ import { anonKey, demoEmail, navigateInApp, pickClub, signIn } from "./demo";
 
 const compareDir = join(resolve(__dirname, "../../.."), "artifacts/screens/compare");
 const JOKGU_NEXT = "e0000000-0000-4000-8000-000000000011";
-const GOLF_NOVEMBER = "e0000000-0000-4000-8000-000000000002";
+const GOLF_LAST_MONTHLY = "e0000000-0000-4000-8000-000000000002";
 const JOKGU_CLUB = "위시티 족구";
 const GOLF_CLUB = "위시티 자이 굿샷";
 
@@ -54,10 +54,11 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByRole("button", { name: "카카오톡으로 공유" })).toBeVisible();
     await expect(page.getByText("정기 모임", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "목요 정기전" })).toBeVisible();
-    await expect(page.getByText(/^\d+월 \d+일 \(.\) 오후 8:00 – 10:00$/)).toBeVisible();
+    // 데모 시드: "목요 정기전"은 실제 목요일, 응답 마감은 전날(수) 밤 9시
+    await expect(page.getByText(/^\d+월 \d+일 \(목\) 오후 8:00 – 10:00$/)).toBeVisible();
     await expect(page.getByText("위시티 체육공원 2코트")).toBeVisible();
     await expect(page.getByRole("button", { name: "지도" })).toBeVisible();
-    await expect(page.getByText(/^응답 마감 \d+월 \d+일 \(.\) 오후 9:00$/)).toBeVisible();
+    await expect(page.getByText(/^응답 마감 \d+월 \d+일 \(수\) 오후 9:00$/)).toBeVisible();
     await expect(page.getByText(/^진행자 /)).toBeVisible();
     await expect(page.getByRole("button", { name: "편짜기 하기" })).toBeVisible();
     await expect(page.getByText("참석 8명")).toBeVisible();
@@ -79,6 +80,15 @@ test.describe("일정 상세 (T-021a)", () => {
     await page.getByRole("button", { name: "참석", exact: true }).click();
     await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
     await expect(page.getByText("참석 9명")).toBeVisible();
+    // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed)
+    await expect(page.getByRole("button", { name: "참석", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("button", { name: "불참", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     await shot(page, "SCR-102-responded.png");
 
     await page.getByRole("button", { name: "카카오톡으로 공유" }).click();
@@ -101,8 +111,8 @@ test.describe("일정 상세 (T-021a)", () => {
   test("월례회는 순위·핸디·일괄 입력·시상을 한 카드로 묶는다", async ({ page }) => {
     await signIn(page);
     await pickClub(page, GOLF_CLUB);
-    await navigateInApp(page, `/event/${GOLF_NOVEMBER}`);
-    await expect(page.getByRole("heading", { name: "11월 월례회" })).toBeVisible();
+    await navigateInApp(page, `/event/${GOLF_LAST_MONTHLY}`);
+    await expect(page.getByRole("heading", { name: /^\d+월 월례회$/ })).toBeVisible();
     await expect(page.getByText("응답 마감됨", { exact: false })).toBeVisible();
     // 지난 월례회: 이미 참석으로 응답했고, 마감이라 바꿀 수 없다
     await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
