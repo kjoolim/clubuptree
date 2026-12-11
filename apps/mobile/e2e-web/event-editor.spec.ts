@@ -54,7 +54,13 @@ test.describe("일정 편집 (T-020a)", () => {
     // 목록의 일정 시각("…오전 10:00:00")과 겹치지 않게 칸 값과 정확한 표시 글자로 본다
     await expect(page.getByLabel("끝나는 시간")).toHaveValue("10:00");
     await expect(page.getByText("오전 10:00", { exact: true })).toBeVisible();
-    await page.getByLabel("장소", { exact: true }).fill("자이 CC");
+    // 클럽 기본 장소가 미리 골라져 있다(T-020b). 이 일정은 직접 입력
+    await expect(page.getByRole("button", { name: "레이크우드CC, 기본 장소" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "다른 장소" }).click();
+    await page.getByLabel("장소 이름").fill("자이 CC");
     await page.getByLabel("지도 링크").fill("https://map.naver.com/p/e2e");
     await page.getByLabel("정원").fill("24");
     await expect(page.getByRole("button", { name: "전날 오후 6시" })).toBeVisible();

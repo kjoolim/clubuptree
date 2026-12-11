@@ -81,6 +81,13 @@ const GOLF: Shot[] = [
     ready: /메달리스트/,
   },
   { scr: "SCR-403", title: "일정 만들기", path: "/event/new" },
+  {
+    scr: "SCR-438",
+    title: "장소 관리",
+    path: "/club/places",
+    mockup: "Places",
+    ready: /자주 쓰는 장소/,
+  },
   { scr: "SCR-502", title: "내 정보", path: "/me", mockup: "Me", ready: /클럽 프로필/ },
 ];
 

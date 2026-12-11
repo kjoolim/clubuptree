@@ -1,3 +1,4 @@
+import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
@@ -129,6 +130,12 @@ export function ClubSettingsScreen() {
         title={t('club.settings.visibility')}
         subtitle={t('club.settings.visibilityP2')}
         value={t(`club.settings.visibilityValue.${settings.visibility === 'public' ? 'public' : 'private'}`)}
+      />
+
+      <ListRow
+        title={t('club.settings.places')}
+        subtitle={t('club.settings.placesHint')}
+        onPress={() => router.push('/club/places' as Href)}
       />
 
       {isGolf && activeClubId ? <GolfStartSettings clubId={activeClubId} onError={onGolfError} /> : null}

@@ -202,7 +202,9 @@
       "visibilityValue": {
         "private": "Private",
         "public": "Public"
-      }
+      },
+      "places": "Places",
+      "placesHint": "Frequent places and the default place"
     }
   },
   "invites": {
@@ -522,7 +524,13 @@
       "deadlineDate": "RSVP deadline date",
       "deadlineTime": "RSVP deadline time",
       "deadlineNone": "No deadline",
-      "timeEmpty": "Pick a time"
+      "timeEmpty": "Pick a time",
+      "placeName": "Place name",
+      "placeHint": "The club's default place is preselected. You can change it for this event.",
+      "placeNoSaved": "Save frequent places in Club settings > Places to preselect them next time.",
+      "placeOther": "Other place",
+      "placeOtherPlus": "+ Other place",
+      "placeChipDefault": "{{name}}, default place"
     },
     "list": {
       "title": "Events",
@@ -1219,6 +1227,52 @@
       "version": "ClubUpTree v{{version}} ({{env}})",
       "terms": "Terms",
       "privacy": "Privacy"
+    }
+  },
+  "places": {
+    "title": "Places",
+    "back": "Back",
+    "frequent": "Frequent places",
+    "defaultBadge": "Default",
+    "hasMap": "Map link",
+    "courses": "Courses {{list}}",
+    "add": "Add place",
+    "addPlus": "+ Add place",
+    "full": "You can save up to {{n}} places. Archive places you no longer use.",
+    "defaultTitle": "When you change the default",
+    "defaultNew": "It applies to new events.",
+    "defaultFuture": "We'll ask when you save whether to apply it to {{n}} upcoming events too. Past events keep their place.",
+    "defaultNoFuture": "If there are upcoming events, we'll ask when you save whether to apply it. Past events keep their place.",
+    "archivedTitle": "{{n}} archived",
+    "archivedHint": "Archive places you no longer use. Past events still show them.",
+    "empty": "No saved places yet",
+    "error": "Couldn't load or save places",
+    "retry": "Reload",
+    "editTitle": "Edit place",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "makeDefault": "Make default",
+    "archive": "Archive",
+    "archiveAsk": "Archive this place?",
+    "archiveHint": "You can't pick it for new events. Past events still show it.",
+    "applyAsk": "Apply to {{n}} upcoming events too?",
+    "applyHint": "Past events and events with their own place stay as they are.",
+    "applyYes": "Apply to {{n}} events",
+    "applyNo": "New events only",
+    "form": {
+      "name": "Place name",
+      "namePlaceholder": "e.g. Solbit CC",
+      "mapUrl": "Map link",
+      "mapUrlHint": "Paste a Kakao Map or Naver Map link",
+      "mapUrlError": "Enter a link starting with http:// or https://",
+      "note": "Note",
+      "noteHint": "e.g. practice, rainy days",
+      "courses": "Course names",
+      "coursesHint": "Used for two-course starts. Leave empty to use the club setting",
+      "coursesError": "Enter both course names",
+      "course1": "First course name",
+      "course2": "Second course name"
     }
   }
 }

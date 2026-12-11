@@ -33,6 +33,7 @@ npx playwright test e2e-web/home-next-event.spec.ts
 npx playwright test e2e-web/app-bars.spec.ts
 npx playwright test e2e-web/event-detail.spec.ts
 npx playwright test e2e-web/event-editor.spec.ts
+npx playwright test e2e-web/places.spec.ts
 npx playwright test e2e-web/jokgu-input.spec.ts
 npx playwright test e2e-web/golf-groups.spec.ts
 npx playwright test e2e-web/teams.spec.ts
