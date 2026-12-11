@@ -24,6 +24,9 @@
 | 클럽 홈 | SCR-101 | `Main` | `/(tabs)/home` | T-066 | T-021(다음 일정), T-023(공지), T-036(Top3) |
 | 일정 상세 | SCR-102 | `EventDetail` | `/event/[id]` | T-021 | T-022(진행자), T-033(편짜기 보기) |
 | 내 정보 | SCR-502 | `Me` (소스 `source/html/`) | `/me` | T-010b | T-016(클럽 프로필), T-024(알림 설정) |
+| 클럽 메뉴 | SCR-401 | `ClubMenu` | `/(tabs)/club` | T-007b | – |
+| 클럽 설정 | SCR-424 | `ClubSettings` | `/club/settings` | T-007b | T-020b(장소), T-020c(반복) |
+| 새 클럽 시작 카드 | SCR-101a | `HomeNewClub` | 홈 맨 위 | T-007b | T-021b |
 | 로그인(시작) | SCR-001~004 | `Login` | `/login` (`/` 로그아웃 시) | T-010c | T-080(랜딩과 문구·로고 통일) |
 | 이메일 확인 (2차·P1) | SCR-012a | `VerifyEmail` | `/verify-email` | 2차 | – |
 | 이미 가입된 이메일 | SCR-012b | `AccountLink` | `/account-link` | T-010d | – |
