@@ -25,6 +25,8 @@
 | 일정 상세 | SCR-102 | `EventDetail` | `/event/[id]` | T-021 | T-022(진행자), T-033(편짜기 보기) |
 | 내 정보 | SCR-502 | `Me` (소스 `source/html/`) | `/me` | T-010b | T-016(클럽 프로필), T-024(알림 설정) |
 | 로그인(시작) | SCR-001~004 | `Login` | `/login` (`/` 로그아웃 시) | T-010c | T-080(랜딩과 문구·로고 통일) |
+| 이메일 확인 | SCR-012a | `VerifyEmail` | `/verify-email` | T-010d | – |
+| 이미 가입된 이메일 | SCR-012b | `AccountLink` | `/account-link` | T-010d | – |
 | 일정 만들기 장소·반복 | SCR-403 | `EventRepeat` (소스 `source/html/`) | `/event/new` | T-020b·c | T-020a |
 | 반복 수정·취소 범위 | SCR-403a | `EventScope` | 시트 | T-020d | T-020c |
 | 장소 관리 | SCR-438 | `Places` | `/club/places` | T-020b | – |

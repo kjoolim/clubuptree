@@ -212,7 +212,8 @@ clubuptree/
 
 **카카오 로그인 흐름 (FR-A00, SCR-003)**
 - 왜 직접 하나: Supabase Auth의 Kakao 제공자(`signInWithOAuth`)는 서버에서 scope `account_email profile_image profile_nickname`을 고정으로 요청한다(supabase/auth `internal/api/provider/kakao.go`). 카카오 앱이 비즈 앱이 아니면 `account_email` 동의 항목이 "권한 없음"이라 KOE205로 로그인이 막힌다. 그래서 카카오 인가·코드 교환은 우리가 하고, Supabase에는 카카오 id_token만 넘긴다. GoTrue의 id_token 로그인은 `kakao`를 지원한다(issuer `https://kauth.kakao.com`, JWKS 서명 검증, `aud`가 Supabase Kakao 제공자의 Client ID와 같아야 함).
-- 요청 scope: `openid,profile_nickname,profile_image`. `account_email`은 요청하지 않는다. 이메일이 없으므로 Supabase Kakao 제공자의 "이메일 없는 사용자 허용"(`email_optional`)을 켜 둔다.
+- 요청 scope: `openid,profile_nickname,profile_image,account_email` (v0.9, FR-A34). 카카오 앱은 **개인 개발자 비즈 앱**으로 전환하고 동의항목 '카카오계정(이메일)'을 **필수 동의**로 둔다. Supabase Kakao 제공자의 "이메일 없는 사용자 허용"(`email_optional`)은 기존 이메일 없는 계정 때문에 켜 둔 채로, 이메일 확인은 앱 단계(아래 5.1a)에서 강제한다.
+- Edge `kakao-oidc`의 `exchange`는 코드 교환 뒤 카카오 사용자 정보 API로 `kakao_account.is_email_valid`·`is_email_verified`를 확인해 id_token과 함께 `email_verified`(둘 다 참일 때만 true)를 돌려준다. 카카오 access token은 앱에 넘기지 않는다.
 - 순서 (웹앱):
   1. 앱이 `state`·`nonce`(32바이트 난수)를 만들어 같은 탭 sessionStorage에 둔다 (`src/lib/platform/kakaoRedirect.web.ts`).
   2. Edge `kakao-oidc`(`action: authorize`)가 카카오 인가 주소를 돌려준다. 카카오에는 `sha256(nonce)` hex를 보낸다.
@@ -226,6 +227,18 @@ clubuptree/
 - supabase-js의 URL 세션 감지(`detectSessionInUrl`)는 `/auth/kakao`를 건너뛴다. 그 주소의 `code`·`error`는 카카오 값이다.
 - 2차 네이티브: 카카오 Redirect URI는 http(s)만 되므로 리다이렉트 흐름을 쓰지 않는다. 카카오 네이티브 SDK로 id_token을 받아(nonce 전달) 같은 `signInWithIdToken`을 부른다. 그때까지 네이티브 `kakaoRedirect`는 `supported: false`다.
 - 같은 카카오 회원은 OAuth로 만든 기존 계정과 id_token 로그인 계정이 같은 identity(`provider = kakao`, `provider_id` = 카카오 회원번호 = id_token `sub`)로 이어진다.
+
+### 5.1a 이메일로 한 계정 (FR-A34)
+- 기준: `auth.users.email`(소문자) + `email_confirmed_at`이 있는 것이 '인증된 이메일'이다. 계정 1개당 1개.
+- **1단계 — Supabase 자동 연결을 먼저 쓴다.** GoTrue는 로그인한 identity의 이메일이 인증된 상태이고 같은 인증된 이메일의 사용자가 이미 있으면 그 사용자에 identity를 붙인다. Google(`email_verified`)·이메일 OTP는 그대로 해당된다.
+- **카카오 id_token의 이메일 인증 처리는 T-010d 첫 작업으로 실제 동작을 확인한다.** GoTrue가 카카오 id_token의 이메일을 인증된 것으로 보지 않으면(자동 연결이 안 되면) 2단계로 처리한다.
+- **2단계 — 앱 단계 확인 (`account_status` RPC, 로그인 직후 매번):**
+  - 이메일 없음·미인증 → `/verify-email`(SCR-012a). `supabase.auth.updateUser({ email })` → 메일 인증번호 확인(`verifyOtp type: 'email_change'`). 카카오가 준 인증된 이메일이면 미리 채운다.
+  - 확인하려는 이메일을 이미 다른 계정이 인증해 쓰고 있음 → `/account-link`(SCR-012b): 기존 계정의 수단으로 로그인 → 기존 계정 세션에서 `linkIdentity`로 새 수단 연결 → 새로 생긴 빈 계정은 Edge `account-cleanup`(service role)이 지운다. **빈 계정**(클럽·기록·명부 연결 없음)만 지우고, 데이터가 있으면 지우지 않고 운영 문의로 안내한다.
+- 계정 병합(데이터가 있는 두 계정 합치기)은 하지 않는다. 명부 회원 연결(FR-A21, `merge_member_references`)과는 별개다.
+- 로그인 수단 해제: `unlinkIdentity`, 마지막 1개는 막는다(앱·서버 둘 다).
+- 이메일은 RLS상 본인만 읽는다(`auth.users`는 클라이언트에서 직접 못 읽고, 본인 이메일은 세션의 user 객체로만). `profiles`에 이메일을 복사하지 않는다.
+- 설정 안 된 수단은 버튼을 숨긴다: `EXPO_PUBLIC_AUTH_PROVIDERS=kakao,email`(쉼표, 기본값). Google은 콘솔·Supabase 설정 후 `google`을 추가한다.
 
 ### 5.2 권한 모델
 - 역할: `owner` / `admin` / `member` (클럽 단위, `club_members.role`)
