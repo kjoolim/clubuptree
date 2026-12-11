@@ -30,7 +30,7 @@ docs/            설계 문서
 1. **권한은 DB에서.** 모든 테이블 RLS ON. 화면에서 숨기는 것만으로 권한을 구현하지 않는다. 권한 판정은 `is_club_member`, `is_club_admin`, `can_make_teams`, `can_invite`, `can_pay_for_club` 함수만 쓴다.
 2. **서버 전용 값은 클라이언트가 쓰지 않는다:** `player_ratings`, `rating_events`, `xp_events`, `club_members.xp/level`, `storage_usage`, `club_subscriptions`, `audit_logs`.
 3. **계산 로직은 `packages/core`에만.** 레이팅·핸디캡·편짜기·XP·용량 공식을 앱이나 Edge Function에 다시 쓰지 않는다. `packages/core`는 외부 의존성 0, 플랫폼 API 사용 금지(날짜는 epoch ms).
-4. **DB 변경은 마이그레이션 파일로만.** `supabase/migrations/NNNN_<이름>.sql`. 운영 DB 직접 수정 금지. 마이그레이션마다 pgTAP 테스트 동반.
+4. **DB 변경은 마이그레이션 파일로만.** `supabase/migrations/NNNN_<이름>.sql`. 운영 DB 직접 수정 금지. 마이그레이션마다 pgTAP 테스트 동반. **번호는 PR을 올릴 때 main의 마지막 번호 + 1**로 하고, 다른 PR 몫으로 번호를 비워 두지 않는다. 머지 전에 main이 그 번호를 먼저 쓰면 rebase하고 번호를 다시 붙인다(`deploy-dev`의 `db push`는 이미 적용된 마지막 번호보다 작은 번호를 넣지 못한다).
 5. **화면에서 Supabase 직접 호출 금지.** `src/features/<feature>/api.ts`를 거친다. 응답은 zod로 검증.
 6. **색·크기 값 직접 쓰기 금지.** `src/ui/tokens.ts`의 토큰만 쓴다. 클럽 테마 색은 커버·상단 띠에만.
 7. **문자열 하드코딩 금지.** 모든 사용자 문구는 i18n 키(`ko`, `en` 동시 추가). 날짜는 UTC 저장, 사용자 타임존 표시.
