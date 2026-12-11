@@ -17,6 +17,8 @@ import { fontFamily } from '../../../ui/tokens';
 import { deviceTimeZone } from '../../../lib/datetime';
 import { useClubStore } from '../../club/clubStore';
 import { listClubMembers } from '../../club/membersApi';
+import { GolfVenueSheet } from '../../golfVenues/components/GolfVenueSheet';
+import { kakaoMapUrl, pickLabel } from '../../golfVenues/venueView';
 import { listPlaces, type Place } from '../../places/api';
 import { PlaceChips } from '../../places/components/PlaceChips';
 import { activePlaces, defaultPlace } from '../../places/placeView';
@@ -38,6 +40,7 @@ import {
   emptyForm,
   formFromEvent,
   nextActionAfterSave,
+  withGolfVenue,
   withPlace,
   withStartTime,
   type DeadlinePreset,
@@ -115,6 +118,7 @@ export function EventEditorScreen() {
   const [members, setMembers] = useState<Member[]>([]);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [places, setPlaces] = useState<Place[]>([]);
+  const [venueSheet, setVenueSheet] = useState(false);
   const [placesReady, setPlacesReady] = useState(false);
   // 반복 일정 수정 (FR-A32, SCR-403a): 고치기 전 값과 범위 시트 숫자
   const [original, setOriginal] = useState<EditableEvent | null>(null);
@@ -527,6 +531,7 @@ export function EventEditorScreen() {
                       maxLength={80}
                       style={inputStyle}
                     />
+                    <Button label={t('golfVenues.open')} variant="soft" onPress={() => setVenueSheet(true)} />
                   </Field>
                   <Field label={t('events.editor.teeTime')} hint={t('events.editor.teeTimeHint')} error={errorFor('teeTime')}>
                     <TimeField
@@ -569,6 +574,21 @@ export function EventEditorScreen() {
           },
         ]}
       />
+      {sport === 'golf' ? (
+        <GolfVenueSheet
+          visible={venueSheet}
+          clubId={clubId}
+          initialKind={form.roundKind ?? 'field'}
+          onClose={() => setVenueSheet(false)}
+          onPick={(pick) => {
+            const mapUrl = pick.venue.map_url ?? kakaoMapUrl(pick.venue.name);
+            setForm((f) =>
+              withGolfVenue(f, { kind: pick.venue.kind, name: pick.venue.name, mapUrl }, pickLabel(pick)),
+            );
+            setVenueSheet(false);
+          }}
+        />
+      ) : null}
       {editId && original?.series_id ? (
         <ScopeSheet
           visible={scopeAsk !== null}

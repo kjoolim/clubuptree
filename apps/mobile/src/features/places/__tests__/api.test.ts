@@ -47,6 +47,8 @@ describe("places api (T-020b)", () => {
       map_url: null,
       note: null,
       course_labels: ["OUT", "IN"],
+      golf_venue_id: null,
+      golf_venue: null,
       is_default: true,
       sort: 0,
       archived_at: null,
@@ -72,7 +74,14 @@ describe("places api (T-020b)", () => {
       ),
     ).resolves.toBe(PLACE);
     expect(mockRpc).toHaveBeenCalledWith("upsert_place", {
-      p_place: { club_id: CLUB, name: "솔빛CC", map_url: null, note: null, course_labels: null },
+      p_place: {
+        club_id: CLUB,
+        name: "솔빛CC",
+        map_url: null,
+        note: null,
+        course_labels: null,
+        golf_venue_id: null,
+      },
       p_apply_to_future: true,
     });
 

@@ -3,6 +3,7 @@ import {
   emptyForm,
   formFromEvent,
   nextActionAfterSave,
+  withGolfVenue,
   withStartTime,
   type EventForm,
 } from '../eventForm';
@@ -249,5 +250,38 @@ describe('eventForm (T-020a)', () => {
     expect(nextActionAfterSave('tournament', 'golf')).toBe('groups');
     expect(nextActionAfterSave('regular', 'jokgu')).toBe('teams');
     expect(nextActionAfterSave('social', 'golf')).toBeNull();
+  });
+});
+
+describe('골프장 고르기 → 일정 (FR-B28 ④, SCR-438a)', () => {
+  const venue = { kind: 'field' as const, name: '솔빛레이크CC', mapUrl: 'https://map.kakao.com/?q=sol' };
+
+  it('코스 이름 복사본·라운드 종류를 넣고, 장소가 비어 있으면 골프장 이름·지도 링크도 채운다', () => {
+    const f = withGolfVenue(emptyForm(NOW, TZ), venue, '솔빛레이크CC · 레이크/밸리');
+    expect(f).toMatchObject({
+      courseName: '솔빛레이크CC · 레이크/밸리',
+      roundKind: 'field',
+      placeId: null,
+      placeName: '솔빛레이크CC',
+      placeUrl: 'https://map.kakao.com/?q=sol',
+    });
+  });
+
+  it('저장 장소를 골랐거나 장소 이름을 이미 썼으면 장소는 그대로', () => {
+    const saved = { ...emptyForm(NOW, TZ), placeId: 'p1', placeName: '레이크우드CC', placeUrl: '' };
+    expect(withGolfVenue(saved, venue, '솔빛레이크CC')).toMatchObject({
+      placeId: 'p1',
+      placeName: '레이크우드CC',
+      placeUrl: '',
+    });
+    const typed = { ...emptyForm(NOW, TZ), placeName: '동네 골프장', placeUrl: 'https://x.y' };
+    expect(withGolfVenue(typed, venue, '솔빛레이크CC')).toMatchObject({
+      placeName: '동네 골프장',
+      placeUrl: 'https://x.y',
+    });
+  });
+
+  it('코스 이름은 80자까지', () => {
+    expect(withGolfVenue(emptyForm(NOW, TZ), venue, '가'.repeat(100)).courseName).toHaveLength(80);
   });
 });

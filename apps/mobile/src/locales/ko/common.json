@@ -1773,7 +1773,40 @@
       "coursesHint": "두 코스로 나눠 출발할 때 써요. 비우면 클럽 설정 이름을 써요",
       "coursesError": "코스 이름을 두 개 모두 넣어 주세요",
       "course1": "첫째 코스 이름",
-      "course2": "둘째 코스 이름"
+      "course2": "둘째 코스 이름",
+      "venueHint": "장소에 골프장을 연결하면 코스 이름이 조편성 티오프에 그대로 나와요."
     }
+  },
+  "golfVenues": {
+    "title": "골프장 고르기",
+    "close": "닫기",
+    "search": "골프장 이름",
+    "searchPlaceholder": "골프장 이름으로 찾기",
+    "clear": "검색어 지우기",
+    "kind": {
+      "field": "필드",
+      "screen": "스크린"
+    },
+    "mine": "우리 클럽이 간 곳",
+    "results": "검색 결과",
+    "resultsNear": "검색 결과 · 우리 동네 가까운 순",
+    "loading": "골프장을 찾는 중",
+    "error": "골프장을 불러오지 못했어요.",
+    "retry": "다시 시도",
+    "empty": "찾는 골프장이 없어요. 이름을 다르게 써 보세요.",
+    "emptyMine": "아직 우리 클럽이 간 골프장이 없어요.",
+    "holes": "{{n}}홀",
+    "noCourses": "코스 정보 없음",
+    "noCoursesHint": "코스 정보가 아직 없어요. 홀 수와 파는 직접 정해 주세요.",
+    "course": "코스",
+    "front": "전반",
+    "back": "후반",
+    "coursePar": "{{name}} {{holes}}홀 파{{par}}",
+    "total": "{{holes}}홀 파 {{par}}",
+    "choose": "{{label}} 선택",
+    "chooseNone": "골프장을 골라 주세요",
+    "open": "골프장 고르기",
+    "linked": "연결한 골프장",
+    "unlink": "연결 끊기"
   }
 }

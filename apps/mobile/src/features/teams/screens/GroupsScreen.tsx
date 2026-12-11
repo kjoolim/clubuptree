@@ -58,6 +58,7 @@ import {
   buildGroupCardModel,
   buildGroupRows,
   buildGroupsShareText,
+  courseLabelsFor,
   fillStarts,
   findMyGroup,
   groupAverages,
@@ -156,13 +157,17 @@ export function GroupsScreen() {
       canMakeTeams(id),
       loadGolfGroupsSheet(id),
     ]);
-    const [handicaps, presets, startDefaults] = allowed
+    const [handicaps, presets, clubDefaults] = allowed
       ? await Promise.all([
           listGroupHandicaps(id),
           listSavedGroupConstraints(detail.event.club_id),
           getGolfStartDefaults(detail.event.club_id),
         ])
       : [[], [], GOLF_START_DEFAULTS];
+    const startDefaults: GolfStartDefaults = {
+      ...clubDefaults,
+      courseLabels: courseLabelsFor(golf.place?.course_labels, clubDefaults.courseLabels),
+    };
     const resolved = resolveGroupHandicaps(
       detail.going.map((g) => {
         const h = handicaps.find((x) => x.user_id === g.user_id);

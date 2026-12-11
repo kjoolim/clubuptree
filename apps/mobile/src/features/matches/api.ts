@@ -186,6 +186,9 @@ export async function submitGolfRound(payload: {
   course_name: string;
   holes: 9 | 18;
   par: number;
+  venue_id?: string;
+  front_course_id?: string;
+  back_course_id?: string;
   scores: {
     user_id: string;
     gross: number;

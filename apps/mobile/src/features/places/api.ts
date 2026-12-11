@@ -11,6 +11,8 @@ const placeSchema = z.object({
   map_url: z.string().nullable(),
   note: z.string().nullable(),
   course_labels: z.array(z.string()).nullable(),
+  golf_venue_id: z.string().uuid().nullable().default(null),
+  golf_venue: z.object({ name: z.string() }).nullable().optional(),
   is_default: z.boolean(),
   sort: z.number(),
   archived_at: z.string().nullable(),
@@ -22,7 +24,9 @@ export type Place = z.infer<typeof placeSchema>;
 export async function listPlaces(clubId: string): Promise<Place[]> {
   const { data, error } = await getSupabase()
     .from("club_places")
-    .select("id,club_id,name,map_url,note,course_labels,is_default,sort,archived_at")
+    .select(
+      "id,club_id,name,map_url,note,course_labels,golf_venue_id,golf_venue:golf_venues(name),is_default,sort,archived_at",
+    )
     .eq("club_id", clubId)
     .order("is_default", { ascending: false })
     .order("sort", { ascending: true });
@@ -43,9 +47,10 @@ const placeInput = z.object({
   course_labels: z
     .tuple([z.string().trim().min(1).max(20), z.string().trim().min(1).max(20)])
     .nullable(),
+  golf_venue_id: z.string().uuid().nullable().default(null),
 });
 
-export type PlaceInput = z.infer<typeof placeInput>;
+export type PlaceInput = z.input<typeof placeInput>;
 
 export async function upsertPlace(input: PlaceInput, applyToFuture = false): Promise<string> {
   const { data, error } = await getSupabase().rpc("upsert_place", {

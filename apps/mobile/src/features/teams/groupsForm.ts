@@ -183,3 +183,12 @@ export function buildGroupCardModel(
         : t('groups.share.brand'),
   };
 }
+
+/** 티오프 코스 이름: 일정 장소에 코스 이름(골프장 연결 시 실제 코스)이 있으면 그것, 없으면 클럽 기본값 OUT/IN (FR-B18·B28 ④) */
+export function courseLabelsFor(
+  placeLabels: readonly string[] | null | undefined,
+  clubLabels: readonly [string, string],
+): readonly [string, string] {
+  const [a, b] = placeLabels ?? [];
+  return a && b && placeLabels?.length === 2 ? [a, b] : clubLabels;
+}

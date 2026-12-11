@@ -186,12 +186,13 @@ const golfEventSchema = z.object({
   tee_time: z.string().nullable(),
   round_kind: z.enum(['screen', 'field']).nullable(),
   course_name: z.string().nullable(),
+  place: z.object({ course_labels: z.array(z.string()).nullable() }).nullable().optional(),
 });
 
 export async function getGolfEventInfo(eventId: string) {
   const { data, error } = await getSupabase()
     .from('events')
-    .select('tee_time, round_kind, course_name')
+    .select('tee_time, round_kind, course_name, place:club_places(course_labels)')
     .eq('id', eventId)
     .single();
   if (error) throw error;

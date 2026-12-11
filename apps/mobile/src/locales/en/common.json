@@ -1773,7 +1773,40 @@
       "coursesHint": "Used for two-course starts. Leave empty to use the club setting",
       "coursesError": "Enter both course names",
       "course1": "First course name",
-      "course2": "Second course name"
+      "course2": "Second course name",
+      "venueHint": "Link a golf course and its course names show on tee-off groups."
     }
+  },
+  "golfVenues": {
+    "title": "Choose a golf course",
+    "close": "Close",
+    "search": "Course name",
+    "searchPlaceholder": "Search by course name",
+    "clear": "Clear search",
+    "kind": {
+      "field": "Field",
+      "screen": "Screen"
+    },
+    "mine": "Where our club played",
+    "results": "Results",
+    "resultsNear": "Results · closest to our area",
+    "loading": "Searching courses",
+    "error": "Couldn't load courses.",
+    "retry": "Try again",
+    "empty": "No courses found. Try a different name.",
+    "emptyMine": "Our club hasn't played any course yet.",
+    "holes": "{{n}} holes",
+    "noCourses": "No course info",
+    "noCoursesHint": "No course info yet. Set holes and par yourself.",
+    "course": "Course",
+    "front": "Front",
+    "back": "Back",
+    "coursePar": "{{name}} {{holes}} holes par {{par}}",
+    "total": "{{holes}} holes par {{par}}",
+    "choose": "Choose {{label}}",
+    "chooseNone": "Choose a course",
+    "open": "Choose a golf course",
+    "linked": "Linked course",
+    "unlink": "Unlink"
   }
 }

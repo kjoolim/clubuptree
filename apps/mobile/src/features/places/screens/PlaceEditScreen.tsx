@@ -12,6 +12,8 @@ import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
 import { fontFamily } from "../../../ui/tokens";
 import { useClubStore } from "../../club/clubStore";
+import { GolfVenueSheet } from "../../golfVenues/components/GolfVenueSheet";
+import { kakaoMapUrl } from "../../golfVenues/venueView";
 import {
   archivePlace,
   countFuturePlaceEvents,
@@ -21,7 +23,13 @@ import {
   type Place,
   type PlaceInput,
 } from "../api";
-import { buildPlaceInput, emptyPlaceForm, placeFormFrom, type PlaceForm } from "../placeForm";
+import {
+  buildPlaceInput,
+  emptyPlaceForm,
+  placeFormFrom,
+  withVenue,
+  type PlaceForm,
+} from "../placeForm";
 import { defaultPlace } from "../placeView";
 
 type Ask =
@@ -58,6 +66,7 @@ export function PlaceEditScreen() {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [venueSheet, setVenueSheet] = useState(false);
 
   useEffect(() => {
     if (!clubId) return;
@@ -208,6 +217,27 @@ export function PlaceEditScreen() {
               />
             </Field>
             {isGolf ? (
+              <Field label={t("golfVenues.linked")} hint={t("places.form.venueHint")}>
+                {form.venue ? (
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
+                    <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink, flex: 1 }}>
+                      {form.venue.name}
+                    </Text>
+                    <Button
+                      label={t("golfVenues.unlink")}
+                      variant="danger-text"
+                      onPress={() => setForm((f) => ({ ...f, venue: null }))}
+                    />
+                  </View>
+                ) : null}
+                <Button
+                  label={t("golfVenues.open")}
+                  variant="soft"
+                  onPress={() => setVenueSheet(true)}
+                />
+              </Field>
+            ) : null}
+            {isGolf ? (
               <Field
                 label={t("places.form.courses")}
                 hint={
@@ -266,6 +296,30 @@ export function PlaceEditScreen() {
           },
         ]}
       />
+      {isGolf ? (
+        <GolfVenueSheet
+          visible={venueSheet}
+          clubId={clubId}
+          onClose={() => setVenueSheet(false)}
+          onPick={(pick) => {
+            setForm((f) =>
+              withVenue(
+                f,
+                {
+                  id: pick.venue.id,
+                  name: pick.venue.name,
+                  mapUrl: pick.venue.map_url ?? kakaoMapUrl(pick.venue.name),
+                },
+                {
+                  picked: pick.back && pick.front ? [pick.front.name, pick.back.name] : [],
+                  all: pick.venue.courses.map((c) => c.name),
+                },
+              ),
+            );
+            setVenueSheet(false);
+          }}
+        />
+      ) : null}
       <BottomSheet
         visible={ask !== null}
         title={

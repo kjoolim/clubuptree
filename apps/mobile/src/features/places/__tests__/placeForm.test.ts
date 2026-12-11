@@ -1,6 +1,6 @@
 import { i18n, setLocale } from "../../../lib/i18n";
 import type { Place } from "../api";
-import { buildPlaceInput, emptyPlaceForm, placeFormFrom } from "../placeForm";
+import { buildPlaceInput, emptyPlaceForm, placeFormFrom, withVenue } from "../placeForm";
 import { activePlaces, defaultPlace, placeSubtitle } from "../placeView";
 
 const CLUB = "c1111111-1111-4111-8111-111111111111";
@@ -14,6 +14,7 @@ function place(over: Partial<Place> = {}): Place {
     map_url: "https://map.kakao.com/?q=sol",
     note: null,
     course_labels: ["OUT", "IN"],
+    golf_venue_id: null,
     is_default: true,
     sort: 0,
     archived_at: null,
@@ -48,12 +49,19 @@ describe("SCR-438 장소 입력·설명 (T-020b)", () => {
 
   it("폼 → 입력: 공백 정리, 빈 값은 null, 수정이면 id", () => {
     const built = buildPlaceInput(
-      { name: " 하늘숲CC ", mapUrl: "", note: "  ", courses: ["", ""] },
+      { name: " 하늘숲CC ", mapUrl: "", note: "  ", courses: ["", ""], venue: null },
       { clubId: CLUB, golf: true },
     );
     expect(built).toEqual({
       ok: true,
-      input: { club_id: CLUB, name: "하늘숲CC", map_url: null, note: null, course_labels: null },
+      input: {
+        club_id: CLUB,
+        name: "하늘숲CC",
+        map_url: null,
+        note: null,
+        course_labels: null,
+        golf_venue_id: null,
+      },
     });
     const edit = buildPlaceInput(placeFormFrom(place()), { clubId: CLUB, id: ID, golf: true });
     expect(edit).toMatchObject({ ok: true, input: { id: ID, course_labels: ["OUT", "IN"] } });
@@ -90,6 +98,44 @@ describe("SCR-438 장소 입력·설명 (T-020b)", () => {
       mapUrl: "",
       note: "비 올 때",
       courses: ["", ""],
+      venue: null,
+    });
+  });
+
+  it("TC-GV-09 골프장을 연결하면 코스 이름을 그 골프장 코스로 채우고, 빈 이름·링크도 채운다", () => {
+    const venue = {
+      id: "90000000-0000-4000-8000-000000000001",
+      name: "솔빛레이크CC",
+      mapUrl: "https://map.kakao.com/?q=sol",
+    };
+    const linked = withVenue(emptyPlaceForm, venue, {
+      picked: [],
+      all: ["레이크", "밸리", "마운틴"],
+    });
+    expect(linked).toMatchObject({
+      name: "솔빛레이크CC",
+      mapUrl: "https://map.kakao.com/?q=sol",
+      courses: ["레이크", "밸리"],
+      venue: { id: venue.id, name: "솔빛레이크CC" },
+    });
+    const picked = withVenue({ ...emptyPlaceForm, name: "우리 월례회 골프장" }, venue, {
+      picked: ["밸리", "마운틴"],
+      all: ["레이크", "밸리", "마운틴"],
+    });
+    expect(picked.name).toBe("우리 월례회 골프장");
+    expect(picked.courses).toEqual(["밸리", "마운틴"]);
+    const single = withVenue({ ...emptyPlaceForm, courses: ["OUT", "IN"] }, venue, {
+      picked: [],
+      all: ["전체 18홀"],
+    });
+    expect(single.courses).toEqual(["OUT", "IN"]);
+    expect(buildPlaceInput(linked, { clubId: CLUB, golf: true })).toMatchObject({
+      ok: true,
+      input: { golf_venue_id: venue.id, course_labels: ["레이크", "밸리"] },
+    });
+    expect(buildPlaceInput(linked, { clubId: CLUB, golf: false })).toMatchObject({
+      ok: true,
+      input: { golf_venue_id: null },
     });
   });
 });
