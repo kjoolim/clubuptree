@@ -22,6 +22,22 @@ begin
 end;
 $$;
 
+-- "목요 정기전"이 실제 목요일이 되게: 다음 목요일은 2~8일 뒤(전날 응답 마감이 늘 미래), 지난 목요일은 1~7일 전.
+-- 시각은 UTC 11시(한국 저녁 8시)라 한국 시간으로도 같은 날짜·요일이다.
+create or replace function pg_temp.demo_thursday(p_next boolean) returns timestamptz
+language sql stable as $$
+  select date_trunc('day', now()) + make_interval(days => case
+    when p_next then
+      case when (11 - extract(isodow from now())::int) % 7 < 2
+        then (11 - extract(isodow from now())::int) % 7 + 7
+        else (11 - extract(isodow from now())::int) % 7 end
+    else
+      -case when (extract(isodow from now())::int + 3) % 7 = 0
+        then 7
+        else (extract(isodow from now())::int + 3) % 7 end
+  end);
+$$;
+
 create or replace function pg_temp.demo_reset() returns void
 language plpgsql as $$
 begin
@@ -180,10 +196,10 @@ values
     '레이크우드CC', 'https://map.kakao.com/?q=레이크우드CC', 16, date_trunc('day', now()) + interval '7 days', pg_temp.demo_uid(1),
     (select id from public.handicap_policies where club_id = (select golf from demo_club) and is_default)),
   ('e0000000-0000-4000-8000-000000000011', (select jokgu from demo_club), 'regular', '목요 정기전',
-    date_trunc('day', now()) + interval '2 days' + interval '11 hours', date_trunc('day', now()) + interval '2 days' + interval '13 hours',
-    '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, date_trunc('day', now()) + interval '1 day' + interval '12 hours', pg_temp.demo_uid(1), null),
+    pg_temp.demo_thursday(true) + interval '11 hours', pg_temp.demo_thursday(true) + interval '13 hours',
+    '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, pg_temp.demo_thursday(true) - interval '1 day' + interval '12 hours', pg_temp.demo_uid(1), null),
   ('e0000000-0000-4000-8000-000000000012', (select jokgu from demo_club), 'regular', '목요 정기전',
-    date_trunc('day', now()) - interval '5 days' + interval '11 hours', date_trunc('day', now()) - interval '5 days' + interval '13 hours',
+    pg_temp.demo_thursday(false) + interval '11 hours', pg_temp.demo_thursday(false) + interval '13 hours',
     '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, null, pg_temp.demo_uid(1), null);
 
 insert into public.event_facilitators (event_id, user_id) values
@@ -210,14 +226,14 @@ select 'e0000000-0000-4000-8000-000000000011'::uuid, pg_temp.demo_uid(n),
   (case when n <= 12 then 'going' when n = 13 then 'maybe' else 'not_going' end)::public.rsvp_status, now() - make_interval(hours => n)
 from generate_series(5, 14) n
 union all
-select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'going', now() - interval '6 days'
+select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'going', pg_temp.demo_thursday(false) - interval '1 day'
 from (select 1 as n union all select generate_series(5, 12)) t;
 
 insert into public.attendance (event_id, user_id, method, checked_by, checked_at)
 select 'e0000000-0000-4000-8000-000000000002'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), now() - interval '20 days'
 from generate_series(1, 12) n
 union all
-select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), now() - interval '5 days'
+select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), pg_temp.demo_thursday(false) + interval '13 hours'
 from (select 1 as n union all select generate_series(5, 12)) t;
 
 -- ── 골프 라운드 (핸디 산출용 지난 라운드 + 11월 월례회 결과) ──
@@ -317,7 +333,7 @@ select public.finalize_team_sheet((select id from public.team_sheets where event
 select public.submit_jokgu_match(jsonb_build_object(
   'club_id', (select jokgu from demo_club),
   'event_id', 'e0000000-0000-4000-8000-000000000012',
-  'played_at', date_trunc('day', now()) - interval '5 days' + interval '11 hours' + make_interval(mins => i * 20),
+  'played_at', pg_temp.demo_thursday(false) + interval '11 hours' + make_interval(mins => i * 20),
   'side1', (array[
     jsonb_build_array(pg_temp.demo_uid(1), pg_temp.demo_uid(6), pg_temp.demo_uid(8), pg_temp.demo_uid(11)),
     jsonb_build_array(pg_temp.demo_uid(1), pg_temp.demo_uid(7), pg_temp.demo_uid(9), pg_temp.demo_uid(10)),
