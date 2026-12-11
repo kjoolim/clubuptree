@@ -160,18 +160,22 @@ describe("SCR-424 ClubSettingsScreen (T-007b)", () => {
     },
   );
 
-  it("하위 화면이 있는 줄은 그 화면으로 간다 (핸디캡·시상·장소·반복 일정)", async () => {
+  it("하위 화면이 있는 줄은 그 화면으로 간다 (핸디캡·시상·장소·반복 일정·클럽 정보)", async () => {
     mockOverview.mockResolvedValue(overview("golf"));
     await renderScreen();
     await fireEvent.press(await screen.findByRole("button", { name: "핸디캡 규칙" }));
     await fireEvent.press(await screen.findByRole("button", { name: /^시상 항목/ }));
     await fireEvent.press(await screen.findByRole("button", { name: /^장소 관리/ }));
     await fireEvent.press(await screen.findByRole("button", { name: /^반복 일정/ }));
+    await fireEvent.press(screen.getByRole("button", { name: "이름·엠블럼·소개, 위시티 굿샷" }));
+    await fireEvent.press(screen.getByRole("button", { name: "종목·지역, 골프 · 화성시" }));
     expect(mockPush.mock.calls.map((c) => c[0])).toEqual([
       "/club/handicap-policy",
       "/club/awards",
       "/club/places",
       "/club/series",
+      "/club/info",
+      "/club/info",
     ]);
   });
 

@@ -157,7 +157,7 @@ export function ClubSettingsScreen() {
         <MenuRow
           title={t("club.settings.nameEmblem")}
           value={overview?.club.name}
-          soonLabel={soon}
+          onPress={go("/club/info")}
         />
         <MenuRow
           title={t("club.settings.sportRegion")}
@@ -171,7 +171,7 @@ export function ClubSettingsScreen() {
                   .join(" · ")
               : undefined
           }
-          soonLabel={soon}
+          onPress={go("/club/info")}
           last
         />
       </MenuSection>

@@ -105,7 +105,7 @@ export function ClubScreen() {
             width: theme.size.buttonLg,
             height: theme.size.buttonLg,
             borderRadius: theme.radius.md,
-            backgroundColor: theme.colors.brand,
+            backgroundColor: summary?.themeColor ?? theme.colors.brand,
             alignItems: "center",
             justifyContent: "center",
           }}

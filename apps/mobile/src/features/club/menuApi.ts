@@ -11,6 +11,8 @@ export type ClubMenuSummary = {
   pendingCount: number;
   /** 초대 권한 (can_invite: 운영진 또는 초대 권한이 회원 모두) */
   canInvite: boolean;
+  /** 클럽 색 (엠블럼 배경, T-007c) */
+  themeColor: string | null;
 };
 
 const countSchema = z.number().int().nonnegative();
@@ -32,7 +34,7 @@ export async function getClubMenuSummary(
   userId: string | null,
   isAdmin: boolean,
 ): Promise<ClubMenuSummary> {
-  const [members, pendingCount, canInvite] = await Promise.all([
+  const [members, pendingCount, canInvite, themeColor] = await Promise.all([
     listClubMembers(clubId),
     isAdmin ? countPendingMembers(clubId) : Promise.resolve(0),
     getSupabase()
@@ -41,11 +43,21 @@ export async function getClubMenuSummary(
         if (error) throw error;
         return z.boolean().parse(data);
       }),
+    getSupabase()
+      .from("clubs")
+      .select("theme_color")
+      .eq("id", clubId)
+      .single()
+      .then(({ data, error }) => {
+        if (error) throw error;
+        return z.object({ theme_color: z.string() }).parse(data).theme_color;
+      }),
   ]);
   return {
     memberCount: members.length,
     myName: members.find((m) => m.user_id === userId)?.name ?? null,
     pendingCount,
     canInvite,
+    themeColor,
   };
 }

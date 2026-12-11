@@ -57,6 +57,17 @@ export const partner = {
   google: { container: "#FFFFFF", stroke: "#747775", label: "#1F1F1F" },
 } as const;
 
+/**
+ * 클럽 색 5종 — 목업 HomeEdit 스와치. 상단 바·커버 띠·엠블럼에만 쓴다 (IMPLEMENTATION_GUIDE {{clubColor}}, T-007c)
+ */
+export const clubColors = [
+  { key: "green", hex: "#1e7a4c" },
+  { key: "blue", hex: "#1f5f8b" },
+  { key: "purple", hex: "#7a3e9d" },
+  { key: "orange", hex: "#b4472b" },
+  { key: "ink", hex: "#3d4a44" },
+] as const;
+
 export const space = {
   1: 4,
   2: 8,
