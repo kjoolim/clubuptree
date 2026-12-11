@@ -30,6 +30,8 @@ export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY"
 npx playwright test e2e-web/screens.spec.ts
 npx playwright test e2e-web/login.spec.ts
 npx playwright test e2e-web/home-next-event.spec.ts
+# T-021c 오프라인 RSVP 큐. home-next-event가 참석으로 바꾼 뒤 불참으로 재응답한다
+npx playwright test e2e-web/rsvp-outbox.spec.ts
 npx playwright test e2e-web/app-bars.spec.ts
 npx playwright test e2e-web/event-detail.spec.ts
 npx playwright test e2e-web/event-editor.spec.ts

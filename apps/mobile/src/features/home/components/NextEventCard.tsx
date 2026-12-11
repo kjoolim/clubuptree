@@ -4,12 +4,15 @@ import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
 import { deviceTimeZone } from "../../../lib/datetime";
+import { useOnline } from "../../../lib/platform";
 import { Button } from "../../../ui/Button";
 import { LineIcon } from "../../../ui/LineIcon";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
 import { optimisticRsvp, responseStatus } from "../../events/eventDetailView";
-import { rsvpEvent, type RsvpStatus } from "../../events/rsvpApi";
+import type { RsvpStatus } from "../../events/rsvpApi";
+import { submitRsvpViaOutbox } from "../../events/submitRsvp";
+import { useAppOutbox } from "../../sync/appOutbox";
 import { getNextEvent, type NextEvent } from "../api";
 import { nextEventLabel, nextEventWhen } from "../nextEvent";
 
@@ -23,9 +26,12 @@ const ANSWERS = ["going", "not_going", "maybe"] as const;
 export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: boolean }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const { isOnline } = useOnline();
+  const { enqueue, outbox, flush } = useAppOutbox();
   const locale = i18n?.language ?? "ko";
   const [event, setEvent] = useState<NextEvent | null | undefined>(undefined);
   const [error, setError] = useState(false);
+  const [queued, setQueued] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -35,25 +41,57 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
   useEffect(() => {
     setEvent(undefined);
     setError(false);
+    setQueued(false);
     void load().catch(() => setEvent(null));
   }, [load]);
+
+  // 연결되면 쌓인 응답을 보내고 화면을 맞춘다 (T-021c)
+  useEffect(() => {
+    if (!queued || !isOnline) return;
+    let cancelled = false;
+    void (async () => {
+      await flush();
+      if (cancelled) return;
+      setQueued(false);
+      try {
+        await load();
+      } catch {
+        if (!cancelled) setError(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [queued, isOnline, flush, load]);
 
   async function respond(status: Answer) {
     if (!event) return;
     const prev = event;
     setBusy(true);
     setError(false);
+    setQueued(false);
     setEvent(optimisticRsvp(event, status));
-    try {
-      const key = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${status}`;
-      await rsvpEvent(event.event.id, status, key);
-      await load();
-    } catch {
+    // T-021c: 홈에서도 아웃박스를 거친다 (FR-A05, SCR-101)
+    const sent = await submitRsvpViaOutbox({
+      eventId: event.event.id,
+      status,
+      isOnline,
+      enqueue,
+      remove: (itemId) => outbox.remove(itemId),
+    });
+    if (sent.outcome === "sent") {
+      try {
+        await load();
+      } catch {
+        setError(true);
+      }
+    } else if (sent.outcome === "queued") {
+      setQueued(true);
+    } else {
       setEvent(prev);
       setError(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   const cardStyle = {
@@ -157,7 +195,16 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
         >
           {t("home.nextEvent.rsvpFailed")}
         </Text>
-      ) : status ? (
+      ) : null}
+      {queued ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ ...theme.text.caption, color: theme.colors.warning, marginTop: theme.space[1] }}
+        >
+          {t("home.nextEvent.queued")}
+        </Text>
+      ) : null}
+      {!error && status ? (
         <View
           accessibilityLiveRegion="polite"
           style={{
