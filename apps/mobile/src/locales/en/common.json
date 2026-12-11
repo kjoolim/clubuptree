@@ -533,9 +533,6 @@
       "error": "Could not load the notice",
       "pinned": "Pinned",
       "readCount": "{{count}} reads"
-    },
-    "pinned": {
-      "empty": "No pinned notices"
     }
   },
   "events": {

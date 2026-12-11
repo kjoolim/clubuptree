@@ -51,37 +51,36 @@ export function HomeScreen() {
         <SetupCard clubId={club.id} clubName={club.name} userId={user.id} />
       ) : null}
       {activeClubId ? <NextEventCard clubId={activeClubId} isAdmin={isAdmin} /> : null}
-      <Text
-        accessibilityRole="header"
-        style={{
-          fontFamily: fontFamily.bold,
-          fontSize: theme.text.title.fontSize,
-          color: theme.colors.ink,
-        }}
-      >
-        {t("homeBlock.pinned_notice")}
-      </Text>
-      {pinned.length === 0 ? (
-        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-          {t("notices.pinned.empty")}
-        </Text>
-      ) : (
-        pinned.map((item) => (
-          <ListRow
-            key={item.id}
-            title={item.title}
-            subtitle={t("notices.list.readCount", { count: item.read_count })}
-            onPress={() => router.push(`/notice/${item.id}` as Href)}
-            accessibilityLabel={item.title}
+      {/* 02_IA §5: pinned_notice는 빈 상태면 블록째 숨긴다 */}
+      {pinned.length > 0 ? (
+        <>
+          <Text
+            accessibilityRole="header"
+            style={{
+              fontFamily: fontFamily.bold,
+              fontSize: theme.text.title.fontSize,
+              color: theme.colors.ink,
+            }}
+          >
+            {t("homeBlock.pinned_notice")}
+          </Text>
+          {pinned.map((item) => (
+            <ListRow
+              key={item.id}
+              title={item.title}
+              subtitle={t("notices.list.readCount", { count: item.read_count })}
+              onPress={() => router.push(`/notice/${item.id}` as Href)}
+              accessibilityLabel={item.title}
+            />
+          ))}
+          <Button
+            label={t("notices.list.title")}
+            onPress={() => router.push("/notices" as Href)}
+            variant="secondary"
+            accessibilityLabel={t("notices.list.title")}
           />
-        ))
-      )}
-      <Button
-        label={t("notices.list.title")}
-        onPress={() => router.push("/notices" as Href)}
-        variant="secondary"
-        accessibilityLabel={t("notices.list.title")}
-      />
+        </>
+      ) : null}
 
       <Text
         accessibilityRole="header"
