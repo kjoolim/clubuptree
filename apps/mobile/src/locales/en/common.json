@@ -40,26 +40,29 @@
   "auth": {
     "logout": "Log out",
     "login": {
-      "title": "Sign in to ClubUpTree",
-      "subtitle": "Start with Kakao, Google, or email — no password",
-      "kakao": "Continue with Kakao",
+      "brand": "ClubUpTree",
+      "tagline": "Club app for golf · jokgu",
+      "headline1": "Instead of group chats,",
+      "headline2": "a club where records ",
+      "headlineAccent": "grow",
+      "subtitle": "Start right away, no password",
+      "kakao": "Login with Kakao",
       "google": "Continue with Google",
       "apple": "Continue with Apple",
-      "emailSection": "Email code",
+      "emailDivider": "or with email",
       "emailPlaceholder": "email@example.com",
-      "sendOtp": "Send code",
+      "sendOtp": "Get code",
       "otpPlaceholder": "6-digit code",
       "verifyOtp": "Verify and continue",
-      "under14": "You must be 14 or older to join"
-    },
-    "onboarding": {
-      "title": "A tree that grows with records",
-      "slide1": "Keep attendance, matches, and rankings in one place",
-      "slide2": "Join from a Kakao link and confirm in a tap",
-      "slide3": "Admins run the club with roster and settings",
-      "next": "Next",
-      "skip": "Skip",
-      "start": "Get started"
+      "terms": "By starting, you agree to the Terms and Privacy Policy. You must be 14 or older.",
+      "invite": "I got an invite link ›",
+      "inviteA11y": "I got an invite link",
+      "inviteTitle": "Open invite link",
+      "inviteHint": "Tap the invite link you got in KakaoTalk to join. You can also paste the link or the 6-character code",
+      "inviteLabel": "Invite link or code",
+      "inviteOpen": "Open",
+      "inviteInvalid": "Check the invite link or 6-character code",
+      "close": "Close"
     },
     "setup": {
       "title": "Confirm profile",
@@ -1095,6 +1098,75 @@
       "create": "Create event",
       "open": "Open {{title}}",
       "rsvpFailed": "Couldn't send your reply. Please try again"
+    }
+  },
+  "me": {
+    "title": "My info",
+    "back": "Back",
+    "profile": {
+      "level": "Lv.{{level}}",
+      "editNickname": "Edit nickname",
+      "nicknameLabel": "Nickname",
+      "save": "Save",
+      "saved": "Nickname updated",
+      "saveError": "Couldn't save your nickname",
+      "nicknameInvalid": "Use 1–20 characters",
+      "provider": {
+        "kakao": "Signed in with Kakao",
+        "google": "Signed in with Google",
+        "apple": "Signed in with Apple",
+        "email": "Signed in with email"
+      }
+    },
+    "clubs": {
+      "title": "My clubs",
+      "profile": "Club profile",
+      "profileA11y": "{{name}} club profile, {{role}}",
+      "role": {
+        "owner": "Admin",
+        "admin": "Admin",
+        "member": "Member"
+      },
+      "empty": "You haven't joined a club yet",
+      "emptyCta": "Start a club",
+      "error": "Couldn't load your clubs",
+      "retry": "Try again"
+    },
+    "settings": {
+      "title": "Settings",
+      "notifications": "Notification settings",
+      "themeMode": "Display mode",
+      "textSize": "Text size",
+      "themeModes": {
+        "system": "Follow system",
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "textSizes": {
+        "normal": "Normal",
+        "large": "Large"
+      },
+      "savedNote": "Saved. It will apply to screens soon",
+      "saveError": "Couldn't save the setting",
+      "close": "Close"
+    },
+    "account": {
+      "title": "Account",
+      "logout": "Log out",
+      "logoutConfirmTitle": "Log out?",
+      "logoutConfirmBody": "Your records stay when you log back in",
+      "logoutConfirm": "Log out",
+      "logoutCancel": "Cancel",
+      "logoutError": "Couldn't log out. Please try again",
+      "delete": "Delete account",
+      "deleteSoonTitle": "Delete account",
+      "deleteSoonBody": "Account deletion is coming soon. If urgent, tell your club admin",
+      "close": "Close"
+    },
+    "footer": {
+      "version": "ClubUpTree v{{version}} ({{env}})",
+      "terms": "Terms",
+      "privacy": "Privacy"
     }
   }
 }

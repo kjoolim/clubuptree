@@ -22,6 +22,50 @@ begin
 end;
 $$;
 
+-- 일정 이름의 요일·달과 실제 날짜가 맞게 (UTC 0시 기준, 한국 시간은 같은 날 9시).
+-- 다음 요일은 2~8일 뒤(전날 응답 마감이 늘 미래), 지난 요일은 1~7일 전. p_isodow: 월 1 … 일 7.
+create or replace function pg_temp.demo_weekday(p_isodow int, p_next boolean) returns timestamptz
+language sql stable as $$
+  select date_trunc('day', now()) + make_interval(days => case
+    when p_next then
+      case when (p_isodow - extract(isodow from now())::int + 7) % 7 < 2
+        then (p_isodow - extract(isodow from now())::int + 7) % 7 + 7
+        else (p_isodow - extract(isodow from now())::int + 7) % 7 end
+    else
+      -case when (extract(isodow from now())::int - p_isodow + 7) % 7 = 0
+        then 7
+        else (extract(isodow from now())::int - p_isodow + 7) % 7 end
+  end);
+$$;
+
+create or replace function pg_temp.demo_thursday(p_next boolean) returns timestamptz
+language sql stable as $$ select pg_temp.demo_weekday(4, p_next); $$;
+
+create or replace function pg_temp.demo_third_saturday(p_month timestamptz) returns timestamptz
+language sql stable as $$
+  select m + make_interval(days => (6 - extract(isodow from m)::int + 7) % 7 + 14)
+  from (select date_trunc('month', p_month) as m) s;
+$$;
+
+-- 월례회는 매달 셋째 주 토요일(클럽 소개·공지와 같음).
+-- 다음 월례회는 9일 뒤 이후라 늘 화요 스크린보다 늦고, 지난 월례회는 오늘보다 앞이다.
+create or replace function pg_temp.demo_monthly(p_next boolean) returns timestamptz
+language sql stable as $$
+  select case
+    when p_next then
+      case when pg_temp.demo_third_saturday(now() + interval '9 days') >= date_trunc('day', now()) + interval '9 days'
+        then pg_temp.demo_third_saturday(now() + interval '9 days')
+        else pg_temp.demo_third_saturday(date_trunc('month', now() + interval '9 days') + interval '1 month') end
+    else
+      case when pg_temp.demo_third_saturday(now()) < date_trunc('day', now())
+        then pg_temp.demo_third_saturday(now())
+        else pg_temp.demo_third_saturday(date_trunc('month', now()) - interval '1 month') end
+  end;
+$$;
+
+create or replace function pg_temp.demo_monthly_title(p_next boolean) returns text
+language sql stable as $$ select extract(month from pg_temp.demo_monthly(p_next))::int || '월 월례회'; $$;
+
 create or replace function pg_temp.demo_reset() returns void
 language plpgsql as $$
 begin
@@ -132,7 +176,7 @@ where club_id = (select jokgu from demo_club);
 -- ── 공지 ───────────────────────────────────────────────────
 insert into public.notices (club_id, title, body, pinned, created_by, created_at)
 values
-  ((select golf from demo_club), '12월 월례회 안내', '12월 월례회는 셋째 주 토요일 오전 7시 티오프예요. 회비는 현장에서 받아요.', true, pg_temp.demo_uid(1), now() - interval '2 days'),
+  ((select golf from demo_club), pg_temp.demo_monthly_title(true) || ' 안내', pg_temp.demo_monthly_title(true) || '는 셋째 주 토요일 오전 7시 티오프예요. 회비는 현장에서 받아요.', true, pg_temp.demo_uid(1), now() - interval '2 days'),
   ((select golf from demo_club), '연말 시상 기준', '올해 시상은 메달리스트·롱기스트·니어리스트 3종이에요.', false, pg_temp.demo_uid(2), now() - interval '10 days'),
   ((select jokgu from demo_club), '목요 정기전 장소 변경', '이번 주부터 위시티 체육공원 2코트에서 해요.', true, pg_temp.demo_uid(1), now() - interval '1 day');
 
@@ -164,26 +208,27 @@ select public.upsert_handicap_policy(jsonb_build_object(
 select pg_temp.demo_reset();
 
 -- ── 일정 ───────────────────────────────────────────────────
--- e…01 골프 정기 스크린(다가옴)  e…02 골프 11월 월례회(지남·결과·시상)  e…03 골프 12월 월례회(다가옴·조편성 중)
+-- e…01 골프 화요 스크린(다가옴)  e…02 골프 지난 월례회(결과·시상)  e…03 골프 다음 월례회(다가옴·조편성 중)
 -- e…11 족구 목요 정기전(다가옴·편성 확정)  e…12 족구 지난주 정기전(경기 기록)
 insert into public.events (id, club_id, kind, title, starts_at, ends_at, place_name, place_url, capacity, rsvp_deadline, created_by, handicap_policy_id)
 values
   ('e0000000-0000-4000-8000-000000000001', (select golf from demo_club), 'regular', '화요 스크린 라운드',
-    date_trunc('hour', now()) + interval '3 days', date_trunc('hour', now()) + interval '3 days 3 hours',
-    '골프존파크 위시티점', 'https://map.kakao.com/?q=골프존파크', 12, date_trunc('hour', now()) + interval '2 days', pg_temp.demo_uid(1), null),
-  ('e0000000-0000-4000-8000-000000000002', (select golf from demo_club), 'tournament', '11월 월례회',
-    date_trunc('day', now()) - interval '20 days' + interval '7 hours', date_trunc('day', now()) - interval '20 days' + interval '13 hours',
-    '레이크우드CC', 'https://map.kakao.com/?q=레이크우드CC', 16, date_trunc('day', now()) - interval '23 days', pg_temp.demo_uid(1),
+    pg_temp.demo_weekday(2, true) + interval '11 hours', pg_temp.demo_weekday(2, true) + interval '14 hours',
+    '골프존파크 위시티점', 'https://map.kakao.com/?q=골프존파크', 12, pg_temp.demo_weekday(2, true) - interval '1 day' + interval '12 hours', pg_temp.demo_uid(1), null),
+  -- 월례회: 한국 시간 오전 7시 티오프(UTC 전날 22시) ~ 오후 1시, 응답 마감은 사흘 전(수) 밤 9시
+  ('e0000000-0000-4000-8000-000000000002', (select golf from demo_club), 'tournament', pg_temp.demo_monthly_title(false),
+    pg_temp.demo_monthly(false) - interval '2 hours', pg_temp.demo_monthly(false) + interval '4 hours',
+    '레이크우드CC', 'https://map.kakao.com/?q=레이크우드CC', 16, pg_temp.demo_monthly(false) - interval '3 days' + interval '12 hours', pg_temp.demo_uid(1),
     (select id from public.handicap_policies where club_id = (select golf from demo_club) and is_default)),
-  ('e0000000-0000-4000-8000-000000000003', (select golf from demo_club), 'tournament', '12월 월례회',
-    date_trunc('day', now()) + interval '10 days' + interval '7 hours', date_trunc('day', now()) + interval '10 days' + interval '13 hours',
-    '레이크우드CC', 'https://map.kakao.com/?q=레이크우드CC', 16, date_trunc('day', now()) + interval '7 days', pg_temp.demo_uid(1),
+  ('e0000000-0000-4000-8000-000000000003', (select golf from demo_club), 'tournament', pg_temp.demo_monthly_title(true),
+    pg_temp.demo_monthly(true) - interval '2 hours', pg_temp.demo_monthly(true) + interval '4 hours',
+    '레이크우드CC', 'https://map.kakao.com/?q=레이크우드CC', 16, pg_temp.demo_monthly(true) - interval '3 days' + interval '12 hours', pg_temp.demo_uid(1),
     (select id from public.handicap_policies where club_id = (select golf from demo_club) and is_default)),
   ('e0000000-0000-4000-8000-000000000011', (select jokgu from demo_club), 'regular', '목요 정기전',
-    date_trunc('day', now()) + interval '2 days' + interval '11 hours', date_trunc('day', now()) + interval '2 days' + interval '13 hours',
-    '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, date_trunc('day', now()) + interval '1 day' + interval '12 hours', pg_temp.demo_uid(1), null),
+    pg_temp.demo_thursday(true) + interval '11 hours', pg_temp.demo_thursday(true) + interval '13 hours',
+    '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, pg_temp.demo_thursday(true) - interval '1 day' + interval '12 hours', pg_temp.demo_uid(1), null),
   ('e0000000-0000-4000-8000-000000000012', (select jokgu from demo_club), 'regular', '목요 정기전',
-    date_trunc('day', now()) - interval '5 days' + interval '11 hours', date_trunc('day', now()) - interval '5 days' + interval '13 hours',
+    pg_temp.demo_thursday(false) + interval '11 hours', pg_temp.demo_thursday(false) + interval '13 hours',
     '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, null, pg_temp.demo_uid(1), null);
 
 insert into public.event_facilitators (event_id, user_id) values
@@ -197,7 +242,7 @@ select 'e0000000-0000-4000-8000-000000000001'::uuid, pg_temp.demo_uid(n),
   (case when n <= 9 then 'going' when n = 10 then 'maybe' else 'not_going' end)::public.rsvp_status, now() - make_interval(hours => n)
 from generate_series(2, 11) n
 union all
-select 'e0000000-0000-4000-8000-000000000002'::uuid, pg_temp.demo_uid(n), 'going'::public.rsvp_status, now() - interval '25 days'
+select 'e0000000-0000-4000-8000-000000000002'::uuid, pg_temp.demo_uid(n), 'going'::public.rsvp_status, pg_temp.demo_monthly(false) - interval '5 days'
 from generate_series(1, 12) n
 union all
 select 'e0000000-0000-4000-8000-000000000003'::uuid, pg_temp.demo_uid(n), 'going', now() - make_interval(hours => n)
@@ -210,21 +255,21 @@ select 'e0000000-0000-4000-8000-000000000011'::uuid, pg_temp.demo_uid(n),
   (case when n <= 12 then 'going' when n = 13 then 'maybe' else 'not_going' end)::public.rsvp_status, now() - make_interval(hours => n)
 from generate_series(5, 14) n
 union all
-select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'going', now() - interval '6 days'
+select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'going', pg_temp.demo_thursday(false) - interval '1 day'
 from (select 1 as n union all select generate_series(5, 12)) t;
 
 insert into public.attendance (event_id, user_id, method, checked_by, checked_at)
-select 'e0000000-0000-4000-8000-000000000002'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), now() - interval '20 days'
+select 'e0000000-0000-4000-8000-000000000002'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), pg_temp.demo_monthly(false) - interval '3 hours'
 from generate_series(1, 12) n
 union all
-select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), now() - interval '5 days'
+select 'e0000000-0000-4000-8000-000000000012'::uuid, pg_temp.demo_uid(n), 'admin', pg_temp.demo_uid(1), pg_temp.demo_thursday(false) + interval '13 hours'
 from (select 1 as n union all select generate_series(5, 12)) t;
 
--- ── 골프 라운드 (핸디 산출용 지난 라운드 + 11월 월례회 결과) ──
+-- ── 골프 라운드 (핸디 산출용 지난 라운드 + 지난 월례회 결과) ──
 select pg_temp.demo_as(pg_temp.demo_uid(1));
 select public.submit_golf_round(jsonb_build_object(
   'club_id', (select golf from demo_club),
-  'played_at', now() - make_interval(days => 60 - r * 6),
+  'played_at', pg_temp.demo_monthly(false) - make_interval(days => 40 - r * 6),
   'round_kind', 'screen',
   'course_name', (array['골프존 스카이72', '골프존 남서울', '골프존 레이크사이드'])[1 + r % 3],
   'holes', 18, 'par', 72,
@@ -240,7 +285,7 @@ select public.freeze_handicap_snapshot('e0000000-0000-4000-8000-000000000002'::u
 
 select public.submit_bulk_results('e0000000-0000-4000-8000-000000000002'::uuid, (
   select jsonb_agg(jsonb_build_object(
-    'played_at', date_trunc('day', now()) - interval '20 days' + interval '12 hours',
+    'played_at', pg_temp.demo_monthly(false) + interval '3 hours',
     'round_kind', 'field', 'course_name', '레이크우드CC', 'holes', 18, 'par', 72,
     'scores', (
       select jsonb_agg(jsonb_build_object('user_id', pg_temp.demo_uid(g * 4 + k), 'gross', 80 + ((g * 4 + k) * 7) % 19))
@@ -250,7 +295,7 @@ select public.submit_bulk_results('e0000000-0000-4000-8000-000000000002'::uuid, 
   from generate_series(0, 2) g
 ));
 
--- 11월 월례회 조편성(확정) · 12월 월례회 조편성(편집 중)
+-- 지난 월례회 조편성(확정) · 다음 월례회 조편성(편집 중)
 select public.save_team_sheet(jsonb_build_object(
   'event_id', 'e0000000-0000-4000-8000-000000000002', 'kind', 'golf_groups', 'mode', 'auto', 'team_count', 3, 'seed', 7,
   'slots', (select jsonb_agg(jsonb_build_object('user_id', pg_temp.demo_uid(n), 'team_no', 1 + (n - 1) % 3, 'is_captain', n <= 3)) from generate_series(1, 12) n)
@@ -268,7 +313,7 @@ select public.save_team_sheet(jsonb_build_object(
 
 select public.finalize_team_sheet((select id from public.team_sheets where event_id = 'e0000000-0000-4000-8000-000000000002'));
 
--- 시상 항목·11월 월례회 시상 확정
+-- 시상 항목·지난 월례회 시상 확정
 select public.upsert_award_type(jsonb_build_object(
   'club_id', (select golf from demo_club), 'name', '메달리스트', 'sport', 'golf', 'method', 'rank',
   'criteria', jsonb_build_object('metric', 'gross', 'rank', 1), 'prize', '트로피', 'priority', 10, 'group_key', 'main'
@@ -317,7 +362,7 @@ select public.finalize_team_sheet((select id from public.team_sheets where event
 select public.submit_jokgu_match(jsonb_build_object(
   'club_id', (select jokgu from demo_club),
   'event_id', 'e0000000-0000-4000-8000-000000000012',
-  'played_at', date_trunc('day', now()) - interval '5 days' + interval '11 hours' + make_interval(mins => i * 20),
+  'played_at', pg_temp.demo_thursday(false) + interval '11 hours' + make_interval(mins => i * 20),
   'side1', (array[
     jsonb_build_array(pg_temp.demo_uid(1), pg_temp.demo_uid(6), pg_temp.demo_uid(8), pg_temp.demo_uid(11)),
     jsonb_build_array(pg_temp.demo_uid(1), pg_temp.demo_uid(7), pg_temp.demo_uid(9), pg_temp.demo_uid(10)),

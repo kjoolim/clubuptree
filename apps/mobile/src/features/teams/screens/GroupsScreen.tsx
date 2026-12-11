@@ -23,6 +23,7 @@ import {
   zonedToUtc,
 } from '../../../lib/datetime';
 import { canRenderCardImage, type CardImage } from '../../../lib/platform/shareImage';
+import { ariaPressed } from '../../../ui/ariaPressed';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { Button } from '../../../ui/Button';
@@ -768,6 +769,7 @@ export function GroupsScreen() {
               accessibilityRole="button"
               accessibilityLabel={p.name}
               accessibilityState={{ selected: selected === p.user_id }}
+              {...ariaPressed(selected === p.user_id)}
               onPress={() => setSelected((cur) => (cur === p.user_id ? null : p.user_id))}
               style={{
                 minHeight: theme.size.touchMin,

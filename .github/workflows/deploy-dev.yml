@@ -86,3 +86,17 @@ jobs:
           supabase functions deploy
           --remote="${{ secrets.SUPABASE_PROJECT_REF }}"
           --yes
+
+      # Edge secrets(KAKAO_*)가 비면 카카오 로그인이 503 KAKAO_NOT_CONFIGURED로 막힌다(#66 이후 재발).
+      # 배포는 끝났어도 여기서 워크플로를 실패시켜 바로 알린다. 응답 본문·secret 값은 출력하지 않는다.
+      - name: Smoke · kakao-oidc authorize
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          SMOKE_APIKEY="$(supabase projects api-keys --project-ref "$SUPABASE_PROJECT_REF" -o json \
+            | jq -r '[.[] | select(.name == "anon")][0].api_key // empty' || true)"
+          if [ -n "$SMOKE_APIKEY" ]; then echo "::add-mask::${SMOKE_APIKEY}"; fi
+          export SMOKE_APIKEY
+          bash scripts/smoke-kakao-oidc.sh "https://${SUPABASE_PROJECT_REF}.supabase.co"

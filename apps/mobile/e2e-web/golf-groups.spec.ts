@@ -60,6 +60,10 @@ test.describe("골프 조편성 (T-043a)", () => {
     expect(new Set(handicaps).size).toBeGreaterThan(3);
 
     await page.getByRole("button", { name: "한 조 4명" }).click();
+    await expect(page.getByRole("button", { name: "한 조 4명" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     // 데모 시트가 이미 전원 배정이라, 자동 결과가 도착한 뒤에 조장을 지정해야 덮어쓰이지 않는다
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/functions/v1/groups-balance") && r.ok()),
@@ -67,9 +71,15 @@ test.describe("골프 조편성 (T-043a)", () => {
     ]);
     await expect(page.getByText(/조 평균 핸디 차 [\d.]+ ·/)).toBeVisible();
     await expect(page.getByText("미배정 0명")).toBeVisible();
+    await expect(page.getByRole("tab", { name: "자동" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "수동" })).toHaveAttribute("aria-selected", "false");
 
     // 조장 지정: 1조 첫 회원을 눌러 조장으로
-    await page.getByLabel("1조", { exact: true }).getByRole("button", { name: /, 핸디 / }).first().click();
+    await page
+      .getByLabel("1조", { exact: true })
+      .getByRole("button", { name: /, 핸디 / })
+      .first()
+      .click();
     await page.getByRole("button", { name: "조장으로", exact: true }).click();
     await expect(
       page.getByLabel("1조", { exact: true }).getByRole("button", { name: /, 조장, / }),
@@ -84,15 +94,20 @@ test.describe("골프 조편성 (T-043a)", () => {
 
     await page.getByRole("button", { name: /^(조편성 확정|고친 내용으로 다시 확정)$/ }).click();
     await expect(page.getByText("조편성을 확정했어요")).toBeVisible();
+    await expect(page.getByRole("switch", { name: "공유할 때 핸디 표시" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
     await shot(page, "SCR-206-final.png");
 
     // 웹 공유 시트가 없는 브라우저(카톡 인앱 등) → 글은 복사
     await page.getByRole("button", { name: "글로 공유", exact: true }).click();
     await expect(page.getByText("글을 복사했어요. 단톡방에 붙여 넣으세요")).toBeVisible();
     const text = await page.evaluate(() => navigator.clipboard.readText());
-    expect(text).toContain(`[${GOLF_CLUB}] 12월 월례회 조편성`);
+    expect(text).toMatch(new RegExp(`\\[${GOLF_CLUB}\\] \\d+월 월례회 조편성`));
     // 두 코스: 1조 OUT·2조 IN 같은 시각, 3조 OUT은 7분 뒤
-    const tee = (n: number) => text.match(new RegExp(`${n}조 · ((오전|오후) \\d+:\\d{2}) · (OUT|IN)`));
+    const tee = (n: number) =>
+      text.match(new RegExp(`${n}조 · ((오전|오후) \\d+:\\d{2}) · (OUT|IN)`));
     expect(tee(1)?.[3]).toBe("OUT");
     expect(tee(2)?.[3]).toBe("IN");
     expect(tee(3)?.[3]).toBe("OUT");

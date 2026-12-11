@@ -44,6 +44,7 @@ docs/            설계 문서
 - **티켓 단위로 일한다.** 한 PR = 한 티켓(`T-xxx`). 브랜치 `feat/T-xxx-짧은-이름`, `fix/…`, `chore/…`
 - 커밋 메시지: `T-xxx: 무엇을 했는지` (한국어 가능). 한 커밋에 한 가지 변경
 - 티켓의 **완료 조건(DoD)** 을 모두 만족해야 PR을 연다. PR 설명에 관련 `FR`·`SCR` ID와 스크린샷(화면 작업)을 붙인다
+- 머지 전후에 사람이 해야 하는 설정(Edge Function secrets, 카카오·Google 콘솔 등록, GitHub Secrets, 대시보드 토글 등)이 있으면 PR 본문 **맨 위**에 `## ⚠️ 사용자 작업` 섹션을 두고 `- [ ]` 체크박스로 적는다. 항목마다 어디서(메뉴 경로) 무엇을(이름만, 값은 쓰지 않음) 하는지와 안 하면 생기는 증상을 쓴다. 없으면 섹션을 넣지 않는다
 - 새 기능에는 테스트를 같이 쓴다 (아래 4장). 테스트 없는 기능 PR은 반려
 - 막히면 추측해서 진행하지 말고 PR/이슈에 질문을 남긴다. 특히 요구사항 해석, 데이터 구조 변경, 보안 정책
 
@@ -60,6 +61,7 @@ docs/            설계 문서
 - 테스트 이름은 한국어 문장 허용: `it('상대팀 1명이 확인하면 확정된다')`
 - 시간·난수는 주입한다(테스트에서 고정). 편짜기는 시드 고정
 - public 스키마에 함수를 새로 만들면 `supabase/tests/0010_function_privileges.test.sql` allow-list와 `0010_function_privileges.sql`(또는 후속 권한 마이그레이션)의 grant를 함께 갱신한다. authenticated EXECUTE 집합이 allow-list와 정확히 같아야 한다.
+- 새 실시간 채널은 전부 `{ config: { private: true } }`로 열고, 같은 PR에 `realtime.messages` RLS 정책(토픽 정규식 검사 뒤 캐스트, 권한 함수로 판정)과 pgTAP을 함께 넣는다(05_API §4).
 - 새 테이블 마이그레이션에는 `authenticated`/`anon`에 대한 table `grant`를 직접 적는다. 플랫폼 기본 grant에 의존하지 말고, RLS·클라이언트 직접 접근에 필요한 연산만 허용한다(RPC 전용 쓰기는 grant하지 않음).
 
 ## 5. 코드 스타일

@@ -24,6 +24,7 @@
 | 크기 | touchMin 48, buttonLg 56, avatarMd 40 |
 | 모서리 | sm 8, md 14, lg 24, pill 999 |
 | 그림자 | card(라이트만), float |
+| 외부 로그인 (`partner`, 테마 무관 고정) | kakao: container #FEE500 · symbol #000000 · label 검정 85% · radius 12 (카카오 로그인 디자인 가이드) / google: container #FFFFFF · stroke #747775 · label #1F1F1F · pill, 컬러 G 로고 (Sign in with Google 브랜딩 가이드) |
 
 - 글꼴: **Pretendard** (OFL) — `expo-font`로 Regular/SemiBold/Bold 3종 번들
 - 모든 글자·컨트롤 대비는 두 테마에서 기준(글자 4.5:1, 컨트롤 테두리 3:1) 통과 확인

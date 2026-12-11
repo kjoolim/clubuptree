@@ -220,6 +220,8 @@ clubuptree/
   4. Edge `kakao-oidc`(`action: exchange`)가 Client Secret으로 코드를 교환해 **id_token만** 돌려준다(카카오 access·refresh token은 앱에 넘기지 않음).
   5. 앱이 `signInWithIdToken({ provider: 'kakao', token, nonce })`를 부른다. nonce는 해시 전 원래 값이고, GoTrue가 `sha256(nonce)`를 id_token의 `nonce`와 비교한다.
 - Client Secret·REST API 키·허용 Redirect URI는 Edge Function secrets(`KAKAO_CLIENT_SECRET`, `KAKAO_REST_API_KEY`, `KAKAO_REDIRECT_URIS`)에만 둔다. 웹 번들에는 넣지 않는다. Edge는 `KAKAO_REDIRECT_URIS`에 없는 `redirect_uri`를 거절한다.
+- 카카오 디벨로퍼스 위치(콘솔 개편 후): REST API 키·**리다이렉트 URI**·**클라이언트 시크릿**은 모두 **[앱] > [플랫폼 키] > [REST API 키]** 에 있다. 리다이렉트 URI는 거기 등록한 값과 `KAKAO_REDIRECT_URIS`(쉼표 구분)가 정확히 같아야 한다. 동의항목(`profile_nickname`, `profile_image`)과 OpenID Connect 활성화는 카카오 로그인 설정에서 켠다.
+- secrets가 하나라도 비면 `kakao-oidc`는 503 `KAKAO_NOT_CONFIGURED`를 돌려주고 함수 로그에 빈 secret **이름만** 남긴다. `deploy-dev` 워크플로 마지막 단계(`scripts/smoke-kakao-oidc.sh`)가 authorize를 호출해 이 경우 워크플로를 실패시킨다.
 - `kakao-oidc`는 로그인 전에 불리므로 `verify_jwt = false`(`supabase/config.jsonc`)다. 하는 일은 인가 주소 만들기와 1회용 코드 교환뿐이다.
 - supabase-js의 URL 세션 감지(`detectSessionInUrl`)는 `/auth/kakao`를 건너뛴다. 그 주소의 `code`·`error`는 카카오 값이다.
 - 2차 네이티브: 카카오 Redirect URI는 http(s)만 되므로 리다이렉트 흐름을 쓰지 않는다. 카카오 네이티브 SDK로 id_token을 받아(nonce 전달) 같은 `signInWithIdToken`을 부른다. 그때까지 네이티브 `kakaoRedirect`는 `supported: false`다.

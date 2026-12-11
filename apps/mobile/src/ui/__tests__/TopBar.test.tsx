@@ -1,12 +1,14 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 
 import { useClubStore } from "../../features/club/clubStore";
 import { setLocale } from "../../lib/i18n";
 import { ThemeProvider } from "../theme";
 import { TopBar } from "../TopBar";
 
+const mockPush = jest.fn();
+
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 describe("TopBar", () => {
@@ -26,6 +28,17 @@ describe("TopBar", () => {
     expect(getByText("클럽 선택")).toBeTruthy();
     expect(getByRole("button", { name: "알림 3건" })).toBeTruthy();
     expect(getByRole("button", { name: "내 프로필, 레벨 12" })).toBeTruthy();
+  });
+
+  it("프로필 아바타를 누르면 내 정보(/me)로 간다 (T-010b)", async () => {
+    mockPush.mockClear();
+    const { getByRole } = await render(
+      <ThemeProvider>
+        <TopBar level={7} />
+      </ThemeProvider>,
+    );
+    await fireEvent.press(getByRole("button", { name: "내 프로필, 레벨 7" }));
+    expect(mockPush).toHaveBeenCalledWith("/me");
   });
 
   it("알림·클럽 전환은 문자 기호가 아니라 선 아이콘 (목업 Main 종·chevron)", async () => {

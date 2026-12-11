@@ -41,6 +41,7 @@ export function TabBar({ items, activeKey, onChange }: Props) {
             accessibilityRole="tab"
             accessibilityLabel={item.label}
             accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => onChange(item.key)}
             style={{
               flex: 1,

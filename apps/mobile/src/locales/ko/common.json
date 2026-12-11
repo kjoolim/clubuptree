@@ -40,26 +40,29 @@
   "auth": {
     "logout": "로그아웃",
     "login": {
-      "title": "클럽업트리 로그인",
-      "subtitle": "비밀번호 없이 카카오·Google·이메일로 시작해요",
-      "kakao": "카카오로 계속",
-      "google": "Google로 계속",
+      "brand": "ClubUpTree",
+      "tagline": "골프 · 족구 동호회 운영 앱",
+      "headline1": "단톡방 대신,",
+      "headline2": "기록이 쌓이는 ",
+      "headlineAccent": "동호회",
+      "subtitle": "비밀번호 없이 바로 시작해요",
+      "kakao": "카카오로 시작하기",
+      "google": "Google 계정으로 계속하기",
       "apple": "Apple로 계속",
-      "emailSection": "이메일 인증번호",
+      "emailDivider": "또는 이메일로",
       "emailPlaceholder": "email@example.com",
-      "sendOtp": "인증번호 보내기",
+      "sendOtp": "인증번호 받기",
       "otpPlaceholder": "6자리 인증번호",
       "verifyOtp": "인증하고 시작",
-      "under14": "만 14세 미만은 가입할 수 없어요"
-    },
-    "onboarding": {
-      "title": "기록이 자라는 나무",
-      "slide1": "출석·경기·랭킹을 한곳에서 남겨요",
-      "slide2": "카톡 링크로 바로 들어와 참석하고 확인할 수 있어요",
-      "slide3": "운영진은 명부와 설정으로 클럽을 키워 가요",
-      "next": "다음",
-      "skip": "건너뛰기",
-      "start": "시작하기"
+      "terms": "시작하면 이용약관과 개인정보처리방침에 동의하게 돼요. 만 14세 미만은 가입할 수 없어요.",
+      "invite": "초대 링크를 받았어요 ›",
+      "inviteA11y": "초대 링크를 받았어요",
+      "inviteTitle": "초대 링크 열기",
+      "inviteHint": "카톡으로 받은 초대 링크를 누르면 바로 들어와요. 링크나 6자리 초대코드를 붙여 넣어도 돼요",
+      "inviteLabel": "초대 링크 또는 초대코드",
+      "inviteOpen": "열기",
+      "inviteInvalid": "초대 링크나 6자리 초대코드를 확인해 주세요",
+      "close": "닫기"
     },
     "setup": {
       "title": "프로필 확인",
@@ -1095,6 +1098,75 @@
       "create": "일정 만들기",
       "open": "{{title}} 일정 보기",
       "rsvpFailed": "응답을 보내지 못했어요. 다시 눌러 주세요"
+    }
+  },
+  "me": {
+    "title": "내 정보",
+    "back": "뒤로",
+    "profile": {
+      "level": "Lv.{{level}}",
+      "editNickname": "닉네임 수정",
+      "nicknameLabel": "닉네임",
+      "save": "저장",
+      "saved": "닉네임을 바꿨어요",
+      "saveError": "닉네임을 저장하지 못했어요",
+      "nicknameInvalid": "닉네임은 1~20자로 적어 주세요",
+      "provider": {
+        "kakao": "카카오로 로그인",
+        "google": "Google로 로그인",
+        "apple": "Apple로 로그인",
+        "email": "이메일로 로그인"
+      }
+    },
+    "clubs": {
+      "title": "내 클럽",
+      "profile": "클럽 프로필",
+      "profileA11y": "{{name}} 클럽 프로필, {{role}}",
+      "role": {
+        "owner": "운영진",
+        "admin": "운영진",
+        "member": "회원"
+      },
+      "empty": "아직 가입한 클럽이 없어요",
+      "emptyCta": "클럽 시작하기",
+      "error": "클럽 목록을 불러오지 못했어요",
+      "retry": "다시 시도"
+    },
+    "settings": {
+      "title": "설정",
+      "notifications": "알림 설정",
+      "themeMode": "화면 모드",
+      "textSize": "글자 크기",
+      "themeModes": {
+        "system": "시스템 설정 따름",
+        "light": "밝게",
+        "dark": "어둡게"
+      },
+      "textSizes": {
+        "normal": "보통",
+        "large": "크게"
+      },
+      "savedNote": "선택을 저장했어요. 화면에는 곧 적용돼요",
+      "saveError": "설정을 저장하지 못했어요",
+      "close": "닫기"
+    },
+    "account": {
+      "title": "계정",
+      "logout": "로그아웃",
+      "logoutConfirmTitle": "로그아웃할까요?",
+      "logoutConfirmBody": "다시 로그인하면 기록은 그대로 있어요",
+      "logoutConfirm": "로그아웃",
+      "logoutCancel": "취소",
+      "logoutError": "로그아웃하지 못했어요. 다시 시도해 주세요",
+      "delete": "계정 삭제",
+      "deleteSoonTitle": "계정 삭제",
+      "deleteSoonBody": "계정 삭제는 준비 중이에요. 급하면 클럽 운영진에게 알려 주세요",
+      "close": "닫기"
+    },
+    "footer": {
+      "version": "클럽업트리 v{{version}} ({{env}})",
+      "terms": "이용약관",
+      "privacy": "개인정보처리방침"
     }
   }
 }
