@@ -65,7 +65,21 @@ const JOKGU: Shot[] = [
 const GOLF: Shot[] = [
   { scr: "SCR-203", title: "골프 라운드 입력", path: "/match/new/golf", mockup: "GolfInput" },
   { scr: "SCR-206", title: "골프 조편성", path: `/event/${EVENT.golfTournamentNext}/groups` },
-  { scr: "SCR-208", title: "월례회 순위", path: `/tournament/${EVENT.golfTournamentDone}` },
+  // SCR-208·211은 목업이 없어 순위 목록 모양을 따른 Ranking과 나란히 둔다 (T-044a)
+  {
+    scr: "SCR-208",
+    title: "월례회 순위",
+    path: `/tournament/${EVENT.golfTournamentDone}`,
+    mockup: "Ranking",
+    ready: /네트 \d+/,
+  },
+  {
+    scr: "SCR-211",
+    title: "시상 결과",
+    path: `/tournament/${EVENT.golfTournamentDone}/awards`,
+    mockup: "Ranking",
+    ready: /메달리스트/,
+  },
   { scr: "SCR-403", title: "일정 만들기", path: "/event/new" },
   { scr: "SCR-502", title: "내 정보", path: "/me", mockup: "Me", ready: /클럽 프로필/ },
 ];
