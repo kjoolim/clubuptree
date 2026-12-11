@@ -233,7 +233,7 @@ clubuptree/
 - **1단계 — Supabase 자동 연결을 먼저 쓴다.** GoTrue는 로그인한 identity의 이메일이 인증된 상태이고 같은 인증된 이메일의 사용자가 이미 있으면 그 사용자에 identity를 붙인다. Google(`email_verified`)·이메일 OTP는 그대로 해당된다.
 - **카카오 id_token의 이메일 인증 처리는 T-010d 첫 작업으로 실제 동작을 확인한다.** GoTrue가 카카오 id_token의 이메일을 인증된 것으로 보지 않으면(자동 연결이 안 되면) 2단계로 처리한다.
 - **2단계 — 앱 단계 확인 (`account_status` RPC, 로그인 직후 매번):**
-  - 이메일 없음·미인증 → `/verify-email`(SCR-012a). `supabase.auth.updateUser({ email })` → 메일 인증번호 확인(`verifyOtp type: 'email_change'`). 카카오가 준 인증된 이메일이면 미리 채운다.
+  - 이메일 없음·미인증 → **1차는 막지 않는다**(자동 연결만 안 함, 내 정보에 '이메일 미확인'). 2차(P1): `/verify-email`(SCR-012a) — `updateUser({ email })` → 인증번호 확인(`verifyOtp type: 'email_change'`).
   - 확인하려는 이메일을 이미 다른 계정이 인증해 쓰고 있음 → `/account-link`(SCR-012b): 기존 계정의 수단으로 로그인 → 기존 계정 세션에서 `linkIdentity`로 새 수단 연결 → 새로 생긴 빈 계정은 Edge `account-cleanup`(service role)이 지운다. **빈 계정**(클럽·기록·명부 연결 없음)만 지우고, 데이터가 있으면 지우지 않고 운영 문의로 안내한다.
 - 계정 병합(데이터가 있는 두 계정 합치기)은 하지 않는다. 명부 회원 연결(FR-A21, `merge_member_references`)과는 별개다.
 - 로그인 수단 해제: `unlinkIdentity`, 마지막 1개는 막는다(앱·서버 둘 다).
