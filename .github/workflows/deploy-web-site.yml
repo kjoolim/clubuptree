@@ -45,7 +45,7 @@ jobs:
         id: secrets
         run: |
           if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "::notice::Skipping apps/web deploy — missing VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_WEB_PROJECT_ID. Create Vercel project clubuptree-web (Root Directory: apps/web) and add secrets."
+            echo "::notice::Skipping apps/web deploy — missing VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_WEB_PROJECT_ID. Create Vercel project clubuptree-web with Root Directory empty (workflow cds into apps/web) and add secrets."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"

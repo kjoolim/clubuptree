@@ -22,5 +22,7 @@ pnpm --filter @clubuptree/web e2e:capture  # artifacts/screens/compare/WEB-01.pn
 
 ## 배포
 
-별도 Vercel 프로젝트(`clubuptree-web`), Root Directory `apps/web`.  
+별도 Vercel 프로젝트(`clubuptree-web`). GHA가 `working-directory: apps/web`에서
+`vercel pull/build/deploy`를 돌리므로 **Root Directory는 비워 둔다**(여기에 `apps/web`를
+넣으면 `apps/web/apps/web`로 중복됨 — 웹앱 `apps/mobile`과 동일).  
 워크플로: `.github/workflows/deploy-web-site.yml` (`VERCEL_WEB_PROJECT_ID`).
