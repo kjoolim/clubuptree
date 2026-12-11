@@ -105,7 +105,8 @@ insert into allow_list(sig) values
   ('create_term(p_club_id uuid, p_name text, p_starts_on date, p_ends_on date)'),
   ('update_term(p_term_id uuid, p_patch jsonb)'),
   ('set_term_officers(p_term_id uuid, p_officers jsonb)'),
-  ('get_term_summary(p_club_id uuid, p_term_id uuid)');
+  ('get_term_summary(p_club_id uuid, p_term_id uuid)'),
+  ('search_golf_venues(p_q text, p_kind text, p_club_id uuid, p_mine_only boolean, p_limit integer)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
