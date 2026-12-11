@@ -10,6 +10,7 @@ import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { createClub, type ClubTemplate, type OperationMode } from '../api';
+import { useClubStore } from '../clubStore';
 
 type Step = 'basics' | 'template' | 'ops';
 
@@ -60,6 +61,13 @@ export function CreateClubScreen() {
             }
           : null,
       });
+      // 새 클럽을 바로 고른 상태로 홈에 가야 시작 카드(SCR-101a)가 보인다
+      const { clubs, setClubs, setActiveClubId } = useClubStore.getState();
+      setClubs([
+        ...clubs.filter((c) => c.id !== clubId),
+        { id: clubId, name: name.trim(), sport, role: 'owner', level: 1 },
+      ]);
+      setActiveClubId(clubId);
       router.replace(`/home?clubId=${clubId}` as Href);
     } catch {
       setErrorKey('club.create.errors.failed');

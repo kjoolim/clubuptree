@@ -45,7 +45,7 @@ type RowProps = {
   chevron?: boolean;
   muted?: boolean;
   last?: boolean;
-  /** 아직 없는 하위 화면: 오른쪽에 "준비 중", 누를 수 없음 */
+  /** 아직 없는 하위 화면: 지금 값 뒤에 "준비 중", 누를 수 없음 */
   soonLabel?: string;
   onPress?: () => void;
   accessibilityLabel?: string;
@@ -68,7 +68,9 @@ export function MenuRow({
   const theme = useTheme();
   const disabled = Boolean(soonLabel) || !onPress;
   const countLabel = count ? String(count) : undefined;
-  const right = soonLabel ?? [value, chevron && !disabled ? "›" : null].filter(Boolean).join(" ");
+  const right = soonLabel
+    ? [value, soonLabel].filter(Boolean).join(" · ")
+    : [value, chevron && !disabled ? "›" : null].filter(Boolean).join(" ");
   return (
     <Pressable
       accessibilityRole="button"

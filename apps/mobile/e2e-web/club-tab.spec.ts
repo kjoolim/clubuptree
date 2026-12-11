@@ -34,10 +34,11 @@ test("SCR-401 클럽 탭은 클럽 카드·모임 타일·운영·나 묶음 순
   await expect(page.getByRole("heading", { name: GOLF_CLUB })).toBeVisible();
   await expect(page.getByText(/^골프 · 회원 \d+명 · 운영진$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "회원 초대하기" })).toBeVisible();
+  const tiles = page.getByRole("group", { name: "모임" });
   for (const tile of ["일정", "공지", "회원", "시상 기록", "내 회비"])
-    await expect(page.getByRole("button", { name: tile, exact: true })).toBeEnabled();
+    await expect(tiles.getByRole("button", { name: tile, exact: true })).toBeEnabled();
   for (const tile of ["앨범", "규칙", "회칙"])
-    await expect(page.getByRole("button", { name: `${tile}, 준비 중` })).toBeDisabled();
+    await expect(tiles.getByRole("button", { name: `${tile}, 준비 중` })).toBeDisabled();
   await expect(page.getByRole("heading", { name: "운영 · 운영진만 보여요" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^회원 관리 · 가입 승인/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^이 클럽에서 쓰는 이름, / })).toBeVisible();
@@ -136,6 +137,24 @@ test("SCR-101a 새 클럽 시작 카드: 운영진에게 보이고 [닫기]는 �
 
   await page.getByRole("button", { name: "닫기" }).click();
   await expect(page.getByText("클럽을 시작해 볼까요?")).toHaveCount(0);
+  // [닫기]는 이 기기(IndexedDB)에 클럽·사용자별로 남는다: 저장이 끝난 뒤 새로 연다
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            const open = indexedDB.open("clubuptree");
+            open.onsuccess = () => {
+              const req = open.result.transaction("kv").objectStore("kv").getAllKeys();
+              req.onsuccess = () =>
+                resolve(
+                  req.result.filter((k) => String(k).startsWith("home:setup-dismissed:")).length,
+                );
+            };
+          }),
+      ),
+    )
+    .toBe(1);
   await pickClub(page, name);
   await expect(page.getByText(/다음 일정|예정된 일정이 없어요/).first()).toBeVisible();
   await page.waitForLoadState("networkidle");

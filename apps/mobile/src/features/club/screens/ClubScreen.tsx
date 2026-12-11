@@ -155,68 +155,72 @@ export function ClubScreen() {
         >
           {t("club.menu.gathering")}
         </Text>
-        {TILES.map((row) => (
-          <View key={row[0]!.key} style={{ flexDirection: "row", gap: theme.space[2] }}>
-            {row.map((tile) => {
-              const label = t(`club.menu.tiles.${tile.key}`);
-              return (
-                <Pressable
-                  key={tile.key}
-                  accessibilityRole="button"
-                  accessibilityLabel={tile.href ? label : `${label}, ${soon}`}
-                  accessibilityState={{ disabled: !tile.href }}
-                  disabled={!tile.href}
-                  onPress={tile.href ? go(tile.href) : undefined}
-                  style={{
-                    flex: 1,
-                    alignItems: "center",
-                    gap: theme.space[1],
-                    paddingVertical: theme.space[3],
-                    paddingHorizontal: theme.space[1],
-                    borderRadius: theme.radius.lg,
-                    backgroundColor: theme.colors.surface,
-                    ...theme.shadow.card,
-                  }}
-                >
-                  <View
+        <View role="group" aria-label={t("club.menu.gathering")} style={{ gap: theme.space[2] }}>
+          {TILES.map((row) => (
+            <View key={row[0]!.key} style={{ flexDirection: "row", gap: theme.space[2] }}>
+              {row.map((tile) => {
+                const label = t(`club.menu.tiles.${tile.key}`);
+                return (
+                  <Pressable
+                    key={tile.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={tile.href ? label : `${label}, ${soon}`}
+                    accessibilityState={{ disabled: !tile.href }}
+                    disabled={!tile.href}
+                    onPress={tile.href ? go(tile.href) : undefined}
                     style={{
-                      width: theme.size.avatarMd,
-                      height: theme.size.avatarMd,
-                      borderRadius: theme.radius.md,
-                      backgroundColor: tile.href ? theme.colors.brandSoft : theme.colors.surfaceAlt,
+                      flex: 1,
                       alignItems: "center",
-                      justifyContent: "center",
+                      gap: theme.space[1],
+                      paddingVertical: theme.space[3],
+                      paddingHorizontal: theme.space[1],
+                      borderRadius: theme.radius.lg,
+                      backgroundColor: theme.colors.surface,
+                      ...theme.shadow.card,
                     }}
                   >
-                    <Text
+                    <View
                       style={{
-                        ...theme.text.label,
-                        color: tile.href ? theme.colors.brandText : theme.colors.inkMuted,
+                        width: theme.size.avatarMd,
+                        height: theme.size.avatarMd,
+                        borderRadius: theme.radius.md,
+                        backgroundColor: tile.href
+                          ? theme.colors.brandSoft
+                          : theme.colors.surfaceAlt,
+                        alignItems: "center",
+                        justifyContent: "center",
                       }}
                     >
-                      {t(`club.menu.tileMarks.${tile.key}`)}
+                      <Text
+                        style={{
+                          ...theme.text.label,
+                          color: tile.href ? theme.colors.brandText : theme.colors.inkMuted,
+                        }}
+                      >
+                        {t(`club.menu.tileMarks.${tile.key}`)}
+                      </Text>
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        ...theme.text.caption,
+                        fontFamily: theme.text.label.fontFamily,
+                        color: tile.href ? theme.colors.ink : theme.colors.inkMuted,
+                      }}
+                    >
+                      {label}
                     </Text>
-                  </View>
-                  <Text
-                    numberOfLines={1}
-                    style={{
-                      ...theme.text.caption,
-                      fontFamily: theme.text.label.fontFamily,
-                      color: tile.href ? theme.colors.ink : theme.colors.inkMuted,
-                    }}
-                  >
-                    {label}
-                  </Text>
-                  {tile.href ? null : (
-                    <Text style={{ ...theme.text.tabLabel, color: theme.colors.inkMuted }}>
-                      {soon}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
+                    {tile.href ? null : (
+                      <Text style={{ ...theme.text.tabLabel, color: theme.colors.inkMuted }}>
+                        {soon}
+                      </Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </View>
       </View>
 
       {isAdmin ? (

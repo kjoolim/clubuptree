@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ThemeProvider } from '../../../ui/theme';
+import { useClubStore } from '../clubStore';
 import { CreateClubScreen } from '../screens/CreateClubScreen';
 
 const mockCreateClub = jest.fn();
@@ -62,6 +63,11 @@ describe('TC-APP-CLUB-02 CreateClubScreen', () => {
           setup: null,
         }),
       );
+      expect(useClubStore.getState().activeClubId).toBe('c1111111-1111-4111-8111-111111111111');
+      expect(useClubStore.getState().clubs).toContainEqual(
+        expect.objectContaining({ name: '테스트클럽', role: 'owner' }),
+      );
+      expect(mockReplace).toHaveBeenCalledWith('/home?clubId=c1111111-1111-4111-8111-111111111111');
     },
     15000,
   );
