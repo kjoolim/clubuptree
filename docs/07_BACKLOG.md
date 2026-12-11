@@ -131,6 +131,8 @@
 | T-046 | 조건별 핸디 정책 | FR-B16, SCR-210·435, 04 §6-2 | handicap_policies·member_fixed_handicaps·handicap_snapshots, core `handicap/policy.ts`(기준값·가산/고정 규칙·합산 방식·상하한·반올림·나이 기준) + 테스트 벡터, 정책 편집 화면, 대회 핸디 미리보기·수동 조정(사유)·고정, 순위표에 적용 근거 표시. 월례회 네트 계산은 스냅샷 기준 | T-041, T-019 | P1 |
 | T-047 | 시상·중복 수상 방지 | FR-H01~H04, FLOW-20, SCR-211·436·437 | award_types·award_grants, core `awards/assign.ts`(우선순위 배정, 대회 내 개수 제한·기간 재수상 금지·묶음 중복 금지·연간 횟수, 다음 순위 승계, 건너뛴 사유) + 테스트, 시상 항목 관리, 시상 미리보기·확정(수동 변경 사유 필수), 수상 이력·다음 수상 가능일, 명예의 전당·피드 연동 | T-044, T-046 | P1 |
 | T-048 | 시상 취소(revoke_award) | FR-H03, 05_API §2.9 | RPC `revoke_award`(grant_id, reason): 운영진만, status=revoked + 감사 로그, 멱등. 앱 수상 이력에서 취소 UI. pgTAP: 비운영진 거부·사유 필수·감사 로그 | T-047 | P1 |
+| T-049 | 골프장 기초데이터·검색 | FR-B28, 04 §6-2a, SCR-438a, 목업 CourseSearch | 새 마이그레이션(번호는 PR 시점 main + 1): golf_venues·golf_venue_courses·golf_course_suggestions, RLS·grant, 연결 열. `search_golf_venues`. 문체부 CSV 가져오기 스크립트(멱등) + dev에 실행. 골프장 고르기 시트를 장소 관리(골프 클럽)·일정 만들기·라운드 입력(SCR-203)에 연결, 전반/후반 칩 → course_name·holes·par 자동, 조편성 코스 이름 연동(FR-B18). pgTAP·Jest·E2E | T-020b, T-042 | P0 |
+| T-049a | 코스 등록·수정 제안 | FR-B29, SCR-438b, 목업 CourseEdit | `add_golf_courses`(코스 없을 때만)·`add_golf_venue`·`suggest_golf_course_change`·`review_golf_suggestion`(service role), 하루 10건 제한, 홀 합계 경고. 운영팀 승인은 1차에서 SQL/스크립트(관리 화면은 P1). **⚠️ 운영팀 작업**: 굿샷 자주 가는 골프장 코스 미리 입력 | T-049 | P0 |
 
 ## M5. 성장
 

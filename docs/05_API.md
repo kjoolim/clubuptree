@@ -63,6 +63,15 @@
 | `kakao_exchange_check` | p_sub, p_email, p_verified, p_caller | {conflict, providers?} | `kakao-oidc` 전용(service role). 카카오 인증 여부 저장 + 충돌 판정 | A34 |
 | `account_cleanup_check` | p_user | 'ok' \| 'not_empty' \| 'no_conflict' | `account-cleanup` 전용(service role) | A34 |
 
+### 2.0a 골프장·코스 (FR-B28·B29)
+| 함수 | 인자 | 반환 | 설명 | FR |
+|---|---|---|---|---|
+| `search_golf_venues` | q, kind('field'\|'screen'), club_id?, mine_only bool, limit(≤30) | [{id, name, sido, sigungu, holes_total, ownership, verified, courses[{id,name,holes,par}], club_used}] | 회원. 이름 부분 일치(name_norm, trigram), 폐업 제외. club_id가 있으면 그 클럽 지역 가까운 순·'우리 클럽이 간 곳' 먼저 | B28 |
+| `add_golf_courses` | venue_id, courses[{name,holes,par}] | course_ids | 운영진(어느 클럽이든). **그 골프장에 active 코스가 하나도 없을 때만**. 하루 10건 제한 | B29 |
+| `add_golf_venue` | {name, kind, sido, sigungu, holes_total} | venue_id | 운영진. source='user', verified=false. 같은 이름·시군구가 있으면 409 `DUPLICATE` | B29 |
+| `suggest_golf_course_change` | venue_id, kind, payload | suggestion_id | 회원. 하루 10건 제한 | B29 |
+| `review_golf_suggestion` | suggestion_id, approve bool | void | service role(운영팀)만. 승인 시 반영 + verified=true | B29 |
+
 ### 2.1 클럽·가입
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|

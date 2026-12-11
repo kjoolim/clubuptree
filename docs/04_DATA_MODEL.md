@@ -936,6 +936,67 @@ create table saved_group_constraints (
 - **핸디 계산**: 순수 함수 `packages/core/handicap/policy.ts`(기준값 + 규칙 + combine + 상·하한 + 반올림, 나이는 age_basis로 계산). DB에는 스냅샷 결과만 저장
 - **시상 배정**: 순수 함수 `packages/core/awards/assign.ts` — 입력(대회 순위·통계, 시상 항목, 최근 수상 이력, 수동 지정) → 출력(배정 + 건너뛴 사유). 우선순위 순으로 배정하고 중복 방지 규칙에 걸리면 다음 후보로 승계
 
+## 6-2a. 골프장·코스 기초데이터 (v0.9, FR-B28·B29)
+모든 클럽이 같이 쓰는 공용 데이터다(클럽 소속 아님). 쓰기는 RPC·운영팀(service role)만.
+
+```sql
+create table golf_venues (
+  id            uuid primary key default gen_random_uuid(),
+  source        text not null check (source in ('mcst','mois','user')),  -- 문체부 현황 / 행안부 인허가 / 클럽 추가
+  source_key    text,                       -- 원본 식별(인허가 관리번호 등). (source, source_key) 고유
+  kind          text not null check (kind in ('field','screen')),
+  name          text not null check (char_length(name) between 1 and 60),
+  name_norm     text not null,              -- 소문자·공백·'CC/GC/컨트리클럽' 등 접미어 정리 → 검색용 (pg_trgm 인덱스)
+  sido          text, sigungu text, address text,
+  region_code   text,                       -- 시군구 코드 (FR-A16 지역과 같은 체계, 가까운 순 정렬)
+  holes_total   int check (holes_total between 1 and 99),
+  ownership     text,                       -- 회원제·대중제 등 원문
+  status        text not null default 'open' check (status in ('open','closed')),
+  map_url       text check (map_url ~* '^https?://'),  -- 카카오 지도 링크(검색 결과 자체는 저장 안 함)
+  verified      boolean not null default false, -- 공공데이터는 true, user는 운영팀 확인 후 true
+  created_by    uuid references profiles,   -- user 출처만
+  updated_at    timestamptz not null default now(),
+  unique (source, source_key)
+);
+create index golf_venues_name_trgm on golf_venues using gin (name_norm extensions.gin_trgm_ops);
+
+create table golf_venue_courses (
+  id         uuid primary key default gen_random_uuid(),
+  venue_id   uuid not null references golf_venues on delete cascade,
+  name       text not null check (char_length(name) between 1 and 20),  -- '레이크', '전체 18홀'
+  holes      int not null check (holes in (9,18)),
+  par        int not null check (par between 27 and 80),
+  sort       int not null default 0,
+  status     text not null default 'active' check (status in ('active','archived')),  -- 삭제 대신 보관
+  verified   boolean not null default false,
+  created_by uuid references profiles,
+  created_at timestamptz not null default now(),
+  unique (venue_id, name)
+);
+
+create table golf_course_suggestions (
+  id          uuid primary key default gen_random_uuid(),
+  venue_id    uuid not null references golf_venues on delete cascade,
+  kind        text not null check (kind in ('add_course','rename','par','archive','venue_info','close_venue')),
+  payload     jsonb not null,
+  status      text not null default 'pending' check (status in ('pending','approved','rejected')),
+  created_by  uuid not null references profiles,
+  reviewed_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+
+-- 연결
+alter table club_places add column golf_venue_id uuid references golf_venues on delete set null;
+-- club_places.course_labels는 골프장 연결 시 그 골프장 코스 이름(active)으로 채운다(사용자 수정 가능)
+alter table golf_rounds
+  add column venue_id        uuid references golf_venues on delete set null,
+  add column front_course_id uuid references golf_venue_courses on delete set null,
+  add column back_course_id  uuid references golf_venue_courses on delete set null;
+-- course_name·holes·par는 그대로 복사본으로 남긴다(기록 보존). 예: '솔빛레이크CC · 레이크/밸리'
+```
+- RLS: 세 테이블 모두 `authenticated` select 허용(제안은 본인 것만), insert·update는 grant 없음 → RPC(security definer)만.
+- 가져오기: `scripts/golf-venues/import-mcst.ts`가 문체부 CSV를 정리해 service role로 upsert(멱등, `source_key`). CSV 원본은 저장소에 넣지 않고 내려받는 주소와 기준일만 README에 적는다. 행안부 API 동기화(폐업 반영)는 P1 Edge cron.
+
 ## 6-3. 배드민턴 게임판 (v0.8, FR-I01~I12)
 
 ```sql
