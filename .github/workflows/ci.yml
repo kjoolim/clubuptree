@@ -48,6 +48,9 @@ jobs:
       - name: Unit tests (Vitest · Jest)
         run: pnpm test
 
+      - name: Script tests (golf-venues import)
+        run: node --test scripts/golf-venues/*.test.ts
+
       - name: Web export smoke + bundle secret grep
         env:
           APP_ENV: production
@@ -120,6 +123,9 @@ jobs:
 
       - name: pgTAP
         run: supabase test db
+
+      - name: Golf venues import idempotency (TC-GV-10)
+        run: bash scripts/golf-venues/check-idempotent.sh
 
       - name: Stop Supabase
         if: always()
