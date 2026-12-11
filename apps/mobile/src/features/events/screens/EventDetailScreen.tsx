@@ -5,6 +5,7 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { deviceTimeZone, utcToZoned } from '../../../lib/datetime';
 import { getSiteUrl } from '../../../lib/env';
+import { useOnline } from '../../../lib/platform';
 import { shareText } from '../../../lib/platform/shareImage';
 import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
@@ -16,6 +17,7 @@ import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
 import { useClubStore } from '../../club/clubStore';
+import { useAppOutbox } from '../../sync/appOutbox';
 import { canMakeTeams } from '../../teams/api';
 import { cancelEvent, listScopeEvents, type ScopeEvent } from '../api';
 import { ScopeSheet, type SheetScope } from '../components/ScopeSheet';
@@ -29,8 +31,9 @@ import {
   timeRangeLabel,
   visibleAttendees,
 } from '../eventDetailView';
+import { getEventDetail, subscribeEventRsvps, type RsvpStatus } from '../rsvpApi';
 import { scopeCounts } from '../scopeForm';
-import { getEventDetail, rsvpEvent, subscribeEventRsvps, type RsvpStatus } from '../rsvpApi';
+import { submitRsvpViaOutbox } from '../submitRsvp';
 
 type Detail = Awaited<ReturnType<typeof getEventDetail>>;
 type Answer = Exclude<RsvpStatus, 'waitlist'>;
@@ -41,6 +44,8 @@ const KINDS = ['regular', 'tournament', 'social'] as const;
 export function EventDetailScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const { isOnline } = useOnline();
+  const { enqueue, outbox, flush } = useAppOutbox();
   const { id } = useLocalSearchParams<{ id: string }>();
   const club = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId));
   const isAdmin = club?.role === 'owner' || club?.role === 'admin';
@@ -53,6 +58,7 @@ export function EventDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [queued, setQueued] = useState(false);
   // FR-A32 일정 취소 (SCR-403a 취소 범위)
   const [cancelAsk, setCancelAsk] = useState(false);
   const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
@@ -65,6 +71,25 @@ export function EventDetailScreen() {
   useEffect(() => {
     void reload().catch(() => setError(true));
   }, [reload]);
+
+  // 연결되면 쌓인 응답을 보내고 상세를 맞춘다 (T-021c)
+  useEffect(() => {
+    if (!queued || !isOnline) return;
+    let cancelled = false;
+    void (async () => {
+      await flush();
+      if (cancelled) return;
+      setQueued(false);
+      try {
+        await reload();
+      } catch {
+        if (!cancelled) setError(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [queued, isOnline, flush, reload]);
 
   useEffect(() => {
     if (!id) return;
@@ -90,20 +115,40 @@ export function EventDetailScreen() {
     const prev = detail;
     setBusy(true);
     setError(false);
+    setQueued(false);
     setDetail(optimisticRsvp(detail, status));
-    try {
-      const key = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${status}`;
-      const result = await rsvpEvent(id, status, key);
+    // T-021c: 오프라인에서도 응답이 사라지지 않게 아웃박스를 거친다 (FR-A05)
+    const sent = await submitRsvpViaOutbox({
+      eventId: id,
+      status,
+      isOnline,
+      enqueue,
+      remove: (itemId) => outbox.remove(itemId),
+    });
+    if (sent.outcome === 'sent') {
       setDetail((d) =>
-        d ? { ...d, my_rsvp: { status: result.status, waitlist_pos: result.waitlist_pos ?? null } } : d,
+        d
+          ? {
+              ...d,
+              my_rsvp: {
+                status: sent.result.status,
+                waitlist_pos: sent.result.waitlist_pos ?? null,
+              },
+            }
+          : d,
       );
-      await reload();
-    } catch {
+      try {
+        await reload();
+      } catch {
+        setError(true);
+      }
+    } else if (sent.outcome === 'queued') {
+      setQueued(true);
+    } else {
       setDetail(prev);
       setError(true);
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   function askCancel() {
@@ -304,6 +349,7 @@ export function EventDetailScreen() {
 
         {notice ? <Banner tone="info" message={notice} /> : null}
         {error ? <Banner tone="danger" message={t('events.detail.error')} /> : null}
+        {queued ? <Banner tone="warning" message={t('events.detail.queued')} /> : null}
 
         <View style={{ ...card, paddingHorizontal: theme.space[4], paddingVertical: theme.space[1] }}>
           {infoRow('calendar', when, { first: true })}

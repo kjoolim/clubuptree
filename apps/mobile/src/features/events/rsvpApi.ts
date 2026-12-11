@@ -2,6 +2,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { getSupabase } from '../../lib/supabase/client';
+import { PERMANENT_RSVP_ERRORS } from './rsvpPayload';
 
 const rsvpResult = z.object({
   status: z.enum(['going', 'not_going', 'maybe', 'waitlist']),
@@ -9,14 +10,25 @@ const rsvpResult = z.object({
 });
 
 export type RsvpStatus = z.infer<typeof rsvpResult>['status'];
+export type RsvpResult = z.infer<typeof rsvpResult>;
 
-export async function rsvpEvent(eventId: string, status: Exclude<RsvpStatus, 'waitlist'>, key: string) {
+export async function rsvpEvent(
+  eventId: string,
+  status: Exclude<RsvpStatus, 'waitlist'>,
+  key: string,
+): Promise<RsvpResult> {
   const { data, error } = await getSupabase().rpc('rsvp', {
     p_event_id: eventId,
     p_status: status,
     p_idempotency_key: key,
   });
-  if (error) throw error;
+  if (error) {
+    const msg = error.message ?? '';
+    const code = PERMANENT_RSVP_ERRORS.find((c) => msg.includes(c));
+    const e = new Error(code ?? (msg || 'NETWORK'));
+    e.name = code ?? 'NETWORK';
+    throw e;
+  }
   return rsvpResult.parse(data);
 }
 
