@@ -7,6 +7,7 @@ export default tseslint.config(
     ignores: [
       "**/node_modules/**",
       "**/dist/**",
+      "**/.next/**",
       "**/.expo/**",
       "**/coverage/**",
       "**/web-build/**",
@@ -16,15 +17,23 @@ export default tseslint.config(
       "supabase/**",
       "scripts/**",
       "apps/mobile/public/sw.js",
+      "apps/web/src/styles/tokens.css",
+      "apps/web/next-env.d.ts",
     ],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   eslintConfigPrettier,
   {
-    files: ["apps/mobile/e2e-web/**/*.mjs"],
+    files: ["apps/mobile/e2e-web/**/*.mjs", "apps/web/scripts/**/*.{js,mjs}", "apps/web/src/**/*.test.mjs"],
     languageOptions: {
       globals: { process: "readonly", console: "readonly", URL: "readonly" },
+    },
+  },
+  {
+    files: ["apps/web/e2e/**/*.{ts,tsx}"],
+    languageOptions: {
+      globals: { process: "readonly", console: "readonly" },
     },
   },
   {

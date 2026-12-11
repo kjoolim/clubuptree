@@ -1,0 +1,90 @@
+.page {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: 48px var(--space-6) 88px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.intro {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.7;
+  color: var(--color-ink-muted);
+}
+
+.section h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.section p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.back {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.contactCard {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+}
+
+.contactCard h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 19px;
+}
+
+.faqList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.faqItem {
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: 20px 24px;
+}
+
+.faqItem summary {
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.faqItem summary::-webkit-details-marker {
+  display: none;
+}
+
+.faqItem p {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--color-ink-muted);
+}
