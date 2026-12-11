@@ -1,6 +1,7 @@
+import type { Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { pushEntryFor } from '../../../lib/platform/browserContext';
 import { getBrowserContext, openInExternalBrowser } from '../../../lib/platform/browserEnv';
@@ -12,6 +13,7 @@ import {
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { Toggle } from '../../../ui/Toggle';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
@@ -105,10 +107,12 @@ export function NotificationSettingsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], backgroundColor: theme.colors.bg }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-        {t('notifications.settings.title')}
-      </Text>
+    <ScrollScreen
+      title={t('notifications.settings.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/notifications' as Href}
+      contentContainerStyle={{ gap: theme.space[3] }}
+    >
       {error ? <Banner tone="danger" message={t('notifications.settings.error')} /> : null}
 
       <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('notifications.settings.push')}</Text>
@@ -181,6 +185,6 @@ export function NotificationSettingsScreen() {
         }
         accessibilityLabel={t('notifications.settings.unregister')}
       />
-    </ScrollView>
+    </ScrollScreen>
   );
 }

@@ -4,7 +4,6 @@ import { Text, TextInput, View } from "react-native";
 
 import { Button } from "../../../ui/Button";
 import { useTheme } from "../../../ui/theme";
-import { fontFamily } from "../../../ui/tokens";
 import {
   getGolfStartDefaults,
   GOLF_COURSE_LABEL_MAX,
@@ -15,7 +14,15 @@ import {
 } from "../api";
 
 /** SCR-424 골프 출발 기본값 (FR-B18): 티 간격, 두 코스 출발 기준 조 수, 코스 이름 2개 */
-export function GolfStartSettings({ clubId, onError }: { clubId: string; onError: () => void }) {
+export function GolfStartSettings({
+  clubId,
+  onError,
+  onChange,
+}: {
+  clubId: string;
+  onError: () => void;
+  onChange?: (next: GolfStartDefaults) => void;
+}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [value, setValue] = useState<GolfStartDefaults | null>(null);
@@ -36,6 +43,7 @@ export function GolfStartSettings({ clubId, onError }: { clubId: string; onError
     try {
       const next = await updateGolfStartDefaults(clubId, patch);
       setValue(next);
+      onChange?.(next);
       setLabels([next.courseLabels[0], next.courseLabels[1]]);
     } catch {
       onError();
@@ -57,7 +65,6 @@ export function GolfStartSettings({ clubId, onError }: { clubId: string; onError
 
   if (!value) return null;
 
-  const label = { fontFamily: fontFamily.semibold, color: theme.colors.ink };
   const inputStyle = {
     ...theme.text.body,
     flex: 1,
@@ -79,10 +86,6 @@ export function GolfStartSettings({ clubId, onError }: { clubId: string; onError
 
   return (
     <View style={{ gap: theme.space[3] }}>
-      <Text accessibilityRole="header" style={label}>
-        {t("club.settings.golfStart.title")}
-      </Text>
-
       <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
         <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
           {t("club.settings.golfStart.interval")}

@@ -16,13 +16,13 @@ jest.mock("../api", () => ({
 
 const base = { teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ["OUT", "IN"] as const };
 
-async function renderIt(onError = jest.fn()) {
+async function renderIt(onError = jest.fn(), onChange = jest.fn()) {
   await render(
     <ThemeProvider>
-      <GolfStartSettings clubId={CLUB} onError={onError} />
+      <GolfStartSettings clubId={CLUB} onError={onError} onChange={onChange} />
     </ThemeProvider>,
   );
-  await screen.findByText("골프 출발 기본값");
+  await screen.findByText("티 간격");
   return onError;
 }
 
@@ -47,10 +47,12 @@ describe("SCR-424 골프 출발 기본값 (FR-B18)", () => {
 
   it("티 간격·두 코스 기준을 한 단계씩 바꿔 저장한다", async () => {
     mockUpdate.mockResolvedValueOnce({ ...base, teeIntervalMin: 8 });
-    await renderIt();
+    const onChange = jest.fn();
+    await renderIt(jest.fn(), onChange);
     await fireEvent.press(screen.getByRole("button", { name: "티 간격 1분 늘리기" }));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(CLUB, { teeIntervalMin: 8 }));
     await screen.findByText("8분");
+    expect(onChange).toHaveBeenLastCalledWith({ ...base, teeIntervalMin: 8 });
 
     mockUpdate.mockResolvedValueOnce({ ...base, teeIntervalMin: 8, splitMinGroups: 4 });
     await fireEvent.press(screen.getByRole("button", { name: "두 코스 출발 기준 1조 줄이기" }));

@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
@@ -34,13 +35,12 @@ export function MemberStatsScreen() {
   const rounds = stats?.stats.recent_rounds ?? [];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: theme.colors.bg }} contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}>
-      <Text
-        accessibilityRole="header"
-        style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}
-      >
-        {t('rank.member.title')}
-      </Text>
+    <ScrollScreen
+      title={t('rank.member.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/rank' as Href}
+      contentContainerStyle={{ gap: theme.space[3] }}
+    >
       {error ? <Banner tone="danger" message={t('rank.error')} /> : null}
       {stats ? (
         <>
@@ -109,6 +109,6 @@ export function MemberStatsScreen() {
           </View>
         </>
       ) : null}
-    </ScrollView>
+    </ScrollScreen>
   );
 }

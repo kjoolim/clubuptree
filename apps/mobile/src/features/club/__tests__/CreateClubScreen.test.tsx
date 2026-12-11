@@ -1,5 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
 import { ThemeProvider } from '../../../ui/theme';
 import { CreateClubScreen } from '../screens/CreateClubScreen';
 
@@ -18,6 +20,11 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+const METRICS = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+
 describe('TC-APP-CLUB-02 CreateClubScreen', () => {
   beforeEach(() => {
     mockCreateClub.mockReset();
@@ -29,9 +36,11 @@ describe('TC-APP-CLUB-02 CreateClubScreen', () => {
     async () => {
       mockCreateClub.mockResolvedValue('c1111111-1111-4111-8111-111111111111');
       const screen = await render(
-        <ThemeProvider>
-          <CreateClubScreen />
-        </ThemeProvider>,
+        <SafeAreaProvider initialMetrics={METRICS}>
+          <ThemeProvider>
+            <CreateClubScreen />
+          </ThemeProvider>
+        </SafeAreaProvider>,
       );
 
       await act(async () => {

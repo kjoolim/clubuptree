@@ -1,11 +1,12 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { createClub, type ClubTemplate, type OperationMode } from '../api';
@@ -68,25 +69,12 @@ export function CreateClubScreen() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={{
-        flexGrow: 1,
-        backgroundColor: theme.colors.bg,
-        padding: theme.space[4],
-        gap: theme.space[3],
-      }}
-      keyboardShouldPersistTaps="handled"
+    <ScrollScreen
+      title={t('club.create.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/start' as Href}
+      contentContainerStyle={{ gap: theme.space[3] }}
     >
-      <Text
-        accessibilityRole="header"
-        style={{
-          fontFamily: fontFamily.bold,
-          fontSize: theme.text.title.fontSize,
-          color: theme.colors.ink,
-        }}
-      >
-        {t('club.create.title')}
-      </Text>
       <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
         {t(`club.create.step.${step}`)}
       </Text>
@@ -221,7 +209,7 @@ export function CreateClubScreen() {
           />
         </View>
       ) : null}
-    </ScrollView>
+    </ScrollScreen>
   );
 }
 
