@@ -82,6 +82,10 @@
 |---|---|---|---|---|---|
 | T-020 | 일정 스키마·생성 | FR-A04, 04 §3 | 마이그레이션 `0002_events.sql`(events, event_facilitators, event_rsvps, event_guest_rsvps, attendance, no_shows, notices, notice_reads), RPC `upsert_event`(RRULE → 12주 인스턴스), 일정 생성·수정 화면 SCR-403 | T-004 | P0 |
 | T-020a | 일정 편집 보강 (감사 2026-12-10 §2.2·3.3-1) | FR-A04, B27, SCR-403 | 유형(정기/월례회/친목), 종료 시각, 응답 마감, 지도 링크, 진행자, 골프 라운드 정보(스크린/필드·코스·첫 티타임, `0054_event_editor.sql`), 수정 화면 `/event/[id]/edit`, 저장 후 다음 행동 안내. E2E: 화면에서 월례회 생성 → 일정 상세에 핸디·일괄 입력·순위·시상 진입 | T-020 | P0 |
+| T-020b | 장소 관리·기본 장소 | FR-A30, SCR-438·403, 목업 Places·EventRepeat | 새 마이그레이션 club_places(+RLS: 회원 읽기, 운영진 쓰기 RPC 전용)·events.place_id·clubs.home_place_id, `upsert_place`·`archive_place`·`set_default_place`(미래 일정 적용 옵션), 일정 만들기 장소 칩(기본 미리 선택·직접 입력), 설정 > 장소 관리. pgTAP·Jest·E2E(기본 장소로 일정 만들기 → 이 일정만 다른 장소) | T-020a | P0 |
+| T-020c | 반복 일정 규칙·시리즈 | FR-A31, SCR-403·439, 목업 EventRepeat | core `events/recurrence.ts`(지원 RRULE 파싱·전개·미리보기, 테스트 벡터 파일을 pgTAP와 공유), 새 마이그레이션 event_series·events 열 추가·기존 series 이어 붙이기, `create_series`·`preview_series`, pg_cron `extend_series`, 반복 UI(매주 요일 여러 개·격주·매월 N번째/마지막 요일·N일·말일, 끝 3종, 미리보기), 반복 일정 목록 | T-020b | P0 |
+| T-020d | 반복 일정 수정·취소 범위 | FR-A32, SCR-403a·439, 목업 EventScope | `update_series`(this/following/all, 덮어쓰기 옵션, 규칙 변경 시 분할), `cancel_event`(this/following), 취소 표시(목록·상세·캘린더·홈 카드), rsvp 거부, 기록 있는 일정 보호, 알림 묶음 1번. pgTAP(TC-DB-SER)·E2E(굿샷 월례회: 매월 셋째 일요일 만들기 → 2월만 장소 변경 → 이후 시간 변경 시 2월 유지 → 8월 취소) | T-020c | P0 |
+| T-020e | 연간 일정표 | FR-A33, SCR-439a, 목업 YearPlan | `get_series_plan`·`update_series_plan`(한 트랜잭션, 기록 보호, 알림 1번)·`copy_series_next_year`, 표 편집 UI(날짜·장소·시각·쉬는 달), 공유 글·이미지 카드, 일정 탭 진입. pgTAP·E2E(굿샷: 1년 일정 만들기 → 2월 장소·7·8월 쉬는 달 한 번에 저장 → 공유 카드 → 2028 이어 만들기) | T-020d | P0 |
 | T-021 | 일정 목록·상세·참석 응답 | FR-A05, FLOW-02, SCR-102·402 | RPC `rsvp`(정원·대기·자동 승격), 하단 고정 응답 버튼, 참석 인원 Realtime, 아웃박스 경유, 클럽 홈 `next_event` 블록 | T-020, T-009 | P0 |
 | T-021a | 일정 상세 목업대로 (감사 2026-12-10 §2.1·3.3-4) | FR-A05, FLOW-02, SCR-102 | 목업 EventDetail 순서: 상단 바(뒤로·카톡 공유), 유형 칩·제목, 정보 카드 4행(일시 / 장소+지도 / 응답 마감(warning) / 진행자+편짜기·조편성 진입), 참석 현황(참석/정원, 미정·불참, 진행 막대, 아바타 6열·12명 넘으면 더 보기), 하단 고정 응답(결과 문장 + 3버튼 고른 상태). 목업에 없는 상태: 대기 순번, 마감 후 비활성, 정원 없음, 진행자 미지정(운영진 [진행자 지정]), 편성 전이면 회원에게 '보기' 숨김. 월례회 버튼 묶음 카드. `0057_event_detail.sql`(get_event_detail에 진행자·미정/불참 수·편성 상태). E2E: 족구 데모로 영역 순서·응답·공유, 회원 편짜기 보기, 월례회 카드 | T-021, T-020a | P0 |
 | T-021b | 클럽 홈 다음 일정 카드 (감사 2026-12-10 §2.9·3.3-5) | FR-A05, FLOW-02, SCR-101 | 목업 Main 상단 카드: "다음 일정 · 마감까지 n일/n시간", 제목(누르면 일정 상세), 일시·장소, 참석 n명 · 정원 m명, [참석][불참][미정] 홈에서 바로 응답(고른 상태·응답 결과 문장). 목업에 없는 상태: 일정 없음(운영진 [일정 만들기] / 회원 문장), 대기 순번, 마감 후 비활성, 응답 실패, 로딩 스켈레톤. 공용 상단 바 뒤로 버튼을 선 아이콘으로. E2E: 골프 데모로 홈에서 참석 → 일정 상세에 반영 | T-021a | P0 |
@@ -219,7 +223,7 @@
 
 | ID | 제목 | 근거 | 완료 조건 | 선행 | P |
 |---|---|---|---|---|---|
-| T-140 | 지역·내 동네 | FR-A16, SCR-016 | clubs region_* ·home_place, profiles.home_region_code, 행정동 코드 시드(법정동→행정동, 시군구 인접 표), 클럽 설정의 지역·장소 입력(검색 선택형), 내 동네 설정(선택 위치 권한) | – | P1 |
+| T-140 | 지역·내 동네 | FR-A16, SCR-016 | clubs region_* ·home_place_id(기본 장소, T-020b), profiles.home_region_code, 행정동 코드 시드(법정동→행정동, 시군구 인접 표), 클럽 설정의 지역·장소 입력(검색 선택형), 내 동네 설정(선택 위치 권한) | – | P1 |
 | T-141 | 모집 안내 | FR-A26·A27, SCR-407b | club_recruitment, 편집 화면(질문지 빌더 최대 5문항), 공개 전환 시 필수 항목 검사 | T-140 | P1 |
 | T-142 | 클럽 찾기·소개 | FR-A16, SCR-012·013, 목업 Discover·ClubIntro | search_clubs RPC(정렬 단계·필터·커서), 목록·소개 화면, 비공개 정보 비노출 pgTAP | T-141 | P1 |
 | T-143 | 신청·문의·체험 | FR-A27·A29, SCR-014·015 | join_requests·RPC·제한·자동 삭제(pg_cron), 신청 시트 3종, 내 신청 현황, 알림 키 | T-142, T-024 | P1 |

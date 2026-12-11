@@ -212,7 +212,7 @@ alter table clubs
   add column region_sigungu text,            -- '화성시'
   add column region_dong   text,             -- '동탄2동' (행정동)
   add column region_code   text,             -- 행정표준코드(법정/행정동) — 검색·인접 판단용
-  add column home_place    jsonb;            -- {"name":"위시티 체육공원","map_url":"…","lat":…,"lng":…}
+  add column home_place_id uuid;             -- 활동 장소 = 기본 장소 (§3-1 club_places, FR-A30). FK는 §3-1에서 추가
 
 create table region_neighbors (              -- 인접 시군구 (정적 시드)
   sigungu_code text, neighbor_code text, primary key (sigungu_code, neighbor_code)
@@ -258,7 +258,7 @@ create table reply_templates (
   label text not null, body text not null check (char_length(body) <= 500)
 );
 
--- club_directory 뷰 확장: region_*, home_place(name·map_url만), recruitment(status, audience, schedule_summary, time_slots, dues_note, methods)
+-- club_directory 뷰 확장: region_*, home_place(기본 장소의 name·map_url만), recruitment(status, audience, schedule_summary, time_slots, dues_note, methods)
 ```
 - 검색 RPC `search_clubs(region_code, sport?, time_slots?, level?, recruiting_only?, q?, cursor)`: 같은 동 → 같은 시군구 → 인접 시군구 → 나머지 순, 같은 단계 안에서는 모집 중·최근 활동 순. 위치 좌표는 정렬 보조로만 쓰고 저장하지 않음
 - RPC: `upsert_recruitment`(운영진), `submit_join_request(club, kind, answers|message|trial_event_id)`(로그인 사용자, FR-A29 제한 검사), `withdraw_join_request`, `handle_join_request(id, action, reply?)`(운영진: approve → club_members 생성 / accept trial → 게스트 RSVP 생성 / answer), `invite_trial_guest(id)`
@@ -282,8 +282,8 @@ create table events (
   place_url     text,
   capacity      int,
   rsvp_deadline timestamptz,
-  recurrence    text,                   -- RRULE 문자열 (FR-A04)
-  series_id     uuid,                   -- 반복 일정 묶음
+  recurrence    text,                   -- RRULE 문자열 (FR-A04). v0.9부터는 event_series.rrule이 기준, 이 열은 표시용 복사
+  series_id     uuid,                   -- 반복 일정 묶음 (v0.9: event_series FK, §3-1)
   qr_secret     text,                   -- QR 출석 토큰 서명용 (FR-A09)
   created_by    uuid not null references profiles,
   created_at    timestamptz not null default now(),
@@ -296,6 +296,65 @@ create table event_facilitators (       -- 일정별 진행자 (FR-B27)
   user_id  uuid references profiles,
   primary key (event_id, user_id)
 );
+
+-- §3-1 장소·반복 일정 (v0.9, FR-A30~A32) — 마이그레이션은 새 파일로 (기존 0021·0054 수정 금지)
+create table club_places (
+  id          uuid primary key default gen_random_uuid(),
+  club_id     uuid not null references clubs on delete cascade,
+  name        text not null check (char_length(name) between 1 and 60),
+  map_url     text check (map_url ~* '^https?://'),
+  note        text check (char_length(note) <= 200),
+  course_labels text[],                        -- 골프 코스 이름 2개(없으면 club_settings.golf_course_labels)
+  lat numeric, lng numeric,
+  is_default  boolean not null default false,
+  sort        int not null default 0,
+  archived_at timestamptz,                     -- 삭제 대신 보관 (FR-A25)
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create unique index club_places_one_default on club_places (club_id) where is_default and archived_at is null;
+-- 클럽당 보관 안 한 장소 20개 이하: upsert_place에서 검사
+alter table clubs add constraint clubs_home_place_fk foreign key (home_place_id) references club_places on delete set null;
+-- set_default_place가 clubs.home_place_id도 같이 바꾼다 (기본 장소와 활동 장소는 항상 같음)
+
+create table event_series (
+  id            uuid primary key default gen_random_uuid(),
+  club_id       uuid not null references clubs on delete cascade,
+  rrule         text not null,               -- 지원 범위: 아래 주석
+  dtstart_local timestamp not null,          -- 클럽 시간대 기준 첫 회 시작 (벽시계 시각)
+  tz            text not null,               -- 만들 때 clubs.timezone 복사
+  until_date    date,                        -- '날짜까지'
+  max_count     int check (max_count between 1 and 200),  -- 'N회'
+  template      jsonb not null,              -- {title, kind, duration_min, place_id, place_name, place_url, capacity,
+                                             --  rsvp_deadline_offset_min, handicap_policy_id, round_kind, course_name,
+                                             --  tee_offset_min, facilitator_ids[]}
+  generated_until date not null,             -- 여기까지 인스턴스를 만들었음
+  ended_at      timestamptz,                 -- [끝내기] 또는 규칙 변경으로 나뉨
+  split_from    uuid references event_series,-- '이후 일정' 규칙 변경으로 나뉜 이전 시리즈
+  season_label  text check (char_length(season_label) <= 40),  -- '2027 월례회' (연간 일정표 제목, FR-A33)
+  next_of       uuid references event_series,-- '다음 해 이어 만들기'로 만든 경우 이전 해 시리즈
+  created_by    uuid not null references profiles,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+-- rrule 지원 범위 (그 밖은 VALIDATION_FAILED):
+--   FREQ=WEEKLY;INTERVAL=1|2;BYDAY=MO[,TU…]          매주·격주, 요일 여러 개
+--   FREQ=MONTHLY;BYDAY=1SU|2SU|3SU|4SU|-1SU (요일 아무거나)  N번째/마지막 X요일
+--   FREQ=MONTHLY;BYMONTHDAY=1..31|-1                  매월 N일(없는 달은 건너뜀)/말일
+--   UNTIL·COUNT는 rrule에 넣지 않고 until_date·max_count 열로 관리
+
+alter table events
+  add column place_id        uuid references club_places on delete set null,  -- 고른 저장 장소(직접 쓴 장소면 null)
+  add column series_index    int,                 -- 시리즈 안 회차(1부터). 정렬·중복 방지
+  add column overridden      text[] not null default '{}',  -- '이 일정만'으로 바꾼 항목 이름 ('place','time','title',…)
+  add column cancelled_at    timestamptz,
+  add column cancel_reason   text check (char_length(cancel_reason) <= 200),
+  add constraint events_series_fk foreign key (series_id) references event_series on delete set null;
+create unique index events_series_index_uq on events (series_id, series_index) where series_id is not null;
+-- 기존 series_id 값(0054로 만든 매주 반복)은 마이그레이션에서 event_series 행을 만들어 이어 붙인다
+--   (rrule·dtstart는 첫 인스턴스에서, template는 첫 인스턴스 값, generated_until = 마지막 인스턴스 날짜)
+-- 취소된 일정: 참석 응답 불가(rsvp → EVENT_CANCELLED), 출석·경기 입력 불가, 목록에는 '취소됨'으로 남음
+-- 기록 보호: attendance·matches·golf 스코어·award_grants가 하나라도 있는 일정은 시리즈 수정·취소·재생성 대상에서 제외
 
 create table event_rsvps (
   event_id      uuid references events on delete cascade,
