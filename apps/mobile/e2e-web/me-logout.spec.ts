@@ -31,6 +31,7 @@ test("아바타로 내 정보에 들어가 로그아웃하면 새로고침해도
 
   await page.getByRole("button", { name: "로그아웃" }).click();
   await expect(page.getByText("로그아웃할까요?")).toBeVisible();
+  await page.waitForTimeout(600);
   await page.screenshot({ path: join(outDir, "SCR-502-logout.png") });
   await page.getByRole("button", { name: "로그아웃" }).last().click();
 
