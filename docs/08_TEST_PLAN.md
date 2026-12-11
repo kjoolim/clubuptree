@@ -194,6 +194,19 @@
 | TC-CORE-BM-11 | solo 3명 | 게임 없음(대기) |
 | TC-CORE-BM-12 | 팀 실력 합 차이 | 후보 중 차이 최소 조합 |
 
+### 3.9 반복 일정 — `events/recurrence.ts` (T-020c)
+- 테스트 벡터 파일 `packages/core/src/events/recurrence.vectors.json`을 pgTAP도 읽어 같은 결과인지 확인한다(TC-DB-SER-01~03).
+| ID | 입력 | 기대 |
+|---|---|---|
+| TC-CORE-RR-01 | 2027-01-17 07:30, 매월 셋째 일요일, 6개 | 1/17, 2/21, 3/21, 4/18, 5/16, 6/20 |
+| TC-CORE-RR-02 | 매월 마지막 토요일 | 달마다 마지막 토요일 |
+| TC-CORE-RR-03 | 1/31 시작, 매월 31일 | 1/31, 3/31, 5/31 … (없는 달 건너뜀) |
+| TC-CORE-RR-04 | 매월 말일(-1) | 1/31, 2/28, 3/31 … (윤년이면 2/29) |
+| TC-CORE-RR-05 | 격주 토요일 | 14일 간격 |
+| TC-CORE-RR-06 | 매주 화·목, 시작이 수요일 | 첫 회는 다음 목요일 |
+| TC-CORE-RR-07 | until_date와 max_count 둘 다 | 먼저 닿는 쪽에서 끝 |
+| TC-CORE-RR-08 | 지원 밖 규칙 | 오류 코드 반환(throw 없이 결과 타입) |
+
 ### 3.7 종목 규칙 모듈 — `sports/jokgu`, `sports/golf`
 | ID | 입력 | 기대 |
 |---|---|---|
@@ -261,6 +274,26 @@
 | TC-DB-EV-04 | RRULE 매주 토요일 | 12주 인스턴스, KST 기준 같은 시각(UTC 저장) |
 | TC-DB-EV-05 | `confirm_attendance` | 응답 참석·실제 불참 → no_shows 생성, 출석 XP |
 | TC-DB-EV-06 | QR 토큰 만료(30초 경과) | 거부 |
+
+### 4.4-1 장소·반복 일정 (T-020b~d, FR-A30~A32)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-DB-PL-01 | 기본 장소 2개 지정 시도 | 고유 인덱스 위반 → 이전 기본 해제 후 새 기본(RPC가 처리) |
+| TC-DB-PL-02 | 21번째 장소 추가 | VALIDATION_FAILED |
+| TC-DB-PL-03 | 장소 이름 수정 + apply_to_future | 미래·장소 안 바꾼 일정만 갱신, 지난 일정·`overridden`에 place 있는 일정 그대로 |
+| TC-DB-PL-04 | 회원이 club_places insert | 거부 |
+| TC-DB-SER-01 | 매월 셋째 일요일, 계속 | 6개월치 인스턴스, KST 같은 시각 |
+| TC-DB-SER-02 | 매월 31일 | 31일 없는 달 건너뜀 / 말일(-1)은 매달 생성 |
+| TC-DB-SER-03 | 매주 화·목, 10회 | 정확히 10개, 이후 extend_series가 더 만들지 않음 |
+| TC-DB-SER-04 | extend_series 2번 실행 | 중복 0 (series_index 고유) |
+| TC-DB-SER-05 | 2회차만 장소 변경(this) 후 following으로 시간 변경 | 2회차 장소 유지·시간도 유지(덮어쓰기 안 함), 나머지 시간 변경 |
+| TC-DB-SER-06 | following으로 요일 변경 | 시리즈 분할(split_from), 응답 없는 이후 일정 삭제·재생성, 응답 있는 일정 취소 + 알림 |
+| TC-DB-SER-07 | all 수정, 지난 일정과 출석 기록 있는 미래 일정 존재 | 둘 다 그대로, skipped_with_records 수 반환 |
+| TC-DB-SER-08 | 이 일정만 취소 | cancelled_at, 응답 불가(EVENT_CANCELLED), 알림 1번 |
+| TC-DB-SER-09 | 이후 일정 모두 취소 | 시리즈 ended_at, extend_series 대상 제외 |
+| TC-DB-SER-10 | 시리즈 수정 알림 | 일정 5개가 바뀌어도 알림 1번(묶음 키) |
+| TC-DB-SER-11 | 지원하지 않는 rrule(FREQ=DAILY) | VALIDATION_FAILED |
+| TC-DB-SER-12 | 0054로 만든 기존 매주 반복 | 마이그레이션 후 event_series에 이어 붙고 series_index 1..n |
 
 ### 4.5 경기·레이팅 (FR-B01~B06, NFR-08)
 | ID | 상황 | 기대 |

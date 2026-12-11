@@ -23,6 +23,9 @@
 |---|---|---|---|---|---|
 | 클럽 홈 | SCR-101 | `Main` | `/(tabs)/home` | T-066 | T-021(다음 일정), T-023(공지), T-036(Top3) |
 | 일정 상세 | SCR-102 | `EventDetail` | `/event/[id]` | T-021 | T-022(진행자), T-033(편짜기 보기) |
+| 일정 만들기 장소·반복 | SCR-403 | `EventRepeat` (소스 `source/html/`) | `/event/new` | T-020b·c | T-020a |
+| 반복 수정·취소 범위 | SCR-403a | `EventScope` | 시트 | T-020d | T-020c |
+| 장소 관리 | SCR-438 | `Places` | `/club/places` | T-020b | – |
 | 기록 탭 | SCR-201 | `Record` | `/(tabs)/record` | T-035 | T-034, T-042 |
 | 랭킹 | SCR-301 | `Ranking` | `/(tabs)/rank` | T-036 | T-045(골프), T-053(레벨 아바타) |
 | 규칙 검색 | SCR-411 | `Rules` | `/rules` | T-061 | T-062(로컬 규칙), T-064(회칙 링크) |
