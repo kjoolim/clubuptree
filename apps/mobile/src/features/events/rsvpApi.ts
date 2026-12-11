@@ -68,6 +68,7 @@ export async function listClubEvents(clubId: string, from?: string) {
         ends_at: z.string().nullable().optional(),
         place_name: z.string().nullable().optional(),
         capacity: z.number().nullable().optional(),
+        cancelled_at: z.string().nullable().optional(),
         going_count: z.number(),
       }),
     )
@@ -91,6 +92,9 @@ export async function getEventDetail(eventId: string) {
         rsvp_deadline: z.string().nullable().optional(),
         kind: z.string(),
         handicap_policy_id: z.string().uuid().nullable().optional(),
+        series_id: z.string().uuid().nullable().optional(),
+        cancelled_at: z.string().nullable().optional(),
+        cancel_reason: z.string().nullable().optional(),
       }),
       my_rsvp: z
         .object({

@@ -20,8 +20,19 @@ import { listClubMembers } from '../../club/membersApi';
 import { listPlaces, type Place } from '../../places/api';
 import { PlaceChips } from '../../places/components/PlaceChips';
 import { activePlaces, defaultPlace } from '../../places/placeView';
-import { createSeries, getEventForEdit, upsertEvent, type EventKind } from '../api';
+import {
+  createSeries,
+  getEventForEdit,
+  listScopeEvents,
+  updateSeries,
+  upsertEvent,
+  type EditableEvent,
+  type EventKind,
+  type ScopeEvent,
+  type SeriesPatch,
+} from '../api';
 import { RepeatSection } from '../components/RepeatSection';
+import { ScopeSheet, type SheetScope } from '../components/ScopeSheet';
 import {
   buildEventInput,
   emptyForm,
@@ -34,6 +45,15 @@ import {
   type EventFormError,
 } from '../eventForm';
 import { buildSeriesInput, repeatPreview, validateRepeat, type RepeatError } from '../repeatForm';
+import {
+  allowedScopes,
+  changeItems,
+  isEmptyPatch,
+  scopeCounts,
+  seriesPatchFrom,
+  type ChangeItem,
+  type EditSnapshot,
+} from '../scopeForm';
 
 function Field({
   label,
@@ -73,6 +93,7 @@ function SectionTitle({ children }: { children: string }) {
 
 type Member = Awaited<ReturnType<typeof listClubMembers>>[number];
 type Saved = { id: string; kind: EventKind; count: number };
+type ScopeAsk = { patch: SeriesPatch; items: ChangeItem[] };
 
 /** SCR-403 일정 만들기/수정 (FR-A04, FR-B27, 감사 2.2 · T-020a) */
 export function EventEditorScreen() {
@@ -95,12 +116,25 @@ export function EventEditorScreen() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [places, setPlaces] = useState<Place[]>([]);
   const [placesReady, setPlacesReady] = useState(false);
+  // 반복 일정 수정 (FR-A32, SCR-403a): 고치기 전 값과 범위 시트 숫자
+  const [original, setOriginal] = useState<EditableEvent | null>(null);
+  const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
+  const [scopeAsk, setScopeAsk] = useState<ScopeAsk | null>(null);
 
   useEffect(() => {
     if (!editId) return;
     let alive = true;
     getEventForEdit(editId)
-      .then((ev) => alive && setForm(formFromEvent(ev, timeZone)))
+      .then((ev) => {
+        if (!alive) return;
+        setOriginal(ev);
+        setForm(formFromEvent(ev, timeZone));
+        if (ev.series_id) {
+          listScopeEvents(ev.series_id, new Date())
+            .then((list) => alive && setScopeEvents(list))
+            .catch(() => undefined);
+        }
+      })
       .catch(() => alive && setLoadError(true))
       .finally(() => alive && setLoading(false));
     return () => {
@@ -169,6 +203,22 @@ export function EventEditorScreen() {
     }
     setFieldError(null);
     setSaveError(false);
+    if (editId && original?.series_id) {
+      const ctx = { clubId, sport, timeZone, now: new Date(), id: editId };
+      const beforeForm = formFromEvent(original, timeZone);
+      const beforeBuilt = buildEventInput(beforeForm, ctx);
+      if (beforeBuilt.ok) {
+        const before: EditSnapshot = { form: beforeForm, input: beforeBuilt.input };
+        const after: EditSnapshot = { form, input: built.input };
+        const patch = seriesPatchFrom(before, after);
+        if (isEmptyPatch(patch)) {
+          router.replace(`/event/${editId}` as Href);
+          return;
+        }
+        setScopeAsk({ patch, items: changeItems(before, after, patch) });
+        return;
+      }
+    }
     setBusy(true);
     try {
       if (repeating) {
@@ -185,6 +235,21 @@ export function EventEditorScreen() {
         setSaved({ id, kind: form.kind, count: 1 });
       }
     } catch {
+      setSaveError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveScope(scope: SheetScope) {
+    if (!editId || !scopeAsk || scope === 'cancelFollowing') return;
+    setBusy(true);
+    try {
+      await updateSeries(editId, scope, scopeAsk.patch);
+      setScopeAsk(null);
+      router.replace(`/event/${editId}` as Href);
+    } catch {
+      setScopeAsk(null);
       setSaveError(true);
     } finally {
       setBusy(false);
@@ -504,6 +569,20 @@ export function EventEditorScreen() {
           },
         ]}
       />
+      {editId && original?.series_id ? (
+        <ScopeSheet
+          visible={scopeAsk !== null}
+          mode="edit"
+          isSeries
+          pivotDate={formFromEvent(original, timeZone).startDate}
+          items={scopeAsk?.items ?? []}
+          scopes={scopeAsk ? allowedScopes(scopeAsk.patch) : ['this']}
+          countsFor={(scope) => (scope === 'cancelFollowing' ? null : scopeCounts(scopeEvents, editId, scope))}
+          busy={busy}
+          onClose={() => setScopeAsk(null)}
+          onConfirm={(scope) => void saveScope(scope)}
+        />
+      ) : null}
     </View>
   );
 }

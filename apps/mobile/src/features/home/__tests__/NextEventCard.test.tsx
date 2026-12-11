@@ -125,6 +125,15 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
     expect(screen.getByRole("button", { name: "미정", selected: false })).toBeTruthy();
   });
 
+  it("취소된 일정이면 취소 문장을 보이고 응답 버튼을 끈다 (FR-A32 ④)", async () => {
+    mockNext.mockResolvedValue(next({}, { cancelled_at: "2026-12-10T00:00:00Z" }));
+    await renderCard();
+    expect(await screen.findByText("취소된 일정이라 응답할 수 없어요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "참석" }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+  });
+
   it("정원이 차면 대기 순번을 보여 준다", async () => {
     mockNext.mockResolvedValue(next({ my_rsvp: { status: "waitlist", waitlist_pos: 2 } }));
     await renderCard();

@@ -1,4 +1,12 @@
-import { createSeries, getEventForEdit, listSeries, upsertEvent } from '../api';
+import {
+  cancelEvent,
+  createSeries,
+  getEventForEdit,
+  listScopeEvents,
+  listSeries,
+  updateSeries,
+  upsertEvent,
+} from '../api';
 
 const mockRpc = jest.fn();
 const mockFrom = jest.fn();
@@ -83,6 +91,9 @@ describe('getEventForEdit', () => {
       round_kind: 'screen',
       course_name: null,
       tee_time: null,
+      series_id: null,
+      overridden: [],
+      cancelled_at: null,
     };
     mockFrom.mockImplementation((table: string) =>
       table === 'events'
@@ -154,7 +165,7 @@ describe('listSeries (SCR-439)', () => {
         table === 'event_series'
           ? { data: seriesRows, error: null }
           : { data: upcoming, error: null };
-      for (const m of ['select', 'eq', 'is', 'in', 'gte']) {
+      for (const m of ['select', 'eq', 'is', 'in', 'gte', 'gt']) {
         chain[m] = (...a: unknown[]) => {
           calls[`${table}.${m}`] = a;
           return chain;
@@ -190,8 +201,8 @@ describe('listSeries (SCR-439)', () => {
         },
       ],
       [
-        { series_id: SERIES, starts_at: '2027-03-20T22:30:00+00:00' },
-        { series_id: SERIES, starts_at: '2027-04-17T22:30:00+00:00' },
+        { id: EVENT, series_id: SERIES, starts_at: '2027-03-20T22:30:00+00:00' },
+        { id: MEMBER, series_id: SERIES, starts_at: '2027-04-17T22:30:00+00:00' },
       ],
     );
     await expect(listSeries(CLUB, NOW)).resolves.toEqual([
@@ -202,6 +213,7 @@ describe('listSeries (SCR-439)', () => {
         time: '07:30',
         continuous: false,
         nextAt: '2027-03-20T22:30:00+00:00',
+        nextEventId: EVENT,
         remaining: 2,
       },
       {
@@ -211,6 +223,7 @@ describe('listSeries (SCR-439)', () => {
         time: '08:00',
         continuous: true,
         nextAt: null,
+        nextEventId: null,
         remaining: 0,
       },
     ]);
@@ -218,11 +231,94 @@ describe('listSeries (SCR-439)', () => {
     expect(calls['event_series.is']).toEqual(['ended_at', null]);
     expect(calls['events.in']).toEqual(['series_id', [SERIES, SERIES2]]);
     expect(calls['events.gte']).toEqual(['starts_at', NOW.toISOString()]);
+    expect(calls['events.is']).toEqual(['cancelled_at', null]);
   });
 
   it('시리즈가 없으면 일정은 읽지 않는다', async () => {
     const calls = mockTables([], []);
     await expect(listSeries(CLUB, NOW)).resolves.toEqual([]);
     expect(calls['events.select']).toBeUndefined();
+  });
+});
+
+describe('updateSeries·cancelEvent·listScopeEvents (T-020d, FR-A32)', () => {
+  beforeEach(() => {
+    mockRpc.mockReset();
+    mockFrom.mockReset();
+  });
+
+  it('update_series로 범위와 바뀐 항목만 보낸다', async () => {
+    mockRpc.mockResolvedValue({
+      data: { updated: 5, recreated: 0, cancelled: 0, skipped_with_records: 1, series_id: SERIES },
+      error: null,
+    });
+    await expect(updateSeries(EVENT, 'following', { time: '08:00' })).resolves.toEqual({
+      updated: 5,
+      recreated: 0,
+      cancelled: 0,
+      skipped_with_records: 1,
+    });
+    expect(mockRpc).toHaveBeenCalledWith('update_series', {
+      p_event_id: EVENT,
+      p_scope: 'following',
+      p_patch: { time: '08:00' },
+      p_overwrite_overridden: false,
+    });
+  });
+
+  it('모르는 항목·틀린 시각은 보내기 전에 거부한다', async () => {
+    await expect(updateSeries(EVENT, 'this', { time: '8시' })).rejects.toThrow();
+    await expect(
+      updateSeries(EVENT, 'this', { rrule: 'FREQ=DAILY' } as unknown as { time: string }),
+    ).rejects.toThrow();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('cancel_event: 사유는 다듬고 비우면 null', async () => {
+    mockRpc.mockResolvedValue({ data: { cancelled: 1, skipped_with_records: 0 }, error: null });
+    await cancelEvent(EVENT, 'this', '  골프장 사정 ');
+    expect(mockRpc).toHaveBeenLastCalledWith('cancel_event', {
+      p_event_id: EVENT,
+      p_scope: 'this',
+      p_reason: '골프장 사정',
+    });
+    await cancelEvent(EVENT, 'following', '   ');
+    expect(mockRpc).toHaveBeenLastCalledWith('cancel_event', {
+      p_event_id: EVENT,
+      p_scope: 'following',
+      p_reason: null,
+    });
+    await expect(cancelEvent(EVENT, 'this', 'x'.repeat(201))).rejects.toThrow();
+  });
+
+  it('범위 시트 숫자용 회차: 따로 고친 일정·응답자(참석·대기·미정)', async () => {
+    const chain: Record<string, (...a: unknown[]) => unknown> = {};
+    for (const m of ['select', 'eq', 'is', 'gt']) chain[m] = () => chain;
+    chain.order = () =>
+      Promise.resolve({
+        data: [
+          {
+            id: EVENT,
+            starts_at: '2027-02-20T22:30:00+00:00',
+            series_index: 2,
+            overridden: ['place'],
+            event_rsvps: [
+              { user_id: MEMBER, status: 'going' },
+              { user_id: CLUB, status: 'not_going' },
+            ],
+          },
+        ],
+        error: null,
+      });
+    mockFrom.mockReturnValue(chain);
+    await expect(listScopeEvents(SERIES, new Date('2027-01-01T00:00:00Z'))).resolves.toEqual([
+      {
+        id: EVENT,
+        startsAt: '2027-02-20T22:30:00+00:00',
+        seriesIndex: 2,
+        overridden: true,
+        responders: [MEMBER],
+      },
+    ]);
   });
 });

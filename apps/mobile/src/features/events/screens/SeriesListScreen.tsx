@@ -5,23 +5,31 @@ import { ScrollView, Text, View } from "react-native";
 
 import { deviceTimeZone, formatDateLabel, utcToZoned } from "../../../lib/datetime";
 import { Banner } from "../../../ui/Banner";
+import { BottomSheet } from "../../../ui/BottomSheet";
 import { Button } from "../../../ui/Button";
 import { ScreenHeader } from "../../../ui/ScreenHeader";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
 import { useClubStore } from "../../club/clubStore";
-import { listSeries, type SeriesSummary } from "../api";
+import { cancelEvent, listSeries, type SeriesSummary } from "../api";
 import { ruleParts } from "../repeatForm";
 import { ruleLabel, type Translate } from "../repeatView";
 
-/** SCR-439 반복 일정 목록: 규칙·다음 날짜·남은 횟수 (FR-A31·A32 ⑥, T-020c). [끝내기]는 T-020d(cancel_event). */
+/** SCR-439 반복 일정 목록: 규칙·다음 날짜·남은 횟수·[끝내기] (FR-A31·A32 ⑥, T-020c·d) */
 export function SeriesListScreen() {
   const { t: tr, i18n } = useTranslation();
   const t: Translate = (k, o) => tr(k, o ?? {});
   const theme = useTheme();
   const clubId = useClubStore((s) => s.activeClubId);
+  const isAdmin = useClubStore((s) => {
+    const role = s.clubs.find((c) => c.id === s.activeClubId)?.role;
+    return role === "owner" || role === "admin";
+  });
   const [rows, setRows] = useState<SeriesSummary[] | null>(null);
   const [error, setError] = useState(false);
+  const [ending, setEnding] = useState<SeriesSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!clubId) return;
@@ -38,6 +46,24 @@ export function SeriesListScreen() {
       void load();
     }, [load]),
   );
+
+  // 끝내기 = 다음 회차부터 이후 일정 모두 취소 (FR-A32 ④⑥, cancel_event following)
+  async function end(s: SeriesSummary) {
+    if (!s.nextEventId) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await cancelEvent(s.nextEventId, "following", null);
+      setEnding(null);
+      setNotice(t("events.series.ended", { title: s.title }));
+      await load();
+    } catch {
+      setEnding(null);
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const tz = deviceTimeZone();
   const line = (s: SeriesSummary) => {
@@ -78,6 +104,7 @@ export function SeriesListScreen() {
             />
           </>
         ) : null}
+        {notice ? <Banner tone="info" message={notice} /> : null}
         {!rows && !error ? <Skeleton height={theme.size.touchMin * 3} /> : null}
         {rows && rows.length === 0 ? (
           <View style={{ padding: theme.space[6], gap: theme.space[2], alignItems: "center" }}>
@@ -101,26 +128,66 @@ export function SeriesListScreen() {
             {rows.map((s, i) => (
               <View
                 key={s.id}
-                accessibilityRole="text"
-                accessibilityLabel={[s.title, line(s), status(s)].join(", ")}
                 style={{
-                  minHeight: theme.size.touchMin,
-                  paddingVertical: theme.space[3],
-                  gap: theme.space[1],
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: theme.space[3],
                   borderTopWidth: i === 0 ? 0 : 1,
                   borderTopColor: theme.colors.line,
                 }}
               >
-                <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>{s.title}</Text>
-                <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{line(s)}</Text>
-                <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                  {status(s)}
-                </Text>
+                <View
+                  accessibilityRole="text"
+                  accessibilityLabel={[s.title, line(s), status(s)].join(", ")}
+                  style={{
+                    flex: 1,
+                    minHeight: theme.size.touchMin,
+                    paddingVertical: theme.space[3],
+                    gap: theme.space[1],
+                  }}
+                >
+                  <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
+                    {s.title}
+                  </Text>
+                  <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{line(s)}</Text>
+                  <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                    {status(s)}
+                  </Text>
+                </View>
+                {isAdmin && s.nextEventId ? (
+                  <Button
+                    label={t("events.series.end")}
+                    accessibilityLabel={t("events.series.endLabel", { title: s.title })}
+                    variant="secondary"
+                    onPress={() => setEnding(s)}
+                  />
+                ) : null}
               </View>
             ))}
           </View>
         ) : null}
       </ScrollView>
+      <BottomSheet
+        visible={ending !== null}
+        title={t("events.series.endAsk")}
+        closeLabel={t("events.series.endClose")}
+        onClose={() => setEnding(null)}
+      >
+        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+          {ending?.nextAt
+            ? t("events.series.endHint", {
+                date: formatDateLabel(utcToZoned(ending.nextAt, tz).date, i18n.language),
+                count: ending.remaining,
+              })
+            : ""}
+        </Text>
+        <Button
+          size="lg"
+          label={t("events.series.endConfirm")}
+          disabled={busy}
+          onPress={() => ending && void end(ending)}
+        />
+      </BottomSheet>
     </View>
   );
 }
