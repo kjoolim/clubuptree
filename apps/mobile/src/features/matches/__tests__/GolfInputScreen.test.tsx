@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { setLocale } from "../../../lib/i18n";
 import { ThemeProvider } from "../../../ui/theme";
 import { useClubStore } from "../../club/clubStore";
+import { LAKE_ID, SOL_ID, VALLEY_ID } from "../../golfVenues/__tests__/fixtures";
 import { GolfInputScreen } from "../screens/GolfInputScreen";
 
 const CLUB = "c1111111-1111-4111-8111-111111111111";
@@ -27,6 +28,10 @@ jest.mock("expo-router", () => ({
 
 jest.mock("../api", () => ({
   submitGolfRound: (...args: unknown[]) => mockSubmit(...args),
+}));
+
+jest.mock("../../golfVenues/api", () => ({
+  searchGolfVenues: () => Promise.resolve([jest.requireActual("../../golfVenues/__tests__/fixtures").SOL]),
 }));
 
 jest.mock("../../club/membersApi", () => ({
@@ -187,6 +192,43 @@ describe("SCR-203 골프 라운드 입력 (목업 GolfInput)", () => {
     await press("1홀 1타 더하기");
     await press("2홀 1타 더하기");
     expect(screen.getByRole("summary", { name: "내 타수, 3, -69" })).toBeTruthy();
+  });
+
+  it("TC-GV-07 골프장 고르기에서 레이크/밸리를 고르면 코스·18홀·파 72가 채워지고 코스 연결과 함께 저장한다", async () => {
+    await renderScreen();
+    await press("골프장 고르기");
+    await fireEvent.press(await screen.findByRole("button", { name: /^솔빛레이크CC, / }));
+    await press("솔빛레이크CC · 레이크/밸리 선택");
+    expect(screen.getByLabelText("코스").props.value).toBe("솔빛레이크CC · 레이크/밸리");
+    expect(screen.getByRole("tab", { name: "필드", selected: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "기준타수 파 72, 바꾸기" })).toBeTruthy();
+    await typeScore("88");
+    await press("저장하기");
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalled());
+    expect(mockSubmit.mock.calls[0][0]).toMatchObject({
+      round_kind: "field",
+      course_name: "솔빛레이크CC · 레이크/밸리",
+      holes: 18,
+      par: 72,
+      venue_id: SOL_ID,
+      front_course_id: LAKE_ID,
+      back_course_id: VALLEY_ID,
+    });
+  });
+
+  it("코스를 고른 뒤 홀 수를 바꾸면 골프장만 남기고 코스 연결은 푼다", async () => {
+    await renderScreen();
+    await press("골프장 고르기");
+    await fireEvent.press(await screen.findByRole("button", { name: /^솔빛레이크CC, / }));
+    await press("솔빛레이크CC · 레이크/밸리 선택");
+    await press("9홀");
+    await typeScore("44");
+    await press("저장하기");
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalled());
+    const payload = mockSubmit.mock.calls[0][0];
+    expect(payload).toMatchObject({ holes: 9, par: 36, venue_id: SOL_ID });
+    expect(payload.front_course_id).toBeUndefined();
+    expect(payload.back_course_id).toBeUndefined();
   });
 
   it("닫기는 뒤로 간다", async () => {

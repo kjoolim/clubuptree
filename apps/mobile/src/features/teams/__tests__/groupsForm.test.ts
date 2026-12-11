@@ -4,6 +4,7 @@ import {
   buildGroupCardModel,
   buildGroupRows,
   buildGroupsShareText,
+  courseLabelsFor,
   fillStarts,
   findMyGroup,
   formatHandicap,
@@ -142,5 +143,14 @@ describe('골프 조편성 계산 (T-043a, SCR-206)', () => {
     );
     expect(model.groups[0]!.members.map((m) => m.handicap)).toEqual(['12', '18.4', '—']);
     expect(model.footer).toBe('조 평균 핸디 차 1.2 · 클럽업트리');
+  });
+});
+
+describe('티오프 코스 이름 (FR-B18·B28 ④)', () => {
+  it('장소에 코스 이름 2개가 있으면 그것, 없거나 모자라면 클럽 기본값', () => {
+    expect(courseLabelsFor(['레이크', '밸리'], ['OUT', 'IN'])).toEqual(['레이크', '밸리']);
+    expect(courseLabelsFor(null, ['OUT', 'IN'])).toEqual(['OUT', 'IN']);
+    expect(courseLabelsFor(undefined, ['동', '서'])).toEqual(['동', '서']);
+    expect(courseLabelsFor(['레이크'], ['OUT', 'IN'])).toEqual(['OUT', 'IN']);
   });
 });

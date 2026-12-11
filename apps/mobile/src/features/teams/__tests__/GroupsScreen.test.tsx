@@ -44,10 +44,12 @@ jest.mock('../../events/rsvpApi', () => ({
     }),
 }));
 
+const mockGolfInfo = jest.fn();
+const GOLF_INFO = { tee_time: '2026-12-19T22:12:00.000Z', round_kind: 'field', course_name: '위시티CC' };
+
 jest.mock('../api', () => ({
   canMakeTeams: (...args: unknown[]) => mockCanMake(...args),
-  getGolfEventInfo: () =>
-    Promise.resolve({ tee_time: '2026-12-19T22:12:00.000Z', round_kind: 'field', course_name: '위시티CC' }),
+  getGolfEventInfo: () => mockGolfInfo(),
   loadGolfGroupsSheet: (...args: unknown[]) => mockSheet(...args),
   listGroupHandicaps: () =>
     Promise.resolve(
@@ -142,6 +144,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     mockFinalize.mockResolvedValue(undefined);
     mockShareText.mockResolvedValue('copied');
     mockStartDefaults.mockResolvedValue({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ['OUT', 'IN'] });
+    mockGolfInfo.mockReset().mockResolvedValue(GOLF_INFO);
   });
 
   it('실제 핸디로 자동 조편성하고 조 인원·조 수를 보낸다 (고정 24 아님)', async () => {
@@ -260,6 +263,18 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     expect(screen.getAllByText('오전 7:12')).toHaveLength(2);
     expect(screen.getAllByText('오전 7:20')).toHaveLength(1);
     expect(screen.getAllByText('오전 7:28')).toHaveLength(1);
+  });
+
+  it('TC-GV-09 일정 장소에 골프장 코스가 연결돼 있으면 OUT/IN 대신 코스 이름으로 출발한다', async () => {
+    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 8, splitMinGroups: 3, courseLabels: ['OUT', 'IN'] });
+    mockGolfInfo.mockResolvedValue({ ...GOLF_INFO, place: { course_labels: ['레이크', '밸리'] } });
+    await renderScreen();
+    await screen.findByText('미배정 6명');
+    await press('한 조 2명');
+    expect(screen.getByRole('button', { name: '두 코스 (레이크/밸리 번갈아)', selected: true })).toBeTruthy();
+    await press('조별 티타임 채우기');
+    const course = (n: number) => screen.getByLabelText(`${n}조 시작 코스`).props.value;
+    expect([course(1), course(2), course(3)]).toEqual(['레이크', '밸리', '레이크']);
   });
 
   it('미배정 회원이 있으면 확정할 수 없다', async () => {

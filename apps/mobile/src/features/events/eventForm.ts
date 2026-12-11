@@ -200,6 +200,23 @@ export function withPlace(
   return { ...form, placeId: place.id, placeName: place.name, placeUrl: place.map_url ?? '' };
 }
 
+/**
+ * 골프장 고르기(SCR-438a) 결과를 일정에 넣는다: 코스 이름 복사본·라운드 종류.
+ * 저장 장소를 안 골랐고 장소 이름이 비어 있으면 골프장 이름·지도 링크도 채운다 (FR-B28 ④)
+ */
+export function withGolfVenue(
+  form: EventForm,
+  venue: { kind: 'screen' | 'field'; name: string; mapUrl: string },
+  courseLabel: string,
+): EventForm {
+  const next: EventForm = { ...form, courseName: courseLabel.slice(0, 80), roundKind: venue.kind };
+  if (form.placeId === null && !form.placeName.trim()) {
+    next.placeName = venue.name;
+    if (!form.placeUrl.trim()) next.placeUrl = venue.mapUrl;
+  }
+  return next;
+}
+
 /** 저장 후 다음 행동 (감사 2.2: 월례회 → 조편성) */
 export function nextActionAfterSave(
   kind: EventKind,

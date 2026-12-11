@@ -53,6 +53,7 @@ function place(id: string, name: string, over: Partial<Place> = {}): Place {
     map_url: null,
     note: null,
     course_labels: null,
+    golf_venue_id: null,
     is_default: false,
     sort: 0,
     archived_at: null,
@@ -203,6 +204,7 @@ describe("SCR-438 장소 추가·수정 (T-020b)", () => {
       map_url: "https://map.kakao.com/?q=new",
       note: null,
       course_labels: ["동", "서"],
+      golf_venue_id: null,
     });
     expect(mockCount).not.toHaveBeenCalled();
   });

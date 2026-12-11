@@ -131,3 +131,12 @@ export type {
   RecurrenceRule,
   Weekday,
 } from './events/recurrence.js';
+export {
+  canPickBack,
+  combineCourses,
+  COURSE_LABEL_MAX,
+  defaultCoursePick,
+  pickBack,
+  pickFront,
+} from './golf/venueCourses.js';
+export type { CourseCombo, CoursePick, VenueCourse } from './golf/venueCourses.js';

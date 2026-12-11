@@ -18,6 +18,8 @@ import { useTheme } from "../../../ui/theme";
 import { fontFamily } from "../../../ui/tokens";
 import { listClubMembers } from "../../club/membersApi";
 import { useClubStore } from "../../club/clubStore";
+import { GolfVenueSheet } from "../../golfVenues/components/GolfVenueSheet";
+import { pickLabel, type GolfVenuePick } from "../../golfVenues/venueView";
 import { submitGolfRound } from "../api";
 
 // SCR-203 골프 라운드 입력 (FR-B10, FLOW-05, 목업 GolfInput · IMPLEMENTATION_GUIDE 5.7)
@@ -37,6 +39,8 @@ type PadKey = (typeof PAD_ROWS)[number][number];
 type Member = { user_id: string; name: string };
 type GrossMap = Record<string, string>;
 type HoleMap = Record<string, number[]>;
+/** 고른 골프장·코스 (FR-B28 ③). 이름·홀·파를 손으로 바꾸면 코스 연결은 풀린다 */
+type VenueLink = { venueId: string; frontId: string | null; backId: string | null };
 
 function coursesKey(clubId: string) {
   return `golf:recent-courses:${clubId}`;
@@ -69,6 +73,7 @@ export function GolfInputScreen() {
   const [recentCourses, setRecentCourses] = useState<string[]>([]);
   const [holes, setHoles] = useState<9 | 18>(18);
   const [par, setPar] = useState(72);
+  const [venueLink, setVenueLink] = useState<VenueLink | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [recentCompanionIds, setRecentCompanionIds] = useState<string[]>([]);
   const [companions, setCompanions] = useState<string[]>([]);
@@ -77,7 +82,7 @@ export function GolfInputScreen() {
   const [holeByUser, setHoleByUser] = useState<HoleMap>({});
   const [showHoles, setShowHoles] = useState(false);
   const [mulligan, setMulligan] = useState(false);
-  const [sheet, setSheet] = useState<"rules" | "par" | "companions" | null>(null);
+  const [sheet, setSheet] = useState<"rules" | "par" | "companions" | "venue" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
@@ -157,9 +162,39 @@ export function GolfInputScreen() {
     else router.replace("/record" as Href);
   }
 
+  function unlinkCourses() {
+    setVenueLink((v) => (v ? { venueId: v.venueId, frontId: null, backId: null } : v));
+  }
+
   function changeHoles(next: 9 | 18) {
     setHoles(next);
     setPar(defaultPar(next));
+    unlinkCourses();
+  }
+
+  function changePar(next: number) {
+    setPar(next);
+    unlinkCourses();
+  }
+
+  function changeCourseName(next: string) {
+    setCourseName(next);
+    setVenueLink(null);
+  }
+
+  function onVenuePick(pick: GolfVenuePick) {
+    setCourseName(pickLabel(pick));
+    setRoundKind(pick.venue.kind);
+    if (pick.combo) {
+      setHoles(pick.combo.holes);
+      setPar(pick.combo.par);
+    }
+    setVenueLink({
+      venueId: pick.venue.id,
+      frontId: pick.combo ? (pick.front?.id ?? null) : null,
+      backId: pick.combo ? (pick.back?.id ?? null) : null,
+    });
+    setSheet(null);
   }
 
   function toggleCompanion(id: string) {
@@ -258,6 +293,13 @@ export function GolfInputScreen() {
         course_name: courseName.trim(),
         holes,
         par,
+        ...(venueLink
+          ? {
+              venue_id: venueLink.venueId,
+              ...(venueLink.frontId ? { front_course_id: venueLink.frontId } : {}),
+              ...(venueLink.backId ? { back_course_id: venueLink.backId } : {}),
+            }
+          : {}),
         scores,
         local_rules_applied: mulligan ? [{ rule_id: "mulligan", value: true }] : [],
         idempotency_key: key,
@@ -362,7 +404,7 @@ export function GolfInputScreen() {
 
         <TextInput
           value={courseName}
-          onChangeText={setCourseName}
+          onChangeText={changeCourseName}
           accessibilityLabel={t("match.golf.course")}
           placeholder={t("match.golf.coursePlaceholder")}
           placeholderTextColor={theme.colors.inkMuted}
@@ -377,17 +419,24 @@ export function GolfInputScreen() {
             paddingHorizontal: theme.space[4],
           }}
         />
-        {recentCourses.length > 0 ? (
+        {recentCourses.length > 0 || clubId ? (
           <View
             accessibilityLabel={t("match.golf.recentCourses")}
             style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}
           >
+            <Chip
+              label={t("golfVenues.open")}
+              accessibilityLabel={t("golfVenues.title")}
+              dashed
+              selected={venueLink !== null}
+              onPress={() => setSheet("venue")}
+            />
             {recentCourses.map((c) => (
               <Chip
                 key={c}
                 label={c}
                 selected={courseName === c}
-                onPress={() => setCourseName(c)}
+                onPress={() => changeCourseName(c)}
               />
             ))}
           </View>
@@ -703,7 +752,7 @@ export function GolfInputScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("match.golf.parMinus")}
-            onPress={() => setPar((p) => Math.max(PAR_MIN, p - 1))}
+            onPress={() => changePar(Math.max(PAR_MIN, par - 1))}
             style={stepButton}
           >
             <Text style={{ ...theme.text.title, color: theme.colors.brandText }}>−</Text>
@@ -717,13 +766,21 @@ export function GolfInputScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t("match.golf.parPlus")}
-            onPress={() => setPar((p) => Math.min(PAR_MAX, p + 1))}
+            onPress={() => changePar(Math.min(PAR_MAX, par + 1))}
             style={stepButton}
           >
             <Text style={{ ...theme.text.title, color: theme.colors.brandText }}>+</Text>
           </Pressable>
         </View>
       </BottomSheet>
+
+      <GolfVenueSheet
+        visible={sheet === "venue"}
+        clubId={clubId}
+        initialKind={roundKind}
+        onClose={() => setSheet(null)}
+        onPick={onVenuePick}
+      />
 
       <BottomSheet
         visible={sheet === "companions"}
