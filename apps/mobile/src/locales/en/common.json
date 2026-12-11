@@ -725,6 +725,7 @@
       "error": "Could not save attendance",
       "qrHint": "Members scan this code to check in. It refreshes every 30 seconds.",
       "qrCode": "Attendance QR code",
+      "qrLoading": "Loading attendance QR",
       "expires": "Expires {{at}}"
     },
     "scan": {

@@ -143,7 +143,7 @@ export function AttendanceScreen() {
             <AttendanceQrCode value={qrToken} accessibilityLabel={t('events.attendance.qrCode')} />
           ) : (
             <View
-              accessibilityLabel={t('events.attendance.qrCode')}
+              accessibilityLabel={t('events.attendance.qrLoading')}
               style={{
                 minHeight: theme.space[8] * 8,
                 alignSelf: 'stretch',

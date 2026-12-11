@@ -41,9 +41,13 @@ test("운영진 출석 QR 표시에 이미지가 있다", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "출석 체크" })).toBeVisible({ timeout: 15_000 });
   await page.getByRole("tab", { name: "QR 표시" }).click();
+  // 발급 후 로딩 라벨이 이미지 라벨로 바뀜 (demo.sql qr_secret 필요)
   await expect(page.getByLabel("출석 QR 코드")).toBeVisible({ timeout: 15_000 });
-  // react-native-qrcode-svg → SVG
-  await expect(page.locator('[aria-label="출석 QR 코드"] svg')).toBeVisible();
+  await expect(page.getByLabel("출석 QR 불러오는 중")).toHaveCount(0);
+  // react-native-svg는 웹에서 svg 또는 path로 그려진다
+  await expect(
+    page.locator('[aria-label="출석 QR 코드"]').locator("svg, canvas, img").first(),
+  ).toBeVisible({ timeout: 10_000 });
 
   await page.waitForLoadState("networkidle");
   await captureWithMockup(page, {
