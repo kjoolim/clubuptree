@@ -205,10 +205,14 @@ select throws_ok(
 
 -- ── 임기 요약 (SCR-433, TC-DB-HO-10) ──
 reset role;
+-- received_on 은 임기 starts_on(KST)과 맞춰 넣는다. current_date(세션 TZ=UTC)는
+-- 서울 자정 이후(UTC 15:00–23:59)에 starts_on보다 하루 빨라 합계 0이 된다.
 insert into sponsorships (club_id, sponsor_name, kind, amount, received_on, visibility, recorded_by)
-select club, '공개 찬조', 'cash', 50000, current_date, 'members', 'a1111111-1111-4111-8111-111111111111'::uuid from tmp_c
+select club, '공개 찬조', 'cash', 50000, (select starts_on from club_terms where id = term),
+  'members', 'a1111111-1111-4111-8111-111111111111'::uuid from tmp_c
 union all
-select club, '비공개 찬조', 'cash', 100000, current_date, 'admins', 'a1111111-1111-4111-8111-111111111111'::uuid from tmp_c;
+select club, '비공개 찬조', 'cash', 100000, (select starts_on from club_terms where id = term),
+  'admins', 'a1111111-1111-4111-8111-111111111111'::uuid from tmp_c;
 insert into dues_items (id, club_id, title, amount, created_by)
 select 'dd000000-0000-4000-8000-0000000000aa'::uuid, club, '회비', 30000, 'a1111111-1111-4111-8111-111111111111'::uuid from tmp_c;
 insert into dues_payments (item_id, user_id, paid, paid_at)
