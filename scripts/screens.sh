@@ -65,7 +65,6 @@ npx playwright test e2e-web/active-club.spec.ts
 npx playwright test e2e-web/member-manage.spec.ts
 # 명부 계정 연결 링크(SCR-431·432). 클립보드만 쓰고 데모 회원을 병합하지 않는다
 npx playwright test e2e-web/roster-claim.spec.ts
-
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
 npx playwright test e2e-web/me-logout.spec.ts
 popd > /dev/null
