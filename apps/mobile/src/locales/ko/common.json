@@ -533,9 +533,6 @@
       "error": "공지를 불러오지 못했어요",
       "pinned": "고정됨",
       "readCount": "읽음 {{count}}명"
-    },
-    "pinned": {
-      "empty": "고정된 공지가 없어요"
     }
   },
   "events": {

@@ -126,6 +126,10 @@ test("SCR-101a 새 클럽 시작 카드: 운영진에게 보이고 [닫기]는 �
   await expect(page.getByRole("heading", { name: "클럽을 시작해 볼까요?" })).toBeVisible();
   await expect(page.getByText("4단계 중 1단계 끝 · 다 하면 사라져요")).toBeVisible();
   await expect(page.getByLabel("클럽 만들기, 끝났어요")).toBeVisible();
+  // 02_IA §5: 고정 공지가 없는 새 클럽은 pinned_notice 블록을 숨긴다
+  await expect(page.getByRole("heading", { name: "랭킹 Top 3" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "고정 공지" })).toHaveCount(0);
+  await expect(page.getByText("고정된 공지가 없어요")).toHaveCount(0);
   for (const step of ["기본 장소 등록", "첫 일정 만들기", "회원 초대 · 명부 등록"])
     await expect(page.getByRole("button", { name: step })).toBeVisible();
   await page.waitForLoadState("networkidle");
