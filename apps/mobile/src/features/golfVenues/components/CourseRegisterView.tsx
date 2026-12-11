@@ -83,7 +83,13 @@ export function CourseRegisterView({ venue, submitLabel, onBack, onDone }: Props
   }
 
   const head = { ...theme.text.caption, fontFamily: theme.text.label.fontFamily } as const;
-  const numBox = { ...input.base, width: theme.size.buttonLg + theme.space[6] } as const;
+  // 목업 CourseEdit: 홀·파 칸은 좁고 이름이 남는 폭을 먹는다. RN-web TextInput은
+  // flex:1만으로는 줄지 않아서(기본 min-content) 감싼 View에 minWidth:0을 둔다.
+  const numBox = {
+    ...input.base,
+    width: theme.size.buttonLg,
+    flexShrink: 0,
+  } as const;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -103,11 +109,15 @@ export function CourseRegisterView({ venue, submitLabel, onBack, onDone }: Props
         {error ? <Banner tone="danger" message={t(`courseEdit.errors.${error}`)} /> : null}
 
         <View style={{ gap: theme.space[2] }}>
-          <View style={{ flexDirection: "row", gap: theme.space[2] }}>
-            <Text style={{ ...head, flex: 1 }}>{t("courseEdit.colName")}</Text>
-            <Text style={{ ...head, width: numBox.width }}>{t("courseEdit.colHoles")}</Text>
-            <Text style={{ ...head, width: numBox.width }}>{t("courseEdit.colPar")}</Text>
-            <View style={{ width: theme.size.touchMin }} />
+          <View style={{ flexDirection: "row", gap: theme.space[2], alignItems: "center" }}>
+            <Text style={{ ...head, flex: 1, minWidth: 0 }}>{t("courseEdit.colName")}</Text>
+            <Text style={{ ...head, width: numBox.width, flexShrink: 0 }}>
+              {t("courseEdit.colHoles")}
+            </Text>
+            <Text style={{ ...head, width: numBox.width, flexShrink: 0 }}>
+              {t("courseEdit.colPar")}
+            </Text>
+            <View style={{ width: theme.size.touchMin, flexShrink: 0 }} />
           </View>
           {rows.map((r, i) => {
             const n = i + 1;
@@ -115,19 +125,21 @@ export function CourseRegisterView({ venue, submitLabel, onBack, onDone }: Props
             return (
               <View key={i} style={{ gap: theme.space[1] }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
-                  <TextInput
-                    value={r.name}
-                    onChangeText={(v) => update(i, { name: v })}
-                    accessibilityLabel={t("courseEdit.rowName", { n })}
-                    placeholder={t("courseEdit.namePlaceholder")}
-                    placeholderTextColor={theme.colors.inkMuted}
-                    maxLength={COURSE_NAME_MAX}
-                    style={[
-                      input.base,
-                      { flex: 1, minWidth: 0 },
-                      err === "name" || err === "duplicate" ? input.invalid : null,
-                    ]}
-                  />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <TextInput
+                      value={r.name}
+                      onChangeText={(v) => update(i, { name: v })}
+                      accessibilityLabel={t("courseEdit.rowName", { n })}
+                      placeholder={t("courseEdit.namePlaceholder")}
+                      placeholderTextColor={theme.colors.inkMuted}
+                      maxLength={COURSE_NAME_MAX}
+                      style={[
+                        input.base,
+                        { width: "100%" },
+                        err === "name" || err === "duplicate" ? input.invalid : null,
+                      ]}
+                    />
+                  </View>
                   <TextInput
                     value={r.holes}
                     onChangeText={(v) => update(i, { holes: v.replace(/\D/g, "") })}
@@ -152,6 +164,7 @@ export function CourseRegisterView({ venue, submitLabel, onBack, onDone }: Props
                     style={{
                       width: theme.size.touchMin,
                       minHeight: theme.size.touchMin,
+                      flexShrink: 0,
                       alignItems: "center",
                       justifyContent: "center",
                       opacity: rows.length <= 1 ? 0.4 : 1,

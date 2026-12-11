@@ -53,8 +53,17 @@ test.describe("코스 정보 등록·수정 제안 (T-049a, SCR-438b)", () => {
     await page.getByLabel("코스 1 이름").fill("레이크");
     await page.getByLabel("코스 2 이름").fill("힐");
     await page.getByLabel("코스 3 이름").fill("포레스트");
-    await expect(page.getByLabel("코스 3 파")).toBeInViewport();
-    await expect(page.getByRole("button", { name: "코스 3 지우기" })).toBeInViewport();
+    // 가로 넘침: toBeInViewport(부분)만으로는 홀·파·✕가 잘려도 통과할 수 있어 상자 전체를 본다.
+    for (const label of ["코스 3 이름", "코스 3 홀", "코스 3 파"] as const) {
+      const box = await page.getByLabel(label).boundingBox();
+      expect(box, label).toBeTruthy();
+      expect(box!.x, label).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, label).toBeLessThanOrEqual(390);
+    }
+    const remove = await page.getByRole("button", { name: "코스 3 지우기" }).boundingBox();
+    expect(remove).toBeTruthy();
+    expect(remove!.x).toBeGreaterThanOrEqual(0);
+    expect(remove!.x + remove!.width).toBeLessThanOrEqual(390);
     await expect(page.getByText("합계 27홀")).toBeVisible();
     await expect(page.getByText(/공공데이터 홀 수와 같아요 ✓/)).toBeVisible();
     await page.waitForTimeout(400);
