@@ -38,6 +38,7 @@ npx playwright test e2e-web/jokgu-input.spec.ts
 npx playwright test e2e-web/golf-groups.spec.ts
 npx playwright test e2e-web/teams.spec.ts
 npx playwright test e2e-web/tournament-results.spec.ts
+npx playwright test e2e-web/rank.spec.ts
 npx playwright test e2e-web/rsvp-realtime.spec.ts
 # 5주 뒤부터 반복 일정을 만들어 "다음 일정"을 바꿀 수 있으니 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/series.spec.ts
