@@ -12,7 +12,6 @@ import { DateField } from '../../../ui/DateField';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { Skeleton } from '../../../ui/Skeleton';
 import { TimeField } from '../../../ui/TimeField';
-import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { deviceTimeZone } from '../../../lib/datetime';
@@ -21,7 +20,8 @@ import { listClubMembers } from '../../club/membersApi';
 import { listPlaces, type Place } from '../../places/api';
 import { PlaceChips } from '../../places/components/PlaceChips';
 import { activePlaces, defaultPlace } from '../../places/placeView';
-import { getEventForEdit, upsertEvent, type EventKind } from '../api';
+import { createSeries, getEventForEdit, upsertEvent, type EventKind } from '../api';
+import { RepeatSection } from '../components/RepeatSection';
 import {
   buildEventInput,
   emptyForm,
@@ -33,6 +33,7 @@ import {
   type EventForm,
   type EventFormError,
 } from '../eventForm';
+import { buildSeriesInput, repeatPreview, validateRepeat, type RepeatError } from '../repeatForm';
 
 function Field({
   label,
@@ -71,7 +72,7 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 type Member = Awaited<ReturnType<typeof listClubMembers>>[number];
-type Saved = { id: string; kind: EventKind };
+type Saved = { id: string; kind: EventKind; count: number };
 
 /** SCR-403 일정 만들기/수정 (FR-A04, FR-B27, 감사 2.2 · T-020a) */
 export function EventEditorScreen() {
@@ -87,7 +88,7 @@ export function EventEditorScreen() {
   const [form, setForm] = useState<EventForm>(() => emptyForm(new Date(), timeZone));
   const [loading, setLoading] = useState(Boolean(editId));
   const [loadError, setLoadError] = useState(false);
-  const [fieldError, setFieldError] = useState<EventFormError | null>(null);
+  const [fieldError, setFieldError] = useState<EventFormError | RepeatError | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
@@ -160,15 +161,28 @@ export function EventEditorScreen() {
       setFieldError(built.error);
       return;
     }
+    const repeating = !editId && form.repeat.freq !== 'none';
+    const repeatError = repeating ? validateRepeat(form.repeat, form.startDate, form.startTime) : null;
+    if (repeatError) {
+      setFieldError(repeatError);
+      return;
+    }
     setFieldError(null);
     setSaveError(false);
     setBusy(true);
     try {
+      if (repeating) {
+        const res = await createSeries(
+          buildSeriesInput(built.input, form.repeat, { startDate: form.startDate, startTime: form.startTime }),
+        );
+        setSaved({ id: res.event_ids[0] as string, kind: form.kind, count: res.event_ids.length });
+        return;
+      }
       const id = await upsertEvent(built.input);
       if (editId) {
         router.replace(`/event/${id}` as Href);
       } else {
-        setSaved({ id, kind: form.kind });
+        setSaved({ id, kind: form.kind, count: 1 });
       }
     } catch {
       setSaveError(true);
@@ -191,15 +205,35 @@ export function EventEditorScreen() {
   const hintStyle = { ...theme.text.caption, color: theme.colors.inkMuted };
   const errorFor = (key: EventFormError) =>
     fieldError === key ? t(`events.editor.errors.${key}`) : undefined;
+  const repeatError =
+    fieldError === 'repeatDays' || fieldError === 'repeatUntil' || fieldError === 'repeatEmpty'
+      ? t(`events.editor.errors.${fieldError}`)
+      : undefined;
+  const repeatInfo =
+    !editId && form.repeat.freq !== 'none' ? repeatPreview(form.repeat, form.startDate, form.startTime) : null;
+  const saveLabel = (() => {
+    if (busy) return t('events.editor.saving');
+    if (!editId && form.repeat.freq !== 'none') {
+      if (!repeatInfo || repeatInfo.total === null) return t('events.repeat.ctaForever');
+      return t(form.repeat.end === 'year' ? 'events.repeat.ctaYear' : 'events.repeat.ctaCount', {
+        count: repeatInfo.total,
+      });
+    }
+    return t('events.editor.save');
+  })();
 
   if (saved) {
     const next = nextActionAfterSave(saved.kind, sport);
+    const savedTitle =
+      saved.count > 1
+        ? t('events.editor.saved.seriesTitle', { count: saved.count })
+        : t('events.editor.saved.title');
     return (
       <View style={{ flex: 1, padding: theme.space[4], gap: theme.space[3], backgroundColor: theme.colors.bg }}>
-        <Card emphasized accessibilityLabel={t('events.editor.saved.title')}>
+        <Card emphasized accessibilityLabel={savedTitle}>
           <View style={{ gap: theme.space[2] }}>
             <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
-              {t('events.editor.saved.title')}
+              {savedTitle}
             </Text>
             <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
               {t(`events.editor.saved.hint.${saved.kind}`)}
@@ -338,6 +372,19 @@ export function EventEditorScreen() {
                     </Field>
                   </>
                 ) : null}
+                {editId ? null : (
+                  <RepeatSection
+                    repeat={form.repeat}
+                    startDate={form.startDate}
+                    startTime={form.startTime}
+                    sport={sport}
+                    error={repeatError}
+                    onChange={(r) => {
+                      set('repeat', r);
+                      if (repeatError) setFieldError(null);
+                    }}
+                  />
+                )}
               </View>
             </Card>
 
@@ -387,19 +434,6 @@ export function EventEditorScreen() {
                     </View>
                   ) : null}
                 </Field>
-                {editId ? null : (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={labelStyle}>{t('events.editor.weekly')}</Text>
-                      <Text style={hintStyle}>{t('events.editor.weeklyHint')}</Text>
-                    </View>
-                    <Toggle
-                      value={form.weekly}
-                      onValueChange={(v) => set('weekly', v)}
-                      accessibilityLabel={t('events.editor.weekly')}
-                    />
-                  </View>
-                )}
               </View>
             </Card>
 
@@ -464,7 +498,7 @@ export function EventEditorScreen() {
       <BottomActionBar
         actions={[
           {
-            label: busy ? t('events.editor.saving') : t('events.editor.save'),
+            label: saveLabel,
             onPress: () => void save(),
             disabled: busy || loading || loadError || !clubId,
           },

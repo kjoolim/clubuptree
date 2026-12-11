@@ -4,10 +4,10 @@ import {
   isDate,
   isTime,
   utcToZoned,
-  weekdayOf,
   zonedToUtc,
 } from '../../lib/datetime';
 import type { EditableEvent, EventKind, UpsertEventInput } from './api';
+import { emptyRepeat, type RepeatForm } from './repeatForm';
 
 export type DeadlinePreset = 'dayBefore18' | 'sameDay09' | 'custom';
 
@@ -28,7 +28,8 @@ export type EventForm = {
   placeName: string;
   placeUrl: string;
   capacity: string;
-  weekly: boolean;
+  /** 반복 (FR-A31). 새 일정만 */
+  repeat: RepeatForm;
   roundKind: 'screen' | 'field' | null;
   courseName: string;
   /** 시작일 기준 첫 티타임 */
@@ -65,7 +66,7 @@ export function emptyForm(now: Date, timeZone: string): EventForm {
     placeName: '',
     placeUrl: '',
     capacity: '16',
-    weekly: false,
+    repeat: emptyRepeat,
     roundKind: null,
     courseName: '',
     teeTime: start.time,
@@ -115,15 +116,13 @@ export function formFromEvent(ev: EditableEvent, timeZone: string): EventForm {
     placeName: ev.place_name ?? '',
     placeUrl: ev.place_url ?? '',
     capacity: ev.capacity != null ? String(ev.capacity) : '',
-    weekly: false,
+    repeat: emptyRepeat,
     roundKind: ev.round_kind,
     courseName: ev.course_name ?? '',
     teeTime: ev.tee_time ? utcToZoned(ev.tee_time, timeZone).time : '',
     facilitatorIds: ev.facilitator_ids,
   };
 }
-
-const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 
 /** 폼 → upsert_event 입력. 서버(0054 upsert_event)와 같은 규칙으로 먼저 검사한다. */
 export function buildEventInput(
@@ -184,8 +183,6 @@ export function buildEventInput(
       place_name: form.placeName.trim() || null,
       place_url: placeUrl || null,
       capacity,
-      recurrence:
-        !opts.id && form.weekly ? `FREQ=WEEKLY;BYDAY=${BYDAY[weekdayOf(form.startDate)]}` : null,
       round_kind: golf ? form.roundKind : null,
       course_name: golf ? form.courseName.trim() || null : null,
       tee_time: tee?.toISOString() ?? null,

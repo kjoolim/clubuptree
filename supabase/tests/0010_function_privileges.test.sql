@@ -33,6 +33,8 @@ insert into allow_list(sig) values
   ('upsert_place(p_place jsonb, p_apply_to_future boolean)'),
   ('archive_place(p_place_id uuid)'),
   ('set_default_place(p_place_id uuid, p_apply_to_future boolean)'),
+  ('create_series(p_series jsonb)'),
+  ('preview_series(p_rrule text, p_dtstart_local timestamp without time zone, p_until_date date, p_max_count integer, p_n integer, p_tz text)'),
   ('rsvp(p_event_id uuid, p_status rsvp_status, p_idempotency_key text)'),
   ('list_club_events(p_club_id uuid, p_from timestamp with time zone, p_to timestamp with time zone)'),
   ('get_event_detail(p_event_id uuid)'),
