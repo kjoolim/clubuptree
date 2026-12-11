@@ -663,6 +663,7 @@
     },
     "detail": {
       "error": "참석 응답을 저장하지 못했어요",
+      "queued": "연결되면 응답을 보낼게요",
       "goingCount": "참석 {{count}}명",
       "attendees": "참석자",
       "noAttendees": "아직 참석자가 없어요",
@@ -1511,7 +1512,8 @@
       "create": "일정 만들기",
       "open": "{{title}} 일정 보기",
       "scanQr": "QR로 출석",
-      "rsvpFailed": "응답을 보내지 못했어요. 다시 눌러 주세요"
+      "rsvpFailed": "응답을 보내지 못했어요. 다시 눌러 주세요",
+      "queued": "연결되면 응답을 보낼게요"
     },
     "setup": {
       "title": "클럽을 시작해 볼까요?",

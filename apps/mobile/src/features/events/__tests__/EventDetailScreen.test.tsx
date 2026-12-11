@@ -12,12 +12,13 @@ const EVENT = 'e1111111-1111-4111-8111-111111111111';
 const NOW = Date.parse('2026-12-10T00:00:00Z');
 
 const mockGet = jest.fn();
-const mockRsvp = jest.fn();
+const mockSubmitRsvp = jest.fn();
 const mockCanMake = jest.fn();
 const mockPush = jest.fn();
 const mockShareText = jest.fn();
 const mockCancel = jest.fn();
 const mockListScope = jest.fn();
+let mockOnline = true;
 
 jest.mock('expo-router', () => ({
   router: {
@@ -31,8 +32,23 @@ jest.mock('expo-router', () => ({
 
 jest.mock('../rsvpApi', () => ({
   getEventDetail: (...args: unknown[]) => mockGet(...args),
-  rsvpEvent: (...args: unknown[]) => mockRsvp(...args),
   subscribeEventRsvps: () => () => undefined,
+}));
+
+jest.mock('../submitRsvp', () => ({
+  submitRsvpViaOutbox: (...args: unknown[]) => mockSubmitRsvp(...args),
+}));
+
+jest.mock('../../sync/appOutbox', () => ({
+  useAppOutbox: () => ({
+    enqueue: jest.fn(),
+    outbox: { remove: jest.fn() },
+    flush: jest.fn().mockResolvedValue(undefined),
+  }),
+}));
+
+jest.mock('../../../lib/platform', () => ({
+  useOnline: () => ({ isOnline: mockOnline, isOffline: !mockOnline }),
 }));
 
 jest.mock('../api', () => ({
@@ -120,6 +136,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
+    mockOnline = true;
     setClub('jokgu');
     mockCanMake.mockResolvedValue(false);
     mockGet.mockResolvedValue(detail());
@@ -166,21 +183,40 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
   });
 
   it('참석을 누르면 고른 버튼이 표시되고 결과 문장이 나온다', async () => {
-    mockRsvp.mockResolvedValue({ status: 'going', waitlist_pos: null });
+    mockSubmitRsvp.mockResolvedValue({
+      outcome: 'sent',
+      result: { status: 'going', waitlist_pos: null },
+    });
     await renderScreen();
-    mockGet.mockResolvedValue(detail({ my_rsvp: { status: 'going', waitlist_pos: null }, going_count: 13 }));
+    mockGet.mockResolvedValue(
+      detail({ my_rsvp: { status: 'going', waitlist_pos: null }, going_count: 13 }),
+    );
     await fireEvent.press(screen.getByRole('button', { name: '참석' }));
-    await waitFor(() => expect(mockRsvp).toHaveBeenCalledWith(EVENT, 'going', expect.any(String)));
+    await waitFor(() =>
+      expect(mockSubmitRsvp).toHaveBeenCalledWith(
+        expect.objectContaining({ eventId: EVENT, status: 'going', isOnline: true }),
+      ),
+    );
     await screen.findByText('참석으로 응답했어요');
     expect(screen.getByRole('button', { name: '참석', selected: true })).toBeTruthy();
   });
 
-  it('응답 저장에 실패하면 되돌리고 오류를 보여 준다', async () => {
-    mockRsvp.mockRejectedValue(new Error('fail'));
+  it('서버가 거절하면 되돌리고 오류를 보여 준다', async () => {
+    mockSubmitRsvp.mockResolvedValue({ outcome: 'rejected' });
     await renderScreen();
     await fireEvent.press(screen.getByRole('button', { name: '불참' }));
     await screen.findByText('참석 응답을 저장하지 못했어요');
     expect(screen.queryByText('불참으로 응답했어요')).toBeNull();
+  });
+
+  it('오프라인·일시 실패면 낙관을 유지하고 대기 안내를 보여 준다 (T-021c)', async () => {
+    mockOnline = false;
+    mockSubmitRsvp.mockResolvedValue({ outcome: 'queued' });
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '참석' }));
+    await screen.findByText('연결되면 응답을 보낼게요');
+    expect(screen.getByRole('button', { name: '참석', selected: true })).toBeTruthy();
+    expect(screen.getByText('참석으로 응답했어요')).toBeTruthy();
   });
 
   it('정원이 차서 대기면 순번을 알려 준다', async () => {

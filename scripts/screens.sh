@@ -30,6 +30,8 @@ export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY"
 npx playwright test e2e-web/screens.spec.ts
 npx playwright test e2e-web/login.spec.ts
 npx playwright test e2e-web/home-next-event.spec.ts
+# T-021c 오프라인 RSVP 큐. home-next-event가 참석으로 바꾼 뒤 불참으로 재응답한다
+npx playwright test e2e-web/rsvp-outbox.spec.ts
 npx playwright test e2e-web/app-bars.spec.ts
 npx playwright test e2e-web/event-detail.spec.ts
 npx playwright test e2e-web/event-editor.spec.ts
@@ -56,6 +58,8 @@ npx playwright test e2e-web/golf-course-contrib.spec.ts
 npx playwright test e2e-web/club-tab.spec.ts
 # 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
 npx playwright test e2e-web/club-info.spec.ts
+# T-015a 활성 클럽 KeyValueStore 복원(새로고침). 클럽 전환만 하고 데이터를 바꾸지 않는다
+npx playwright test e2e-web/active-club.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
 npx playwright test e2e-web/me-logout.spec.ts
 popd > /dev/null

@@ -13,6 +13,10 @@ jest.mock('../api', () => ({
   createClub: (...args: unknown[]) => mockCreateClub(...args),
 }));
 
+jest.mock('../../../lib/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 'u1111111-1111-4111-8111-111111111111' } }),
+}));
+
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
 }));
