@@ -1,6 +1,14 @@
 import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 
-import { createHandler, KAKAO_SCOPES, readConfig, type KakaoOidcConfig } from './handler.ts';
+import {
+  createHandler,
+  kakaoEmailVerified,
+  KAKAO_SCOPES,
+  readConfig,
+  type EmailCheckInput,
+  type EmailCheckResult,
+  type KakaoOidcConfig,
+} from './handler.ts';
 
 const REDIRECT = 'https://app.example/auth/kakao';
 const NONCE_HASH = 'a'.repeat(64);
@@ -12,30 +20,63 @@ const config: KakaoOidcConfig = {
   redirectUris: [REDIRECT],
 };
 
-type FetchCall = { url: string; body: string };
+type FetchCall = { url: string; body: string; authorization: string | null };
+
+const verifiedUser = {
+  id: 4242,
+  kakao_account: { email: 'k@x.com', is_email_valid: true, is_email_verified: true },
+};
+
+function tokenOk() {
+  return new Response(JSON.stringify({ id_token: 'h.p.s', access_token: 'kakao-at' }), {
+    status: 200,
+  });
+}
 
 function setup(
-  kakaoResponse: Response | Error = new Response(JSON.stringify({ id_token: 'h.p.s' }), {
-    status: 200,
-  }),
+  kakaoResponse: Response | Error = tokenOk(),
   cfg: KakaoOidcConfig | null = config,
+  opts: {
+    user?: Response | Error;
+    check?: EmailCheckResult | Error;
+    caller?: string | null;
+  } = {},
 ) {
   const calls: FetchCall[] = [];
+  const checks: EmailCheckInput[] = [];
+  const callerHeaders: (string | null)[] = [];
   const handler = createHandler({
     config: () => cfg,
     fetch: (input, init) => {
-      calls.push({ url: String(input), body: String(init?.body ?? '') });
-      if (kakaoResponse instanceof Error) return Promise.reject(kakaoResponse);
-      return Promise.resolve(kakaoResponse);
+      const headers = new Headers(init?.headers);
+      calls.push({
+        url: String(input),
+        body: String(init?.body ?? ''),
+        authorization: headers.get('Authorization'),
+      });
+      const res = String(input).startsWith('https://kapi.kakao.com/v2/user/me')
+        ? (opts.user ?? new Response(JSON.stringify(verifiedUser), { status: 200 }))
+        : kakaoResponse;
+      if (res instanceof Error) return Promise.reject(res);
+      return Promise.resolve(res);
+    },
+    getCaller: (authorization) => {
+      callerHeaders.push(authorization);
+      return Promise.resolve(opts.caller ?? null);
+    },
+    checkEmail: (input) => {
+      checks.push(input);
+      if (opts.check instanceof Error) return Promise.reject(opts.check);
+      return Promise.resolve(opts.check ?? { conflict: false });
     },
   });
-  return { handler, calls };
+  return { handler, calls, checks, callerHeaders };
 }
 
-function post(body: unknown): Request {
+function post(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request('http://localhost/kakao-oidc', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
 }
@@ -45,7 +86,7 @@ async function errorCode(res: Response): Promise<string> {
   return body.error.code;
 }
 
-Deno.test('인가 주소는 account_email 없이 openid·닉네임·프로필 사진만 요청한다', async () => {
+Deno.test('인가 주소는 openid·닉네임·프로필 사진·카카오계정 이메일을 요청한다 (FR-A34)', async () => {
   const { handler, calls } = setup();
   const res = await handler(
     post({ action: 'authorize', redirect_uri: REDIRECT, state: STATE, nonce: NONCE_HASH }),
@@ -56,17 +97,16 @@ Deno.test('인가 주소는 account_email 없이 openid·닉네임·프로필 �
   assertEquals(url.searchParams.get('client_id'), 'rest-key');
   assertEquals(url.searchParams.get('redirect_uri'), REDIRECT);
   assertEquals(url.searchParams.get('response_type'), 'code');
-  assertEquals(url.searchParams.get('scope'), 'openid,profile_nickname,profile_image');
+  assertEquals(url.searchParams.get('scope'), 'openid,profile_nickname,profile_image,account_email');
   assertEquals(url.searchParams.get('state'), STATE);
   assertEquals(url.searchParams.get('nonce'), NONCE_HASH);
-  assert(!url.toString().includes('account_email'));
   assert(!url.toString().includes('client-secret'));
   assertEquals(calls.length, 0);
-  assert(!KAKAO_SCOPES.includes('account_email' as never));
+  assert(KAKAO_SCOPES.includes('account_email'));
 });
 
-Deno.test('코드 교환은 client_secret을 서버에서만 붙이고 id_token만 돌려준다', async () => {
-  const { handler, calls } = setup(
+Deno.test('코드 교환은 client_secret을 서버에서만 붙이고 id_token·email_verified만 돌려준다', async () => {
+  const { handler, calls, checks } = setup(
     new Response(
       JSON.stringify({ id_token: 'h.p.s', access_token: 'kakao-at', refresh_token: 'kakao-rt' }),
       { status: 200 },
@@ -74,8 +114,8 @@ Deno.test('코드 교환은 client_secret을 서버에서만 붙이고 id_token�
   );
   const res = await handler(post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c0de' }));
   assertEquals(res.status, 200);
-  assertEquals(await res.json(), { id_token: 'h.p.s' });
-  assertEquals(calls.length, 1);
+  assertEquals(await res.json(), { id_token: 'h.p.s', email_verified: true });
+  assertEquals(calls.length, 2);
   assertEquals(calls[0].url, 'https://kauth.kakao.com/oauth/token');
   const form = new URLSearchParams(calls[0].body);
   assertEquals(form.get('grant_type'), 'authorization_code');
@@ -83,6 +123,109 @@ Deno.test('코드 교환은 client_secret을 서버에서만 붙이고 id_token�
   assertEquals(form.get('client_secret'), 'client-secret');
   assertEquals(form.get('redirect_uri'), REDIRECT);
   assertEquals(form.get('code'), 'c0de');
+  // 사용자 정보는 카카오 access token으로 서버에서만 조회한다
+  assertEquals(calls[1].url, 'https://kapi.kakao.com/v2/user/me');
+  assertEquals(calls[1].authorization, 'Bearer kakao-at');
+  assertEquals(checks, [{ sub: '4242', email: 'k@x.com', verified: true, caller: null }]);
+});
+
+Deno.test('카카오가 유효·인증 둘 다 참일 때만 email_verified (FR-A34 ②)', () => {
+  assertEquals(kakaoEmailVerified({ email: 'a@x.com', is_email_valid: true, is_email_verified: true }), true);
+  assertEquals(kakaoEmailVerified({ email: 'a@x.com', is_email_valid: true, is_email_verified: false }), false);
+  assertEquals(kakaoEmailVerified({ email: 'a@x.com', is_email_valid: false, is_email_verified: true }), false);
+  assertEquals(kakaoEmailVerified({ is_email_valid: true, is_email_verified: true }), false);
+  assertEquals(kakaoEmailVerified(undefined), false);
+});
+
+Deno.test('카카오 미인증 이메일이 다른 계정과 같지 않으면 로그인은 그대로 (TC-AUTH-03)', async () => {
+  const { handler, checks } = setup(tokenOk(), config, {
+    user: new Response(
+      JSON.stringify({
+        id: 7,
+        kakao_account: { email: 'u@x.com', is_email_valid: true, is_email_verified: false },
+      }),
+      { status: 200 },
+    ),
+  });
+  const res = await handler(post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c' }));
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { id_token: 'h.p.s', email_verified: false });
+  assertEquals(checks[0].verified, false);
+});
+
+Deno.test('이메일 없는 카카오 계정도 로그인은 그대로 (TC-AUTH-04)', async () => {
+  const { handler, checks } = setup(tokenOk(), config, {
+    user: new Response(JSON.stringify({ id: 8, kakao_account: {} }), { status: 200 }),
+  });
+  const res = await handler(post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c' }));
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).email_verified, false);
+  assertEquals(checks[0].email, null);
+});
+
+Deno.test('미인증 이메일이 다른 계정 것이면 id_token 대신 EMAIL_LINK_REQUIRED (TC-AUTH-05)', async () => {
+  const { handler } = setup(tokenOk(), config, {
+    user: new Response(
+      JSON.stringify({
+        id: 9,
+        kakao_account: { email: 'a@x.com', is_email_valid: true, is_email_verified: false },
+      }),
+      { status: 200 },
+    ),
+    check: { conflict: true, providers: ['email'] },
+  });
+  const res = await handler(post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c' }));
+  assertEquals(res.status, 409);
+  const body = await res.json();
+  assertEquals(body.error.code, 'EMAIL_LINK_REQUIRED');
+  assertEquals(body.error.message_key, 'auth.errors.emailLinkRequired');
+  assertEquals(body.error.details, { providers: ['email'], email: 'a@x.com' });
+  assert(!JSON.stringify(body).includes('h.p.s'));
+});
+
+Deno.test('연결(link)은 로그인 세션이 있어야 하고, 그 사용자 id로 판정한다', async () => {
+  const anon = setup();
+  const denied = await anon.handler(
+    post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c', link: true }),
+  );
+  assertEquals(denied.status, 401);
+  assertEquals(await errorCode(denied), 'UNAUTHENTICATED');
+  assertEquals(anon.calls.length, 0);
+
+  const signedIn = setup(tokenOk(), config, { caller: 'user-a' });
+  const res = await signedIn.handler(
+    post(
+      { action: 'exchange', redirect_uri: REDIRECT, code: 'c', link: true },
+      { Authorization: 'Bearer user-jwt' },
+    ),
+  );
+  assertEquals(res.status, 200);
+  assertEquals(signedIn.callerHeaders, ['Bearer user-jwt']);
+  assertEquals(signedIn.checks[0].caller, 'user-a');
+});
+
+Deno.test('카카오 사용자 정보를 못 받으면 id_token을 주지 않고 KAKAO_UNAVAILABLE', async () => {
+  const failed = setup(tokenOk(), config, { user: new Response('{}', { status: 401 }) });
+  const res = await failed.handler(post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c' }));
+  assertEquals(res.status, 502);
+  assertEquals(await errorCode(res), 'KAKAO_UNAVAILABLE');
+  assertEquals(failed.checks.length, 0);
+
+  const network = setup(tokenOk(), config, { user: new Error('down') });
+  const res2 = await network.handler(post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c' }));
+  assertEquals(res2.status, 502);
+
+  const noAccess = setup(new Response(JSON.stringify({ id_token: 'h.p.s' }), { status: 200 }));
+  const res3 = await noAccess.handler(post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c' }));
+  assertEquals(res3.status, 502);
+  assertEquals(await errorCode(res3), 'KAKAO_UNAVAILABLE');
+});
+
+Deno.test('이메일 확인 기록이 실패하면 INTERNAL, id_token은 주지 않는다', async () => {
+  const { handler } = setup(tokenOk(), config, { check: new Error('db') });
+  const res = await handler(post({ action: 'exchange', redirect_uri: REDIRECT, code: 'c' }));
+  assertEquals(res.status, 500);
+  assertEquals(await errorCode(res), 'INTERNAL');
 });
 
 Deno.test('허용 목록에 없는 redirect_uri는 FORBIDDEN', async () => {
