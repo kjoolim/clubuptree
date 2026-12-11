@@ -14,7 +14,7 @@ const rowSchema = z.object({
   games: z.number(),
   provisional: z.boolean(),
   delta_30d: z.union([z.number(), z.string()]).transform((v) => Number(v)),
-  /** 족구만. 0067 이전에 마감된 시즌 순위에는 없다 */
+  /** 족구만. 0066 이전에 마감된 시즌 순위에는 없다 */
   wins: z.number().nullable().optional(),
 });
 

@@ -1,4 +1,4 @@
--- 0067: get_leaderboard 행의 wins (SCR-301 "24경기 · 18승")
+-- 0066: get_leaderboard 행의 wins (SCR-301 "24경기 · 18승")
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(6);
