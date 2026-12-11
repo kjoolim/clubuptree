@@ -1029,7 +1029,7 @@
         "net": "Net ranking",
         "awards": "Awards"
       },
-      "row": "{{rank}}. {{name}} {{score}} ({{meta}})",
+      "row": "{{rank}}. {{name}} {{score}} · {{meta}}",
       "award": "{{award}}: {{name}}",
       "awardWithPrize": "{{award}}: {{name}} ({{prize}})",
       "cardTitle": "{{title}} results",

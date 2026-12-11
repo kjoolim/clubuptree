@@ -1029,7 +1029,7 @@
         "net": "네트 순위",
         "awards": "시상"
       },
-      "row": "{{rank}}. {{name}} {{score}} ({{meta}})",
+      "row": "{{rank}}. {{name}} {{score}} · {{meta}}",
       "award": "{{award}}: {{name}}",
       "awardWithPrize": "{{award}}: {{name}} ({{prize}})",
       "cardTitle": "{{title}} 결과",

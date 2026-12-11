@@ -141,7 +141,7 @@ describe("SCR-208 월례회 순위 (T-044a)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "글로 공유" }));
     const text = mockShareText.mock.calls[0][1] as string;
     expect(text).toContain("[위시티 자이 굿샷] 11월 월례회 결과");
-    expect(text).toContain("네트 순위\n1. 이성민 73 (그로스 85 · 핸디 12 (필드 핸디))");
+    expect(text).toContain("네트 순위\n1. 이성민 73 · 그로스 85 · 핸디 12 (필드 핸디)");
     expect(text).toContain("시상\n메달리스트: 박정훈 (트로피)");
   });
 
