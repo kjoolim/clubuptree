@@ -32,3 +32,22 @@ node scripts/golf-venues/import-mcst.ts ~/Downloads/…_정비.csv --sql > /tmp/
 
 - `node --test scripts/golf-venues/mcst.test.ts` — CSV 읽기·합치기·차이 계산(합성 예시 `fixtures/sample.csv`)
 - `bash scripts/golf-venues/check-idempotent.sh` — 로컬 Supabase에서 REST·SQL 모드를 두 번씩 돌려 두 번째가 0건인지(CI pgTAP 잡)
+
+## 운영팀 작업: 제안 승인·확인·코스 미리 입력 (FR-B29, T-049a)
+
+관리 화면은 P1이에요. 1차는 `review.ts`(service role)로 해요. 키 값은 셸 기록·로그에 남기지 않아요.
+
+```bash
+export SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=…
+node scripts/golf-venues/review.ts list                     # 확인 기다리는 제안, 확인 전 골프장·코스
+node scripts/golf-venues/review.ts approve <제안 id>         # 반영 + 그 골프장·코스 '확인됨'
+node scripts/golf-venues/review.ts reject <제안 id>
+node scripts/golf-venues/review.ts verify <골프장 id>        # 클럽이 직접 추가·등록한 골프장과 코스를 '확인됨'으로
+node scripts/golf-venues/review.ts courses <골프장 id> '레이크:9:36,밸리:9:36,마운틴:9'   # 코스 미리 입력(파 생략 시 36/72)
+node scripts/golf-venues/review.ts courses <골프장 id> '…' --sql > /tmp/courses.sql      # 키 없이 SQL 편집기·MCP execute_sql
+```
+
+- 승인은 DB 함수 `review_golf_suggestion(id, approve)`예요. 실행 권한은 service role에만 있어요. SQL 편집기에서는 `select public.review_golf_suggestion('<id>', true);`로도 돼요.
+- `courses`는 그 골프장에 운영 중인 코스가 하나도 없을 때만 넣어요. 그래서 두 번 실행해도 같아요. 이미 있는 코스를 고칠 때는 제안을 승인하세요.
+- 파일럿 전에 굿샷이 자주 가는 골프장의 코스를 `courses`로 미리 넣어요(FR-B29 ⑤). 골프장 id는 `list`나 Table Editor에서 찾아요.
+- 클럽 쪽 제한: 코스 등록·골프장 추가·수정 제안을 합쳐 사람마다 하루(한국 날짜) 10건까지예요(`RATE_LIMITED`).
