@@ -1807,6 +1807,82 @@
     "chooseNone": "Choose a course",
     "open": "Choose a golf course",
     "linked": "Linked course",
-    "unlink": "Unlink"
+    "unlink": "Unlink",
+    "register": "Add course info",
+    "suggestAdd": "Suggest a course",
+    "suggest": "Something wrong? Suggest a fix",
+    "addVenuePrompt": "Can't find it?",
+    "addVenue": "Add it yourself ›",
+    "unverified": "Not yet checked",
+    "unverifiedCourses": "These courses aren't checked yet. Our team is reviewing them."
+  },
+  "courseEdit": {
+    "registerTitle": "Add course info",
+    "suggestTitle": "Suggest a fix",
+    "addVenueTitle": "Add a golf course",
+    "back": "Back",
+    "publicData": "(public data)",
+    "intro": "You're the first to add courses here.",
+    "introMuted": "Other clubs will use them too.",
+    "colName": "Course name",
+    "colHoles": "Holes",
+    "colPar": "Par",
+    "namePlaceholder": "e.g. Lake",
+    "rowName": "Course {{n}} name",
+    "rowHoles": "Course {{n}} holes",
+    "rowPar": "Course {{n}} par",
+    "rowRemove": "Remove course {{n}}",
+    "addRow": "+ Add course",
+    "total": "{{n}} holes in total",
+    "match": " · Matches the public data ✓",
+    "mismatch": " · Public data says {{n}} holes. Please double-check",
+    "later": "If anything is wrong, you can suggest a fix later. Our team reviews it.",
+    "submitPick": "Add and choose",
+    "submit": "Add",
+    "memberNoCourses": "Club admins add course info. You can suggest a course too.",
+    "rowError": {
+      "name": "Enter a course name (1–20 characters)",
+      "duplicate": "A course with this name already exists",
+      "holes": "Holes must be 9 or 18",
+      "par": "Check the par (9 holes 27–40, 18 holes 54–80)"
+    },
+    "errors": {
+      "forbidden": "Only club admins can add courses or golf courses.",
+      "rateLimited": "You've reached today's limit of 10.",
+      "hasCourses": "This course already has course info. Please suggest a fix instead.",
+      "duplicate": "This golf course already exists.",
+      "invalid": "Please check what you entered.",
+      "failed": "Couldn't send. Please try again shortly."
+    },
+    "suggest": {
+      "intro": "Send what needs fixing and our team will review it.",
+      "current": "Current courses",
+      "kind": {
+        "add_course": "Add course",
+        "rename": "Rename",
+        "par": "Fix par",
+        "archive": "Close course",
+        "close_venue": "Closed down"
+      },
+      "course": "Which course",
+      "newName": "New name",
+      "newPar": "New par",
+      "note": "Note (optional)",
+      "closeVenueHint": "Let us know this golf course has closed.",
+      "submit": "Send suggestion",
+      "sent": "Suggestion sent. It'll be applied once our team checks it.",
+      "pending": "{{n}} waiting for our team"
+    },
+    "addVenue": {
+      "name": "Golf course name",
+      "sido": "Province",
+      "sidoPlaceholder": "e.g. Gyeonggi",
+      "sigungu": "City/County",
+      "sigunguPlaceholder": "e.g. Yangju",
+      "holes": "Holes",
+      "hint": "Golf courses you add show as 'Not yet checked' until our team reviews them.",
+      "submit": "Add",
+      "findExisting": "Find it in search"
+    }
   }
 }
