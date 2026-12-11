@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
+import { logout } from '../../me/logout';
 import { Button } from '../../../ui/Button';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
@@ -11,6 +13,7 @@ export function StartClubScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { signOut, profile } = useAuth();
 
   return (
@@ -64,7 +67,9 @@ export function StartClubScreen() {
       />
       <Button
         label={t('auth.logout')}
-        onPress={() => void signOut()}
+        onPress={() =>
+          void logout({ signOut, queryClient }).then(() => router.replace('/login' as Href))
+        }
         variant="secondary"
         accessibilityLabel={t('auth.logout')}
       />

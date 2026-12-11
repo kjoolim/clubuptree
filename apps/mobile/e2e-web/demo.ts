@@ -51,6 +51,21 @@ export async function signIn(page: Page, email = DEMO_EMAIL) {
   );
 }
 
+/** 세션을 한 번만 넣는다. signIn은 새로고침마다 세션을 다시 넣어서 로그아웃 유지 검사에 못 쓴다 */
+export async function signInOnce(page: Page, email = DEMO_EMAIL) {
+  const session = await demoSession(email);
+  const storageKey = `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
+  await page.goto("/login");
+  await page.evaluate(
+    ([key, value]) => {
+      localStorage.setItem(key, value);
+      localStorage.setItem("clubuptree:onboardingDone", "1");
+    },
+    [storageKey, JSON.stringify(session)] as const,
+  );
+  return { storageKey, refreshToken: String(session.refresh_token) };
+}
+
 export async function pickClub(page: Page, name: string) {
   await page.goto("/club/switch");
   await page.getByLabel(new RegExp(name)).first().click();

@@ -15,7 +15,7 @@
 | 1 | GitHub 저장소 `kjoolim/clubuptree` | T-001 |
 | 2 | Supabase 조직 + `clubuptree-stg`, `clubuptree-prd` 프로젝트 | T-004 |
 | 3 | Expo 계정 (EAS) — 2차 네이티브 빌드용 | T-100 |
-| 4 | Kakao Developers 앱 (네이티브 앱 키, 플랫폼: iOS 번들 ID·Android 패키지명·키 해시) | T-010, T-012 |
+| 4 | Kakao Developers 앱. 웹 로그인: [앱] > [플랫폼 키] > [REST API 키]에서 리다이렉트 URI 등록·클라이언트 시크릿 발급 → Edge secrets `KAKAO_REST_API_KEY`·`KAKAO_CLIENT_SECRET`·`KAKAO_REDIRECT_URIS` (03 §5.1). 2차 네이티브: 네이티브 앱 키, 플랫폼(iOS 번들 ID·Android 패키지명·키 해시) | T-010, T-012 |
 | 5 | Apple 개발자 계정 — 웹 'Apple로 로그인'과 2차 iOS 출시에 필요. 파일럿은 카카오·Google·이메일로 먼저 시작 가능 | T-010(Apple 로그인), T-100 |
 | 6 | Google Cloud OAuth 클라이언트(웹) / Google Play 개발자 계정(2차) | T-010 / T-100 |
 | 7 | 도메인 (예: clubuptree.app) + 웹 호스팅(Vercel/Cloudflare Pages). `<도메인>` = 소개 사이트, `app.<도메인>` = 웹앱 | T-080, T-093 |

@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '../AuthContext';
 
 const mockSignInWithOAuth = jest.fn();
 const mockStartKakaoLogin = jest.fn();
+const mockSignOut = jest.fn();
 
 jest.mock('../../supabase/client', () => ({
   getSupabase: () => ({
@@ -12,6 +13,7 @@ jest.mock('../../supabase/client', () => ({
       getSession: () => Promise.resolve({ data: { session: null } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: jest.fn() } } }),
       signInWithOAuth: (...args: unknown[]) => mockSignInWithOAuth(...args),
+      signOut: (...args: unknown[]) => mockSignOut(...args),
     },
   }),
 }));
@@ -72,5 +74,49 @@ describe('AuthContext signInWithOAuth', () => {
       options: { redirectTo: 'https://app.example/login', skipBrowserRedirect: false },
     });
     expect(mockStartKakaoLogin).not.toHaveBeenCalled();
+  });
+});
+
+describe('AuthContext signOut (T-010b)', () => {
+  beforeEach(() => mockSignOut.mockReset());
+
+  it('서버 로그아웃이 되면 한 번만 부른다', async () => {
+    mockSignOut.mockResolvedValue({ error: null });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    await act(async () => {
+      await result.current.signOut();
+    });
+
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOut).toHaveBeenCalledWith();
+    expect(result.current.session).toBeNull();
+  });
+
+  it('서버 로그아웃이 실패하면 이 기기 세션이라도 지워 새로고침 뒤에도 로그아웃이 유지된다', async () => {
+    mockSignOut
+      .mockResolvedValueOnce({ error: new Error('network') })
+      .mockResolvedValueOnce({ error: null });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    await act(async () => {
+      await result.current.signOut();
+    });
+
+    expect(mockSignOut).toHaveBeenLastCalledWith({ scope: 'local' });
+  });
+
+  it('서버 호출이 예외를 던져도 이 기기 세션을 지운다', async () => {
+    mockSignOut.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ error: null });
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    await act(async () => {
+      await result.current.signOut();
+    });
+
+    expect(mockSignOut).toHaveBeenLastCalledWith({ scope: 'local' });
   });
 });

@@ -97,6 +97,7 @@ export function TopBar({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={a11yProfile}
+          onPress={() => router.push("/me" as Href)}
           style={{
             minWidth: theme.size.touchMin,
             minHeight: theme.size.touchMin,
