@@ -6,6 +6,7 @@ import {
   withStartTime,
   type EventForm,
 } from '../eventForm';
+import { emptyRepeat } from '../repeatForm';
 
 const CLUB = 'c1111111-1111-4111-8111-111111111111';
 const MEMBER = 'b2222222-2222-4222-8222-222222222222';
@@ -81,7 +82,6 @@ describe('eventForm (T-020a)', () => {
       course_name: '동·서 코스',
       tee_time: '2026-12-18T22:12:00.000Z',
       facilitator_ids: [MEMBER],
-      recurrence: null,
     });
     expect(r.input.id).toBeUndefined();
   });
@@ -134,17 +134,41 @@ describe('eventForm (T-020a)', () => {
     expect(r.input).toMatchObject({ round_kind: null, course_name: null, tee_time: null });
   });
 
-  it('매주 반복은 시작 요일(KST)로 RRULE을 만들고, 수정에서는 보내지 않는다', () => {
-    const create = buildEventInput(form({ weekly: true }), opts);
+  it('반복은 create_series로 따로 보내므로 단일 일정 입력에는 recurrence가 없다', () => {
+    const repeat = { ...emptyRepeat, freq: 'monthly' as const };
+    const create = buildEventInput(form({ repeat }), opts);
     if (!create.ok) throw new Error(create.error);
-    expect(create.input.recurrence).toBe('FREQ=WEEKLY;BYDAY=SA');
-    const edit = buildEventInput(form({ weekly: true }), {
+    expect(create.input).not.toHaveProperty('recurrence');
+    const edit = buildEventInput(form({ repeat }), {
       ...opts,
       id: 'e1111111-1111-4111-8111-111111111111',
     });
     if (!edit.ok) throw new Error(edit.error);
-    expect(edit.input.recurrence).toBeNull();
     expect(edit.input.id).toBe('e1111111-1111-4111-8111-111111111111');
+  });
+
+  it('수정 폼은 반복을 비워 둔다', () => {
+    const f = formFromEvent(
+      {
+        id: 'e1111111-1111-4111-8111-111111111111',
+        club_id: CLUB,
+        kind: 'regular',
+        title: 't',
+        starts_at: '2026-12-18T22:00:00.000Z',
+        ends_at: null,
+        place_id: null,
+        place_name: null,
+        place_url: null,
+        capacity: null,
+        rsvp_deadline: null,
+        round_kind: null,
+        course_name: null,
+        tee_time: null,
+        facilitator_ids: [],
+      },
+      TZ,
+    );
+    expect(f.repeat).toEqual(emptyRepeat);
   });
 
   it.each([

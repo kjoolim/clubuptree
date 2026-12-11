@@ -10,6 +10,7 @@ const EVENT = 'e1111111-1111-4111-8111-111111111111';
 const MEMBER = 'b2222222-2222-4222-8222-222222222222';
 
 const mockUpsert = jest.fn();
+const mockCreateSeries = jest.fn();
 const mockGetForEdit = jest.fn();
 const mockReplace = jest.fn();
 const mockListPlaces = jest.fn();
@@ -21,11 +22,12 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'ko' } }),
 }));
 
 jest.mock('../api', () => ({
   upsertEvent: (...args: unknown[]) => mockUpsert(...args),
+  createSeries: (...args: unknown[]) => mockCreateSeries(...args),
   getEventForEdit: (...args: unknown[]) => mockGetForEdit(...args),
 }));
 
@@ -107,6 +109,7 @@ function setClub(sport: 'golf' | 'jokgu') {
 describe('SCR-403 EventEditorScreen (T-020a)', () => {
   beforeEach(() => {
     mockUpsert.mockReset();
+    mockCreateSeries.mockReset();
     mockGetForEdit.mockReset();
     mockReplace.mockReset();
     mockListPlaces.mockReset();
@@ -156,7 +159,9 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     setClub('jokgu');
     const screen = await render(wrap(<EventEditorScreen />));
     expect(screen.queryByLabelText('events.editor.course')).toBeNull();
-    expect(screen.getByRole('switch', { name: 'events.editor.weekly' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'events.repeat.freq.none' })).toHaveProp('accessibilityState', {
+      selected: true,
+    });
   });
 
   it('종료가 시작보다 이르면 저장하지 않고 이유를 보여 준다', async () => {
@@ -195,7 +200,7 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     const screen = await render(wrap(<EventEditorScreen />));
     await waitFor(() => expect(screen.getByDisplayValue('기존 월례회')).toBeTruthy());
     expect(screen.getByText('events.editor.editTitle')).toBeTruthy();
-    expect(screen.queryByRole('switch', { name: 'events.editor.weekly' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'events.repeat.freq.none' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
     expect(mockUpsert).toHaveBeenCalledWith(
       expect.objectContaining({ id: EVENT, kind: 'tournament', facilitator_ids: [MEMBER] }),
@@ -281,4 +286,106 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     await waitFor(() => expect(screen.getByText('✓ 옛 연습장')).toBeTruthy());
     expect(screen.queryByText('✓ 솔빛CC')).toBeNull();
   }, 15000);
+
+  describe('반복 (T-020c, FR-A31 · 목업 EventRepeat)', () => {
+    async function fillMonthly() {
+      setClub('golf');
+      const screen = await render(wrap(<EventEditorScreen />));
+      await fireEvent.press(screen.getByRole('tab', { name: 'events.kind.tournament' }));
+      await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '굿샷 월례회');
+      await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-01-18');
+      await fireEvent.changeText(screen.getByLabelText('events.editor.startTime'), '07:30');
+      await fireEvent.press(screen.getByRole('tab', { name: 'events.repeat.freq.monthly' }));
+      return screen;
+    }
+
+    it('매월을 고르면 셋째 일요일·1년·미리보기·1년 일정 만들기 버튼이 나온다', async () => {
+      const screen = await fillMonthly();
+      expect(
+        screen.getByRole('button', { name: 'events.repeat.monthly.nthWeekday' }),
+      ).toHaveProp('accessibilityState', { selected: true });
+      expect(screen.getByRole('button', { name: 'events.repeat.monthly.monthDay' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'events.repeat.monthly.lastWeekday' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'events.repeat.end.year' })).toHaveProp(
+        'accessibilityState',
+        { selected: true },
+      );
+      expect(screen.getByText('events.repeat.hint.yearGolf')).toBeTruthy();
+      expect(screen.getByText('events.repeat.previewTitle')).toBeTruthy();
+      // 2099-01-18은 셋째 일요일 → 1/18, 2/15, 3/15
+      expect(screen.getByLabelText('events.repeat.dateWithYear 07:30')).toBeTruthy();
+      expect(screen.getAllByText('07:30')).toHaveLength(3);
+      expect(screen.getByText('events.repeat.previewMore')).toBeTruthy();
+      expect(screen.getByText('events.repeat.noteGolf')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'events.repeat.ctaYear' })).toBeTruthy();
+    }, 15000);
+
+    it('저장하면 create_series로 보내고 만든 개수를 알려 준다', async () => {
+      mockCreateSeries.mockResolvedValue({
+        series_id: 'a9999999-9999-4999-8999-999999999999',
+        event_ids: Array.from({ length: 12 }, (_, i) => (i === 0 ? EVENT : `${EVENT.slice(0, -2)}${10 + i}`)),
+      });
+      const screen = await fillMonthly();
+      await fireEvent.press(screen.getByRole('button', { name: 'events.repeat.ctaYear' }));
+      expect(mockUpsert).not.toHaveBeenCalled();
+      expect(mockCreateSeries).toHaveBeenCalledWith(
+        expect.objectContaining({
+          club_id: CLUB,
+          rrule: 'FREQ=MONTHLY;BYDAY=3SU',
+          dtstart_local: '2099-01-18T07:30:00',
+          until_date: '2099-12-31',
+          template: expect.objectContaining({
+            title: '굿샷 월례회',
+            kind: 'tournament',
+            duration_min: 180,
+            rsvp_deadline_offset_min: 810,
+          }),
+        }),
+      );
+      expect(screen.getByText('events.editor.saved.seriesTitle')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'events.editor.saved.view' }));
+      expect(mockReplace).toHaveBeenCalledWith(`/event/${EVENT}`);
+    }, 15000);
+
+    it('매주: 요일을 모두 끄면 저장하지 않고 이유를 보여 준다, 계속이면 버튼에 개수가 없다', async () => {
+      setClub('jokgu');
+      const screen = await render(wrap(<EventEditorScreen />));
+      await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '정모');
+      await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-01-17');
+      await fireEvent.press(screen.getByRole('tab', { name: 'events.repeat.freq.weekly' }));
+      // 2099-01-17은 토요일
+      const sat = screen.getByRole('button', { name: 'events.repeat.wdl6' });
+      expect(sat).toHaveProp('accessibilityState', { selected: true });
+      await fireEvent.press(screen.getByRole('button', { name: 'events.repeat.end.forever' }));
+      expect(screen.getByText('events.repeat.hint.foreverWeekly')).toBeTruthy();
+      expect(screen.getByText('events.repeat.previewForever')).toBeTruthy();
+      expect(screen.getByText('events.repeat.noteJokgu')).toBeTruthy();
+      await fireEvent.press(sat);
+      await fireEvent.press(screen.getByRole('button', { name: 'events.repeat.ctaForever' }));
+      expect(mockCreateSeries).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent('events.editor.errors.repeatDays');
+    }, 15000);
+
+    it('날짜까지: 끝 날짜를 고르면 그 범위로 보낸다', async () => {
+      mockCreateSeries.mockResolvedValue({
+        series_id: 'a9999999-9999-4999-8999-999999999999',
+        event_ids: [EVENT],
+      });
+      setClub('jokgu');
+      const screen = await render(wrap(<EventEditorScreen />));
+      await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '격주 정모');
+      await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-01-17');
+      await fireEvent.press(screen.getByRole('tab', { name: 'events.repeat.freq.biweekly' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'events.repeat.end.until' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'events.repeat.ctaForever' }));
+      expect(screen.getByRole('alert')).toHaveTextContent('events.editor.errors.repeatUntil');
+      await fireEvent.changeText(screen.getByLabelText('events.repeat.untilDate'), '2099-03-31');
+      expect(screen.getByText('events.repeat.hint.until')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'events.repeat.ctaCount' }));
+      expect(mockCreateSeries).toHaveBeenCalledWith(
+        expect.objectContaining({ rrule: 'FREQ=WEEKLY;INTERVAL=2;BYDAY=SA', until_date: '2099-03-31' }),
+      );
+    }, 15000);
+  });
 });
+

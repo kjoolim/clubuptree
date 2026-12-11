@@ -204,7 +204,9 @@
         "public": "공개"
       },
       "places": "장소 관리",
-      "placesHint": "자주 쓰는 장소와 기본 장소"
+      "placesHint": "자주 쓰는 장소와 기본 장소",
+      "series": "반복 일정",
+      "seriesHint": "규칙·다음 날짜·남은 횟수"
     }
   },
   "invites": {
@@ -475,8 +477,6 @@
       "capacity": "정원",
       "capacityHint": "비우면 정원 없이 받아요",
       "deadline": "응답 마감",
-      "weekly": "매주 반복",
-      "weeklyHint": "같은 요일로 12주 만들어요",
       "roundKind": "스크린/필드",
       "round": {
         "screen": "스크린",
@@ -498,7 +498,10 @@
         "start": "시작 날짜와 시간을 골라 주세요",
         "endTime": "시작보다 늦은 시간을 골라 주세요",
         "deadline": "시작 전으로 골라 주세요",
-        "deadlinePast": "이미 지난 시간이에요. 다른 마감을 골라 주세요"
+        "deadlinePast": "이미 지난 시간이에요. 다른 마감을 골라 주세요",
+        "repeatDays": "요일을 하나 이상 골라 주세요",
+        "repeatUntil": "끝나는 날짜는 시작일부터 2년 안으로 골라 주세요",
+        "repeatEmpty": "이 규칙으로는 만들 일정이 없어요. 날짜를 다시 골라 주세요"
       },
       "saved": {
         "title": "일정을 만들었어요",
@@ -509,7 +512,8 @@
         },
         "groups": "조편성 하러 가기",
         "teams": "편짜기 하러 가기",
-        "view": "일정 보기"
+        "view": "일정 보기",
+        "seriesTitle": "반복 일정 {{count}}개를 만들었어요"
       },
       "start": "시작",
       "startDate": "시작 날짜",
@@ -615,6 +619,87 @@
       "regular": "정기 모임",
       "tournament": "월례회",
       "social": "친목"
+    },
+    "repeat": {
+      "title": "반복",
+      "freq": {
+        "none": "안 함",
+        "weekly": "매주",
+        "biweekly": "격주",
+        "monthly": "매월"
+      },
+      "days": "반복 요일",
+      "wd0": "일",
+      "wd1": "월",
+      "wd2": "화",
+      "wd3": "수",
+      "wd4": "목",
+      "wd5": "금",
+      "wd6": "토",
+      "wdl0": "일요일",
+      "wdl1": "월요일",
+      "wdl2": "화요일",
+      "wdl3": "수요일",
+      "wdl4": "목요일",
+      "wdl5": "금요일",
+      "wdl6": "토요일",
+      "nth1": "첫째",
+      "nth2": "둘째",
+      "nth3": "셋째",
+      "nth4": "넷째",
+      "monthlyLabel": "매월 반복 날짜",
+      "monthly": {
+        "nthWeekday": "{{nth}} {{weekday}}",
+        "monthDay": "매월 {{day}}일",
+        "lastWeekday": "마지막 {{weekday}}",
+        "lastDay": "말일"
+      },
+      "endTitle": "끝나는 날",
+      "end": {
+        "year": "1년 · {{count}}회",
+        "yearEnd": "올해 12월까지",
+        "until": "날짜까지",
+        "forever": "계속"
+      },
+      "untilDate": "끝나는 날짜",
+      "hint": {
+        "year": "1년치 {{count}}개를 한 번에 만들어요.",
+        "yearGolf": "1년치 {{count}}개를 한 번에 만들어요. 달마다 장소·티오프는 연간 일정표에서 고쳐요.",
+        "yearEnd": "올해 12월까지 {{count}}개를 한 번에 만들어요.",
+        "until": "고른 날짜까지 {{count}}개를 만들어요.",
+        "foreverWeekly": "12주치를 먼저 만들고, 그다음은 매일 이어서 만들어요.",
+        "foreverMonthly": "12개월치를 먼저 만들고, 그다음은 매일 이어서 만들어요."
+      },
+      "previewTitle": "다음 일정 미리보기",
+      "previewMore": "외 {{count}}개 · {{last}}까지",
+      "previewForever": "이후로도 계속 이어져요",
+      "dateWithYear": "{{year}}년 {{date}}",
+      "noteGolf": "티오프·조편성은 회차마다 따로 정해요.",
+      "noteJokgu": "편짜기는 회차마다 따로 정해요.",
+      "ctaYear": "1년 일정 만들기 · {{count}}개",
+      "ctaCount": "반복 일정 만들기 · {{count}}개",
+      "ctaForever": "반복 일정 만들기",
+      "daysJoin": "·",
+      "rule": {
+        "weekly": "매주 {{days}}",
+        "biweekly": "격주 {{days}}",
+        "nthWeekday": "매월 {{nth}} {{weekday}}",
+        "lastWeekday": "매월 마지막 {{weekday}}",
+        "monthDay": "매월 {{day}}일",
+        "lastDay": "매월 말일"
+      }
+    },
+    "series": {
+      "title": "반복 일정",
+      "empty": "아직 반복 일정이 없어요",
+      "emptyHint": "일정 만들기에서 반복을 고르면 여기에 모여요.",
+      "next": "다음 {{date}}",
+      "remaining": "남은 {{count}}회",
+      "continuous": "계속 이어서 만들어요",
+      "noUpcoming": "남은 일정이 없어요",
+      "error": "반복 일정을 불러오지 못했어요",
+      "retry": "다시 불러오기",
+      "back": "뒤로"
     }
   },
   "match": {

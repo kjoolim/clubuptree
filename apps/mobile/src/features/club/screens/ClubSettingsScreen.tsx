@@ -137,6 +137,11 @@ export function ClubSettingsScreen() {
         subtitle={t('club.settings.placesHint')}
         onPress={() => router.push('/club/places' as Href)}
       />
+      <ListRow
+        title={t('club.settings.series')}
+        subtitle={t('club.settings.seriesHint')}
+        onPress={() => router.push('/club/series' as Href)}
+      />
 
       {isGolf && activeClubId ? <GolfStartSettings clubId={activeClubId} onError={onGolfError} /> : null}
 

@@ -204,7 +204,9 @@
         "public": "Public"
       },
       "places": "Places",
-      "placesHint": "Frequent places and the default place"
+      "placesHint": "Frequent places and the default place",
+      "series": "Repeating events",
+      "seriesHint": "Rule, next date, events left"
     }
   },
   "invites": {
@@ -475,8 +477,6 @@
       "capacity": "Capacity",
       "capacityHint": "Leave empty for no limit",
       "deadline": "RSVP deadline",
-      "weekly": "Repeat weekly",
-      "weeklyHint": "Creates 12 weeks on the same weekday",
       "roundKind": "Screen/field",
       "round": {
         "screen": "Screen",
@@ -498,7 +498,10 @@
         "start": "Pick a start date and time",
         "endTime": "Pick a time after the start",
         "deadline": "Pick a time before the start",
-        "deadlinePast": "That time has passed. Pick another deadline"
+        "deadlinePast": "That time has passed. Pick another deadline",
+        "repeatDays": "Pick at least one day",
+        "repeatUntil": "Pick an end date within 2 years of the start",
+        "repeatEmpty": "No events match this rule. Try another date"
       },
       "saved": {
         "title": "Event created",
@@ -509,7 +512,8 @@
         },
         "groups": "Make groups",
         "teams": "Make teams",
-        "view": "View event"
+        "view": "View event",
+        "seriesTitle": "Created {{count}} repeating events"
       },
       "start": "Starts",
       "startDate": "Start date",
@@ -615,6 +619,87 @@
       "regular": "Regular",
       "tournament": "Tournament",
       "social": "Social"
+    },
+    "repeat": {
+      "title": "Repeat",
+      "freq": {
+        "none": "None",
+        "weekly": "Weekly",
+        "biweekly": "Every 2 weeks",
+        "monthly": "Monthly"
+      },
+      "days": "Repeat days",
+      "wd0": "Sun",
+      "wd1": "Mon",
+      "wd2": "Tue",
+      "wd3": "Wed",
+      "wd4": "Thu",
+      "wd5": "Fri",
+      "wd6": "Sat",
+      "wdl0": "Sunday",
+      "wdl1": "Monday",
+      "wdl2": "Tuesday",
+      "wdl3": "Wednesday",
+      "wdl4": "Thursday",
+      "wdl5": "Friday",
+      "wdl6": "Saturday",
+      "nth1": "1st",
+      "nth2": "2nd",
+      "nth3": "3rd",
+      "nth4": "4th",
+      "monthlyLabel": "Monthly on",
+      "monthly": {
+        "nthWeekday": "{{nth}} {{weekday}}",
+        "monthDay": "Day {{day}}",
+        "lastWeekday": "Last {{weekday}}",
+        "lastDay": "Last day"
+      },
+      "endTitle": "Ends",
+      "end": {
+        "year": "1 year · {{count}}",
+        "yearEnd": "Through December",
+        "until": "On a date",
+        "forever": "Keep going"
+      },
+      "untilDate": "End date",
+      "hint": {
+        "year": "Creates {{count}} events for the year at once.",
+        "yearGolf": "Creates {{count}} events for the year at once. Change monthly courses and tee times in the season plan.",
+        "yearEnd": "Creates {{count}} events through December at once.",
+        "until": "Creates {{count}} events until the date you picked.",
+        "foreverWeekly": "Creates 12 weeks now, then keeps adding more every day.",
+        "foreverMonthly": "Creates 12 months now, then keeps adding more every day."
+      },
+      "previewTitle": "Upcoming dates",
+      "previewMore": "{{count}} more · until {{last}}",
+      "previewForever": "Keeps going after this",
+      "dateWithYear": "{{date}}, {{year}}",
+      "noteGolf": "Tee times and groups are set for each event.",
+      "noteJokgu": "Teams are set for each event.",
+      "ctaYear": "Create 1 year · {{count}}",
+      "ctaCount": "Create repeating events · {{count}}",
+      "ctaForever": "Create repeating events",
+      "daysJoin": ", ",
+      "rule": {
+        "weekly": "Weekly on {{days}}",
+        "biweekly": "Every 2 weeks on {{days}}",
+        "nthWeekday": "Monthly on the {{nth}} {{weekday}}",
+        "lastWeekday": "Monthly on the last {{weekday}}",
+        "monthDay": "Monthly on day {{day}}",
+        "lastDay": "Monthly on the last day"
+      }
+    },
+    "series": {
+      "title": "Repeating events",
+      "empty": "No repeating events yet",
+      "emptyHint": "Pick a repeat when creating an event and it shows up here.",
+      "next": "Next {{date}}",
+      "remaining": "{{count}} left",
+      "continuous": "Keeps going",
+      "noUpcoming": "No upcoming events",
+      "error": "Couldn't load repeating events",
+      "retry": "Try again",
+      "back": "Back"
     }
   },
   "match": {

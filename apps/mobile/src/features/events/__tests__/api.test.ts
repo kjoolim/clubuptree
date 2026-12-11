@@ -1,4 +1,4 @@
-import { getEventForEdit, upsertEvent } from '../api';
+import { createSeries, getEventForEdit, listSeries, upsertEvent } from '../api';
 
 const mockRpc = jest.fn();
 const mockFrom = jest.fn();
@@ -93,5 +93,136 @@ describe('getEventForEdit', () => {
       ...eventRow,
       facilitator_ids: [MEMBER],
     });
+  });
+});
+
+const SERIES = 'a9999999-9999-4999-8999-999999999999';
+const SERIES2 = 'a8888888-8888-4888-8888-888888888888';
+
+describe('createSeries (T-020c)', () => {
+  beforeEach(() => mockRpc.mockReset());
+
+  const input = {
+    club_id: CLUB,
+    rrule: 'FREQ=MONTHLY;BYDAY=3SU',
+    dtstart_local: '2027-01-17T07:30:00',
+    until_date: '2027-12-31',
+    max_count: null,
+    template: {
+      title: '굿샷 월례회',
+      kind: 'tournament' as const,
+      duration_min: 300,
+      place_id: null,
+      place_name: '솔빛CC',
+      place_url: null,
+      capacity: 24,
+      rsvp_deadline_offset_min: 810,
+      round_kind: 'field' as const,
+      course_name: null,
+      tee_offset_min: 12,
+      facilitator_ids: [MEMBER],
+    },
+  };
+
+  it('create_series RPC로 보내고 결과를 검증한다', async () => {
+    mockRpc.mockResolvedValue({ data: { series_id: SERIES, event_ids: [EVENT] }, error: null });
+    await expect(createSeries(input)).resolves.toEqual({ series_id: SERIES, event_ids: [EVENT] });
+    expect(mockRpc).toHaveBeenCalledWith('create_series', { p_series: input });
+  });
+
+  it('서버 오류·이상한 응답은 그대로 실패한다', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: new Error('VALIDATION_FAILED') });
+    await expect(createSeries(input)).rejects.toThrow('VALIDATION_FAILED');
+    mockRpc.mockResolvedValue({ data: { series_id: SERIES, event_ids: [] }, error: null });
+    await expect(createSeries(input)).rejects.toThrow();
+  });
+
+  it('형식이 틀린 시작 시각은 보내기 전에 거부한다', async () => {
+    await expect(createSeries({ ...input, dtstart_local: '2027-01-17 07:30' })).rejects.toThrow();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('listSeries (SCR-439)', () => {
+  const NOW = new Date('2027-03-01T00:00:00.000Z');
+
+  function mockTables(seriesRows: unknown[], upcoming: unknown[]) {
+    const calls: Record<string, unknown[]> = {};
+    mockFrom.mockImplementation((table: string) => {
+      const chain: Record<string, (...a: unknown[]) => unknown> = {};
+      const result =
+        table === 'event_series'
+          ? { data: seriesRows, error: null }
+          : { data: upcoming, error: null };
+      for (const m of ['select', 'eq', 'is', 'in', 'gte']) {
+        chain[m] = (...a: unknown[]) => {
+          calls[`${table}.${m}`] = a;
+          return chain;
+        };
+      }
+      chain.order = (...a: unknown[]) => {
+        calls[`${table}.order`] = a;
+        return Promise.resolve(result);
+      };
+      return chain;
+    });
+    return calls;
+  }
+
+  it('끝내지 않은 시리즈마다 다음 날짜와 남은 횟수를 붙인다', async () => {
+    const calls = mockTables(
+      [
+        {
+          id: SERIES,
+          rrule: 'FREQ=MONTHLY;BYDAY=3SU',
+          dtstart_local: '2027-01-17T07:30:00',
+          until_date: '2027-12-31',
+          max_count: null,
+          template: { title: '굿샷 월례회', capacity: 24 },
+        },
+        {
+          id: SERIES2,
+          rrule: 'FREQ=WEEKLY;INTERVAL=1;BYDAY=SA',
+          dtstart_local: '2027-01-02T08:00:00',
+          until_date: null,
+          max_count: null,
+          template: { title: '토요 정모' },
+        },
+      ],
+      [
+        { series_id: SERIES, starts_at: '2027-03-20T22:30:00+00:00' },
+        { series_id: SERIES, starts_at: '2027-04-17T22:30:00+00:00' },
+      ],
+    );
+    await expect(listSeries(CLUB, NOW)).resolves.toEqual([
+      {
+        id: SERIES,
+        title: '굿샷 월례회',
+        rrule: 'FREQ=MONTHLY;BYDAY=3SU',
+        time: '07:30',
+        continuous: false,
+        nextAt: '2027-03-20T22:30:00+00:00',
+        remaining: 2,
+      },
+      {
+        id: SERIES2,
+        title: '토요 정모',
+        rrule: 'FREQ=WEEKLY;INTERVAL=1;BYDAY=SA',
+        time: '08:00',
+        continuous: true,
+        nextAt: null,
+        remaining: 0,
+      },
+    ]);
+    expect(calls['event_series.eq']).toEqual(['club_id', CLUB]);
+    expect(calls['event_series.is']).toEqual(['ended_at', null]);
+    expect(calls['events.in']).toEqual(['series_id', [SERIES, SERIES2]]);
+    expect(calls['events.gte']).toEqual(['starts_at', NOW.toISOString()]);
+  });
+
+  it('시리즈가 없으면 일정은 읽지 않는다', async () => {
+    const calls = mockTables([], []);
+    await expect(listSeries(CLUB, NOW)).resolves.toEqual([]);
+    expect(calls['events.select']).toBeUndefined();
   });
 });
