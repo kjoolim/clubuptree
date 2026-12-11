@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
+import { ariaPressed } from '../../../ui/ariaPressed';
 import { useTheme } from '../../../ui/theme';
 import { formatHandicap, type GroupRow } from '../groupsForm';
 
@@ -106,6 +107,7 @@ export function GroupCard({
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
+            {...ariaPressed(selected)}
             onPress={() => onPressMember(m.user_id)}
             style={style}
           >

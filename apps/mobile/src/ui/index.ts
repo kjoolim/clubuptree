@@ -1,3 +1,4 @@
+export { ariaPressed } from './ariaPressed';
 export { Badge } from './Badge';
 export { Banner } from './Banner';
 export { BottomActionBar } from './BottomActionBar';
