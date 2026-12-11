@@ -8,17 +8,16 @@ values
   ('a1111111-1111-4111-8111-111111111111','00000000-0000-0000-0000-000000000000','authenticated','authenticated','owner@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
   ('b2222222-2222-4222-8222-222222222222','00000000-0000-0000-0000-000000000000','authenticated','authenticated','member@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
   ('c3333333-3333-4333-8333-333333333333','00000000-0000-0000-0000-000000000000','authenticated','authenticated','other@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
-  ('d4444444-4444-4444-8444-444444444444','00000000-0000-0000-0000-000000000000','authenticated','authenticated','claim@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now());
+  ('d4444444-4444-4444-8444-444444444444','00000000-0000-0000-0000-000000000000','authenticated','authenticated','claim@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
+  -- 명부 자리 계정: roster-add와 같이 auth.users 행은 있지만 로그인 수단은 없다
+  ('e5555555-5555-4555-8555-555555555555','00000000-0000-0000-0000-000000000000','authenticated','authenticated','ph@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now());
 
-insert into public.profiles(id, nickname) values
-  ('a1111111-1111-4111-8111-111111111111','운영자'),
-  ('b2222222-2222-4222-8222-222222222222','일반'),
-  ('c3333333-3333-4333-8333-333333333333','다른클럽'),
-  ('d4444444-4444-4444-8444-444444444444','연결할사람');
-
--- 명부 자리 계정(로그인 수단 없음). auth.users 없이 profiles만
-insert into public.profiles(id, nickname, is_placeholder)
-values ('e5555555-5555-4555-8555-555555555555', '권명부', true);
+insert into public.profiles(id, nickname, is_placeholder) values
+  ('a1111111-1111-4111-8111-111111111111','운영자', false),
+  ('b2222222-2222-4222-8222-222222222222','일반', false),
+  ('c3333333-3333-4333-8333-333333333333','다른클럽', false),
+  ('d4444444-4444-4444-8444-444444444444','연결할사람', false),
+  ('e5555555-5555-4555-8555-555555555555','권명부', true);
 
 create or replace function test_as_user(p_uid uuid) returns void language plpgsql as $$
 begin
