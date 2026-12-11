@@ -53,7 +53,7 @@ export function ClubInfoScreen() {
   const role = clubs.find((c) => c.id === activeClubId)?.role;
   const isAdmin = role === "owner" || role === "admin";
   const [info, setInfo] = useState<ClubInfo | null>(null);
-  const [hasMatches, setHasMatches] = useState(false);
+  const [sportLocked, setSportLocked] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState<UpdateClubError | null>(null);
@@ -66,7 +66,7 @@ export function ClubInfoScreen() {
     try {
       const next = await getClubInfo(activeClubId);
       setInfo(next.info);
-      setHasMatches(next.hasMatches);
+      setSportLocked(next.sportLocked);
       setDraft(toDraft(next.info));
     } catch {
       setLoadError(true);
@@ -104,7 +104,7 @@ export function ClubInfoScreen() {
       );
     } catch (e) {
       setSaveError(e instanceof UpdateClubFailed ? e.kind : "failed");
-      if (e instanceof UpdateClubFailed && e.kind === "sportLocked") setHasMatches(true);
+      if (e instanceof UpdateClubFailed && e.kind === "sportLocked") setSportLocked(true);
     } finally {
       setBusy(false);
     }
@@ -267,10 +267,10 @@ export function ClubInfoScreen() {
               value={draft.sport}
               onChange={(v) => edit({ sport: v as Draft["sport"] })}
               accessibilityLabel={t("club.info.sport")}
-              disabled={!editable || hasMatches}
+              disabled={!editable || sportLocked}
             />
             <Text style={hint}>
-              {hasMatches ? t("club.info.sportLocked") : t("club.info.sportHint")}
+              {sportLocked ? t("club.info.sportLocked") : t("club.info.sportHint")}
             </Text>
           </View>
 
