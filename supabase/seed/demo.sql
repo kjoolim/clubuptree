@@ -249,6 +249,17 @@ select public.upsert_place(jsonb_build_object('club_id', (select jokgu from demo
   'note', '비 올 때'));
 select pg_temp.demo_reset();
 
+-- ── 골프장 기초데이터 (FR-B28, 목업 CourseSearch). 실제 공공데이터는 scripts/golf-venues/import-mcst.ts ──
+insert into public.golf_venues (id, source, source_key, kind, name, sido, sigungu, holes_total, ownership, verified) values
+  ('9d000000-0000-4000-8000-000000000001', 'mcst', 'demo:솔빛레이크', 'field', '솔빛레이크CC', '경기', '양주시', 27, '대중제', true),
+  ('9d000000-0000-4000-8000-000000000002', 'mcst', 'demo:하늘레이크', 'field', '하늘레이크CC', '경기', '화성시', 18, '대중제', true),
+  ('9d000000-0000-4000-8000-000000000003', 'mcst', 'demo:누리레이크', 'field', '누리레이크GC', '강원', '원주시', 27, '회원제', true);
+insert into public.golf_venue_courses (venue_id, name, holes, par, sort, verified) values
+  ('9d000000-0000-4000-8000-000000000001', '레이크', 9, 36, 0, true),
+  ('9d000000-0000-4000-8000-000000000001', '밸리', 9, 36, 1, true),
+  ('9d000000-0000-4000-8000-000000000001', '마운틴', 9, 36, 2, true),
+  ('9d000000-0000-4000-8000-000000000002', '전체 18홀', 18, 72, 0, true);
+
 -- ── 일정 ───────────────────────────────────────────────────
 -- e…01 골프 화요 스크린(다가옴)  e…02 골프 지난 월례회(결과·시상)  e…03 골프 다음 월례회(다가옴·조편성 중)
 -- e…11 족구 목요 정기전(다가옴·편성 확정)  e…12 족구 지난주 정기전(경기 기록)

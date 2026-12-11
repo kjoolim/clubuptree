@@ -47,6 +47,8 @@ npx playwright test e2e-web/account-email.spec.ts
 npx playwright test e2e-web/series.spec.ts
 npx playwright test e2e-web/series-scope.spec.ts
 npx playwright test e2e-web/series-plan.spec.ts
+# 데모 장소 솔빛CC에 골프장을 연결하므로 장소·반복 일정 E2E 뒤에 둔다
+npx playwright test e2e-web/golf-venues.spec.ts
 # 데모 회원 5번이 새 클럽을 만들므로(SCR-101a) 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/club-tab.spec.ts
 # 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
