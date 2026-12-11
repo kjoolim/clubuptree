@@ -1,7 +1,7 @@
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
 import { deviceTimeZone, formatDateLabel, utcToZoned } from "../../../lib/datetime";
 import { Banner } from "../../../ui/Banner";
@@ -15,7 +15,7 @@ import { cancelEvent, listSeries, type SeriesSummary } from "../api";
 import { ruleParts } from "../repeatForm";
 import { ruleLabel, type Translate } from "../repeatView";
 
-/** SCR-439 반복 일정 목록: 규칙·다음 날짜·남은 횟수·[끝내기] (FR-A31·A32 ⑥, T-020c·d) */
+/** SCR-439 반복 일정 목록: 규칙·다음 날짜·남은 횟수·[끝내기], 줄을 누르면 연간 일정표 (FR-A31·A32 ⑥·A33, T-020c~e) */
 export function SeriesListScreen() {
   const { t: tr, i18n } = useTranslation();
   const t: Translate = (k, o) => tr(k, o ?? {});
@@ -136,9 +136,11 @@ export function SeriesListScreen() {
                   borderTopColor: theme.colors.line,
                 }}
               >
-                <View
-                  accessibilityRole="text"
+                <Pressable
+                  accessibilityRole="button"
                   accessibilityLabel={[s.title, line(s), status(s)].join(", ")}
+                  accessibilityHint={t("events.series.openPlan")}
+                  onPress={() => router.push(`/club/series/${s.id}` as Href)}
                   style={{
                     flex: 1,
                     minHeight: theme.size.touchMin,
@@ -153,7 +155,7 @@ export function SeriesListScreen() {
                   <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
                     {status(s)}
                   </Text>
-                </View>
+                </Pressable>
                 {isAdmin && s.nextEventId ? (
                   <Button
                     label={t("events.series.end")}
