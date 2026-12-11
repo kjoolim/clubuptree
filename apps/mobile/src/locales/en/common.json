@@ -310,14 +310,14 @@
       "introPlaceholder": "e.g. Monthly meetup on the third Saturday",
       "introCount": "{{count}}/{{max}}",
       "sport": "Sport",
-      "sportHint": "Once games are recorded, the sport can't be changed",
-      "sportLocked": "Games are already recorded, so the sport can't be changed",
+      "sportHint": "Once games or sport-specific data exist, the sport can't be changed",
+      "sportLocked": "Games or sport-specific data already exist, so the sport can't be changed",
       "region": "Region",
       "regionPlaceholder": "e.g. Hwaseong",
       "footer": "Changing the name doesn't change past records or shared cards.",
       "errors": {
         "forbidden": "Only admins can change club info",
-        "sportLocked": "Games are already recorded, so the sport can't be changed",
+        "sportLocked": "Games or sport-specific data already exist, so the sport can't be changed",
         "invalid": "Please check what you entered",
         "failed": "Could not save. Please try again shortly"
       }

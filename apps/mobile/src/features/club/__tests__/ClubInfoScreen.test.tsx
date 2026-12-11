@@ -63,7 +63,7 @@ describe("SCR-424a 클럽 기본 정보 수정 (T-007c)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setRole("owner");
-    mockGet.mockResolvedValue({ info, hasMatches: false });
+    mockGet.mockResolvedValue({ info, sportLocked: false });
   });
 
   it("지금 값을 채워 보여주고, 바꾼 것만 저장한다", async () => {
@@ -95,10 +95,12 @@ describe("SCR-424a 클럽 기본 정보 수정 (T-007c)", () => {
     expect(screen.getByRole("button", { name: "저장" })).toBeDisabled();
   });
 
-  it("경기 기록이 있으면 종목을 바꿀 수 없다고 알려준다", async () => {
-    mockGet.mockResolvedValue({ info, hasMatches: true });
+  it("종목 잠금이면 종목을 바꿀 수 없다고 알려준다", async () => {
+    mockGet.mockResolvedValue({ info, sportLocked: true });
     await renderScreen();
-    expect(screen.getByText("경기 기록이 있어서 종목은 바꿀 수 없어요")).toBeTruthy();
+    expect(
+      screen.getByText("경기 기록이나 종목 전용 데이터가 있어서 종목은 바꿀 수 없어요"),
+    ).toBeTruthy();
     expect(screen.getByRole("tab", { name: "족구" })).toBeDisabled();
   });
 
@@ -109,7 +111,11 @@ describe("SCR-424a 클럽 기본 정보 수정 (T-007c)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "저장" }));
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith(CLUB, { sport: "jokgu" }));
     expect(
-      (await screen.findAllByText("경기 기록이 있어서 종목은 바꿀 수 없어요")).length,
+      (
+        await screen.findAllByText(
+          "경기 기록이나 종목 전용 데이터가 있어서 종목은 바꿀 수 없어요",
+        )
+      ).length,
     ).toBeGreaterThan(0);
   });
 
@@ -122,7 +128,7 @@ describe("SCR-424a 클럽 기본 정보 수정 (T-007c)", () => {
   });
 
   it("목록에 없는 지금 색은 '지금 색'으로 고를 수 있게 남긴다", async () => {
-    mockGet.mockResolvedValue({ info: { ...info, theme_color: "#1565c0" }, hasMatches: false });
+    mockGet.mockResolvedValue({ info: { ...info, theme_color: "#1565c0" }, sportLocked: false });
     await renderScreen();
     expect(screen.getByRole("radio", { name: "지금 색" })).toBeChecked();
   });

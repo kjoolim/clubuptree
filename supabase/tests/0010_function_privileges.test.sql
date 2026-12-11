@@ -109,7 +109,8 @@ insert into allow_list(sig) values
   ('search_golf_venues(p_q text, p_kind text, p_club_id uuid, p_mine_only boolean, p_limit integer)'),
   ('add_golf_courses(p_venue_id uuid, p_courses jsonb)'),
   ('add_golf_venue(p_venue jsonb)'),
-  ('suggest_golf_course_change(p_venue_id uuid, p_kind text, p_payload jsonb)');
+  ('suggest_golf_course_change(p_venue_id uuid, p_kind text, p_payload jsonb)'),
+  ('is_club_sport_locked(p_club_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

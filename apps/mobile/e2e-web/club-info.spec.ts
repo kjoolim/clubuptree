@@ -4,7 +4,7 @@ import { captureWithMockup } from "./compose";
 import { anonKey, demoEmail, navigateInApp, pickClub, signIn } from "./demo";
 
 // T-007c (FR-A01, SCR-424a): 클럽 설정 '이름·엠블럼·소개'·'종목·지역' → 클럽 정보 수정.
-// 운영진만 저장, 경기 기록이 있는 클럽은 종목을 바꿀 수 없다.
+// 운영진만 저장, 경기 기록·종목 전용 데이터가 있는 클럽은 종목을 바꿀 수 없다.
 
 const GOLF_CLUB = "위시티 자이 굿샷";
 
@@ -12,7 +12,9 @@ test.beforeAll(() => {
   if (!anonKey) throw new Error("SUPABASE_ANON_KEY가 필요해요 (scripts/screens.sh 참고)");
 });
 
-test("SCR-424a 경기 기록이 있는 클럽은 종목이 잠기고, 굴려도 헤더가 남는다", async ({ page }) => {
+test("SCR-424a 종목 데이터가 있는 클럽은 종목이 잠기고, 굴려도 헤더가 남는다", async ({
+  page,
+}) => {
   await signIn(page);
   await pickClub(page, GOLF_CLUB);
   await page.getByRole("tab", { name: "클럽", exact: true }).click();
@@ -22,7 +24,9 @@ test("SCR-424a 경기 기록이 있는 클럽은 종목이 잠기고, 굴려도 
 
   await expect(page.getByRole("textbox", { name: "클럽 이름" })).toHaveValue(GOLF_CLUB);
   await expect(page.getByLabel(`엠블럼 미리보기, ${GOLF_CLUB[0]}`)).toBeVisible();
-  await expect(page.getByText("경기 기록이 있어서 종목은 바꿀 수 없어요")).toBeVisible();
+  await expect(
+    page.getByText("경기 기록이나 종목 전용 데이터가 있어서 종목은 바꿀 수 없어요"),
+  ).toBeVisible();
   await expect(page.getByRole("tab", { name: "족구" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "저장" })).toBeDisabled();
   await page.waitForLoadState("networkidle");
