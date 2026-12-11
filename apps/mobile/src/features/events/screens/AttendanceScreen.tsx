@@ -150,7 +150,7 @@ export function AttendanceScreen() {
           >
             <Text
               selectable
-              style={{ fontFamily: fontFamily.regular, fontSize: 12, color: theme.colors.ink }}
+              style={{ ...theme.text.caption, color: theme.colors.ink }}
             >
               {qrToken ?? '…'}
             </Text>

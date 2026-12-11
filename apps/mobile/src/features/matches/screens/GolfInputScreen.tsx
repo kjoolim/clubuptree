@@ -1,26 +1,39 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { useAuth } from '../../../lib/auth/AuthContext';
-import { keyValueStore } from '../../../lib/platform/keyValueStore';
-import { Banner } from '../../../ui/Banner';
-import { BottomActionBar } from '../../../ui/BottomActionBar';
-import { Card } from '../../../ui/Card';
-import { Chip } from '../../../ui/Chip';
-import { SegmentedControl } from '../../../ui/SegmentedControl';
-import { Toggle } from '../../../ui/Toggle';
-import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
-import { listClubMembers } from '../../club/membersApi';
-import { useClubStore } from '../../club/clubStore';
-import { submitGolfRound } from '../api';
+import { useAuth } from "../../../lib/auth/AuthContext";
+import { keyValueStore } from "../../../lib/platform/keyValueStore";
+import { ariaPressed } from "../../../ui/ariaPressed";
+import { Banner } from "../../../ui/Banner";
+import { BottomActionBar } from "../../../ui/BottomActionBar";
+import { BottomSheet } from "../../../ui/BottomSheet";
+import { Chip } from "../../../ui/Chip";
+import { LineIcon } from "../../../ui/LineIcon";
+import { ListRow } from "../../../ui/ListRow";
+import { ScreenHeader } from "../../../ui/ScreenHeader";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
+import { useTheme } from "../../../ui/theme";
+import { fontFamily } from "../../../ui/tokens";
+import { listClubMembers } from "../../club/membersApi";
+import { useClubStore } from "../../club/clubStore";
+import { submitGolfRound } from "../api";
+
+// SCR-203 골프 라운드 입력 (FR-B10, FLOW-05, 목업 GolfInput · IMPLEMENTATION_GUIDE 5.7)
 
 const MAX_COMPANIONS = 3;
 const MAX_RECENT_COURSES = 5;
-const PAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'hole'] as const;
+const PAR_MIN = 27;
+const PAR_MAX = 80;
+const PAD_ROWS = [
+  ["1", "2", "3"],
+  ["4", "5", "6"],
+  ["7", "8", "9"],
+  ["clear", "0", "hole"],
+] as const;
 
+type PadKey = (typeof PAD_ROWS)[number][number];
 type Member = { user_id: string; name: string };
 type GrossMap = Record<string, string>;
 type HoleMap = Record<string, number[]>;
@@ -51,11 +64,11 @@ export function GolfInputScreen() {
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
   const clubId = useClubStore((s) => s.activeClubId);
 
-  const [roundKind, setRoundKind] = useState<'screen' | 'field'>('screen');
-  const [courseName, setCourseName] = useState('');
+  const [roundKind, setRoundKind] = useState<"screen" | "field">("screen");
+  const [courseName, setCourseName] = useState("");
   const [recentCourses, setRecentCourses] = useState<string[]>([]);
   const [holes, setHoles] = useState<9 | 18>(18);
-  const [par, setPar] = useState('72');
+  const [par, setPar] = useState(72);
   const [members, setMembers] = useState<Member[]>([]);
   const [recentCompanionIds, setRecentCompanionIds] = useState<string[]>([]);
   const [companions, setCompanions] = useState<string[]>([]);
@@ -64,6 +77,7 @@ export function GolfInputScreen() {
   const [holeByUser, setHoleByUser] = useState<HoleMap>({});
   const [showHoles, setShowHoles] = useState(false);
   const [mulligan, setMulligan] = useState(false);
+  const [sheet, setSheet] = useState<"rules" | "par" | "companions" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
@@ -90,30 +104,24 @@ export function GolfInputScreen() {
     if (myId && activeScoreUser == null) setActiveScoreUser(myId);
   }, [myId, activeScoreUser]);
 
-  useEffect(() => {
-    setPar(String(defaultPar(holes)));
-  }, [holes]);
-
   const memberName = useMemo(() => {
     const map = Object.fromEntries(members.map((m) => [m.user_id, m.name]));
-    return (id: string) => map[id] ?? id.slice(0, 8);
-  }, [members]);
+    return (id: string) => map[id] ?? t("match.golf.unknownMember");
+  }, [members, t]);
 
-  const scoreTargets = useMemo(() => {
-    const ids = myId ? [myId, ...companions] : companions;
-    return ids;
-  }, [myId, companions]);
+  const scoreTargets = useMemo(
+    () => (myId ? [myId, ...companions] : companions),
+    [myId, companions],
+  );
 
-  const activeGross = activeScoreUser ? (grossByUser[activeScoreUser] ?? '') : '';
+  const activeGross = activeScoreUser ? (grossByUser[activeScoreUser] ?? "") : "";
 
   const vsPar = useMemo(() => {
     const g = parseGross(activeGross);
-    const p = Number(par);
-    if (g == null || !Number.isFinite(p)) return null;
-    const diff = g - p;
-    if (diff === 0) return t('match.golf.evenPar');
-    const sign = diff > 0 ? '+' : '';
-    return t('match.golf.vsPar', { sign, n: diff });
+    if (g == null) return null;
+    const diff = g - par;
+    if (diff === 0) return t("match.golf.evenPar");
+    return t("match.golf.vsPar", { sign: diff > 0 ? "+" : "", n: diff });
   }, [activeGross, par, t]);
 
   const grossInvalid = useMemo(() => {
@@ -122,53 +130,65 @@ export function GolfInputScreen() {
   }, [activeGross]);
 
   const validation = useMemo(() => {
-    if (!clubId || !myId) return { ok: false, reason: 'noClub' as const };
-    if (!courseName.trim()) return { ok: false, reason: 'course' as const };
-    const p = Number(par);
-    if (!Number.isFinite(p) || p < 27 || p > 80) return { ok: false, reason: 'par' as const };
+    if (!clubId || !myId) return { ok: false, reason: "noClub" as const };
+    if (!courseName.trim()) return { ok: false, reason: "course" as const };
     for (const uid of scoreTargets) {
-      const g = parseGross(grossByUser[uid] ?? '');
-      if (g == null || g < 18 || g > 200) return { ok: false, reason: 'gross' as const };
+      const g = parseGross(grossByUser[uid] ?? "");
+      if (g == null || g < 18 || g > 200) return { ok: false, reason: "gross" as const };
     }
     return { ok: true as const };
-  }, [clubId, myId, courseName, par, scoreTargets, grossByUser]);
+  }, [clubId, myId, courseName, scoreTargets, grossByUser]);
 
   const companionCandidates = useMemo(() => {
-    const chosen = new Set(companions);
     const recent = recentCompanionIds
-      .filter((id) => id !== myId && !chosen.has(id) && members.some((m) => m.user_id === id))
-      .map((id) => members.find((m) => m.user_id === id)!);
-    const rest = members.filter((m) => m.user_id !== myId && !chosen.has(m.user_id));
+      .map((id) => members.find((m) => m.user_id === id))
+      .filter((m): m is Member => !!m && m.user_id !== myId);
+    const rest = members.filter((m) => m.user_id !== myId);
     const seen = new Set<string>();
-    const ordered: Member[] = [];
-    for (const m of [...recent, ...rest]) {
-      if (seen.has(m.user_id)) continue;
+    return [...recent, ...rest].filter((m) => {
+      if (seen.has(m.user_id)) return false;
       seen.add(m.user_id);
-      ordered.push(m);
-    }
-    return ordered;
-  }, [companions, members, myId, recentCompanionIds]);
+      return true;
+    });
+  }, [members, myId, recentCompanionIds]);
 
-  function addCompanion() {
-    if (companions.length >= MAX_COMPANIONS) return;
-    const next = companionCandidates[0];
-    if (!next) return;
-    setCompanions((prev) => [...prev, next.user_id]);
-    setActiveScoreUser(next.user_id);
+  function close() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/record" as Href);
   }
 
-  function onPadKey(key: (typeof PAD_KEYS)[number]) {
+  function changeHoles(next: 9 | 18) {
+    setHoles(next);
+    setPar(defaultPar(next));
+  }
+
+  function toggleCompanion(id: string) {
+    if (companions.includes(id)) {
+      setCompanions((prev) => prev.filter((c) => c !== id));
+      setGrossByUser(({ [id]: _drop, ...rest }) => rest);
+      if (activeScoreUser === id) setActiveScoreUser(myId);
+      return;
+    }
+    if (companions.length >= MAX_COMPANIONS) return;
+    setCompanions((prev) => [...prev, id]);
+  }
+
+  function pickScoreUser(id: string) {
+    setActiveScoreUser((cur) => (cur === id ? myId : id));
+  }
+
+  function onPadKey(key: PadKey) {
     if (!activeScoreUser) return;
-    if (key === 'hole') {
+    if (key === "hole") {
       setShowHoles((v) => !v);
       return;
     }
-    if (key === 'clear') {
-      setGrossByUser((prev) => ({ ...prev, [activeScoreUser]: '' }));
+    if (key === "clear") {
+      setGrossByUser((prev) => ({ ...prev, [activeScoreUser]: "" }));
       return;
     }
     setGrossByUser((prev) => {
-      const cur = prev[activeScoreUser] ?? '';
+      const cur = prev[activeScoreUser] ?? "";
       if (cur.length >= 3) return prev;
       return { ...prev, [activeScoreUser]: `${cur}${key}` };
     });
@@ -188,13 +208,16 @@ export function GolfInputScreen() {
     if (!row?.length) return;
     const sum = row.reduce((a, b) => a + b, 0);
     if (sum > 0) setGrossByUser((prev) => ({ ...prev, [activeScoreUser]: String(sum) }));
-  }, [holeByUser, showHoles, activeScoreUser, holes]);
+  }, [holeByUser, showHoles, activeScoreUser]);
 
   async function persistRecent() {
     if (!clubId) return;
     const course = courseName.trim();
     if (course) {
-      const nextCourses = [course, ...recentCourses.filter((c) => c !== course)].slice(0, MAX_RECENT_COURSES);
+      const nextCourses = [course, ...recentCourses.filter((c) => c !== course)].slice(
+        0,
+        MAX_RECENT_COURSES,
+      );
       setRecentCourses(nextCourses);
       await keyValueStore.setItem(coursesKey(clubId), JSON.stringify(nextCourses));
     }
@@ -207,13 +230,18 @@ export function GolfInputScreen() {
   }
 
   async function onSave() {
-    if (!clubId || !myId || !validation.ok) return;
+    if (busy) return;
+    if (!validation.ok) {
+      setError(t(`match.golf.reason.${validation.reason}`));
+      return;
+    }
+    if (!clubId || !myId) return;
     setBusy(true);
     setError(null);
     try {
       const key = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}`;
       const scores = scoreTargets.map((user_id) => {
-        const gross = parseGross(grossByUser[user_id] ?? '')!;
+        const gross = parseGross(grossByUser[user_id] ?? "")!;
         const hole_scores = holeByUser[user_id];
         const hasHoles = hole_scores?.some((n) => n > 0);
         return {
@@ -229,273 +257,500 @@ export function GolfInputScreen() {
         round_kind: roundKind,
         course_name: courseName.trim(),
         holes,
-        par: Number(par),
+        par,
         scores,
-        local_rules_applied: mulligan ? [{ rule_id: 'mulligan', value: true }] : [],
+        local_rules_applied: mulligan ? [{ rule_id: "mulligan", value: true }] : [],
         idempotency_key: key,
       });
       await persistRecent();
       setSubmittedId(matchId);
     } catch (e) {
-      if (e instanceof Error && e.name === 'VALIDATION_FAILED') {
-        setError(t('match.golf.validationFailed'));
-      } else {
-        setError(t('match.golf.error'));
-      }
+      setError(
+        e instanceof Error && e.name === "VALIDATION_FAILED"
+          ? t("match.golf.validationFailed")
+          : t("match.golf.error"),
+      );
     } finally {
       setBusy(false);
     }
   }
 
-  const inputStyle = {
-    borderWidth: 1,
-    borderColor: theme.colors.lineStrong,
-    backgroundColor: theme.colors.surface,
-    color: theme.colors.ink,
-    fontFamily: fontFamily.regular,
-    minHeight: theme.size.touchMin,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.space[3],
-  } as const;
+  const header = (
+    <ScreenHeader
+      title={t("match.golf.title")}
+      leading={{ kind: "close", label: t("match.golf.close"), onPress: close }}
+      trailing={{
+        label: t("match.golf.rules"),
+        accessibilityLabel: t("match.golf.rulesSheet.title"),
+        onPress: () => setSheet("rules"),
+      }}
+    />
+  );
 
   if (submittedId) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.space[4], gap: theme.space[3] }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-          {t('match.golf.pendingTitle')}
-        </Text>
-        <Banner tone="info" message={t('match.golf.pendingBody')} />
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+        {header}
+        <View style={{ flex: 1, padding: theme.space[4], gap: theme.space[3] }}>
+          <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+            {t("match.golf.pendingTitle")}
+          </Text>
+          <Banner
+            tone="info"
+            message={
+              companions.length > 0 ? t("match.golf.pendingBody") : t("match.golf.savedSolo")
+            }
+          />
+        </View>
         <BottomActionBar
           actions={[
-            { label: t('match.golf.viewMatch'), onPress: () => router.replace(`/match/${submittedId}`), variant: 'primary' },
-            { label: t('match.golf.backToRecord'), onPress: () => router.replace('/record'), variant: 'secondary' },
+            {
+              label: t("match.golf.viewMatch"),
+              onPress: () => router.replace(`/match/${submittedId}` as Href),
+              variant: "primary",
+            },
+            {
+              label: t("match.golf.backToRecord"),
+              onPress: () => router.replace("/record" as Href),
+              variant: "secondary",
+            },
           ]}
         />
       </View>
     );
   }
 
+  const activeIsMe = activeScoreUser === myId;
+  const scoreLabel = activeIsMe
+    ? t("match.golf.myScore")
+    : t("match.golf.scoreOf", { name: memberName(activeScoreUser ?? "") });
+  const padCell = {
+    flex: 1,
+    minHeight: theme.size.buttonLg,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  } as const;
+  const stepButton = {
+    width: theme.size.touchMin,
+    height: theme.size.touchMin,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.surfaceAlt,
+    alignItems: "center",
+    justifyContent: "center",
+  } as const;
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      {header}
       <ScrollView
-        contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], paddingBottom: theme.space[8] * 4 }}
+        contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-          {t('match.golf.title')}
-        </Text>
-        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('match.golf.ruleBanner')}</Text>
         {error ? <Banner tone="danger" message={error} /> : null}
-        {!validation.ok && validation.reason !== 'noClub' ? (
-          <Banner tone="warning" message={t(`match.golf.reason.${validation.reason}`)} />
-        ) : null}
 
         <SegmentedControl
-          accessibilityLabel={t('match.golf.roundKind')}
+          accessibilityLabel={t("match.golf.roundKind")}
           value={roundKind}
-          onChange={(v) => setRoundKind(v as 'screen' | 'field')}
+          onChange={(v) => setRoundKind(v as "screen" | "field")}
           options={[
-            { value: 'screen', label: t('match.golf.kind.screen') },
-            { value: 'field', label: t('match.golf.kind.field') },
+            { value: "screen", label: t("match.golf.kind.screen") },
+            { value: "field", label: t("match.golf.kind.field") },
           ]}
         />
 
-        <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('match.golf.course')}</Text>
         <TextInput
           value={courseName}
           onChangeText={setCourseName}
-          accessibilityLabel={t('match.golf.course')}
-          placeholder={t('match.golf.coursePlaceholder')}
+          accessibilityLabel={t("match.golf.course")}
+          placeholder={t("match.golf.coursePlaceholder")}
           placeholderTextColor={theme.colors.inkMuted}
-          style={inputStyle}
+          style={{
+            ...theme.text.body,
+            borderWidth: 1,
+            borderColor: theme.colors.lineStrong,
+            backgroundColor: theme.colors.surface,
+            color: theme.colors.ink,
+            minHeight: theme.size.buttonLg,
+            borderRadius: theme.radius.md,
+            paddingHorizontal: theme.space[4],
+          }}
         />
         {recentCourses.length > 0 ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+          <View
+            accessibilityLabel={t("match.golf.recentCourses")}
+            style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}
+          >
             {recentCourses.map((c) => (
-              <Chip key={c} label={c} selected={courseName === c} onPress={() => setCourseName(c)} />
+              <Chip
+                key={c}
+                label={c}
+                selected={courseName === c}
+                onPress={() => setCourseName(c)}
+              />
             ))}
           </View>
         ) : null}
 
-        <SegmentedControl
-          accessibilityLabel={t('match.golf.holesLabel')}
-          value={String(holes)}
-          onChange={(v) => setHoles(Number(v) as 9 | 18)}
-          options={[
-            { value: '18', label: t('match.golf.holes.18') },
-            { value: '9', label: t('match.golf.holes.9') },
-          ]}
-        />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
+          <View
+            accessibilityLabel={t("match.golf.holesLabel")}
+            style={{
+              flexDirection: "row",
+              padding: theme.space[1],
+              borderRadius: theme.radius.pill,
+              backgroundColor: theme.colors.surfaceAlt,
+            }}
+          >
+            {([18, 9] as const).map((n) => {
+              const selected = holes === n;
+              return (
+                <Pressable
+                  key={n}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(`match.golf.holes.${n}`)}
+                  accessibilityState={{ selected }}
+                  {...ariaPressed(selected)}
+                  onPress={() => changeHoles(n)}
+                  style={{
+                    minHeight: theme.size.touchMin - theme.space[2],
+                    paddingHorizontal: theme.space[4],
+                    justifyContent: "center",
+                    borderRadius: theme.radius.pill,
+                    backgroundColor: selected ? theme.colors.surface : "transparent",
+                  }}
+                >
+                  <Text
+                    style={{
+                      ...theme.text.label,
+                      color: selected ? theme.colors.ink : theme.colors.inkMuted,
+                    }}
+                  >
+                    {t(`match.golf.holes.${n}`)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("match.golf.parButton", { n: par })}
+            onPress={() => setSheet("par")}
+            style={{
+              flex: 1,
+              minHeight: theme.size.touchMin,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              gap: theme.space[1],
+            }}
+          >
+            <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+              {t("match.golf.parInline")}
+            </Text>
+            <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+              {t("match.golf.parValue", { n: par })}
+            </Text>
+          </Pressable>
+        </View>
 
-        <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('match.golf.par')}</Text>
-        <TextInput
-          value={par}
-          onChangeText={setPar}
-          accessibilityLabel={t('match.golf.par')}
-          keyboardType="number-pad"
-          style={inputStyle}
-        />
-
-        <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('match.golf.companions')}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-          {myId ? (
-            <Chip label={t('match.golf.me')} selected={activeScoreUser === myId} onPress={() => setActiveScoreUser(myId)} />
-          ) : null}
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: theme.space[2],
+          }}
+        >
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {t("match.golf.companions")}
+          </Text>
           {companions.map((id) => (
             <Chip
               key={id}
               label={memberName(id)}
+              accessibilityLabel={t("match.golf.companionChip", { name: memberName(id) })}
               selected={activeScoreUser === id}
-              onPress={() => setActiveScoreUser(id)}
+              onPress={() => pickScoreUser(id)}
             />
           ))}
-          {companions.length < MAX_COMPANIONS ? (
-            <Chip label={t('match.golf.addCompanion')} dashed onPress={addCompanion} />
-          ) : null}
+          <Chip
+            label={t("match.golf.addCompanion")}
+            accessibilityLabel={t("match.golf.companionSheet.title")}
+            dashed
+            onPress={() => setSheet("companions")}
+          />
         </View>
-        {companions.length === 0 ? (
-          <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('match.golf.soloHint')}</Text>
-        ) : (
-          <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('match.golf.companionScoresHint')}</Text>
-        )}
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+          {companions.length === 0 ? t("match.golf.soloHint") : t("match.golf.companionScoresHint")}
+        </Text>
 
-        <Card>
-          <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>{t('match.golf.myScore')}</Text>
-          <Text style={{ fontFamily: fontFamily.bold, fontSize: theme.text.display.fontSize, color: theme.colors.ink }}>
-            {activeGross || '—'}
+        <View
+          accessible
+          accessibilityRole="summary"
+          accessibilityLabel={[scoreLabel, activeGross || t("match.golf.noScore"), vsPar]
+            .filter(Boolean)
+            .join(", ")}
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            padding: theme.space[4],
+            borderRadius: theme.radius.lg,
+            backgroundColor: theme.colors.surface,
+          }}
+        >
+          <Text
+            style={{
+              ...theme.text.label,
+              color: activeIsMe ? theme.colors.ink : theme.colors.brandText,
+            }}
+          >
+            {scoreLabel}
           </Text>
-          {vsPar ? (
-            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.brandText }}>{vsPar}</Text>
-          ) : null}
-          {grossInvalid ? (
-            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.danger }}>{t('match.golf.grossRange')}</Text>
-          ) : null}
-        </Card>
+          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: theme.space[1] }}>
+            <Text style={{ ...theme.text.score, color: theme.colors.ink }}>
+              {activeGross || "—"}
+            </Text>
+            {vsPar ? (
+              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{vsPar}</Text>
+            ) : null}
+          </View>
+        </View>
+        {grossInvalid ? (
+          <Text style={{ ...theme.text.caption, color: theme.colors.danger }}>
+            {t("match.golf.grossRange")}
+          </Text>
+        ) : null}
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-          {(['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const).map((d) => (
-            <Pressable
-              key={d}
-              accessibilityRole="button"
-              accessibilityLabel={d}
-              onPress={() => onPadKey(d)}
-              style={{
-                width: '30%',
-                minHeight: theme.size.touchMin,
-                borderRadius: theme.radius.md,
-                backgroundColor: theme.colors.surface,
-                borderWidth: 1,
-                borderColor: theme.colors.line,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>{d}</Text>
-            </Pressable>
+        <View style={{ gap: theme.space[2] }}>
+          {PAD_ROWS.map((row) => (
+            <View key={row.join()} style={{ flexDirection: "row", gap: theme.space[2] }}>
+              {row.map((key) => {
+                const label =
+                  key === "clear"
+                    ? t("match.golf.padClear")
+                    : key === "hole"
+                      ? t("match.golf.padHoles")
+                      : key;
+                const on = key === "hole" && showHoles;
+                return (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={key === "hole" ? { expanded: showHoles } : undefined}
+                    onPress={() => onPadKey(key)}
+                    style={{
+                      ...padCell,
+                      backgroundColor: on ? theme.colors.brandSoft : theme.colors.surface,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        ...theme.text.heading,
+                        fontFamily: fontFamily.bold,
+                        color: on ? theme.colors.brandText : theme.colors.ink,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           ))}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('match.golf.padClear')}
-            onPress={() => onPadKey('clear')}
-            style={{
-              width: '30%',
-              minHeight: theme.size.touchMin,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.colors.surface,
-              borderWidth: 1,
-              borderColor: theme.colors.line,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('match.golf.padClear')}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="0"
-            onPress={() => onPadKey('0')}
-            style={{
-              width: '30%',
-              minHeight: theme.size.touchMin,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.colors.surface,
-              borderWidth: 1,
-              borderColor: theme.colors.line,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>0</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('match.golf.padHoles')}
-            onPress={() => onPadKey('hole')}
-            style={{
-              width: '30%',
-              minHeight: theme.size.touchMin,
-              borderRadius: theme.radius.md,
-              backgroundColor: showHoles ? theme.colors.brandSoft : theme.colors.surface,
-              borderWidth: 1,
-              borderColor: showHoles ? theme.colors.brand : theme.colors.line,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>{t('match.golf.padHoles')}</Text>
-          </Pressable>
         </View>
 
         {showHoles && activeScoreUser ? (
-          <View style={{ gap: theme.space[2] }}>
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('match.golf.holeByHole')}</Text>
-            {Array.from({ length: holes }, (_, i) => (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
-                <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.ink, width: 56 }}>
-                  {t('match.golf.hole', { n: i + 1 })}
-                </Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="-" onPress={() => bumpHole(activeScoreUser, i, -1)}>
-                  <Text style={{ fontFamily: fontFamily.bold, fontSize: 24, color: theme.colors.brandText }}>−</Text>
-                </Pressable>
-                <Text style={{ fontFamily: fontFamily.bold, minWidth: 28, textAlign: 'center', color: theme.colors.ink }}>
-                  {holeByUser[activeScoreUser]?.[i] ?? 0}
-                </Text>
-                <Pressable accessibilityRole="button" accessibilityLabel="+" onPress={() => bumpHole(activeScoreUser, i, 1)}>
-                  <Text style={{ fontFamily: fontFamily.bold, fontSize: 24, color: theme.colors.brandText }}>+</Text>
-                </Pressable>
-              </View>
-            ))}
+          <View
+            style={{
+              gap: theme.space[1],
+              padding: theme.space[4],
+              borderRadius: theme.radius.lg,
+              backgroundColor: theme.colors.surface,
+            }}
+          >
+            <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+              {t("match.golf.holeByHole")}
+            </Text>
+            {Array.from({ length: holes }, (_, i) => {
+              const hole = t("match.golf.hole", { n: i + 1 });
+              const value = holeByUser[activeScoreUser]?.[i] ?? 0;
+              return (
+                <View
+                  key={i}
+                  style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}
+                >
+                  <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
+                    {hole}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("match.golf.holeMinus", { hole })}
+                    onPress={() => bumpHole(activeScoreUser, i, -1)}
+                    style={stepButton}
+                  >
+                    <Text style={{ ...theme.text.title, color: theme.colors.brandText }}>−</Text>
+                  </Pressable>
+                  <Text
+                    style={{
+                      ...theme.text.label,
+                      minWidth: theme.space[8],
+                      textAlign: "center",
+                      color: theme.colors.ink,
+                    }}
+                  >
+                    {value}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("match.golf.holePlus", { hole })}
+                    onPress={() => bumpHole(activeScoreUser, i, 1)}
+                    style={stepButton}
+                  >
+                    <Text style={{ ...theme.text.title, color: theme.colors.brandText }}>+</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
           </View>
         ) : null}
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flex: 1, paddingRight: theme.space[2] }}>
-            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.ink }}>{t('match.golf.mulligan')}</Text>
-            <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('match.golf.mulliganHint')}</Text>
-          </View>
-          <Toggle value={mulligan} onValueChange={setMulligan} accessibilityLabel={t('match.golf.mulligan')} />
-        </View>
       </ScrollView>
 
       <BottomActionBar
-        hint={
-          validation.ok
-            ? companions.length > 0
-              ? t('match.golf.saveAndRequest')
-              : t('match.golf.saveSolo')
-            : t('match.golf.fixHint')
-        }
         actions={[
           {
-            label: busy ? '…' : t('match.golf.saveAndRequest'),
-            onPress: () => {
-              if (!validation.ok || busy) return;
-              void onSave();
-            },
-            variant: 'primary',
+            label: busy
+              ? t("match.golf.saving")
+              : companions.length > 0
+                ? t("match.golf.saveAndRequest")
+                : t("match.golf.saveOnly"),
+            onPress: () => void onSave(),
+            variant: "primary",
+            disabled: busy,
           },
         ]}
-      />
+      >
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={t("match.golf.mulligan")}
+          accessibilityHint={t("match.golf.mulliganHint")}
+          accessibilityState={{ checked: mulligan }}
+          aria-checked={mulligan}
+          onPress={() => setMulligan((v) => !v)}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: theme.space[3],
+            minHeight: theme.size.touchMin,
+          }}
+        >
+          <View
+            style={{
+              width: theme.space[6],
+              height: theme.space[6],
+              borderRadius: theme.radius.sm,
+              borderWidth: mulligan ? 0 : 2,
+              borderColor: theme.colors.lineStrong,
+              backgroundColor: mulligan ? theme.colors.brand : theme.colors.surface,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {mulligan ? <LineIcon name="check" color={theme.colors.onBrand} /> : null}
+          </View>
+          <Text style={{ ...theme.text.body, color: theme.colors.ink }}>
+            {t("match.golf.mulligan")}
+          </Text>
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {t("match.golf.clubRule")}
+          </Text>
+        </Pressable>
+      </BottomActionBar>
+
+      <BottomSheet
+        visible={sheet === "rules"}
+        title={t("match.golf.rulesSheet.title")}
+        closeLabel={t("match.golf.close")}
+        onClose={() => setSheet(null)}
+      >
+        <View>
+          <ListRow
+            title={t("match.golf.rulesSheet.confirm")}
+            subtitle={t("match.golf.ruleBanner")}
+          />
+          <ListRow title={t("match.golf.mulligan")} subtitle={t("match.golf.mulliganHint")} />
+          <ListRow title={t("match.golf.rulesSheet.range")} subtitle={t("match.golf.grossRange")} />
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={sheet === "par"}
+        title={t("match.golf.par")}
+        closeLabel={t("match.golf.close")}
+        onClose={() => setSheet(null)}
+      >
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: theme.space[6],
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("match.golf.parMinus")}
+            onPress={() => setPar((p) => Math.max(PAR_MIN, p - 1))}
+            style={stepButton}
+          >
+            <Text style={{ ...theme.text.title, color: theme.colors.brandText }}>−</Text>
+          </Pressable>
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{ ...theme.text.display, color: theme.colors.ink }}
+          >
+            {t("match.golf.parValue", { n: par })}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("match.golf.parPlus")}
+            onPress={() => setPar((p) => Math.min(PAR_MAX, p + 1))}
+            style={stepButton}
+          >
+            <Text style={{ ...theme.text.title, color: theme.colors.brandText }}>+</Text>
+          </Pressable>
+        </View>
+      </BottomSheet>
+
+      <BottomSheet
+        visible={sheet === "companions"}
+        title={t("match.golf.companionSheet.title")}
+        closeLabel={t("match.golf.close")}
+        onClose={() => setSheet(null)}
+      >
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+          {t("match.golf.companionSheet.hint", { max: MAX_COMPANIONS })}
+        </Text>
+        {companionCandidates.length === 0 ? (
+          <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+            {t("match.golf.companionSheet.empty")}
+          </Text>
+        ) : (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
+            {companionCandidates.map((m) => (
+              <Chip
+                key={m.user_id}
+                label={m.name}
+                selected={companions.includes(m.user_id)}
+                onPress={() => toggleCompanion(m.user_id)}
+              />
+            ))}
+          </View>
+        )}
+      </BottomSheet>
     </View>
   );
 }

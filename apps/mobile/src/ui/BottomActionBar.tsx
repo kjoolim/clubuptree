@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -19,9 +20,11 @@ type Props = {
   /** 버튼 위 결과 문장 (목업 EventDetail "참석으로 응답했어요"). success면 체크 아이콘 */
   status?: { text: string; tone: "success" | "warning" | "muted" };
   actions: Action[];
+  /** 버튼 위 선택 영역 (목업 GolfInput 멀리건 체크) */
+  children?: ReactNode;
 };
 
-export function BottomActionBar({ hint, status, actions }: Props) {
+export function BottomActionBar({ hint, status, actions, children }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -49,7 +52,9 @@ export function BottomActionBar({ hint, status, actions }: Props) {
           accessibilityLiveRegion="polite"
           style={{ flexDirection: "row", alignItems: "center", gap: theme.space[1] }}
         >
-          {status.tone === "success" ? <LineIcon name="check" color={theme.colors.success} /> : null}
+          {status.tone === "success" ? (
+            <LineIcon name="check" color={theme.colors.success} />
+          ) : null}
           <Text
             style={{
               ...(status.tone === "muted" ? theme.text.caption : theme.text.label),
@@ -66,6 +71,7 @@ export function BottomActionBar({ hint, status, actions }: Props) {
           </Text>
         </View>
       ) : null}
+      {children}
       <View style={{ flexDirection: "row", gap: theme.space[2] }}>
         {actions.map((action, index) => (
           <View key={`${action.label}-${index}`} style={{ flex: 1 }}>
