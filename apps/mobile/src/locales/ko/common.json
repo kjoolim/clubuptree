@@ -168,25 +168,11 @@
       "error": "설정을 불러오지 못했어요",
       "operationMode": "운영 방식",
       "readonlyShare": "회원 공개 범위",
-      "shareNone": "없음",
-      "shareCards": "결과 카드",
-      "shareLink": "읽기 링크",
       "joinMode": "가입 방식",
-      "joinAuto": "자동 가입",
-      "joinApproval": "승인제",
-      "invitePolicy": "초대 권한",
-      "inviteAdmins": "운영진만",
-      "inviteAll": "회원 모두",
-      "visibility": "클럽 공개 범위",
-      "visibilityP2": "P2 — 공개 클럽 검색은 이후 티켓",
-      "shortcuts": "바로가기",
-      "shortcutTitles": "직책·임기 (T-120)",
-      "shortcutHandicap": "핸디 정책 (T-046)",
-      "shortcutAwards": "시상 항목 (T-047)",
-      "shortcutSponsorship": "찬조 공개 (T-028)",
-      "shortcutHint": "각 항목은 해당 티켓에서 연결됩니다",
+      "invitePolicy": "초대할 수 있는 사람",
+      "visibility": "클럽 찾기에 공개",
       "golfStart": {
-        "title": "골프 출발 기본값",
+        "title": "골프 티오프 기본값",
         "interval": "티 간격",
         "intervalLess": "티 간격 1분 줄이기",
         "intervalMore": "티 간격 1분 늘리기",
@@ -198,16 +184,108 @@
         "splitHint": "{{n}}조 이상이면 {{out}}·{{in}}에서 같은 시각에 함께 출발해요. 조편성 화면에서 일정마다 바꿀 수 있어요",
         "courses": "코스 이름",
         "course1": "첫 번째 코스 이름",
-        "course2": "두 번째 코스 이름"
+        "course2": "두 번째 코스 이름",
+        "summary": "{{n}}분 간격 · {{out}}/{{in}}"
       },
       "visibilityValue": {
         "private": "비공개",
         "public": "공개"
       },
       "places": "장소 관리",
-      "placesHint": "자주 쓰는 장소와 기본 장소",
-      "series": "반복 일정",
-      "seriesHint": "규칙·다음 날짜·남은 횟수"
+      "series": "반복 일정·연간 일정표",
+      "close": "닫기",
+      "nameEmblem": "이름·엠블럼·소개",
+      "sportRegion": "종목·지역",
+      "termTitles": "임기·직책",
+      "titleCount": "직책 {{count}}개",
+      "requireRealName": "실명 필수",
+      "teamMaking": "편 짤 수 있는 사람",
+      "jokguRules": "세트 규칙",
+      "jokguRulesValue": "{{points}}점 · {{sets}}세트 먼저",
+      "autoConfirm": "경기 자동 확정",
+      "hours": "{{count}}시간 뒤",
+      "handicap": "핸디캡 규칙",
+      "awards": "시상 항목",
+      "localRules": "로컬 규칙",
+      "countItems": "{{count}}개",
+      "countPlaces": "{{count}}곳",
+      "placesDefault": "기본 {{name}}",
+      "footer": "바꾼 설정은 바로 저장돼요. 지난 기록은 바뀌지 않아요.",
+      "groups": {
+        "basic": "기본 정보",
+        "operation": "운영",
+        "join": "가입·초대",
+        "events": "일정",
+        "games": "경기·시상"
+      },
+      "values": {
+        "operation_mode": {
+          "invite": "초대 운영",
+          "roster": "명부 운영"
+        },
+        "readonly_share": {
+          "none": "공유 안 함",
+          "cards": "카드만 공유",
+          "link": "읽기 링크 공유"
+        },
+        "join_mode": {
+          "auto": "바로 가입",
+          "approval": "운영진 승인"
+        },
+        "invite_policy": {
+          "admins_only": "운영진만",
+          "all_members": "회원 모두"
+        },
+        "require_real_name": {
+          "false": "안 받아요",
+          "true": "실명만 받아요"
+        },
+        "team_making_policy": {
+          "admins_only": "운영진만",
+          "admins_and_facilitators": "운영진·진행자",
+          "all_members": "회원 모두"
+        }
+      },
+      "placesNone": "아직 없어요"
+    },
+    "menu": {
+      "soon": "준비 중",
+      "error": "클럽 정보를 불러오지 못했어요. 잠시 후 다시 열어 주세요",
+      "memberCount": "회원 {{count}}명",
+      "invite": "회원 초대하기",
+      "inviteLink": "초대 ›",
+      "gathering": "모임",
+      "admin": "운영 · 운영진만 보여요",
+      "me": "나",
+      "tiles": {
+        "events": "일정",
+        "notices": "공지",
+        "members": "회원",
+        "album": "앨범",
+        "rules": "규칙",
+        "bylaws": "회칙",
+        "awards": "시상 기록",
+        "dues": "내 회비"
+      },
+      "tileMarks": {
+        "events": "일",
+        "notices": "공",
+        "members": "회",
+        "album": "앨",
+        "rules": "규",
+        "bylaws": "칙",
+        "awards": "상",
+        "dues": "₩"
+      },
+      "manageMembers": "회원 관리 · 가입 승인",
+      "manageMembersPending": "회원 관리 · 가입 승인, 승인 대기 {{count}}명",
+      "roster": "명부 회원 · 계정 연결",
+      "duesLedger": "회비 장부",
+      "sponsorships": "찬조 내역",
+      "settings": "클럽 설정",
+      "displayName": "이 클럽에서 쓰는 이름",
+      "switchClub": "다른 클럽으로 바꾸기 · 새 클럽",
+      "leave": "클럽 나가기 · 운영 넘기기"
     }
   },
   "invites": {
@@ -1396,6 +1474,31 @@
       "create": "일정 만들기",
       "open": "{{title}} 일정 보기",
       "rsvpFailed": "응답을 보내지 못했어요. 다시 눌러 주세요"
+    },
+    "setup": {
+      "title": "클럽을 시작해 볼까요?",
+      "progress": "{{total}}단계 중 {{done}}단계 끝 · 다 하면 사라져요",
+      "progressLabel": "{{total}}단계 중 {{done}}단계 끝",
+      "close": "닫기",
+      "doneLabel": "{{step}}, 끝났어요",
+      "steps": {
+        "club": {
+          "title": "클럽 만들기",
+          "hint": ""
+        },
+        "place": {
+          "title": "기본 장소 등록",
+          "hint": "일정 만들 때 자동으로 들어가요"
+        },
+        "event": {
+          "title": "첫 일정 만들기",
+          "hint": "월례회는 1년치를 한 번에"
+        },
+        "members": {
+          "title": "회원 초대 · 명부 등록",
+          "hint": "카톡으로 링크 보내기"
+        }
+      }
     }
   },
   "me": {

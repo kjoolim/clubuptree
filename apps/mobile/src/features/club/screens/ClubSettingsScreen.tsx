@@ -1,64 +1,127 @@
-import { router, type Href } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { router, useFocusEffect, type Href } from "expo-router";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, Text, View } from "react-native";
 
-import { getSupabase } from '../../../lib/supabase/client';
-import { Banner } from '../../../ui/Banner';
-import { Button } from '../../../ui/Button';
-import { ListRow } from '../../../ui/ListRow';
-import { SegmentedControl } from '../../../ui/SegmentedControl';
-import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
-import { useClubStore } from '../clubStore';
-import { GolfStartSettings } from '../components/GolfStartSettings';
+import { Banner } from "../../../ui/Banner";
+import { BottomSheet } from "../../../ui/BottomSheet";
+import { LineIcon } from "../../../ui/LineIcon";
+import { MenuRow, MenuSection } from "../../../ui/MenuList";
+import { ScrollScreen } from "../../../ui/ScrollScreen";
+import { useTheme } from "../../../ui/theme";
+import { listAwardTypes } from "../../awards/api";
+import { listSeries } from "../../events/api";
+import { listPlaces } from "../../places/api";
+import { activePlaces, defaultPlace } from "../../places/placeView";
+import { getGolfStartDefaults, type GolfStartDefaults } from "../api";
+import { useClubStore } from "../clubStore";
+import { GolfStartSettings } from "../components/GolfStartSettings";
+import {
+  getClubSettingsOverview,
+  updateClubSettings,
+  type ClubSettingsOverview,
+  type ClubSettingsPatch,
+  type ClubSettingsRow,
+} from "../settingsApi";
 
-type Settings = {
-  join_mode: string;
-  invite_policy: string;
-  require_real_name: boolean;
-  visibility: string;
-  operation_mode: string;
-  readonly_share: string;
-  auto_confirm_hours: number;
-  team_making_policy: string;
+type ChoiceKey = keyof Required<ClubSettingsPatch>;
+
+/** 줄을 누르면 고르는 설정과 선택지 (값 → 문구 키) */
+const CHOICES: { [K in ChoiceKey]: { title: string; options: ClubSettingsRow[K][] } } = {
+  operation_mode: { title: "operationMode", options: ["invite", "roster"] },
+  readonly_share: { title: "readonlyShare", options: ["none", "cards", "link"] },
+  join_mode: { title: "joinMode", options: ["auto", "approval"] },
+  invite_policy: { title: "invitePolicy", options: ["admins_only", "all_members"] },
+  require_real_name: { title: "requireRealName", options: [false, true] },
+  team_making_policy: {
+    title: "teamMaking",
+    options: ["admins_only", "admins_and_facilitators", "all_members"],
+  },
 };
 
+type Extras = {
+  places: string | null;
+  seriesCount: number | null;
+  awardCount: number | null;
+  golf: GolfStartDefaults | null;
+};
+
+/** SCR-424 클럽 설정 — 목업 ClubSettings (T-007b ②): 고정 헤더 + 묶음별 줄 목록, 줄 오른쪽에 지금 값 */
 export function ClubSettingsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { activeClubId } = useClubStore();
-  const isGolf = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.sport === 'golf');
-  const [settings, setSettings] = useState<Settings | null>(null);
+  const [overview, setOverview] = useState<ClubSettingsOverview | null>(null);
+  const [extras, setExtras] = useState<Extras>({
+    places: null,
+    seriesCount: null,
+    awardCount: null,
+    golf: null,
+  });
   const [error, setError] = useState(false);
+  const [sheet, setSheet] = useState<ChoiceKey | "golfStart" | null>(null);
   const [busy, setBusy] = useState(false);
   const onGolfError = useCallback(() => setError(true), []);
 
-  useEffect(() => {
-    if (!activeClubId) return;
-    void getSupabase()
-      .from('club_settings')
-      .select(
-        'join_mode,invite_policy,require_real_name,visibility,operation_mode,readonly_share,auto_confirm_hours,team_making_policy',
-      )
-      .eq('club_id', activeClubId)
-      .single()
-      .then(({ data, error: err }) => {
-        if (err || !data) setError(true);
-        else setSettings(data as Settings);
-      });
-  }, [activeClubId]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!activeClubId) return;
+      let alive = true;
+      const keep =
+        <T,>(apply: (value: T) => void) =>
+        (value: T) => {
+          if (alive) apply(value);
+        };
+      getClubSettingsOverview(activeClubId)
+        .then(
+          keep((next: ClubSettingsOverview) => {
+            setOverview(next);
+            if (next.club.sport === "golf")
+              void getGolfStartDefaults(activeClubId)
+                .then(keep((golf: GolfStartDefaults) => setExtras((e) => ({ ...e, golf }))))
+                .catch(() => undefined);
+          }),
+        )
+        .catch(keep(() => setError(true)));
+      listPlaces(activeClubId)
+        .then(
+          keep((rows: Awaited<ReturnType<typeof listPlaces>>) => {
+            const active = activePlaces(rows);
+            const home = defaultPlace(rows);
+            const places = home
+              ? t("club.settings.placesDefault", { name: home.name })
+              : active.length > 0
+                ? t("club.settings.countPlaces", { count: active.length })
+                : t("club.settings.placesNone");
+            setExtras((e) => ({ ...e, places }));
+          }),
+        )
+        .catch(() => undefined);
+      listSeries(activeClubId, new Date())
+        .then(keep((rows: unknown[]) => setExtras((e) => ({ ...e, seriesCount: rows.length }))))
+        .catch(() => undefined);
+      listAwardTypes(activeClubId)
+        .then(
+          keep((rows: { active: boolean }[]) =>
+            setExtras((e) => ({ ...e, awardCount: rows.filter((r) => r.active).length })),
+          ),
+        )
+        .catch(() => undefined);
+      return () => {
+        alive = false;
+      };
+    }, [activeClubId, t]),
+  );
 
-  async function patch(next: Partial<Settings>) {
-    if (!activeClubId) return;
+  async function choose<K extends ChoiceKey>(key: K, value: ClubSettingsRow[K]) {
+    if (!activeClubId || !overview) return;
+    setSheet(null);
+    if (overview.settings[key] === value) return;
     setBusy(true);
+    setError(false);
     try {
-      const { data, error: err } = await getSupabase().rpc('update_club_settings', {
-        p_club_id: activeClubId,
-        p_patch: next,
-      });
-      if (err) throw err;
-      setSettings(data as Settings);
+      const settings = await updateClubSettings(activeClubId, { [key]: value });
+      setOverview({ ...overview, settings });
     } catch {
       setError(true);
     } finally {
@@ -66,93 +129,210 @@ export function ClubSettingsScreen() {
     }
   }
 
-  if (!settings) {
-    return (
-      <View style={{ flex: 1, padding: theme.space[4], backgroundColor: theme.colors.bg }}>
-        {error ? <Banner tone="danger" message={t('club.settings.error')} /> : null}
-      </View>
-    );
-  }
+  const s = overview?.settings;
+  const isGolf = overview?.club.sport === "golf";
+  const optionLabel = (key: ChoiceKey, value: unknown) =>
+    t(`club.settings.values.${key}.${String(value)}`);
+  const choiceRow = (key: ChoiceKey, last = false) => (
+    <MenuRow
+      title={t(`club.settings.${CHOICES[key].title}`)}
+      value={s ? optionLabel(key, s[key]) : undefined}
+      onPress={s && !busy ? () => setSheet(key) : undefined}
+      last={last}
+    />
+  );
+  const soon = t("club.menu.soon");
+  const go = (href: Href) => () => router.push(href);
+  const golf = extras.golf;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[4], backgroundColor: theme.colors.bg }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-        {t('club.settings.title')}
+    <ScrollScreen
+      title={t("club.settings.title")}
+      backLabel={t("me.back")}
+      fallbackHref={"/club" as Href}
+    >
+      {error ? <Banner tone="danger" message={t("club.settings.error")} /> : null}
+
+      <MenuSection title={t("club.settings.groups.basic")}>
+        <MenuRow
+          title={t("club.settings.nameEmblem")}
+          value={overview?.club.name}
+          soonLabel={soon}
+        />
+        <MenuRow
+          title={t("club.settings.sportRegion")}
+          value={
+            overview
+              ? [
+                  t(isGolf ? "club.create.sportGolf" : "club.create.sportJokgu"),
+                  overview.club.region,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : undefined
+          }
+          soonLabel={soon}
+          last
+        />
+      </MenuSection>
+
+      <MenuSection title={t("club.settings.groups.operation")}>
+        {choiceRow("operation_mode")}
+        <MenuRow
+          title={t("club.settings.termTitles")}
+          value={
+            overview
+              ? [overview.termName, t("club.settings.titleCount", { count: overview.titleCount })]
+                  .filter(Boolean)
+                  .join(" · ")
+              : undefined
+          }
+          soonLabel={soon}
+        />
+        {choiceRow("readonly_share", true)}
+      </MenuSection>
+
+      <MenuSection title={t("club.settings.groups.join")}>
+        {choiceRow("join_mode")}
+        {choiceRow("invite_policy")}
+        {choiceRow("require_real_name")}
+        <MenuRow
+          title={t("club.settings.visibility")}
+          value={s ? t(`club.settings.visibilityValue.${s.visibility}`) : undefined}
+          soonLabel={soon}
+          last
+        />
+      </MenuSection>
+
+      <MenuSection title={t("club.settings.groups.events")}>
+        <MenuRow
+          title={t("club.settings.places")}
+          value={extras.places ?? undefined}
+          onPress={go("/club/places")}
+        />
+        <MenuRow
+          title={t("club.settings.series")}
+          value={
+            extras.seriesCount == null
+              ? undefined
+              : t("club.settings.countItems", { count: extras.seriesCount })
+          }
+          onPress={go("/club/series")}
+          last={!isGolf}
+        />
+        {isGolf ? (
+          <MenuRow
+            title={t("club.settings.golfStart.title")}
+            value={
+              golf
+                ? t("club.settings.golfStart.summary", {
+                    n: golf.teeIntervalMin,
+                    out: golf.courseLabels[0],
+                    in: golf.courseLabels[1],
+                  })
+                : undefined
+            }
+            onPress={() => setSheet("golfStart")}
+            last
+          />
+        ) : null}
+      </MenuSection>
+
+      <MenuSection title={t("club.settings.groups.games")}>
+        {isGolf ? (
+          <MenuRow title={t("club.settings.handicap")} onPress={go("/club/handicap-policy")} />
+        ) : (
+          <>
+            <MenuRow
+              title={t("club.settings.jokguRules")}
+              value={
+                s
+                  ? t("club.settings.jokguRulesValue", {
+                      points: s.jokgu_points_per_set,
+                      sets: s.jokgu_sets_to_win,
+                    })
+                  : undefined
+              }
+              soonLabel={soon}
+            />
+            {choiceRow("team_making_policy")}
+          </>
+        )}
+        <MenuRow
+          title={t("club.settings.autoConfirm")}
+          value={s ? t("club.settings.hours", { count: s.auto_confirm_hours }) : undefined}
+          soonLabel={soon}
+        />
+        <MenuRow
+          title={t("club.settings.awards")}
+          value={
+            extras.awardCount == null
+              ? undefined
+              : t("club.settings.countItems", { count: extras.awardCount })
+          }
+          onPress={go("/club/awards")}
+        />
+        <MenuRow title={t("club.settings.localRules")} soonLabel={soon} last />
+      </MenuSection>
+
+      <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+        {t("club.settings.footer")}
       </Text>
-      {error ? <Banner tone="danger" message={t('club.settings.error')} /> : null}
 
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('club.settings.operationMode')}</Text>
-      <SegmentedControl
-        options={[
-          { value: 'invite', label: t('club.create.modeInvite') },
-          { value: 'roster', label: t('club.create.modeRoster') },
-        ]}
-        value={settings.operation_mode}
-        onChange={(v) => void patch({ operation_mode: v })}
-        accessibilityLabel={t('club.settings.operationMode')}
-      />
+      {(Object.keys(CHOICES) as ChoiceKey[]).map((key) => (
+        <BottomSheet
+          key={key}
+          visible={sheet === key}
+          title={t(`club.settings.${CHOICES[key].title}`)}
+          closeLabel={t("club.settings.close")}
+          onClose={() => setSheet(null)}
+        >
+          <View accessibilityRole="radiogroup">
+            {CHOICES[key].options.map((option, i) => {
+              const checked = s?.[key] === option;
+              const label = optionLabel(key, option);
+              return (
+                <Pressable
+                  key={String(option)}
+                  accessibilityRole="radio"
+                  accessibilityLabel={label}
+                  accessibilityState={{ checked }}
+                  aria-checked={checked}
+                  onPress={() => void choose(key, option as never)}
+                  style={{
+                    minHeight: theme.size.touchMin + theme.space[1],
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: theme.space[3],
+                    borderTopWidth: i === 0 ? 0 : 1,
+                    borderTopColor: theme.colors.line,
+                  }}
+                >
+                  <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
+                    {label}
+                  </Text>
+                  {checked ? <LineIcon name="check" color={theme.colors.brand} /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </BottomSheet>
+      ))}
 
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('club.settings.readonlyShare')}</Text>
-      <SegmentedControl
-        options={[
-          { value: 'none', label: t('club.settings.shareNone') },
-          { value: 'cards', label: t('club.settings.shareCards') },
-          { value: 'link', label: t('club.settings.shareLink') },
-        ]}
-        value={settings.readonly_share}
-        onChange={(v) => void patch({ readonly_share: v })}
-        accessibilityLabel={t('club.settings.readonlyShare')}
-      />
-
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('club.settings.joinMode')}</Text>
-      <SegmentedControl
-        options={[
-          { value: 'auto', label: t('club.settings.joinAuto') },
-          { value: 'approval', label: t('club.settings.joinApproval') },
-        ]}
-        value={settings.join_mode}
-        onChange={(v) => void patch({ join_mode: v })}
-        accessibilityLabel={t('club.settings.joinMode')}
-      />
-
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('club.settings.invitePolicy')}</Text>
-      <SegmentedControl
-        options={[
-          { value: 'admins_only', label: t('club.settings.inviteAdmins') },
-          { value: 'all_members', label: t('club.settings.inviteAll') },
-        ]}
-        value={settings.invite_policy}
-        onChange={(v) => void patch({ invite_policy: v })}
-        accessibilityLabel={t('club.settings.invitePolicy')}
-      />
-
-      <ListRow
-        title={t('club.settings.visibility')}
-        subtitle={t('club.settings.visibilityP2')}
-        value={t(`club.settings.visibilityValue.${settings.visibility === 'public' ? 'public' : 'private'}`)}
-      />
-
-      <ListRow
-        title={t('club.settings.places')}
-        subtitle={t('club.settings.placesHint')}
-        onPress={() => router.push('/club/places' as Href)}
-      />
-      <ListRow
-        title={t('club.settings.series')}
-        subtitle={t('club.settings.seriesHint')}
-        onPress={() => router.push('/club/series' as Href)}
-      />
-
-      {isGolf && activeClubId ? <GolfStartSettings clubId={activeClubId} onError={onGolfError} /> : null}
-
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('club.settings.shortcuts')}</Text>
-      <Button label={t('club.settings.shortcutTitles')} disabled variant="secondary" accessibilityLabel={t('club.settings.shortcutTitles')} />
-      <Button label={t('club.settings.shortcutHandicap')} disabled variant="secondary" accessibilityLabel={t('club.settings.shortcutHandicap')} />
-      <Button label={t('club.settings.shortcutAwards')} disabled variant="secondary" accessibilityLabel={t('club.settings.shortcutAwards')} />
-      <Button label={t('club.settings.shortcutSponsorship')} disabled variant="secondary" accessibilityLabel={t('club.settings.shortcutSponsorship')} />
-      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-        {busy ? '…' : t('club.settings.shortcutHint')}
-      </Text>
-    </ScrollView>
+      {isGolf && activeClubId ? (
+        <BottomSheet
+          visible={sheet === "golfStart"}
+          title={t("club.settings.golfStart.title")}
+          closeLabel={t("club.settings.close")}
+          onClose={() => setSheet(null)}
+        >
+          <GolfStartSettings
+            clubId={activeClubId}
+            onError={onGolfError}
+            onChange={(next) => setExtras((e) => ({ ...e, golf: next }))}
+          />
+        </BottomSheet>
+      ) : null}
+    </ScrollScreen>
   );
 }

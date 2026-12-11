@@ -10,16 +10,20 @@ import { fontFamily } from "../../../ui/tokens";
 import { useClubStore } from "../../club/clubStore";
 import { listPinnedNotices } from "../../notices/api";
 import { getLeaderboard, type LeaderboardRow } from "../../rank/api";
+import { useAuth } from "../../../lib/auth/AuthContext";
 import { NextEventCard } from "../components/NextEventCard";
+import { SetupCard } from "../components/SetupCard";
 
 type Pinned = Awaited<ReturnType<typeof listPinnedNotices>>[number];
 
-/** SCR-101 클럽 홈 — next_event(T-021b) · pinned_notice(T-023) · ranking_top3(T-036) 블록. 전체 블록 편집은 T-066 */
+/** SCR-101 클럽 홈 — setup(SCR-101a, T-007b) · next_event(T-021b) · pinned_notice(T-023) · ranking_top3(T-036) 블록. 전체 블록 편집은 T-066 */
 export function HomeScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { activeClubId, clubs } = useClubStore();
-  const role = clubs.find((c) => c.id === activeClubId)?.role;
+  const { user } = useAuth();
+  const club = clubs.find((c) => c.id === activeClubId);
+  const role = club?.role;
   const isAdmin = role === "owner" || role === "admin";
   const [pinned, setPinned] = useState<Pinned[]>([]);
   const [top3, setTop3] = useState<LeaderboardRow[]>([]);
@@ -43,6 +47,9 @@ export function HomeScreen() {
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
       contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}
     >
+      {isAdmin && club && user ? (
+        <SetupCard clubId={club.id} clubName={club.name} userId={user.id} />
+      ) : null}
       {activeClubId ? <NextEventCard clubId={activeClubId} isAdmin={isAdmin} /> : null}
       <Text
         accessibilityRole="header"

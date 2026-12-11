@@ -1,9 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { getNoticeDetail, markNoticeRead } from '../api';
@@ -33,14 +34,19 @@ export function NoticeDetailScreen() {
 
   if (!detail) {
     return (
-      <View style={{ flex: 1, padding: theme.space[4], backgroundColor: theme.colors.bg }}>
+      <ScrollScreen title={t('notices.list.title')} backLabel={t('me.back')} fallbackHref={'/notices' as Href}>
         {error ? <Banner tone="danger" message={t('notices.detail.error')} /> : null}
-      </View>
+      </ScrollScreen>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], backgroundColor: theme.colors.bg }}>
+    <ScrollScreen
+      title={t('notices.list.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/notices' as Href}
+      contentContainerStyle={{ gap: theme.space[3] }}
+    >
       <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
         {detail.title}
       </Text>
@@ -51,6 +57,6 @@ export function NoticeDetailScreen() {
         {t('notices.detail.readCount', { count: detail.read_count })}
       </Text>
       <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.ink, lineHeight: 22 }}>{detail.body}</Text>
-    </ScrollView>
+    </ScrollScreen>
   );
 }

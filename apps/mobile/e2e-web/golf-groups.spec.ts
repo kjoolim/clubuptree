@@ -38,13 +38,13 @@ test.describe("골프 조편성 (T-043a)", () => {
 
     // FR-B18: 클럽 설정의 골프 출발 기본값 — 4조 이상이면 두 코스로 바꿔 둔다
     await navigateInApp(page, "/club/settings");
-    await expect(page.getByText("골프 출발 기본값")).toBeVisible();
+    await page.getByRole("button", { name: /^골프 티오프 기본값, 7분 간격/ }).click();
     await expect(page.getByText("7분", { exact: true })).toBeVisible();
     await expect(page.getByText("5조 이상", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "두 코스 출발 기준 1조 줄이기" }).click();
     await expect(page.getByText("4조 이상", { exact: true })).toBeVisible();
-    await page.getByText("골프 출발 기본값").scrollIntoViewIfNeeded();
     await page.screenshot({ path: join(compareDir, "SCR-424-golf.png") });
+    await page.getByRole("button", { name: "닫기" }).last().click();
 
     await navigateInApp(page, `/event/${DECEMBER_TOURNAMENT}`);
     await expect(page.getByRole("button", { name: "편짜기", exact: true })).toHaveCount(0);

@@ -168,25 +168,11 @@
       "error": "Could not load settings",
       "operationMode": "Operating mode",
       "readonlyShare": "Member visibility",
-      "shareNone": "None",
-      "shareCards": "Result cards",
-      "shareLink": "Read-only link",
       "joinMode": "Join mode",
-      "joinAuto": "Auto",
-      "joinApproval": "Approval",
       "invitePolicy": "Who can invite",
-      "inviteAdmins": "Admins only",
-      "inviteAll": "All members",
-      "visibility": "Club visibility",
-      "visibilityP2": "P2 — public club search comes later",
-      "shortcuts": "Shortcuts",
-      "shortcutTitles": "Titles & terms (T-120)",
-      "shortcutHandicap": "Handicap policy (T-046)",
-      "shortcutAwards": "Awards (T-047)",
-      "shortcutSponsorship": "Sponsorship (T-028)",
-      "shortcutHint": "Wired by their own tickets",
+      "visibility": "Listed in club search",
       "golfStart": {
-        "title": "Golf start defaults",
+        "title": "Golf tee-off defaults",
         "interval": "Tee interval",
         "intervalLess": "Shorten tee interval by 1 minute",
         "intervalMore": "Lengthen tee interval by 1 minute",
@@ -198,16 +184,108 @@
         "splitHint": "With {{n}} or more groups, {{out}} and {{in}} start at the same time. You can change it per event on the groups screen",
         "courses": "Course names",
         "course1": "First course name",
-        "course2": "Second course name"
+        "course2": "Second course name",
+        "summary": "{{n}} min apart · {{out}}/{{in}}"
       },
       "visibilityValue": {
         "private": "Private",
         "public": "Public"
       },
       "places": "Places",
-      "placesHint": "Frequent places and the default place",
-      "series": "Repeating events",
-      "seriesHint": "Rule, next date, events left"
+      "series": "Repeating events · yearly plan",
+      "close": "Close",
+      "nameEmblem": "Name · emblem · intro",
+      "sportRegion": "Sport · region",
+      "termTitles": "Terms · titles",
+      "requireRealName": "Real names only",
+      "teamMaking": "Who can make teams",
+      "jokguRules": "Set rules",
+      "jokguRulesValue": "{{points}} pts · first to {{sets}} sets",
+      "autoConfirm": "Auto-confirm results",
+      "handicap": "Handicap rules",
+      "awards": "Award categories",
+      "localRules": "Local rules",
+      "countItems": "{{count}}",
+      "placesDefault": "Default: {{name}}",
+      "footer": "Changes save right away. Past records stay the same.",
+      "groups": {
+        "basic": "Basics",
+        "operation": "Operation",
+        "join": "Joining · invites",
+        "events": "Events",
+        "games": "Games · awards"
+      },
+      "values": {
+        "operation_mode": {
+          "invite": "Invite-based",
+          "roster": "Roster-based"
+        },
+        "readonly_share": {
+          "none": "Not shared",
+          "cards": "Cards only",
+          "link": "Read-only link"
+        },
+        "join_mode": {
+          "auto": "Join instantly",
+          "approval": "Admin approval"
+        },
+        "invite_policy": {
+          "admins_only": "Admins only",
+          "all_members": "All members"
+        },
+        "require_real_name": {
+          "false": "Not required",
+          "true": "Required"
+        },
+        "team_making_policy": {
+          "admins_only": "Admins only",
+          "admins_and_facilitators": "Admins · facilitators",
+          "all_members": "All members"
+        }
+      },
+      "countPlaces": "{{count}} places",
+      "hours": "after {{count}} hours",
+      "titleCount": "{{count}} titles",
+      "placesNone": "None yet"
+    },
+    "menu": {
+      "soon": "Coming soon",
+      "error": "Could not load club info. Please try again shortly",
+      "invite": "Invite members",
+      "inviteLink": "Invite ›",
+      "gathering": "Club",
+      "admin": "Admin · only admins see this",
+      "me": "Me",
+      "tiles": {
+        "events": "Events",
+        "notices": "Notices",
+        "members": "Members",
+        "album": "Album",
+        "rules": "Rules",
+        "bylaws": "Bylaws",
+        "awards": "Awards",
+        "dues": "My dues"
+      },
+      "tileMarks": {
+        "events": "E",
+        "notices": "N",
+        "members": "M",
+        "album": "A",
+        "rules": "R",
+        "bylaws": "B",
+        "awards": "W",
+        "dues": "₩"
+      },
+      "manageMembers": "Members · join requests",
+      "roster": "Roster · link accounts",
+      "duesLedger": "Dues ledger",
+      "sponsorships": "Sponsorships",
+      "settings": "Club settings",
+      "displayName": "My name in this club",
+      "switchClub": "Switch club · new club",
+      "leave": "Leave club · hand over",
+      "manageMembersPending": "Members · join requests, {{count}} waiting",
+      "memberCount": "{{count}} members"
     }
   },
   "invites": {
@@ -1396,6 +1474,31 @@
       "create": "Create event",
       "open": "Open {{title}}",
       "rsvpFailed": "Couldn't send your reply. Please try again"
+    },
+    "setup": {
+      "title": "Let's get your club started",
+      "progress": "{{done}} of {{total}} steps done · this card goes away when you finish",
+      "progressLabel": "{{done}} of {{total}} steps done",
+      "close": "Close",
+      "doneLabel": "{{step}}, done",
+      "steps": {
+        "club": {
+          "title": "Create the club",
+          "hint": ""
+        },
+        "place": {
+          "title": "Add a default place",
+          "hint": "It fills in when you create events"
+        },
+        "event": {
+          "title": "Create the first event",
+          "hint": "Set up a whole year of monthly meetups at once"
+        },
+        "members": {
+          "title": "Invite members · add a roster",
+          "hint": "Send a link on KakaoTalk"
+        }
+      }
     }
   },
   "me": {

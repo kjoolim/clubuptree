@@ -1,12 +1,14 @@
+import type { Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { getSupabase } from '../../../lib/supabase/client';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { ListRow } from '../../../ui/ListRow';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../clubStore';
@@ -84,10 +86,12 @@ export function MembershipScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], backgroundColor: theme.colors.bg }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-        {t('club.membership.title')}
-      </Text>
+    <ScrollScreen
+      title={t('club.membership.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/club' as Href}
+      contentContainerStyle={{ gap: theme.space[3] }}
+    >
       {error ? <Banner tone="danger" message={t('club.membership.error')} /> : null}
       {message ? <Banner tone="info" message={message} /> : null}
 
@@ -122,6 +126,6 @@ export function MembershipScreen() {
           onPress={() => void unblock(row.user_id)}
         />
       ))}
-    </ScrollView>
+    </ScrollScreen>
   );
 }

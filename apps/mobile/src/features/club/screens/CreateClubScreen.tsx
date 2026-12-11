@@ -1,14 +1,16 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { createClub, type ClubTemplate, type OperationMode } from '../api';
+import { useClubStore } from '../clubStore';
 
 type Step = 'basics' | 'template' | 'ops';
 
@@ -59,6 +61,13 @@ export function CreateClubScreen() {
             }
           : null,
       });
+      // 새 클럽을 바로 고른 상태로 홈에 가야 시작 카드(SCR-101a)가 보인다
+      const { clubs, setClubs, setActiveClubId } = useClubStore.getState();
+      setClubs([
+        ...clubs.filter((c) => c.id !== clubId),
+        { id: clubId, name: name.trim(), sport, role: 'owner', level: 1 },
+      ]);
+      setActiveClubId(clubId);
       router.replace(`/home?clubId=${clubId}` as Href);
     } catch {
       setErrorKey('club.create.errors.failed');
@@ -68,25 +77,12 @@ export function CreateClubScreen() {
   }
 
   return (
-    <ScrollView
-      contentContainerStyle={{
-        flexGrow: 1,
-        backgroundColor: theme.colors.bg,
-        padding: theme.space[4],
-        gap: theme.space[3],
-      }}
-      keyboardShouldPersistTaps="handled"
+    <ScrollScreen
+      title={t('club.create.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/start' as Href}
+      contentContainerStyle={{ gap: theme.space[3] }}
     >
-      <Text
-        accessibilityRole="header"
-        style={{
-          fontFamily: fontFamily.bold,
-          fontSize: theme.text.title.fontSize,
-          color: theme.colors.ink,
-        }}
-      >
-        {t('club.create.title')}
-      </Text>
       <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
         {t(`club.create.step.${step}`)}
       </Text>
@@ -221,7 +217,7 @@ export function CreateClubScreen() {
           />
         </View>
       ) : null}
-    </ScrollView>
+    </ScrollScreen>
   );
 }
 
