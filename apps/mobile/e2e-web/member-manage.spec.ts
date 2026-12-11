@@ -54,7 +54,8 @@ test('승인한 회원의 표시 이름을 바꾸고 내보낸다', async ({ pag
   await page.waitForURL('**/club/members/**');
 
   await expect(page.getByRole('heading', { name: '회원 상세' })).toBeVisible();
-  await page.getByLabel('표시 이름').fill('서준호(E2E)');
+  // getByLabel('표시 이름')은 '표시 이름 저장' 버튼과도 겹친다
+  await page.getByRole('textbox', { name: '표시 이름' }).fill('서준호(E2E)');
   await page.getByRole('button', { name: '표시 이름 저장' }).click();
   await expect(page.getByText('표시 이름을 저장했어요')).toBeVisible();
   await page.waitForLoadState('networkidle');
@@ -64,7 +65,7 @@ test('승인한 회원의 표시 이름을 바꾸고 내보낸다', async ({ pag
     mockup: 'ClubMenu',
   });
 
-  await page.getByLabel('내보내는 이유').fill('E2E 정리');
+  await page.getByRole('textbox', { name: '내보내는 이유' }).fill('E2E 정리');
   await page.getByRole('checkbox', { name: '다시 가입하지 못하게 해요' }).click();
   await page.getByRole('button', { name: /내보내기$/ }).click();
   await expect(page.getByText('클럽에서 내보냈어요')).toBeVisible();
