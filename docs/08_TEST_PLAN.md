@@ -262,6 +262,20 @@
 | TC-AUTH-09 | 운영진이 회원 목록·회원 상세 조회 | 이메일 없음 |
 | TC-AUTH-10 | EXPO_PUBLIC_AUTH_PROVIDERS=kakao,email | Google 버튼 안 보임 |
 
+### 4.2-2 골프장·코스 (T-049, T-049a, FR-B28·B29)
+| ID | 상황 | 기대 |
+|---|---|---|
+| TC-GV-01 | '레이크' 검색 | 이름에 레이크가 든 골프장, 폐업 제외, 클럽 지역 가까운 순 |
+| TC-GV-02 | '솔빛 레이크 CC' / '솔빛레이크컨트리클럽' | 같은 골프장(공백·접미어 무시) |
+| TC-GV-03 | 코스 없는 골프장에 add_golf_courses | 등록, verified=false |
+| TC-GV-04 | 코스 있는 골프장에 add_golf_courses | VALIDATION_FAILED → 수정 제안으로 안내 |
+| TC-GV-05 | 회원이 golf_venue_courses insert/update 직접 | 거부(grant 없음) |
+| TC-GV-06 | 하루 11번째 제안 | RATE_LIMITED |
+| TC-GV-07 | 라운드 입력에서 레이크/밸리 선택 | course_name '…· 레이크/밸리', holes 18, par 72 저장 |
+| TC-GV-08 | 코스 이름이 나중에 바뀜 | 지난 라운드의 course_name 그대로 |
+| TC-GV-09 | 장소에 골프장 연결 | course_labels가 코스 이름으로, 조편성 티오프 라벨이 OUT/IN 대신 코스 이름 |
+| TC-GV-10 | 가져오기 스크립트 두 번 실행 | 중복 0, 바뀐 홀 수만 갱신 |
+
 ### 4.3 초대·가입·탈퇴 (FR-A02, A13~A15)
 | ID | 상황 | 기대 |
 |---|---|---|
