@@ -202,7 +202,11 @@
       "visibilityValue": {
         "private": "Private",
         "public": "Public"
-      }
+      },
+      "places": "Places",
+      "placesHint": "Frequent places and the default place",
+      "series": "Repeating events",
+      "seriesHint": "Rule, next date, events left"
     }
   },
   "invites": {
@@ -331,6 +335,14 @@
       },
       "waitlist_promoted": {
         "title": "Promoted from waitlist",
+        "body": "{{title}}"
+      },
+      "updated": {
+        "title": "Event changed",
+        "body": "{{title}}"
+      },
+      "cancelled": {
+        "title": "Event cancelled",
         "body": "{{title}}"
       }
     }
@@ -473,8 +485,6 @@
       "capacity": "Capacity",
       "capacityHint": "Leave empty for no limit",
       "deadline": "RSVP deadline",
-      "weekly": "Repeat weekly",
-      "weeklyHint": "Creates 12 weeks on the same weekday",
       "roundKind": "Screen/field",
       "round": {
         "screen": "Screen",
@@ -496,7 +506,10 @@
         "start": "Pick a start date and time",
         "endTime": "Pick a time after the start",
         "deadline": "Pick a time before the start",
-        "deadlinePast": "That time has passed. Pick another deadline"
+        "deadlinePast": "That time has passed. Pick another deadline",
+        "repeatDays": "Pick at least one day",
+        "repeatUntil": "Pick an end date within 2 years of the start",
+        "repeatEmpty": "No events match this rule. Try another date"
       },
       "saved": {
         "title": "Event created",
@@ -507,7 +520,8 @@
         },
         "groups": "Make groups",
         "teams": "Make teams",
-        "view": "View event"
+        "view": "View event",
+        "seriesTitle": "Created {{count}} repeating events"
       },
       "start": "Starts",
       "startDate": "Start date",
@@ -522,7 +536,13 @@
       "deadlineDate": "RSVP deadline date",
       "deadlineTime": "RSVP deadline time",
       "deadlineNone": "No deadline",
-      "timeEmpty": "Pick a time"
+      "timeEmpty": "Pick a time",
+      "placeName": "Place name",
+      "placeHint": "The club's default place is preselected. You can change it for this event.",
+      "placeNoSaved": "Save frequent places in Club settings > Places to preselect them next time.",
+      "placeOther": "Other place",
+      "placeOtherPlus": "+ Other place",
+      "placeChipDefault": "{{name}}, default place"
     },
     "list": {
       "title": "Events",
@@ -570,11 +590,17 @@
         "not_going": "You're not going",
         "maybe": "You answered maybe",
         "waitlist": "It's full. You're #{{pos}} on the waitlist",
-        "closed": "Replies are closed"
+        "closed": "Replies are closed",
+        "cancelled": "Cancelled — responses are closed"
       },
       "shareRsvp": "Reply here",
       "shareCopied": "Copied. Paste it in your group chat",
-      "shareFailed": "Couldn't share. Please try again"
+      "shareFailed": "Couldn't share. Please try again",
+      "cancel": "Cancel event",
+      "cancelledBanner": "This event was cancelled",
+      "cancelledReason": "This event was cancelled · {{reason}}",
+      "cancelledDone": "Event cancelled",
+      "cancelledMany": "Cancelled {{count}} events"
     },
     "attendance": {
       "title": "Attendance",
@@ -607,6 +633,189 @@
       "regular": "Regular",
       "tournament": "Tournament",
       "social": "Social"
+    },
+    "repeat": {
+      "title": "Repeat",
+      "freq": {
+        "none": "None",
+        "weekly": "Weekly",
+        "biweekly": "Every 2 weeks",
+        "monthly": "Monthly"
+      },
+      "days": "Repeat days",
+      "wd0": "Sun",
+      "wd1": "Mon",
+      "wd2": "Tue",
+      "wd3": "Wed",
+      "wd4": "Thu",
+      "wd5": "Fri",
+      "wd6": "Sat",
+      "wdl0": "Sunday",
+      "wdl1": "Monday",
+      "wdl2": "Tuesday",
+      "wdl3": "Wednesday",
+      "wdl4": "Thursday",
+      "wdl5": "Friday",
+      "wdl6": "Saturday",
+      "nth1": "1st",
+      "nth2": "2nd",
+      "nth3": "3rd",
+      "nth4": "4th",
+      "monthlyLabel": "Monthly on",
+      "monthly": {
+        "nthWeekday": "{{nth}} {{weekday}}",
+        "monthDay": "Day {{day}}",
+        "lastWeekday": "Last {{weekday}}",
+        "lastDay": "Last day"
+      },
+      "endTitle": "Ends",
+      "end": {
+        "year": "1 year · {{count}}",
+        "yearEnd": "Through December",
+        "until": "On a date",
+        "forever": "Keep going"
+      },
+      "untilDate": "End date",
+      "hint": {
+        "year": "Creates {{count}} events for the year at once.",
+        "yearGolf": "Creates {{count}} events for the year at once. Change monthly courses and tee times in the season plan.",
+        "yearEnd": "Creates {{count}} events through December at once.",
+        "until": "Creates {{count}} events until the date you picked.",
+        "foreverWeekly": "Creates 12 weeks now, then keeps adding more every day.",
+        "foreverMonthly": "Creates 12 months now, then keeps adding more every day."
+      },
+      "previewTitle": "Upcoming dates",
+      "previewMore": "{{count}} more · until {{last}}",
+      "previewForever": "Keeps going after this",
+      "dateWithYear": "{{date}}, {{year}}",
+      "lastDate": "{{month}}/{{day}}/{{year}}",
+      "noteGolf": "Tee times and groups are set for each event.",
+      "noteJokgu": "Teams are set for each event.",
+      "ctaYear": "Create 1 year · {{count}}",
+      "ctaCount": "Create repeating events · {{count}}",
+      "ctaForever": "Create repeating events",
+      "daysJoin": ", ",
+      "rule": {
+        "weekly": "Weekly on {{days}}",
+        "biweekly": "Every 2 weeks on {{days}}",
+        "nthWeekday": "Monthly on the {{nth}} {{weekday}}",
+        "lastWeekday": "Monthly on the last {{weekday}}",
+        "monthDay": "Monthly on day {{day}}",
+        "lastDay": "Monthly on the last day"
+      }
+    },
+    "series": {
+      "title": "Repeating events",
+      "empty": "No repeating events yet",
+      "emptyHint": "Pick a repeat when creating an event and it shows up here.",
+      "next": "Next {{date}}",
+      "remaining": "{{count}} left",
+      "continuous": "Keeps going",
+      "noUpcoming": "No upcoming events",
+      "error": "Couldn't load repeating events",
+      "retry": "Try again",
+      "back": "Back",
+      "end": "End",
+      "endLabel": "End {{title}}",
+      "endAsk": "End this repeating event?",
+      "endHint": "We'll cancel the remaining {{count}} events from {{date}} and stop making new ones. People who responded will be notified.",
+      "endConfirm": "End",
+      "endClose": "Close",
+      "ended": "Ended {{title}}",
+      "openPlan": "Opens the yearly plan"
+    },
+    "cancelledBadge": "Cancelled",
+    "scope": {
+      "editTitle": "Edit repeating event",
+      "cancelTitle": "Cancel this event?",
+      "cancelSeriesTitle": "Cancel repeating event",
+      "changed": "Changed: {{items}}",
+      "item": {
+        "place": "Place {{from}} → {{to}}",
+        "time": "Time {{from}} → {{to}}",
+        "date": "Date {{from}} → {{to}}",
+        "capacity": "Capacity {{from}} → {{to}}",
+        "title": "Title",
+        "duration": "End time",
+        "deadline": "RSVP deadline",
+        "round": "Round·course",
+        "tee": "Tee time",
+        "facilitators": "Host"
+      },
+      "itemsJoin": ", ",
+      "date": "{{month}}/{{day}}",
+      "option": {
+        "this": "This event",
+        "thisCancel": "Cancel this event only",
+        "following": "This and following events",
+        "all": "All upcoming events",
+        "cancelFollowing": "Cancel all following events"
+      },
+      "thisHint": "Only {{date}} changes",
+      "followingHint": "{{count}} events from {{date}}",
+      "keptHint": "{{count}} separately edited events stay as they are",
+      "allHint": "Past events and events with records don't change",
+      "cancelThisHint": "Skip {{date}} only. The repeat continues",
+      "cancelFollowingHint": "Cancel {{count}} events from {{date}} and end the repeat",
+      "reason": "Reason (optional)",
+      "reasonPlaceholder": "e.g. Course closed",
+      "notify": "We'll notify {{count}} people who responded.",
+      "notifyCancel": "We'll tell {{count}} people who responded that it's cancelled.",
+      "save": "Save",
+      "confirmCancel": "Cancel event",
+      "close": "Close"
+    },
+    "plan": {
+      "entry": "Yearly plan",
+      "title": "{{label}} yearly plan",
+      "loadingTitle": "Yearly plan",
+      "back": "Back",
+      "share": "Share",
+      "shareTitle": "Share yearly plan",
+      "close": "Close",
+      "error": "Couldn't load the yearly plan",
+      "retry": "Try again",
+      "tapToEdit": "Tap a row to edit",
+      "basePlace": "Default {{name}}",
+      "count": "{{count}} times",
+      "shortDate": "{{month}}/{{day}}",
+      "dayLabel": "{{date}} ({{weekday}})",
+      "off": "Off month",
+      "offShort": "Off",
+      "teeUnknown": "TBD",
+      "noPlace": "Place TBD",
+      "changedTag": "Edited",
+      "hasRecords": "Has records",
+      "rowHint": "Change the date, place or time, or mark it off",
+      "fold": "Months {{from}}–{{to}} · {{count}} · {{place}}",
+      "foldOne": "Month {{from}} · {{count}} · {{place}}",
+      "foldHint": "Show all rows",
+      "saveHint": "{{count}} edited · Responders get one notice when you save",
+      "save": "Save {{count}} changes",
+      "saved": "Saved {{count}} events.",
+      "skipped": "Left {{count}} with records unchanged.",
+      "saveError": "Couldn't save. Please try again.",
+      "rowTitle": "{{date}}",
+      "date": "Date",
+      "startTime": "Start time",
+      "place": "Place",
+      "placeName": "Place name",
+      "tee": "Tee time",
+      "apply": "Apply",
+      "makeOff": "Mark as off month",
+      "undoOff": "Undo off month",
+      "revert": "Undo edits",
+      "copyNext": "Continue into {{year}}",
+      "openNext": "View {{year}} plan",
+      "copyTitle": "Create the {{year}} plan?",
+      "copyHint": "Creates a full year for {{year}} with the same rule. Off months are created again too.",
+      "carryYes": "Reuse this year's changed places by month",
+      "carryNo": "Use the default place for all",
+      "carryItem": "Month {{month}} {{name}}",
+      "copyConfirm": "Create {{year}} plan",
+      "cardHeading": "Events",
+      "cardFooter": "Yearly plan made with ClubUpTree",
+      "fileName": "yearly-plan-{{year}}"
     }
   },
   "match": {
@@ -953,7 +1162,6 @@
       "golf": "Golf"
     },
     "my": "My rank",
-    "myLine": "#{{rank}} · {{value}} · 30d {{delta}}",
     "provisional": "Provisional · {{n}}/{{min}} games",
     "provisionalGolf": "Provisional · {{n}}/{{min}} rounds",
     "handicapKind": {
@@ -962,7 +1170,6 @@
       "field": "Field"
     },
     "list": "Standings",
-    "rowMeta": "{{games}} games · {{value}} · {{delta}}",
     "howItWorks": "How is skill rating calculated?",
     "empty": "No rankings yet",
     "error": "Couldn’t load rankings",
@@ -989,8 +1196,6 @@
       }
     },
     "homeTop3": "Top 3",
-    "filterAll": "All time",
-    "filterSeason": "Season",
     "seasonsTitle": "Season archive",
     "seasonsEmpty": "No seasons yet",
     "seasonOpen": "In progress",
@@ -998,7 +1203,20 @@
     "seasonCreate": "Start season",
     "seasonClose": "Close & archive",
     "seasonChampion": "Season champion",
-    "seasonRange": "{{start}} – {{end}}"
+    "seasonRange": "{{start}} – {{end}}",
+    "myHeadline": "#{{rank}} · {{score}}",
+    "myDelta": "{{delta}} last 30 days",
+    "myProvisionalHint": "Play {{count}} more games to get a rank",
+    "myProvisionalHintGolf": "Play {{count}} more rounds to get a rank",
+    "games": "{{count}} games",
+    "rounds": "{{count}} rounds",
+    "meName": "Me ({{name}})",
+    "unknownName": "No name",
+    "levelBadge": "Lv.{{level}}",
+    "periodLabel": "Period",
+    "filterAllTime": "All time",
+    "rowHint": "Opens personal stats",
+    "rankLabel": "#{{rank}}"
   },
   "handicap": {
     "policy": {
@@ -1244,6 +1462,52 @@
       "version": "ClubUpTree v{{version}} ({{env}})",
       "terms": "Terms",
       "privacy": "Privacy"
+    }
+  },
+  "places": {
+    "title": "Places",
+    "back": "Back",
+    "frequent": "Frequent places",
+    "defaultBadge": "Default",
+    "hasMap": "Map link",
+    "courses": "Courses {{list}}",
+    "add": "Add place",
+    "addPlus": "+ Add place",
+    "full": "You can save up to {{n}} places. Archive places you no longer use.",
+    "defaultTitle": "When you change the default",
+    "defaultNew": "It applies to new events.",
+    "defaultFuture": "We'll ask when you save whether to apply it to {{n}} upcoming events too. Past events keep their place.",
+    "defaultNoFuture": "If there are upcoming events, we'll ask when you save whether to apply it. Past events keep their place.",
+    "archivedTitle": "{{n}} archived",
+    "archivedHint": "Archive places you no longer use. Past events still show them.",
+    "empty": "No saved places yet",
+    "error": "Couldn't load or save places",
+    "retry": "Reload",
+    "editTitle": "Edit place",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "makeDefault": "Make default",
+    "archive": "Archive",
+    "archiveAsk": "Archive this place?",
+    "archiveHint": "You can't pick it for new events. Past events still show it.",
+    "applyAsk": "Apply to {{n}} upcoming events too?",
+    "applyHint": "Past events and events with their own place stay as they are.",
+    "applyYes": "Apply to {{n}} events",
+    "applyNo": "New events only",
+    "form": {
+      "name": "Place name",
+      "namePlaceholder": "e.g. Solbit CC",
+      "mapUrl": "Map link",
+      "mapUrlHint": "Paste a Kakao Map or Naver Map link",
+      "mapUrlError": "Enter a link starting with http:// or https://",
+      "note": "Note",
+      "noteHint": "e.g. practice, rainy days",
+      "courses": "Course names",
+      "coursesHint": "Used for two-course starts. Leave empty to use the club setting",
+      "coursesError": "Enter both course names",
+      "course1": "First course name",
+      "course2": "Second course name"
     }
   }
 }

@@ -207,6 +207,21 @@ select public.upsert_handicap_policy(jsonb_build_object(
 ));
 select pg_temp.demo_reset();
 
+-- ── 자주 쓰는 장소 (FR-A30): 첫 장소가 기본 장소, 골프는 보관한 장소 1개 ──
+select pg_temp.demo_as(pg_temp.demo_uid(1));
+select public.upsert_place(jsonb_build_object('club_id', (select golf from demo_club), 'name', '레이크우드CC',
+  'map_url', 'https://map.kakao.com/?q=레이크우드CC', 'course_labels', jsonb_build_array('OUT', 'IN')));
+select public.upsert_place(jsonb_build_object('club_id', (select golf from demo_club), 'name', '골프존파크 위시티점',
+  'map_url', 'https://map.kakao.com/?q=골프존파크', 'note', '화요 스크린'));
+select public.upsert_place(jsonb_build_object('club_id', (select golf from demo_club), 'name', '솔빛CC',
+  'map_url', 'https://map.kakao.com/?q=솔빛CC'));
+select public.archive_place(public.upsert_place(jsonb_build_object('club_id', (select golf from demo_club), 'name', '옛 스크린 연습장')));
+select public.upsert_place(jsonb_build_object('club_id', (select jokgu from demo_club), 'name', '위시티 체육공원 2코트',
+  'map_url', 'https://map.kakao.com/?q=위시티체육공원'));
+select public.upsert_place(jsonb_build_object('club_id', (select jokgu from demo_club), 'name', '위시티 실내체육관',
+  'note', '비 올 때'));
+select pg_temp.demo_reset();
+
 -- ── 일정 ───────────────────────────────────────────────────
 -- e…01 골프 화요 스크린(다가옴)  e…02 골프 지난 월례회(결과·시상)  e…03 골프 다음 월례회(다가옴·조편성 중)
 -- e…11 족구 목요 정기전(다가옴·편성 확정)  e…12 족구 지난주 정기전(경기 기록)
@@ -230,6 +245,11 @@ values
   ('e0000000-0000-4000-8000-000000000012', (select jokgu from demo_club), 'regular', '목요 정기전',
     pg_temp.demo_thursday(false) + interval '11 hours', pg_temp.demo_thursday(false) + interval '13 hours',
     '위시티 체육공원 2코트', 'https://map.kakao.com/?q=위시티체육공원', 12, null, pg_temp.demo_uid(1), null);
+
+update public.events e set place_id = p.id
+from public.club_places p
+where p.club_id = e.club_id and p.name = e.place_name and p.archived_at is null
+  and e.id::text like 'e0000000-0000-4000-8000-0000000000%';
 
 insert into public.event_facilitators (event_id, user_id) values
   ('e0000000-0000-4000-8000-000000000001', pg_temp.demo_uid(3)),

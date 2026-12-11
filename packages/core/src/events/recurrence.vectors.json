@@ -1,0 +1,281 @@
+{
+  "$comment": "TC-CORE-RR · TC-DB-SER 공용 벡터. 바꾸면 node scripts/gen-recurrence-pgtap.mjs 로 pgTAP를 다시 만든다.",
+  "cases": [
+    {
+      "id": "TC-CORE-RR-01",
+      "name": "매월 셋째 일요일 6개",
+      "rrule": "FREQ=MONTHLY;BYDAY=3SU",
+      "dtstart": "2027-01-17T07:30",
+      "maxCount": 6,
+      "limit": 200,
+      "expect": [
+        "2027-01-17T07:30",
+        "2027-02-21T07:30",
+        "2027-03-21T07:30",
+        "2027-04-18T07:30",
+        "2027-05-16T07:30",
+        "2027-06-20T07:30"
+      ]
+    },
+    {
+      "id": "TC-CORE-RR-02",
+      "name": "매월 마지막 토요일",
+      "rrule": "FREQ=MONTHLY;BYDAY=-1SA",
+      "dtstart": "2027-01-01T10:00",
+      "maxCount": 4,
+      "limit": 200,
+      "expect": ["2027-01-30T10:00", "2027-02-27T10:00", "2027-03-27T10:00", "2027-04-24T10:00"]
+    },
+    {
+      "id": "TC-CORE-RR-03",
+      "name": "1/31 시작 매월 31일은 없는 달을 건너뛴다",
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=31",
+      "dtstart": "2027-01-31T19:00",
+      "maxCount": 4,
+      "limit": 200,
+      "expect": ["2027-01-31T19:00", "2027-03-31T19:00", "2027-05-31T19:00", "2027-07-31T19:00"]
+    },
+    {
+      "id": "TC-CORE-RR-04",
+      "name": "매월 말일, 윤년이면 2/29",
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1",
+      "dtstart": "2028-01-15T09:00",
+      "maxCount": 3,
+      "limit": 200,
+      "expect": ["2028-01-31T09:00", "2028-02-29T09:00", "2028-03-31T09:00"]
+    },
+    {
+      "id": "TC-CORE-RR-04b",
+      "name": "매월 말일, 평년 2/28",
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=-1",
+      "dtstart": "2027-01-31T09:00",
+      "maxCount": 2,
+      "limit": 200,
+      "expect": ["2027-01-31T09:00", "2027-02-28T09:00"]
+    },
+    {
+      "id": "TC-CORE-RR-05",
+      "name": "격주 토요일은 14일 간격",
+      "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=SA",
+      "dtstart": "2027-01-02T08:00",
+      "maxCount": 4,
+      "limit": 200,
+      "expect": ["2027-01-02T08:00", "2027-01-16T08:00", "2027-01-30T08:00", "2027-02-13T08:00"]
+    },
+    {
+      "id": "TC-CORE-RR-05b",
+      "name": "격주 화·토",
+      "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=TU,SA",
+      "dtstart": "2027-01-05T19:00",
+      "maxCount": 4,
+      "limit": 200,
+      "expect": ["2027-01-05T19:00", "2027-01-09T19:00", "2027-01-19T19:00", "2027-01-23T19:00"]
+    },
+    {
+      "id": "TC-CORE-RR-05c",
+      "name": "격주 월요일, 수요일 시작이면 첫 주 월요일은 지나서 2주 뒤부터",
+      "rrule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO",
+      "dtstart": "2027-01-06T19:00",
+      "maxCount": 2,
+      "limit": 200,
+      "expect": ["2027-01-18T19:00", "2027-02-01T19:00"]
+    },
+    {
+      "id": "TC-CORE-RR-06",
+      "name": "매주 화·목, 수요일 시작이면 첫 회는 다음 목요일",
+      "rrule": "FREQ=WEEKLY;BYDAY=TU,TH",
+      "dtstart": "2027-01-06T20:00",
+      "maxCount": 4,
+      "limit": 200,
+      "expect": ["2027-01-07T20:00", "2027-01-12T20:00", "2027-01-14T20:00", "2027-01-19T20:00"]
+    },
+    {
+      "id": "TC-CORE-RR-07",
+      "name": "until과 max 둘 다면 until이 먼저",
+      "rrule": "FREQ=WEEKLY;INTERVAL=1;BYDAY=SA",
+      "dtstart": "2027-01-02T08:00",
+      "untilDate": "2027-01-20",
+      "maxCount": 10,
+      "limit": 200,
+      "expect": ["2027-01-02T08:00", "2027-01-09T08:00", "2027-01-16T08:00"]
+    },
+    {
+      "id": "TC-CORE-RR-07b",
+      "name": "until과 max 둘 다면 max가 먼저",
+      "rrule": "FREQ=WEEKLY;INTERVAL=1;BYDAY=SA",
+      "dtstart": "2027-01-02T08:00",
+      "untilDate": "2027-12-31",
+      "maxCount": 2,
+      "limit": 200,
+      "expect": ["2027-01-02T08:00", "2027-01-09T08:00"]
+    },
+    {
+      "id": "TC-CORE-RR-08",
+      "name": "매일은 지원 밖",
+      "rrule": "FREQ=DAILY",
+      "dtstart": "2027-01-02T08:00",
+      "limit": 12,
+      "error": true
+    },
+    {
+      "id": "TC-CORE-RR-08b",
+      "name": "COUNT는 rrule에 넣지 않는다",
+      "rrule": "FREQ=WEEKLY;BYDAY=SA;COUNT=3",
+      "dtstart": "2027-01-02T08:00",
+      "limit": 12,
+      "error": true
+    },
+    {
+      "id": "TC-CORE-RR-08c",
+      "name": "다섯째 요일은 지원 밖",
+      "rrule": "FREQ=MONTHLY;BYDAY=5SU",
+      "dtstart": "2027-01-02T08:00",
+      "limit": 12,
+      "error": true
+    },
+    {
+      "id": "TC-CORE-RR-08d",
+      "name": "3주 간격은 지원 밖",
+      "rrule": "FREQ=WEEKLY;INTERVAL=3;BYDAY=MO",
+      "dtstart": "2027-01-02T08:00",
+      "limit": 12,
+      "error": true
+    },
+    {
+      "id": "TC-CORE-RR-08e",
+      "name": "BYDAY와 BYMONTHDAY를 같이 쓰면 안 된다",
+      "rrule": "FREQ=MONTHLY;BYDAY=3SU;BYMONTHDAY=1",
+      "dtstart": "2027-01-02T08:00",
+      "limit": 12,
+      "error": true
+    },
+    {
+      "id": "TC-CORE-RR-08f",
+      "name": "요일 없는 매주",
+      "rrule": "FREQ=WEEKLY",
+      "dtstart": "2027-01-02T08:00",
+      "limit": 12,
+      "error": true
+    },
+    {
+      "id": "TC-CORE-RR-08g",
+      "name": "매월 32일",
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=32",
+      "dtstart": "2027-01-02T08:00",
+      "limit": 12,
+      "error": true
+    },
+    {
+      "id": "TC-DB-SER-01",
+      "name": "매월 셋째 일요일 1년(12회, 12번째 달 말일까지)",
+      "rrule": "FREQ=MONTHLY;BYDAY=3SU",
+      "dtstart": "2027-01-17T07:30",
+      "untilDate": "2027-12-31",
+      "limit": 200,
+      "expect": [
+        "2027-01-17T07:30",
+        "2027-02-21T07:30",
+        "2027-03-21T07:30",
+        "2027-04-18T07:30",
+        "2027-05-16T07:30",
+        "2027-06-20T07:30",
+        "2027-07-18T07:30",
+        "2027-08-15T07:30",
+        "2027-09-19T07:30",
+        "2027-10-17T07:30",
+        "2027-11-21T07:30",
+        "2027-12-19T07:30"
+      ]
+    },
+    {
+      "id": "TC-DB-SER-01b",
+      "name": "매월 셋째 일요일 계속 → 12개월치",
+      "rrule": "FREQ=MONTHLY;BYDAY=3SU",
+      "dtstart": "2027-01-17T07:30",
+      "horizonDate": "2028-01-01",
+      "limit": 200,
+      "expect": [
+        "2027-01-17T07:30",
+        "2027-02-21T07:30",
+        "2027-03-21T07:30",
+        "2027-04-18T07:30",
+        "2027-05-16T07:30",
+        "2027-06-20T07:30",
+        "2027-07-18T07:30",
+        "2027-08-15T07:30",
+        "2027-09-19T07:30",
+        "2027-10-17T07:30",
+        "2027-11-21T07:30",
+        "2027-12-19T07:30"
+      ]
+    },
+    {
+      "id": "TC-DB-SER-02",
+      "name": "매월 31일 1년은 7회",
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=31",
+      "dtstart": "2027-01-31T19:00",
+      "untilDate": "2027-12-31",
+      "limit": 200,
+      "expect": [
+        "2027-01-31T19:00",
+        "2027-03-31T19:00",
+        "2027-05-31T19:00",
+        "2027-07-31T19:00",
+        "2027-08-31T19:00",
+        "2027-10-31T19:00",
+        "2027-12-31T19:00"
+      ]
+    },
+    {
+      "id": "TC-DB-SER-03",
+      "name": "매주 화·목 10회",
+      "rrule": "FREQ=WEEKLY;BYDAY=TU,TH",
+      "dtstart": "2027-01-05T20:00",
+      "maxCount": 10,
+      "limit": 200,
+      "expect": [
+        "2027-01-05T20:00",
+        "2027-01-07T20:00",
+        "2027-01-12T20:00",
+        "2027-01-14T20:00",
+        "2027-01-19T20:00",
+        "2027-01-21T20:00",
+        "2027-01-26T20:00",
+        "2027-01-28T20:00",
+        "2027-02-02T20:00",
+        "2027-02-04T20:00"
+      ]
+    },
+    {
+      "id": "TC-DB-SER-03b",
+      "name": "매주 토요일 계속 → 12주치",
+      "rrule": "freq=weekly;byday=sa",
+      "dtstart": "2027-01-02T08:00",
+      "horizonDate": "2027-03-27",
+      "limit": 200,
+      "expect": [
+        "2027-01-02T08:00",
+        "2027-01-09T08:00",
+        "2027-01-16T08:00",
+        "2027-01-23T08:00",
+        "2027-01-30T08:00",
+        "2027-02-06T08:00",
+        "2027-02-13T08:00",
+        "2027-02-20T08:00",
+        "2027-02-27T08:00",
+        "2027-03-06T08:00",
+        "2027-03-13T08:00",
+        "2027-03-20T08:00"
+      ]
+    },
+    {
+      "id": "TC-DB-SER-03c",
+      "name": "미리보기 limit 3",
+      "rrule": "FREQ=MONTHLY;BYMONTHDAY=17",
+      "dtstart": "2027-01-17T07:30",
+      "untilDate": "2027-12-31",
+      "limit": 3,
+      "expect": ["2027-01-17T07:30", "2027-02-17T07:30", "2027-03-17T07:30"]
+    }
+  ]
+}

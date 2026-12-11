@@ -33,6 +33,7 @@ jobs:
         run: |
           node scripts/gen-handicap-pgtap.mjs
           node scripts/gen-awards-pgtap.mjs
+          node scripts/gen-recurrence-pgtap.mjs
           git diff --exit-code supabase/tests
 
       - name: Lint
