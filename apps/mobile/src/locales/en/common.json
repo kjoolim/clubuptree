@@ -385,6 +385,14 @@
       "back": "Back to invite",
       "invalid": "This invite is expired or unavailable"
     },
+    "blocked": {
+      "invalidTitle": "This invite link no longer works",
+      "invalidBody": "It expired or was revoked. Ask an admin for a new invite.",
+      "rejoinTitle": "You can’t rejoin right now",
+      "rejoinBody": "This club has blocked rejoining. Please contact an admin.",
+      "codeHint": "Invite code {{code}}",
+      "home": "Back to start"
+    },
     "join": {
       "title": "Join club",
       "displayName": "Display name",
