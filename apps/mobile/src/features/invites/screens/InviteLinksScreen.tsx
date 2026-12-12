@@ -34,7 +34,7 @@ export function InviteLinksScreen({ clubId, clubName, memberCount }: Props) {
     setErrorKey(null);
     try {
       const created = await createInvite({ clubId });
-      // 마케팅 `/i/{code}` — OG·WEB-02 (create_invite.url의 `/invite/`는 앱 경로라 쓰지 않음, T-013)
+      // WEB-02: EXPO_PUBLIC_WEB_URL 있으면 `/i/{code}` OG, 없으면 웹앱 `/invite/{code}` (T-013)
       await shareInviteCard({
         title: clubName,
         description: t('invites.shareBody', { count: memberCount }),
