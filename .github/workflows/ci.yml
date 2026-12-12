@@ -126,13 +126,21 @@ jobs:
 
       - name: Start Supabase
         run: |
-          # runner에 이전 컨테이너/포트(54324 등)가 남으면 bind 실패할 수 있음
+          # 5432x는 Linux ephemeral 범위(32768–60999) 안이라 outbound 소켓과 충돌할 수 있음
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          echo '--- listen 5432/54322 ---'
+          sudo ss -ltnp | grep -E '5432|54322' || true
+          echo '--- docker ps -a ---'
+          docker ps -a
+          # runner에 이전 컨테이너/포트가 남으면 bind 실패할 수 있음 → stop 후 재시도
           for i in 1 2 3; do
             supabase stop || true
             if supabase start; then
               exit 0
             fi
             echo "supabase start 실패 (시도 $i) — 재시도"
+            sudo ss -ltnp | grep -E '5432|54322' || true
+            sudo ss -Htan '( sport = :54322 or sport = :54321 or sport = :54324 )' || true
             sleep 5
           done
           exit 1
@@ -185,7 +193,25 @@ jobs:
           version: 3.5.0
 
       - name: Start Supabase
-        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit
+        run: |
+          # 5432x는 Linux ephemeral 범위(32768–60999) 안이라 outbound 소켓과 충돌할 수 있음
+          # (supabase 잡과 동일: stop→start 재시도 + 시작 전 진단)
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          echo '--- listen 5432/54322 ---'
+          sudo ss -ltnp | grep -E '5432|54322' || true
+          echo '--- docker ps -a ---'
+          docker ps -a
+          for i in 1 2 3; do
+            supabase stop || true
+            if supabase start -x studio,imgproxy,vector,logflare,supavisor,mailpit; then
+              exit 0
+            fi
+            echo "supabase start 실패 (시도 $i) — 재시도"
+            sudo ss -ltnp | grep -E '5432|54322' || true
+            sudo ss -Htan '( sport = :54322 or sport = :54321 or sport = :54324 )' || true
+            sleep 5
+          done
+          exit 1
 
       - name: Demo seed + web build + capture + web E2E
         run: bash scripts/screens.sh
