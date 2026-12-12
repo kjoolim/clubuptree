@@ -9,6 +9,7 @@ import { ListRow } from '../../../ui/ListRow';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { createInvite, listInvites, revokeInvite, type InviteRow } from '../api';
+import { inviteShareUrl } from '../shareUrl';
 
 type Props = { clubId: string; clubName: string; memberCount: number };
 
@@ -33,12 +34,11 @@ export function InviteLinksScreen({ clubId, clubName, memberCount }: Props) {
     setErrorKey(null);
     try {
       const created = await createInvite({ clubId });
-      const origin =
-        typeof window !== 'undefined' ? window.location.origin : 'https://app.clubuptree.app';
+      // WEB-02: EXPO_PUBLIC_WEB_URL 있으면 `/i/{code}` OG, 없으면 웹앱 `/invite/{code}` (T-013)
       await shareInviteCard({
         title: clubName,
         description: t('invites.shareBody', { count: memberCount }),
-        url: `${origin}${created.url}`,
+        url: inviteShareUrl(created.code),
       });
       await reload();
     } catch {
