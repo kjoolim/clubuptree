@@ -41,3 +41,22 @@ export function appInviteUrl(code: string): string {
   const trimmed = code.trim().toUpperCase();
   return new URL(`/invite/${encodeURIComponent(trimmed)}`, `${siteConfig.appUrl}/`).toString();
 }
+
+export function appEventUrl(eventId: string): string {
+  return new URL(`/event/${encodeURIComponent(eventId)}`, `${siteConfig.appUrl}/`).toString();
+}
+
+export function appMatchUrl(matchId: string): string {
+  return new URL(`/match/${encodeURIComponent(matchId)}`, `${siteConfig.appUrl}/`).toString();
+}
+
+export function appBylawUrl(clubId: string, article?: string | null): string {
+  const url = new URL("/bylaws", `${siteConfig.appUrl}/`);
+  url.searchParams.set("club", clubId);
+  if (article) url.hash = encodeURIComponent(article);
+  return url.toString();
+}
+
+export function siteInvitePath(code: string, locale: Locale = "ko"): string {
+  return localePath(locale, `/i/${encodeURIComponent(code.trim().toUpperCase())}`);
+}

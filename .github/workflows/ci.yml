@@ -125,7 +125,17 @@ jobs:
           version: 3.5.0
 
       - name: Start Supabase
-        run: supabase start
+        run: |
+          # runner에 이전 컨테이너/포트(54324 등)가 남으면 bind 실패할 수 있음
+          for i in 1 2 3; do
+            supabase stop || true
+            if supabase start; then
+              exit 0
+            fi
+            echo "supabase start 실패 (시도 $i) — 재시도"
+            sleep 5
+          done
+          exit 1
 
       - name: pgTAP
         run: supabase test db
@@ -161,7 +171,14 @@ jobs:
 
       - name: Install Playwright Chromium
         working-directory: apps/mobile
-        run: npx playwright install --with-deps chromium
+        run: |
+          # Ubuntu 26.04 hosted runner: packages.microsoft.com InRelease가 403이면
+          # --with-deps apt가 통째로 실패한다. 미러를 잠시 끄고 재시도한다.
+          npx playwright install --with-deps chromium \
+            || (sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft*.list 2>/dev/null; \
+                sudo apt-get update -qq; \
+                npx playwright install --with-deps chromium) \
+            || npx playwright install chromium
 
       - uses: supabase/setup-cli@v3
         with:
