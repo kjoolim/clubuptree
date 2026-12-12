@@ -64,7 +64,10 @@ jest.mock('../../../lib/platform/shareImage', () => ({
   shareText: (...args: unknown[]) => mockShareText(...args),
 }));
 
-jest.mock('../../../lib/env', () => ({ getSiteUrl: () => 'https://app.test' }));
+jest.mock('../../../lib/env', () => ({
+  getSiteUrl: () => 'https://app.test',
+  getWebSiteUrl: () => 'https://web.test',
+}));
 
 jest.mock('../../../lib/datetime', () => ({
   ...jest.requireActual('../../../lib/datetime'),
@@ -252,7 +255,8 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     expect(title).toBe('토요일 정기 모임');
     expect(text).toContain('[위시티 족구회] 토요일 정기 모임');
     expect(text).toContain('12월 12일 (토) 오후 3:00 – 6:00');
-    expect(text).toContain(`https://app.test/event/${EVENT}`);
+    expect(text).toContain(`https://web.test/e/${EVENT}`);
+    expect(mockShareText.mock.calls[0][2]).toBe(`https://web.test/e/${EVENT}`);
   });
 
   it('족구 회원은 편성이 확정되기 전이면 편짜기 보기가 없고 QR로 출석만 보인다', async () => {

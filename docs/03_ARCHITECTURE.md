@@ -438,6 +438,7 @@ clubuptree/
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | GitHub Actions Variables | 파일럿은 이 두 개만 필수. preview·production 모두 dev Supabase 사용 |
 | `EXPO_PUBLIC_VAPID_PUBLIC_KEY`, `EXPO_PUBLIC_SENTRY_DSN` | GitHub Actions Variables | 선택. 없으면 웹 푸시·Sentry가 꺼짐 |
 | `EXPO_PUBLIC_SITE_URL` | GitHub Actions Variables | 선택. 로그인 `redirectTo` 기준 주소. 비우면 `window.location.origin` (미리보기에 맞음) |
+| `EXPO_PUBLIC_WEB_URL` | GitHub Actions Variables | 선택. 소개·공유 착지(`apps/web`) 공개 URL. 일정 카톡 공유 `/e/{id}` OG(FR-A12, T-026). 비우면 `NEXT_PUBLIC_SITE_URL` → `https://clubuptree.app` |
 | `*_STG`, `*_PRD` 변형 | GitHub Actions Variables | stg·prd Supabase 프로젝트를 만든 뒤에만. 비어 있으면 기본 변수로 대체(`firstNonEmpty`) — GitHub는 없는 변수를 빈 문자열로 넘기므로 `??`를 쓰지 않는다 |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions Secrets | 업로드 전용 |
 | `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` | Supabase Edge Function secrets만 | 웹 빌드·Vercel 환경변수에 넣지 않는다 |

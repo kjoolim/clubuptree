@@ -60,3 +60,8 @@ export function appBylawUrl(clubId: string, article?: string | null): string {
 export function siteInvitePath(code: string, locale: Locale = "ko"): string {
   return localePath(locale, `/i/${encodeURIComponent(code.trim().toUpperCase())}`);
 }
+
+/** 일정 공유 착지 경로 (WEB-03 / T-026). 앱은 이 URL을 카톡에 넣는다. */
+export function siteEventPath(eventId: string, locale: Locale = "ko"): string {
+  return localePath(locale, `/e/${encodeURIComponent(eventId)}`);
+}

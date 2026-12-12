@@ -6,6 +6,7 @@
 # Build env (GitHub Variables — EXPO_PUBLIC_* only). Pilot needs just
 #   EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY (dev project, used by preview and
 #   production). Optional: EXPO_PUBLIC_VAPID_PUBLIC_KEY, EXPO_PUBLIC_SENTRY_DSN, EXPO_PUBLIC_SITE_URL,
+#   EXPO_PUBLIC_WEB_URL (marketing site for /e share OG; default clubuptree.app),
 #   EXPO_PUBLIC_AUTH_PROVIDERS (default kakao,email).
 #   _STG/_PRD overrides only once those Supabase projects exist.
 
@@ -44,6 +45,7 @@ jobs:
       EXPO_PUBLIC_SENTRY_DSN_STG: ${{ vars.EXPO_PUBLIC_SENTRY_DSN_STG }}
       EXPO_PUBLIC_SENTRY_DSN_PRD: ${{ vars.EXPO_PUBLIC_SENTRY_DSN_PRD }}
       EXPO_PUBLIC_SITE_URL: ${{ vars.EXPO_PUBLIC_SITE_URL }}
+      EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL }}
       EXPO_PUBLIC_AUTH_PROVIDERS: ${{ vars.EXPO_PUBLIC_AUTH_PROVIDERS }}
     steps:
       - uses: actions/checkout@v4

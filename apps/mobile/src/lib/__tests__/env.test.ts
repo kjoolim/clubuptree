@@ -1,4 +1,4 @@
-import { getAppEnv, getReleaseTag, getSiteUrl } from '../env';
+import { getAppEnv, getReleaseTag, getSiteUrl, getWebSiteUrl } from '../env';
 
 jest.mock('expo-constants', () => ({
   expoConfig: {
@@ -9,6 +9,7 @@ jest.mock('expo-constants', () => ({
       supabaseAnonKey: 'anon',
       sentryDsn: 'https://sentry.example/1',
       siteUrl: 'https://clubuptree.vercel.app',
+      webUrl: 'https://clubuptree.app',
       release: 'clubuptree@0.1.0+staging',
     },
   },
@@ -16,10 +17,16 @@ jest.mock('expo-constants', () => ({
 
 describe('env', () => {
   const prevSite = process.env.EXPO_PUBLIC_SITE_URL;
+  const prevWeb = process.env.EXPO_PUBLIC_WEB_URL;
+  const prevNextSite = process.env.NEXT_PUBLIC_SITE_URL;
 
   afterEach(() => {
     if (prevSite === undefined) delete process.env.EXPO_PUBLIC_SITE_URL;
     else process.env.EXPO_PUBLIC_SITE_URL = prevSite;
+    if (prevWeb === undefined) delete process.env.EXPO_PUBLIC_WEB_URL;
+    else process.env.EXPO_PUBLIC_WEB_URL = prevWeb;
+    if (prevNextSite === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+    else process.env.NEXT_PUBLIC_SITE_URL = prevNextSite;
   });
 
   it('환경·릴리스 태그를 extra에서 읽는다', () => {
@@ -36,5 +43,16 @@ describe('env', () => {
     delete process.env.EXPO_PUBLIC_SITE_URL;
     delete process.env.EXPO_PUBLIC_APP_ORIGIN;
     expect(getSiteUrl()).toBe('https://clubuptree.vercel.app');
+  });
+
+  it('EXPO_PUBLIC_WEB_URL을 우선하고 trailing slash를 제거한다 (T-026)', () => {
+    process.env.EXPO_PUBLIC_WEB_URL = 'https://preview-web.example/';
+    expect(getWebSiteUrl()).toBe('https://preview-web.example');
+  });
+
+  it('WEB_URL이 없으면 extra.webUrl을 쓴다', () => {
+    delete process.env.EXPO_PUBLIC_WEB_URL;
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    expect(getWebSiteUrl()).toBe('https://clubuptree.app');
   });
 });

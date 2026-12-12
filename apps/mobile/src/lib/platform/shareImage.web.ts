@@ -64,11 +64,18 @@ export async function saveCardImage(card: CardImage): Promise<ShareImageResult> 
   }
 }
 
-/** 글 공유. 공유 시트가 없으면 클립보드에 복사한다 */
-export async function shareText(title: string, text: string): Promise<ShareTextResult> {
+/**
+ * 글 공유. `url`이 있으면 Web Share에 따로 넘겨 카톡 등이 OG를 긁게 한다 (FR-A12).
+ * 공유 시트가 없으면 클립보드에 복사한다.
+ */
+export async function shareText(
+  title: string,
+  text: string,
+  url?: string,
+): Promise<ShareTextResult> {
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title, text });
+      await navigator.share(url ? { title, text, url } : { title, text });
       return 'shared';
     } catch (e) {
       if (isAbort(e)) return 'cancelled';

@@ -102,6 +102,15 @@ export function visibleAttendees<T>(going: T[], expanded: boolean): { shown: T[]
   return { shown: going.slice(0, ATTENDEE_PREVIEW), more: going.length - ATTENDEE_PREVIEW };
 }
 
+/**
+ * 일정 카톡 공유 착지 URL (WEB-03 `/e/{id}`, FR-A12 / T-026).
+ * OG는 apps/web `/og/event/{id}`가 붙는다.
+ */
+export function eventShareLandingUrl(webSiteUrl: string, eventId: string): string {
+  const base = webSiteUrl.replace(/\/$/, '');
+  return `${base}/e/${encodeURIComponent(eventId)}`;
+}
+
 /** 카톡 공유 글 */
 export function eventShareText(input: {
   clubName: string;
