@@ -385,6 +385,14 @@
       "back": "초대 화면으로",
       "invalid": "초대가 만료되었거나 사용할 수 없어요"
     },
+    "blocked": {
+      "invalidTitle": "이 초대 링크는 쓸 수 없어요",
+      "invalidBody": "만료되었거나 폐기된 링크예요. 운영진에게 새 초대를 받아 주세요.",
+      "rejoinTitle": "지금은 다시 가입할 수 없어요",
+      "rejoinBody": "클럽에서 다시 들어오지 못하게 되어 있어요. 운영진에게 문의해 주세요.",
+      "codeHint": "초대코드 {{code}}",
+      "home": "처음으로"
+    },
     "join": {
       "title": "클럽 가입",
       "displayName": "표시 이름(실명)",
