@@ -1,7 +1,15 @@
-import { getMarketingSiteUrl } from '../../lib/env';
+import { getSiteUrl, getWebSiteUrl } from '../../lib/env';
 
-/** 카톡 OG용 마케팅 착지 URL — `/i/{code}` (T-013, 03 §15.1, WEB-02) */
+/**
+ * 초대 공유 URL (T-013, 03 §15.1, WEB-02).
+ * `getWebSiteUrl()`(`EXPO_PUBLIC_WEB_URL`)이 있으면 `/i/{code}`(OG),
+ * 없으면 웹앱 `/invite/{code}`.
+ */
 export function inviteShareUrl(code: string): string {
   const trimmed = code.trim().toUpperCase();
-  return new URL(`/i/${encodeURIComponent(trimmed)}`, `${getMarketingSiteUrl()}/`).toString();
+  const web = getWebSiteUrl();
+  if (web) {
+    return new URL(`/i/${encodeURIComponent(trimmed)}`, `${web}/`).toString();
+  }
+  return new URL(`/invite/${encodeURIComponent(trimmed)}`, `${getSiteUrl()}/`).toString();
 }
