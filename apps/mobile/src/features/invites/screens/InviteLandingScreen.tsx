@@ -39,8 +39,6 @@ export function InviteLandingScreen({ code }: Props) {
     return () => {
       cancelled = true;
     };
-    // router는 매 렌더 새 객체일 수 있어 code만 의존
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- T-013
   }, [code]);
 
   function continueJoin() {
