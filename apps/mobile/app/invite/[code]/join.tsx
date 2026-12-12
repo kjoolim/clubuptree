@@ -30,7 +30,6 @@ export default function InviteJoinRoute() {
         const reason = inviteBlockReason(err) ?? 'invalid';
         router.replace(`/invite/${value}/blocked?reason=${reason}` as Href);
       });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- router 신원 불안정
   }, [value]);
 
   async function onJoin() {
