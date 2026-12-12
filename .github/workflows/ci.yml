@@ -65,8 +65,9 @@ jobs:
 
       - name: apps/web Next.js build smoke (T-080)
         env:
-          NEXT_PUBLIC_SITE_URL: https://clubuptree.app
-          NEXT_PUBLIC_APP_URL: https://app.clubuptree.app
+          # 미소유 clubuptree.app 하드코딩 금지 (T-026). CI는 example 호스트만.
+          NEXT_PUBLIC_SITE_URL: https://site.example.test
+          NEXT_PUBLIC_APP_URL: https://app.example.test
         run: pnpm --filter @clubuptree/web build
 
   deno-edge-tests:

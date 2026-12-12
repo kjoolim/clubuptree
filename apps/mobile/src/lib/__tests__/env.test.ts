@@ -9,7 +9,7 @@ jest.mock('expo-constants', () => ({
       supabaseAnonKey: 'anon',
       sentryDsn: 'https://sentry.example/1',
       siteUrl: 'https://clubuptree.vercel.app',
-      webUrl: 'https://clubuptree.app',
+      webUrl: 'https://site.example.test',
       release: 'clubuptree@0.1.0+staging',
     },
   },
@@ -52,7 +52,7 @@ describe('env', () => {
 
   it('WEB_URL이 없으면 extra.webUrl을 쓰고, 둘 다 없으면 null (미소유 도메인 기본값 없음)', () => {
     delete process.env.EXPO_PUBLIC_WEB_URL;
-    expect(getWebSiteUrl()).toBe('https://clubuptree.app'); // extra.webUrl mock
+    expect(getWebSiteUrl()).toBe('https://site.example.test'); // extra.webUrl mock
   });
 
   it('WEB_URL·extra.webUrl이 모두 없으면 null', () => {
