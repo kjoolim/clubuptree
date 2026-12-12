@@ -24,6 +24,7 @@ APP_ENV=local \
   EXPO_PUBLIC_SUPABASE_URL="$API_URL" \
   EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" \
   EXPO_PUBLIC_SITE_URL="http://localhost:${SCREENS_PORT:-4173}" \
+  EXPO_PUBLIC_WEB_URL="${EXPO_PUBLIC_WEB_URL:-https://og.test}" \
   npx expo export -p web --output-dir dist-screens > /dev/null
 # 화면 대조를 먼저 찍고(데모 데이터 그대로), 데이터를 바꾸는 E2E는 그다음에 돌린다.
 export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY"

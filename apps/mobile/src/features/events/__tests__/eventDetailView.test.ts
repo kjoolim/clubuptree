@@ -3,6 +3,7 @@ import {
   deadlineState,
   eventShareLandingUrl,
   eventShareText,
+  eventShareUrl,
   initialOf,
   pairingAction,
   responseStatus,
@@ -84,20 +85,24 @@ describe('SCR-102 일정 상세 표시 규칙 (T-021a)', () => {
   it('원 안 글자는 이름 첫 글자, 공유 글은 클럽·제목·일시·장소·링크', () => {
     expect(initialOf(' 이성민')).toBe('이');
     expect(initialOf('')).toBe('?');
-    expect(eventShareLandingUrl('https://clubuptree.app/', 'evt-1')).toBe(
-      'https://clubuptree.app/e/evt-1',
+    expect(eventShareLandingUrl('https://site.vercel.app/', 'evt-1')).toBe(
+      'https://site.vercel.app/e/evt-1',
     );
+    expect(eventShareUrl('https://site.vercel.app', 'https://app.test', 'evt-1')).toBe(
+      'https://site.vercel.app/e/evt-1',
+    );
+    expect(eventShareUrl(null, 'https://app.test/', 'evt-1')).toBe('https://app.test/event/evt-1');
     expect(
       eventShareText({
         clubName: '굿샷',
         title: '토요일 정기 모임',
         when: '12월 12일 (토) 오후 3:00 – 6:00',
         place: '족구장 A',
-        url: 'https://clubuptree.app/e/1',
+        url: 'https://site.vercel.app/e/1',
         rsvpLine: '참석 응답은 여기서 해 주세요',
       }),
     ).toBe(
-      '[굿샷] 토요일 정기 모임\n12월 12일 (토) 오후 3:00 – 6:00\n족구장 A\n\n참석 응답은 여기서 해 주세요\nhttps://clubuptree.app/e/1',
+      '[굿샷] 토요일 정기 모임\n12월 12일 (토) 오후 3:00 – 6:00\n족구장 A\n\n참석 응답은 여기서 해 주세요\nhttps://site.vercel.app/e/1',
     );
   });
 });

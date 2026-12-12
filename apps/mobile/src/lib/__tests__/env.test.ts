@@ -50,9 +50,19 @@ describe('env', () => {
     expect(getWebSiteUrl()).toBe('https://preview-web.example');
   });
 
-  it('WEB_URL이 없으면 extra.webUrl을 쓴다', () => {
+  it('WEB_URL이 없으면 extra.webUrl을 쓰고, 둘 다 없으면 null (미소유 도메인 기본값 없음)', () => {
     delete process.env.EXPO_PUBLIC_WEB_URL;
-    delete process.env.NEXT_PUBLIC_SITE_URL;
-    expect(getWebSiteUrl()).toBe('https://clubuptree.app');
+    expect(getWebSiteUrl()).toBe('https://clubuptree.app'); // extra.webUrl mock
+  });
+
+  it('WEB_URL·extra.webUrl이 모두 없으면 null', () => {
+    delete process.env.EXPO_PUBLIC_WEB_URL;
+    const Constants = jest.requireMock('expo-constants') as {
+      expoConfig: { extra: { webUrl?: string } };
+    };
+    const prev = Constants.expoConfig.extra.webUrl;
+    delete Constants.expoConfig.extra.webUrl;
+    expect(getWebSiteUrl()).toBeNull();
+    Constants.expoConfig.extra.webUrl = prev;
   });
 });

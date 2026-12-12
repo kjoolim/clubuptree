@@ -13,9 +13,6 @@ type Extra = {
   release?: string;
 };
 
-/** 마케팅 사이트 기본값 — `apps/web` `NEXT_PUBLIC_SITE_URL`과 같음 */
-const DEFAULT_WEB_SITE_URL = 'https://clubuptree.app';
-
 function extra(): Extra {
   return (Constants.expoConfig?.extra ?? {}) as Extra;
 }
@@ -55,15 +52,13 @@ export function getSiteUrl(): string {
 }
 
 /**
- * 소개·공유 착지 사이트 (apps/web). 카톡 OG는 여기 `/e/{id}` 등에 붙는다 (FR-A12, T-026, WEB-03).
- * EXPO_PUBLIC_WEB_URL → extra.webUrl → NEXT_PUBLIC_SITE_URL → 기본 clubuptree.app
+ * 소개·공유 착지 사이트 (apps/web). 설정됐을 때만 `/e` `/i` OG 착지를 쓴다 (FR-A12, T-026).
+ * 미설정이면 null — 공유는 웹앱 `getSiteUrl()` 경로로 떨어진다.
+ * 도메인을 사기 전에는 `EXPO_PUBLIC_WEB_URL`에 Vercel 사이트 URL을 넣는다 (03 §15.1).
  */
-export function getWebSiteUrl(): string {
+export function getWebSiteUrl(): string | null {
   const configured =
-    process.env.EXPO_PUBLIC_WEB_URL?.trim() ||
-    extra().webUrl?.trim() ||
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    '';
-  if (configured) return configured.replace(/\/$/, '');
-  return DEFAULT_WEB_SITE_URL;
+    process.env.EXPO_PUBLIC_WEB_URL?.trim() || extra().webUrl?.trim() || '';
+  if (!configured) return null;
+  return configured.replace(/\/$/, '');
 }

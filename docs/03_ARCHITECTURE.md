@@ -376,6 +376,7 @@ clubuptree/
 | `https://<도메인>` | 소개·정책·초대 착지·공유 미리보기·OG 이미지·계정 삭제 (14장) | Next.js (`apps/web`) |
 | `https://app.<도메인>` | **회원이 쓰는 앱 자체** (PWA) | Expo 웹 빌드 (`apps/mobile`, `expo export -p web`), 정적 호스팅 + SPA 라우팅 |
 
+- **도메인은 구매 후 설정.** 파일럿은 Vercel 기본 URL(`*.vercel.app`)만 쓴다. `EXPO_PUBLIC_WEB_URL`·`NEXT_PUBLIC_SITE_URL`에 미소유 도메인(예: `clubuptree.app`)을 기본값으로 넣지 않는다.
 - 초대 흐름: 카톡 카드 → `<도메인>/i/{code}` (미리보기, OG) → [바로 시작] → `app.<도메인>/invite/{code}`
 - 2차 네이티브 출시 후에는 같은 `/i/{code}` 링크가 앱이 설치된 기기에서 앱으로 바로 열린다(유니버설 링크·앱 링크). 링크 형식은 바꾸지 않는다.
 
@@ -438,7 +439,7 @@ clubuptree/
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | GitHub Actions Variables | 파일럿은 이 두 개만 필수. preview·production 모두 dev Supabase 사용 |
 | `EXPO_PUBLIC_VAPID_PUBLIC_KEY`, `EXPO_PUBLIC_SENTRY_DSN` | GitHub Actions Variables | 선택. 없으면 웹 푸시·Sentry가 꺼짐 |
 | `EXPO_PUBLIC_SITE_URL` | GitHub Actions Variables | 선택. 로그인 `redirectTo` 기준 주소. 비우면 `window.location.origin` (미리보기에 맞음) |
-| `EXPO_PUBLIC_WEB_URL` | GitHub Actions Variables | 선택. 소개·공유 착지(`apps/web`) 공개 URL. 일정 카톡 공유 `/e/{id}` OG(FR-A12, T-026). 비우면 `NEXT_PUBLIC_SITE_URL` → `https://clubuptree.app` |
+| `EXPO_PUBLIC_WEB_URL` | GitHub Actions Variables | 선택(OG 쓰려면 필요). 소개·공유 착지(`apps/web`) 공개 URL — 도메인 구매 전에는 Vercel 사이트 URL. 일정 카톡 공유 `/e/{id}` OG(FR-A12, T-026). **비우면** 웹앱 `getSiteUrl()`의 `/event/{id}`로 공유(미소유 도메인 하드코딩 금지) |
 | `*_STG`, `*_PRD` 변형 | GitHub Actions Variables | stg·prd Supabase 프로젝트를 만든 뒤에만. 비어 있으면 기본 변수로 대체(`firstNonEmpty`) — GitHub는 없는 변수를 빈 문자열로 넘기므로 `??`를 쓰지 않는다 |
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | GitHub Actions Secrets | 업로드 전용 |
 | `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PRIVATE_KEY` | Supabase Edge Function secrets만 | 웹 빌드·Vercel 환경변수에 넣지 않는다 |

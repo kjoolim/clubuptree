@@ -111,6 +111,19 @@ export function eventShareLandingUrl(webSiteUrl: string, eventId: string): strin
   return `${base}/e/${encodeURIComponent(eventId)}`;
 }
 
+/**
+ * 마케팅 사이트 URL이 있으면 `/e/{id}`, 없으면 웹앱 `/event/{id}`.
+ * 미소유 도메인을 기본값으로 쓰지 않는다 (리뷰 #119).
+ */
+export function eventShareUrl(
+  webSiteUrl: string | null,
+  appSiteUrl: string,
+  eventId: string,
+): string {
+  if (webSiteUrl) return eventShareLandingUrl(webSiteUrl, eventId);
+  return `${appSiteUrl.replace(/\/$/, '')}/event/${encodeURIComponent(eventId)}`;
+}
+
 /** 카톡 공유 글 */
 export function eventShareText(input: {
   clubName: string;
