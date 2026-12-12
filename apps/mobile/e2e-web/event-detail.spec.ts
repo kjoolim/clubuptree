@@ -95,7 +95,9 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByText("글을 복사했어요. 단톡방에 붙여 넣으세요")).toBeVisible();
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text).toContain(`[${JOKGU_CLUB}] 목요 정기전`);
-    expect(text).toContain(`/event/${JOKGU_NEXT}`);
+    // T-026: screens.sh가 EXPO_PUBLIC_WEB_URL=https://og.test 를 넣으면 `/e/{id}` OG 착지
+    expect(text).toContain(`https://og.test/e/${JOKGU_NEXT}`);
+    expect(text).not.toContain(`/event/${JOKGU_NEXT}`);
   });
 
   test("회원은 확정된 편성을 편짜기 보기로 본다", async ({ page }) => {

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { deviceTimeZone, utcToZoned } from '../../../lib/datetime';
-import { getSiteUrl } from '../../../lib/env';
+import { getSiteUrl, getWebSiteUrl } from '../../../lib/env';
 import { useOnline } from '../../../lib/platform';
 import { shareText } from '../../../lib/platform/shareImage';
 import { Badge } from '../../../ui/Badge';
@@ -24,6 +24,7 @@ import { ScopeSheet, type SheetScope } from '../components/ScopeSheet';
 import {
   deadlineState,
   eventShareText,
+  eventShareUrl,
   initialOf,
   optimisticRsvp,
   pairingAction,
@@ -217,15 +218,17 @@ export function EventDetailScreen() {
   const facilitator = detail.facilitators[0];
 
   async function share() {
+    // FR-A12 / T-026: EXPO_PUBLIC_WEB_URL 있으면 `/e/{id}` OG, 없으면 웹앱 `/event/{id}`
+    const url = eventShareUrl(getWebSiteUrl(), getSiteUrl(), ev.id);
     const text = eventShareText({
       clubName: club?.name ?? '',
       title: ev.title,
       when,
       place: ev.place_name,
-      url: `${getSiteUrl()}/event/${ev.id}`,
+      url,
       rsvpLine: t('events.detail.shareRsvp'),
     });
-    const result = await shareText(ev.title, text);
+    const result = await shareText(ev.title, text, url);
     setNotice(
       result === 'copied'
         ? t('events.detail.shareCopied')

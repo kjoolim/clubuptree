@@ -8,6 +8,8 @@ type Extra = {
   supabaseAnonKey?: string;
   sentryDsn?: string;
   siteUrl?: string;
+  /** 소개·공유 착지 사이트 (apps/web). OG `/e` `/i` `/m` (02_IA §8) */
+  webUrl?: string;
   release?: string;
 };
 
@@ -35,7 +37,7 @@ export function getReleaseTag(): string {
   return extra().release ?? `clubuptree@${Constants.expoConfig?.version ?? '0.0.0'}`;
 }
 
-/** Auth redirect / share base URL. Prefer EXPO_PUBLIC_SITE_URL; on web fall back to window.location.origin. */
+/** Auth redirect / 웹앱(PWA) base. Prefer EXPO_PUBLIC_SITE_URL; on web fall back to window.location.origin. */
 export function getSiteUrl(): string {
   const configured =
     process.env.EXPO_PUBLIC_SITE_URL?.trim() ||
@@ -47,4 +49,16 @@ export function getSiteUrl(): string {
     return window.location.origin;
   }
   return 'http://localhost:8081';
+}
+
+/**
+ * 소개·공유 착지 사이트 (apps/web). 설정됐을 때만 `/e` `/i` OG 착지를 쓴다 (FR-A12, T-026).
+ * 미설정이면 null — 공유는 웹앱 `getSiteUrl()` 경로로 떨어진다.
+ * 도메인을 사기 전에는 `EXPO_PUBLIC_WEB_URL`에 Vercel 사이트 URL을 넣는다 (03 §15.1).
+ */
+export function getWebSiteUrl(): string | null {
+  const configured =
+    process.env.EXPO_PUBLIC_WEB_URL?.trim() || extra().webUrl?.trim() || '';
+  if (!configured) return null;
+  return configured.replace(/\/$/, '');
 }

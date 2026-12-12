@@ -34,6 +34,16 @@ describe('app.config env 선택', () => {
     const env = envFor('local', { EXPO_PUBLIC_SUPABASE_URL: '', EXPO_PUBLIC_SITE_URL: '' });
     expect(env.supabaseUrl).toBe('http://127.0.0.1:54321');
     expect(env.siteUrl).toBe('http://localhost:8081');
+    expect(env.webUrl).toBe('');
+  });
+
+  it('webUrl은 EXPO_PUBLIC_WEB_URL만 쓰고 기본 도메인을 넣지 않는다 (T-026)', () => {
+    const env = envFor('production', {
+      EXPO_PUBLIC_WEB_URL: 'https://web.example/',
+      NEXT_PUBLIC_SITE_URL: 'https://ignored.example',
+    });
+    expect(env.webUrl).toBe('https://web.example/');
+    expect(envFor('production', {}).webUrl).toBe('');
   });
 
   describe('REQUIRE_SUPABASE_ENV=1', () => {

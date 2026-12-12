@@ -20,8 +20,10 @@ pnpm --filter @clubuptree/web e2e
 pnpm --filter @clubuptree/web e2e:capture  # artifacts/screens/compare/WEB-01.png
 ```
 
-환경 변수: `.env.example`의 `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPPORT_EMAIL`,
+환경 변수: `.env.example`의 `NEXT_PUBLIC_SITE_URL`(도메인 구매 전 Vercel URL; 비면 빌드 경고+`VERCEL_URL`),
+`NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPPORT_EMAIL`,
 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`(초대·공유 미리보기 RPC).
+미소유 `clubuptree.app` 기본값은 쓰지 않는다 (T-026 / 03 §15.1).
 
 ## 배포
 

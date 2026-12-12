@@ -23,12 +23,15 @@ export function firstNonEmpty(...values: (string | undefined)[]): string {
 
 export function envFor(appEnv: AppEnv, e: Record<string, string | undefined> = process.env) {
   const siteUrl = firstNonEmpty(e.EXPO_PUBLIC_SITE_URL);
+  /** 공유 OG 착지(apps/web). 비우면 일정 공유는 웹앱 `/event/` (T-026). 미소유 도메인 기본값 없음 */
+  const webUrl = firstNonEmpty(e.EXPO_PUBLIC_WEB_URL);
   if (appEnv === "local") {
     return {
       supabaseUrl: firstNonEmpty(e.EXPO_PUBLIC_SUPABASE_URL, "http://127.0.0.1:54321"),
       supabaseAnonKey: firstNonEmpty(e.EXPO_PUBLIC_SUPABASE_ANON_KEY, "local-anon-key"),
       sentryDsn: firstNonEmpty(e.EXPO_PUBLIC_SENTRY_DSN),
       siteUrl: firstNonEmpty(siteUrl, e.EXPO_PUBLIC_APP_ORIGIN, "http://localhost:8081"),
+      webUrl,
     };
   }
   const suffix = appEnv === "staging" ? "_STG" : "_PRD";
@@ -43,6 +46,7 @@ export function envFor(appEnv: AppEnv, e: Record<string, string | undefined> = p
     ),
     sentryDsn: firstNonEmpty(e[`EXPO_PUBLIC_SENTRY_DSN${suffix}`], e.EXPO_PUBLIC_SENTRY_DSN),
     siteUrl,
+    webUrl,
   };
 }
 
@@ -123,6 +127,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       supabaseAnonKey: env.supabaseAnonKey,
       sentryDsn: env.sentryDsn,
       siteUrl: env.siteUrl,
+      webUrl: env.webUrl,
     },
   };
 };
