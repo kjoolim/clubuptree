@@ -36,7 +36,9 @@ export async function demoRest(path: string, body?: unknown, email = DEMO_EMAIL)
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${path} failed: ${res.status} ${await res.text()}`);
-  return res.json() as Promise<unknown>;
+  const text = await res.text();
+  if (!text) return null;
+  return JSON.parse(text) as unknown;
 }
 
 export async function signIn(page: Page, email = DEMO_EMAIL) {
