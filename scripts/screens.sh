@@ -58,6 +58,8 @@ npx playwright test e2e-web/golf-venues.spec.ts
 npx playwright test e2e-web/golf-course-contrib.spec.ts
 # 데모 회원 5번이 새 클럽을 만들므로(SCR-101a) 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/club-tab.spec.ts
+# T-130 배드민턴 종목·급수(SCR-101a·424·614) — 데모 회원 5번이 새 클럽을 더 만든다
+npx playwright test e2e-web/t130-badminton-captures.spec.ts
 # 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
 npx playwright test e2e-web/club-info.spec.ts
 # T-015a 활성 클럽 KeyValueStore 복원(새로고침). 클럽 전환만 하고 데이터를 바꾸지 않는다

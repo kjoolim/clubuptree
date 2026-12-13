@@ -27,7 +27,7 @@ type Props = {
   repeat: RepeatForm;
   startDate: string;
   startTime: string;
-  sport: "golf" | "jokgu";
+  sport: "golf" | "jokgu" | "badminton";
   error?: string;
   onChange: (repeat: RepeatForm) => void;
 };

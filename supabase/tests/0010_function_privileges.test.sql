@@ -97,6 +97,7 @@ insert into allow_list(sig) values
   ('delete_saved_group_constraint(p_id uuid)'),
   ('upsert_handicap_policy(p_policy jsonb)'),
   ('set_member_fixed_handicap(p_club_id uuid, p_user_id uuid, p_value numeric)'),
+  ('set_member_grade(p_club_id uuid, p_user_id uuid, p_grade text, p_region_note text)'),
   ('get_handicap_preview(p_event_id uuid, p_policy_id uuid)'),
 ('freeze_handicap_snapshot(p_event_id uuid, p_overrides jsonb, p_reason text)'),
   ('set_event_handicap_policy(p_event_id uuid, p_policy_id uuid)'),

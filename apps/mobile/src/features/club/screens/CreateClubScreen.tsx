@@ -13,6 +13,7 @@ import { fontFamily } from '../../../ui/tokens';
 import { createClub, type ClubTemplate, type OperationMode } from '../api';
 import { useClubStore } from '../clubStore';
 import { selectActiveClub } from '../selectActiveClub';
+import type { SportCode } from '../sport';
 
 type Step = 'basics' | 'template' | 'ops';
 
@@ -32,7 +33,7 @@ export function CreateClubScreen() {
   const { user } = useAuth();
   const [step, setStep] = useState<Step>('basics');
   const [name, setName] = useState('');
-  const [sport, setSport] = useState<'jokgu' | 'golf'>('jokgu');
+  const [sport, setSport] = useState<SportCode>('jokgu');
   const [region, setRegion] = useState('');
   const [template, setTemplate] = useState<ClubTemplate>('event_first');
   const [operationMode, setOperationMode] = useState<OperationMode>('invite');
@@ -112,9 +113,10 @@ export function CreateClubScreen() {
             options={[
               { value: 'jokgu', label: t('club.create.sportJokgu') },
               { value: 'golf', label: t('club.create.sportGolf') },
+              { value: 'badminton', label: t('club.create.sportBadminton') },
             ]}
             value={sport}
-            onChange={(v) => setSport(v as 'jokgu' | 'golf')}
+            onChange={(v) => setSport(v as SportCode)}
             accessibilityLabel={t('club.create.sport')}
           />
           <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>

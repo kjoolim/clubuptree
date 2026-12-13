@@ -106,6 +106,7 @@
       "sport": "Sport",
       "sportJokgu": "Jokgu",
       "sportGolf": "Golf",
+      "sportBadminton": "Badminton",
       "region": "Region",
       "template": "Template",
       "templates": {
@@ -165,6 +166,25 @@
       "pick": "Select {{name}}",
       "create": "Create a new club"
     },
+    "grades": {
+      "title": "Grade levels",
+      "error": "Could not load grades",
+      "readOnly": "Only admins can change grades",
+      "steps": "Grade steps",
+      "stepsHint": "Set the grade names your club uses",
+      "add": "Add",
+      "addPlaceholder": "e.g. Beginner",
+      "remove": "Remove",
+      "removeStep": "Remove {{grade}}",
+      "members": "Member grades",
+      "membersHint": "Tap a member to set grade and a regional note",
+      "none": "Not set",
+      "editMember": "Member grade",
+      "regionNote": "Regional grade note",
+      "regionNotePlaceholder": "e.g. Hwaseong C",
+      "save": "Save",
+      "clear": "Clear grade"
+    },
     "settings": {
       "title": "Club settings",
       "error": "Could not load settings",
@@ -203,6 +223,14 @@
       "teamMaking": "Who can make teams",
       "jokguRules": "Set rules",
       "jokguRulesValue": "{{points}} pts · first to {{sets}} sets",
+      "bmFormats": {
+        "title": "Match formats",
+        "hint": "Pick the default formats for sessions",
+        "empty": "None yet",
+        "summary": "{{first}} +{{more}}"
+      },
+      "bmGrades": "Grade levels",
+      "bmGradesValue": "{{count}} steps",
       "autoConfirm": "Auto-confirm results",
       "handicap": "Handicap rules",
       "awards": "Award categories",

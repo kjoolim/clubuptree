@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { getSupabase } from '../../lib/supabase/client';
+import type { SportCode } from './sport';
 
 export type ClubTemplate = 'event_first' | 'ranking_first' | 'community_first';
 export type OperationMode = 'invite' | 'roster';
@@ -22,7 +23,7 @@ const clubIdSchema = z.string().uuid();
 
 export async function createClub(input: {
   name: string;
-  sport: 'golf' | 'jokgu';
+  sport: SportCode;
   region?: string;
   country?: string;
   template: ClubTemplate;
