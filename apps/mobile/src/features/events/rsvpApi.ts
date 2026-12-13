@@ -7,6 +7,8 @@ import { PERMANENT_RSVP_ERRORS } from './rsvpPayload';
 const rsvpResult = z.object({
   status: z.enum(['going', 'not_going', 'maybe', 'waitlist']),
   waitlist_pos: z.number().nullable().optional(),
+  /** T-050: 일정당 첫 응답 시 지급된 XP (없으면 0) */
+  xp_awarded: z.number().int().nonnegative().optional(),
 });
 
 export type RsvpStatus = z.infer<typeof rsvpResult>['status'];

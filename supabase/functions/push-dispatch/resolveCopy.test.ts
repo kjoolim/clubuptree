@@ -17,3 +17,13 @@ Deno.test('resolvePushCopy: 미등록 키는 기본 제목', () => {
   assertEquals(r.title, 'ClubUpTree');
   assertEquals(r.body, '');
 });
+
+Deno.test('resolvePushCopy: level.up (T-050)', () => {
+  const r = resolvePushCopy(
+    'notif.level.up.title',
+    'notif.level.up.body',
+    { level: 12 },
+  );
+  assertEquals(r.title, '레벨 12 달성');
+  assertEquals(r.body.includes('레벨'), true);
+});

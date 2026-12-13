@@ -172,3 +172,18 @@ export type {
   BmQueueEntry,
   BmQueueMode,
 } from './badminton/matchmaking.js';
+export {
+  DEFAULT_XP_RULES,
+  MAX_LEVEL,
+  applyXpAward,
+  buildLevelThresholds,
+  hasFourWeekAttendanceStreak,
+  levelFromXp,
+  xpRequiredForLevel,
+} from './gamification/xp.js';
+export type {
+  ApplyXpAwardInput,
+  ApplyXpAwardResult,
+  XpRule,
+  XpRuleKey,
+} from './gamification/xp.js';

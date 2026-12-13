@@ -655,7 +655,8 @@
       "bm.called": "코트 호출",
       "bm.recall": "코트 재알림",
       "bm.overtime": "경기 시간 초과",
-      "bm.edited": "점수 수정"
+      "bm.edited": "점수 수정",
+      "level.up": "레벨업"
     }
   },
   "notif": {
@@ -675,6 +676,12 @@
       "edited": {
         "title": "점수가 바뀌었어요",
         "body": "같이 친 경기가 수정됐어요. 확인해 주세요"
+      }
+    },
+    "level": {
+      "up": {
+        "title": "레벨 {{level}} 달성",
+        "body": "활동으로 레벨이 올랐어요"
       }
     }
   },
