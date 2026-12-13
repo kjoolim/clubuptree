@@ -343,6 +343,18 @@ export function MeScreen() {
           </Pressable>
         </View>
 
+        {activeClubId ? (
+          <Section title={t('me.badges.section')}>
+            <Row
+              title={t('me.badges.open')}
+              value={t('me.badges.openValue')}
+              last
+              onPress={() => router.push('/me/badges' as Href)}
+              accessibilityLabel={t('me.badges.openA11y')}
+            />
+          </Section>
+        ) : null}
+
         <Section title={t('me.clubs.title')}>
           {clubsQuery.isLoading ? (
             <View style={{ paddingVertical: theme.space[3], gap: theme.space[3] }}>
