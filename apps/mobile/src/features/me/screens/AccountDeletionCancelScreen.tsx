@@ -59,6 +59,9 @@ export function AccountDeletionCancelScreen() {
             <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
               {t('me.account.cancelBody')}
             </Text>
+            <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+              {t('me.account.cancelInviteNote')}
+            </Text>
             {status.scheduled_at ? (
               <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
                 {t('me.account.cancelScheduled')}: {status.scheduled_at}

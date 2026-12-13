@@ -45,6 +45,11 @@ describe('계정 삭제 취소 화면', () => {
     mockCancel.mockResolvedValue(undefined);
   });
 
+  it('초대 링크 다시 만들기 안내를 보여 준다', async () => {
+    const { findByText } = await renderScreen();
+    expect(await findByText('초대 링크는 다시 만들어 주세요.')).toBeTruthy();
+  });
+
   it('유예 중 취소를 누르면 cancel RPC 후 /me로 간다', async () => {
     const { findByRole } = await renderScreen();
     const btn = await findByRole('button', { name: '삭제 취소' });
