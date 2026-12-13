@@ -75,12 +75,26 @@ const gameSchema = z.object({
   team1: z.array(z.string().uuid()),
   team2: z.array(z.string().uuid()),
   format: formatSchema,
-  scores: z.array(scoreSchema),
+  scores: z.array(scoreSchema).default([]),
   winner: z.union([z.literal(1), z.literal(2)]).nullable().optional(),
   source: z.enum(['auto', 'pair', 'four', 'manual']),
   called_at: z.string().nullable(),
   started_at: z.string().nullable(),
   finished_at: z.string().nullable(),
+  pending_format: formatSchema.nullish(),
+  pending_format_by: z.string().uuid().nullish(),
+  updated_by: z.string().uuid().nullish(),
+  updated_at: z.string().nullish(),
+});
+
+const gameEditSchema = z.object({
+  id: z.union([z.number(), z.string()]).transform((v) => Number(v)),
+  game_id: z.string().uuid(),
+  edited_by: z.string().uuid(),
+  before: z.record(z.string(), z.unknown()),
+  after: z.record(z.string(), z.unknown()),
+  reason: z.string().nullable(),
+  created_at: z.string(),
 });
 
 export type PlaySession = z.infer<typeof sessionSchema>;
@@ -88,7 +102,22 @@ export type SessionPlayer = z.infer<typeof playerSchema>;
 export type SessionQueueEntry = z.infer<typeof queueSchema>;
 export type SessionGame = z.infer<typeof gameSchema>;
 export type SessionCourt = z.infer<typeof courtSchema>;
+export type SessionGameEdit = z.infer<typeof gameEditSchema>;
+export type SessionFormat = z.infer<typeof formatSchema>;
 export type QueueMode = SessionQueueEntry['mode'];
+export type ScorePair = z.infer<typeof scoreSchema>;
+
+export type GameSnapshot = {
+  session: PlaySession;
+  game: SessionGame;
+  edits: SessionGameEdit[];
+  grades: Record<string, string>;
+  names: Record<string, string>;
+  formats: SessionFormat[];
+};
+
+const GAME_COLS =
+  'id,session_id,seq,status,court_no,team1,team2,format,scores,winner,source,called_at,started_at,finished_at,pending_format,pending_format_by,updated_by,updated_at';
 
 export type BoardSnapshot = {
   session: PlaySession;
@@ -161,8 +190,6 @@ export async function loadBoard(sessionId: string): Promise<BoardSnapshot> {
   if (sessErr) throw sessErr;
   const session = sessionSchema.parse(sess);
 
-  const gameCols =
-    'id,session_id,seq,status,court_no,team1,team2,format,scores,winner,source,called_at,started_at,finished_at';
   const [{ data: players }, { data: queue }, { data: games }, { data: finished }] = await Promise.all([
     sb
       .from('session_players')
@@ -176,13 +203,13 @@ export async function loadBoard(sessionId: string): Promise<BoardSnapshot> {
       .order('created_at', { ascending: true }),
     sb
       .from('session_games')
-      .select(gameCols)
+      .select(GAME_COLS)
       .eq('session_id', sessionId)
       .in('status', ['queued', 'called', 'playing'])
       .order('seq', { ascending: true }),
     sb
       .from('session_games')
-      .select(gameCols)
+      .select(GAME_COLS)
       .eq('session_id', sessionId)
       .eq('status', 'finished')
       .order('seq', { ascending: true }),
@@ -297,11 +324,94 @@ export async function clearCourt(gameId: string, sessionId: string): Promise<voi
   void invokeSessionDispatch(sessionId);
 }
 
-/** T-134에서도 씀 — 성공 후 session-dispatch (실패 비차단) */
+/** SCR-611 코트 게임 스냅샷 — 브로드캐스트 payload 쓰지 않고 테이블 조회 (FR-I08·I09) */
+export async function loadGame(gameId: string): Promise<GameSnapshot> {
+  const sb = getSupabase();
+  const { data: gameRow, error: gameErr } = await sb
+    .from('session_games')
+    .select(GAME_COLS)
+    .eq('id', gameId)
+    .single();
+  if (gameErr) throw gameErr;
+  const game = gameSchema.parse(gameRow);
+
+  const { data: sess, error: sessErr } = await sb
+    .from('play_sessions')
+    .select(
+      'id,club_id,event_id,status,courts,default_format,rules,display_token,kiosk_enabled,state_version,opened_at,closed_at,locked_at',
+    )
+    .eq('id', game.session_id)
+    .single();
+  if (sessErr) throw sessErr;
+  const session = sessionSchema.parse(sess);
+
+  const [{ data: edits }, { data: gradeRows }, { data: memberRows }, { data: settings }] =
+    await Promise.all([
+      sb
+        .from('session_game_edits')
+        .select('id,game_id,edited_by,before,after,reason,created_at')
+        .eq('game_id', gameId)
+        .order('created_at', { ascending: false })
+        .limit(20),
+      sb.from('member_grades').select('user_id,grade').eq('club_id', session.club_id),
+      sb.rpc('list_club_members', { p_club_id: session.club_id }),
+      sb.from('club_settings').select('bm_formats').eq('club_id', session.club_id).maybeSingle(),
+    ]);
+
+  const grades: Record<string, string> = {};
+  for (const g of gradeRows ?? []) {
+    grades[g.user_id as string] = g.grade as string;
+  }
+  const names: Record<string, string> = {};
+  for (const m of memberRows ?? []) {
+    const row = m as { user_id: string; name?: string };
+    names[row.user_id] = (row.name ?? '').trim() || row.user_id.slice(0, 4);
+  }
+
+  const formatsRaw = (settings?.bm_formats as unknown) ?? [session.default_format];
+  const formats = z.array(formatSchema).parse(formatsRaw);
+
+  return {
+    session,
+    game,
+    edits: z.array(gameEditSchema).parse(edits ?? []),
+    grades,
+    names,
+    formats,
+  };
+}
+
+export async function courtStart(gameId: string, format?: SessionFormat | null): Promise<void> {
+  const { error } = await getSupabase().rpc('court_start', {
+    p_game_id: gameId,
+    p_format: format ?? null,
+  });
+  if (error) throwRpc(error);
+}
+
+export async function updateScore(
+  gameId: string,
+  scores: ScorePair[],
+  format?: SessionFormat | null,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('update_score', {
+    p_game_id: gameId,
+    p_scores: scores,
+    p_format: format ?? null,
+  });
+  if (error) throwRpc(error);
+}
+
+export async function confirmFormatChange(gameId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('confirm_format_change', { p_game_id: gameId });
+  if (error) throwRpc(error);
+}
+
+/** 성공 후 session-dispatch (실패 비차단) — SCR-611 코트 아웃 */
 export async function courtFinish(
   gameId: string,
   sessionId: string,
-  scores: { t1: number; t2: number }[],
+  scores: ScorePair[],
 ): Promise<void> {
   const { error } = await getSupabase().rpc('court_finish', {
     p_game_id: gameId,
@@ -309,6 +419,19 @@ export async function courtFinish(
   });
   if (error) throwRpc(error);
   void invokeSessionDispatch(sessionId);
+}
+
+export async function editLockedGame(
+  gameId: string,
+  scores: ScorePair[],
+  reason: string,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('edit_locked_game', {
+    p_game_id: gameId,
+    p_scores: scores,
+    p_reason: reason,
+  });
+  if (error) throwRpc(error);
 }
 
 export async function adminBlockCourt(

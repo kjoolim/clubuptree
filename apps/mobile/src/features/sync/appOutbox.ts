@@ -5,9 +5,27 @@ import { useOnline } from '../../lib/platform';
 import { rsvpEvent } from '../events/rsvpApi';
 import { OUTBOX_RSVP, rsvpPayloadSchema } from '../events/rsvpPayload';
 import { jokguMatchPayloadSchema, submitJokguMatch } from '../matches/api';
+import {
+  courtFinish,
+  courtStart,
+  updateScore,
+} from '../session/api';
+import {
+  OUTBOX_SESSION_COURT_FINISH,
+  OUTBOX_SESSION_COURT_START,
+  OUTBOX_SESSION_UPDATE_SCORE,
+  courtFinishPayloadSchema,
+  courtStartPayloadSchema,
+  updateScorePayloadSchema,
+} from '../session/sessionPayload';
 
 export const OUTBOX_JOKGU_MATCH = 'match.jokgu.submit';
 export { OUTBOX_RSVP };
+export {
+  OUTBOX_SESSION_COURT_FINISH,
+  OUTBOX_SESSION_COURT_START,
+  OUTBOX_SESSION_UPDATE_SCORE,
+};
 
 /** 앱 전체가 한 아웃박스를 쓴다. 오프라인에서 만든 쓰기는 여기서 종류별 API로 보낸다 */
 export async function appOutboxTransport(item: OutboxItem): Promise<void> {
@@ -18,6 +36,21 @@ export async function appOutboxTransport(item: OutboxItem): Promise<void> {
     case OUTBOX_RSVP: {
       const payload = rsvpPayloadSchema.parse(item.payload);
       await rsvpEvent(payload.event_id, payload.status, payload.idempotency_key);
+      return;
+    }
+    case OUTBOX_SESSION_UPDATE_SCORE: {
+      const p = updateScorePayloadSchema.parse(item.payload);
+      await updateScore(p.game_id, p.scores, p.format ?? null);
+      return;
+    }
+    case OUTBOX_SESSION_COURT_FINISH: {
+      const p = courtFinishPayloadSchema.parse(item.payload);
+      await courtFinish(p.game_id, p.session_id, p.scores);
+      return;
+    }
+    case OUTBOX_SESSION_COURT_START: {
+      const p = courtStartPayloadSchema.parse(item.payload);
+      await courtStart(p.game_id, p.format ?? null);
       return;
     }
     default:
