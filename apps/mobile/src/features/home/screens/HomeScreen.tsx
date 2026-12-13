@@ -48,7 +48,7 @@ export function HomeScreen() {
       contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}
     >
       {isAdmin && club && user ? (
-        <SetupCard clubId={club.id} clubName={club.name} userId={user.id} />
+        <SetupCard clubId={club.id} clubName={club.name} userId={user.id} sport={club.sport} />
       ) : null}
       {activeClubId ? <NextEventCard clubId={activeClubId} isAdmin={isAdmin} /> : null}
       {/* 02_IA §5: pinned_notice는 빈 상태면 블록째 숨긴다 */}

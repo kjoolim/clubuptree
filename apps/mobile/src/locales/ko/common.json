@@ -106,6 +106,7 @@
       "sport": "종목",
       "sportJokgu": "족구",
       "sportGolf": "골프",
+      "sportBadminton": "배드민턴",
       "region": "지역",
       "template": "템플릿",
       "templates": {
@@ -164,6 +165,25 @@
       "title": "클럽 전환",
       "pick": "{{name}} 선택"
     },
+    "grades": {
+      "title": "급수 관리",
+      "error": "급수를 불러오지 못했어요",
+      "readOnly": "급수는 운영진만 바꿀 수 있어요",
+      "steps": "급수 단계",
+      "stepsHint": "클럽에서 쓰는 급수 이름을 정해 두세요",
+      "add": "추가",
+      "addPlaceholder": "예: 초심",
+      "remove": "삭제",
+      "removeStep": "{{grade}} 단계 삭제",
+      "members": "회원별 급수",
+      "membersHint": "회원을 눌러 급수와 지역 급수 메모를 넣어요",
+      "none": "아직 없어요",
+      "editMember": "회원 급수",
+      "regionNote": "지역 급수 메모",
+      "regionNotePlaceholder": "예: 화성 C",
+      "save": "저장",
+      "clear": "급수 지우기"
+    },
     "settings": {
       "title": "클럽 설정",
       "error": "설정을 불러오지 못했어요",
@@ -203,6 +223,14 @@
       "teamMaking": "편 짤 수 있는 사람",
       "jokguRules": "세트 규칙",
       "jokguRulesValue": "{{points}}점 · {{sets}}세트 먼저",
+      "bmFormats": {
+        "title": "경기 방식",
+        "hint": "모임에서 쓸 기본 방식을 골라 두세요",
+        "empty": "아직 없어요",
+        "summary": "{{first}} 외 {{more}}개"
+      },
+      "bmGrades": "급수 관리",
+      "bmGradesValue": "단계 {{count}}개",
       "autoConfirm": "경기 자동 확정",
       "hours": "{{count}}시간 뒤",
       "handicap": "핸디캡 규칙",
@@ -1614,7 +1642,9 @@
         },
         "event": {
           "title": "첫 일정 만들기",
-          "hint": "월례회는 1년치를 한 번에"
+          "hint": "월례회는 1년치를 한 번에",
+          "hintGolf": "월례회는 1년치를 한 번에",
+          "hintOther": "정기 모임을 만들어 보세요"
         },
         "members": {
           "title": "회원 초대 · 명부 등록",

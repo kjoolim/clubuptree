@@ -98,7 +98,8 @@
 | `transfer_ownership` | club_id, to_user_id | void | Owner만. 기존 Owner는 admin이 됨 | A15 |
 | `search_clubs` | query?, sport?, region?, country?, cursor? | [club_directory 행] | 공개 클럽만 (P2) | A16 |
 | `request_join` | club_id, message | {status:'pending'} | 공개 클럽 가입 신청, 항상 승인제 (P2) | A16 |
-| `update_club_settings` | club_id, patch(jsonb) | settings | 운영진. `team_making_policy` 포함 | B27 |
+| `update_club_settings` | club_id, patch(jsonb) | settings | 운영진. `team_making_policy` 포함. 배드민턴: `bm_formats`·`bm_grades`·`bm_rules` (FR-I01·I02) | B27, I01, I02 |
+| `set_member_grade` | club_id, user_id, grade?, region_note? | void | 운영진. 클럽 `bm_grades` 중 하나. grade 비우면 삭제 | I02 |
 | `set_facilitator` | club_id, user_id, on, event_id? | void | event_id 있으면 일정별, 없으면 상시 | B27 |
 
 ### 2.2 일정·참석·출석

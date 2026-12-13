@@ -15,12 +15,18 @@ import {
   type SetupStep,
 } from "../setupApi";
 
-type Props = { clubId: string; clubName: string; userId: string };
+type Props = {
+  clubId: string;
+  clubName: string;
+  userId: string;
+  /** SCR-101a: 첫 일정 힌트는 종목별 (골프만 월례회 1년치) */
+  sport: "golf" | "jokgu" | "badminton";
+};
 
 const STEPS: SetupStep[] = ["club", "place", "event", "members"];
 
 /** SCR-101a 새 클럽 시작 카드 (운영진만, 홈 맨 위) — 목업 HomeNewClub, FR-A01·A30 */
-export function SetupCard({ clubId, clubName, userId }: Props) {
+export function SetupCard({ clubId, clubName, userId, sport }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [status, setStatus] = useState<ClubSetupStatus | null>(null);
@@ -98,12 +104,19 @@ export function SetupCard({ clubId, clubName, userId }: Props) {
           const checked = status.steps[step];
           const href = checked ? null : hrefs[step];
           const title = t(`home.setup.steps.${step}.title`);
+          const hintKey =
+            step === "event"
+              ? sport === "golf"
+                ? "home.setup.steps.event.hintGolf"
+                : "home.setup.steps.event.hintOther"
+              : `home.setup.steps.${step}.hint`;
+          const hint = t(hintKey);
           return (
             <Pressable
               key={step}
               accessibilityRole={href ? "button" : "text"}
               accessibilityLabel={checked ? t("home.setup.doneLabel", { step: title }) : title}
-              accessibilityHint={href ? t(`home.setup.steps.${step}.hint`) : undefined}
+              accessibilityHint={href ? hint : undefined}
               disabled={!href}
               onPress={href ? () => router.push(href) : undefined}
               style={{
@@ -148,7 +161,7 @@ export function SetupCard({ clubId, clubName, userId }: Props) {
                 </Text>
                 {checked ? null : (
                   <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                    {t(`home.setup.steps.${step}.hint`)}
+                    {hint}
                   </Text>
                 )}
               </View>

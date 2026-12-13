@@ -34,7 +34,7 @@ const SETTINGS_COLUMNS = Object.keys(settingsSchema.shape).join(",");
 
 const clubSchema = z.object({
   name: z.string(),
-  sport: z.enum(["golf", "jokgu"]),
+  sport: z.enum(["golf", "jokgu", "badminton"]),
   region: z.string().nullable(),
 });
 

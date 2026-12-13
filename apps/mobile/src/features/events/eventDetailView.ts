@@ -47,7 +47,7 @@ export function deadlineState(
  * 권한자는 언제나 "하기", 회원은 편성이 확정된 뒤에만 "보기"
  */
 export function pairingAction(input: {
-  sport: 'golf' | 'jokgu' | undefined;
+  sport: 'golf' | 'jokgu' | 'badminton' | undefined;
   canPair: boolean;
   sheetStatus: 'editing' | 'final' | null;
 }): { labelKey: string; path: 'groups' | 'teams' } | null {

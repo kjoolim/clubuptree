@@ -24,7 +24,7 @@ const previewSchema = z.object({
   club: z.object({
     id: z.string().uuid(),
     name: z.string(),
-    sport: z.enum(['golf', 'jokgu']),
+    sport: z.enum(['golf', 'jokgu', 'badminton']),
     region: z.string().nullable().optional(),
     emblem_path: z.string().nullable().optional(),
     intro: z.string().nullable().optional(),

@@ -40,10 +40,10 @@ function status(steps: Partial<Record<"place" | "event" | "members", boolean>>) 
   };
 }
 
-async function renderCard(userId = USER) {
+async function renderCard(userId = USER, sport: "golf" | "jokgu" | "badminton" = "golf") {
   return render(
     <ThemeProvider>
-      <SetupCard clubId={CLUB} clubName="위시티 굿샷" userId={userId} />
+      <SetupCard clubId={CLUB} clubName="위시티 굿샷" userId={userId} sport={sport} />
     </ThemeProvider>,
   );
 }
@@ -106,5 +106,23 @@ describe("SCR-101a 새 클럽 시작 카드 (T-007b ③)", () => {
     mockStatus.mockResolvedValue(status({}));
     await renderCard("u2222222-2222-4222-8222-222222222222");
     expect(await screen.findByText("클럽을 시작해 볼까요?")).toBeTruthy();
+  });
+
+  it("골프는 월례회 1년치 힌트, 족구·배드민턴은 다른 문구", async () => {
+    mockStatus.mockResolvedValue(status({}));
+    const golf = await renderCard(USER, "golf");
+    expect(await screen.findByText("월례회는 1년치를 한 번에")).toBeTruthy();
+    await golf.unmount();
+
+    mockStatus.mockResolvedValue(status({}));
+    const jokgu = await renderCard(USER, "jokgu");
+    expect(await screen.findByText("정기 모임을 만들어 보세요")).toBeTruthy();
+    expect(screen.queryByText("월례회는 1년치를 한 번에")).toBeNull();
+    await jokgu.unmount();
+
+    mockStatus.mockResolvedValue(status({}));
+    await renderCard(USER, "badminton");
+    expect(await screen.findByText("정기 모임을 만들어 보세요")).toBeTruthy();
+    expect(screen.queryByText("월례회는 1년치를 한 번에")).toBeNull();
   });
 });
