@@ -110,7 +110,7 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
 
     await navigateInApp(page, `/event/${eventId}/groups`);
     await expect(page.getByText("출석 7명")).toBeVisible({ timeout: 15_000 });
-    // 7명·한 조 4명 → 기본 2조
+    // 조 수 표시·조 카드가 둘 다 aria-label "n조"라 strict mode에 first() 사용
     await expect(page.getByLabel("2조", { exact: true }).first()).toBeVisible({ timeout: 10_000 });
 
     await Promise.all([
@@ -118,8 +118,8 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
       page.getByRole("tab", { name: "자동" }).click(),
     ]);
 
-    await expect(page.getByLabel("1조", { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByLabel("2조", { exact: true })).toBeVisible();
     await expect(page.getByText("미배정 0명")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel("1조", { exact: true }).first()).toBeVisible();
+    await expect(page.getByLabel("2조", { exact: true }).first()).toBeVisible();
   });
 });
