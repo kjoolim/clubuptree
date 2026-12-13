@@ -1,7 +1,7 @@
 -- T-090 계정 삭제·익명화·내보내기 (NFR-04)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(37);
 
 create or replace function test_as(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -250,8 +250,53 @@ reset role;
 
 select is(
   (select count(*)::int from public.clubs where name = '혼자골프'),
+  1,
+  '요청 직후엔 혼자 클럽이 아직 남아 있음(7일 유예)'
+);
+select is(
+  (select m.status::text from public.club_members m
+   join public.clubs c on c.id = m.club_id
+   where c.name = '혼자골프' and m.user_id = 'a0000001-0001-4001-8001-000000000003'),
+  'left',
+  '유예 중 혼자 클럽 멤버십은 left(목록·접근 제외)'
+);
+
+select test_as('a0000001-0001-4001-8001-000000000003');
+select lives_ok($$select public.cancel_account_deletion()$$, '혼자 클럽 유예 중 취소');
+reset role;
+select is(
+  (select count(*)::int from public.clubs where name = '혼자골프'),
+  1,
+  '취소 후 혼자 클럽·기록 유지'
+);
+select is(
+  (select m.status::text from public.club_members m
+   join public.clubs c on c.id = m.club_id
+   where c.name = '혼자골프' and m.user_id = 'a0000001-0001-4001-8001-000000000003'),
+  'active',
+  '취소 후 혼자 클럽 멤버십 복원'
+);
+
+select set_config('app.now', '2026-06-01T00:00:00+00', true);
+select test_as('a0000001-0001-4001-8001-000000000003');
+select public.request_account_deletion(null, true);
+reset role;
+select set_config('app.now', '2026-06-09T00:00:00+00', true);
+set local role service_role;
+select public.finalize_account_deletion(
+  'a0000001-0001-4001-8001-000000000003',
+  '2026-06-09T00:00:00+00'::timestamptz
+);
+select public.mark_account_deletion_completed(
+  'a0000001-0001-4001-8001-000000000003',
+  '2026-06-09T00:00:00+00'::timestamptz,
+  null
+);
+reset role;
+select is(
+  (select count(*)::int from public.clubs where name = '혼자골프'),
   0,
-  '혼자뿐인 클럽 삭제'
+  '7일 뒤 finalize 시 혼자뿐인 클럽 삭제'
 );
 
 select set_config('app.now', '2026-07-01T01:00:00+00', true);

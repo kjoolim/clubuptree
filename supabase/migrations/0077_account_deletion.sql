@@ -399,8 +399,6 @@ set search_path = public
 as $$
 declare
   v_snap jsonb;
-  v_solo uuid[];
-  v_club uuid;
 begin
   select jsonb_build_object(
     'nickname', p.nickname,
@@ -430,27 +428,9 @@ begin
     raise exception 'NOT_FOUND' using errcode = 'P0001';
   end if;
 
-  -- 혼자뿐인 Owner 클럽 삭제 (선택)
-  if p_delete_solo_clubs then
-    select coalesce(array_agg(c.id), '{}'::uuid[])
-      into v_solo
-    from public.clubs c
-    join public.club_members cm
-      on cm.club_id = c.id and cm.user_id = p_user and cm.status = 'active' and cm.role = 'owner'
-    where (
-      select count(*) from public.club_members m
-      where m.club_id = c.id and m.status = 'active'
-    ) = 1;
-
-    foreach v_club in array v_solo loop
-      insert into public.audit_logs (club_id, actor_id, action, target, after)
-      values (
-        v_club, p_user, 'club.delete_with_account', v_club::text,
-        jsonb_build_object('reason', 'solo_club_on_account_deletion')
-      );
-      delete from public.clubs where id = v_club;
-    end loop;
-  end if;
+  -- 혼자뿐인 Owner 클럽은 즉시 지우지 않는다(7일 유예 취소 가능).
+  -- delete_solo_clubs 플래그만 저장하고 finalize_account_deletion에서 삭제한다.
+  -- 멤버십은 아래에서 left로 바뀌어 목록·접근에서 빠진다.
 
   -- 프로필 표시 익명화 (deleted_at는 워커 완료 시)
   update public.profiles
@@ -736,6 +716,7 @@ as $$
 declare
   v_now timestamptz := coalesce(p_now, public.app_now());
   v_row public.account_deletions%rowtype;
+  v_club uuid;
 begin
   select * into v_row from public.account_deletions
   where user_id = p_user and cancelled_at is null and completed_at is null
@@ -775,6 +756,28 @@ begin
   delete from public.notifications where user_id = p_user;
   delete from public.notification_prefs where user_id = p_user;
 
+  -- 혼자뿐인 Owner 클럽 삭제(요청 시 선택한 경우만). 유예 중 다른 회원이 들어오면 남긴다.
+  if v_row.delete_solo_clubs then
+    for v_club in
+      select distinct (m ->> 'club_id')::uuid
+      from jsonb_array_elements(coalesce(v_row.snapshot -> 'memberships', '[]'::jsonb)) m
+      where coalesce(m ->> 'role', '') = 'owner'
+        and exists (select 1 from public.clubs c where c.id = (m ->> 'club_id')::uuid)
+        and (
+          select count(*)::int
+          from public.club_members cm
+          where cm.club_id = (m ->> 'club_id')::uuid and cm.status = 'active'
+        ) = 0
+    loop
+      insert into public.audit_logs (club_id, actor_id, action, target, after)
+      values (
+        v_club, p_user, 'club.delete_with_account', v_club::text,
+        jsonb_build_object('reason', 'solo_club_on_account_deletion', 'at', v_now)
+      );
+      delete from public.clubs where id = v_club;
+    end loop;
+  end if;
+
   -- auth 식별·이메일 비우기 (deleteUser 전 보조; Edge가 deleteUser 호출)
   begin
     delete from auth.identities where user_id = p_user;
@@ -800,7 +803,7 @@ begin
   insert into public.audit_logs (club_id, actor_id, action, target, after)
   values (
     null, p_user, 'account.deletion_finalized', p_user::text,
-    jsonb_build_object('at', v_now)
+    jsonb_build_object('at', v_now, 'delete_solo_clubs', v_row.delete_solo_clubs)
   );
 end;
 $$;

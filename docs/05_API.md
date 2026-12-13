@@ -63,7 +63,7 @@
 | Edge `kakao-oidc` `exchange` 응답 확장 | `link?: boolean` | {id_token, email_verified} | 카카오 사용자 정보로 이메일 인증·유효 여부 확인. 미인증인데 다른 계정 이메일이면 409 `EMAIL_LINK_REQUIRED`. `link: true`는 사용자 JWT 필수(내 계정에 연결) | A34 |
 | `kakao_exchange_check` | p_sub, p_email, p_verified, p_caller | {conflict, providers?} | `kakao-oidc` 전용(service role). 카카오 인증 여부 저장 + 충돌 판정 | A34 |
 | `account_cleanup_check` | p_user | 'ok' \| 'not_empty' \| 'no_conflict' | `account-cleanup` 전용(service role) | A34 |
-| `request_account_deletion` | reason?, delete_solo_clubs? | {scheduled_at, blocked_clubs[]} | 회원. 즉시 표시 익명화·멤버십 left·푸시/알림/초대/명부 토큰 정리·세션 무효화. 7일 뒤 워커가 마무리. Owner 클럽이 남으면 409 `OWNER_TRANSFER_REQUIRED`(`details.blocked_clubs`·`solo_clubs`). 혼자뿐인 클럽은 `delete_solo_clubs=true`로 클럽 삭제 | A00⑤ |
+| `request_account_deletion` | reason?, delete_solo_clubs? | {scheduled_at, blocked_clubs[]} | 회원. 즉시 표시 익명화·멤버십 left·푸시/알림/초대/명부 토큰 정리·세션 무효화. 7일 뒤 워커가 마무리. Owner 클럽이 남으면 409 `OWNER_TRANSFER_REQUIRED`(`details.blocked_clubs`·`solo_clubs`). 혼자뿐인 클럽은 `delete_solo_clubs=true`로 **7일 뒤 finalize 때** 삭제(유예 중 취소하면 클럽 유지) | A00⑤ |
 | `cancel_account_deletion` | – | void | 유예 중 본인만. 스냅샷으로 닉네임·멤버십 복원 | A00⑤ |
 | `get_account_deletion_status` | – | {status: none\|pending\|done, scheduled_at} | 로그인 직후·삭제 취소 화면 | A00⑤ |
 | `build_account_export` | user? | jsonb | 회원 본인(또는 service role). 프로필·클럽·경기·세트·골프 스코어·출석·회비·시상 JSON. 사진 제외. 하루 3회 초과 시 `RATE_LIMITED` | A00⑤ |
