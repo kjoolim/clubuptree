@@ -58,15 +58,20 @@ export function blockTotals(block: ScorecardBlock): {
 export function summaryLine(
   holeScores: number[],
   holePars: number[] | null,
-): { birdies: number; pars: number; bogeys: number } | null {
+): { birdies: number; pars: number; bogeys: number; doubles: number } | null {
   if (!holeScores.length) return null;
   if (!holePars) return null;
   return summarizeHoleScores(holeScores, holePars);
 }
 
+/** 화면 셀 표시는 숫자만. 마크는 도형(색+모양)으로 구분 (refresh/Scorecard) */
 export function cellLabel(strokes: number, mark: HoleMark | null): string {
   const g = holeMarkGlyph(mark);
   return g ? `${g}${strokes}` : String(strokes);
+}
+
+export function cellDisplayStrokes(strokes: number): string {
+  return String(strokes);
 }
 
 export { holeMarkGlyph };

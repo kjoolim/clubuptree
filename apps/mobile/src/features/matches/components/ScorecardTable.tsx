@@ -1,16 +1,15 @@
-import { type HoleMark } from "@clubuptree/core";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
+import { Card } from "../../../ui/Card";
 import { useTheme } from "../../../ui/theme";
-import { fontFamily } from "../../../ui/tokens";
+import { fontFamily, tabularNums } from "../../../ui/tokens";
 import {
   cellLabel,
-  markTone,
   playerScorecard,
-  summaryLine,
   type ScorecardPlayer,
 } from "../scorecardView";
+import { ScoreMark } from "./ScoreMark";
 
 type Props = {
   holes: 9 | 18;
@@ -18,7 +17,11 @@ type Props = {
   players: ScorecardPlayer[];
 };
 
-/** SCR-204: OUT·IN 세로 배치 스코어카드 (가로 스크롤 없음, 390 기준) */
+const NAME_W = 54;
+const SUM_W = 38;
+const ROW_H = 34;
+
+/** SCR-204: OUT·IN 세로 배치 스코어카드 (리프레시, 가로 스크롤 없음, 390 기준) */
 export function ScorecardTable({ holes, holePars, players }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -33,22 +36,7 @@ export function ScorecardTable({ holes, holePars, players }: Props) {
 
   const ink = theme.colors.ink;
   const muted = theme.colors.inkMuted;
-  const cellW = holes === 18 ? 28 : 32;
-
-  function markColor(mark: HoleMark | null): string {
-    switch (markTone(mark)) {
-      case "eagle":
-        return theme.colors.brandText;
-      case "birdie":
-        return theme.colors.success;
-      case "bogey":
-        return theme.colors.warning;
-      case "double":
-        return theme.colors.danger;
-      default:
-        return ink;
-    }
-  }
+  const strong = theme.colors.lineStrong;
 
   function Block({
     label,
@@ -57,103 +45,183 @@ export function ScorecardTable({ holes, holePars, players }: Props) {
     label: "OUT" | "IN";
     holeIndexes: number[];
   }) {
+    const blockTitle = t(`match.scorecard.block.${label}`);
+
     return (
-      <View
-        accessibilityRole="summary"
-        accessibilityLabel={t(`match.scorecard.block.${label}`)}
-        style={{ gap: theme.space[1] }}
-      >
-        <Text style={{ fontFamily: fontFamily.semibold, color: muted, fontSize: theme.text.caption.fontSize }}>
-          {t(`match.scorecard.block.${label}`)}
-        </Text>
-        <View style={{ flexDirection: "row", gap: 2 }}>
-          <View style={{ width: 56 }}>
-            <Text style={{ fontFamily: fontFamily.semibold, color: muted, fontSize: 11 }}>
-              {t("match.scorecard.hole")}
+      <Card accessibilityLabel={blockTitle}>
+        <View style={{ marginHorizontal: -theme.space[2], gap: 0 }}>
+          {/* 머리: 전반(OUT)·홀 번호 · 합 — 문구는 e2e getByText("전반 (OUT)") 유지 */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              backgroundColor: theme.colors.surfaceAlt,
+              borderRadius: theme.radius.sm + 2,
+              minHeight: ROW_H,
+              paddingHorizontal: theme.space[1],
+            }}
+          >
+            <Text
+              numberOfLines={1}
+              style={{
+                width: NAME_W,
+                paddingLeft: theme.space[1],
+                fontFamily: fontFamily.bold,
+                fontSize: 11,
+                color: theme.colors.ink,
+              }}
+            >
+              {blockTitle}
             </Text>
-            <Text style={{ fontFamily: fontFamily.semibold, color: muted, fontSize: 11 }}>
-              {t("match.scorecard.par")}
-            </Text>
-            {cards.map((p) => (
+            {holeIndexes.map((hi) => (
               <Text
-                key={p.userId}
-                numberOfLines={1}
-                style={{ fontFamily: fontFamily.semibold, color: ink, fontSize: 12, marginTop: 4 }}
+                key={hi}
+                style={{
+                  flex: 1,
+                  textAlign: "center",
+                  fontFamily: fontFamily.semibold,
+                  fontSize: 12,
+                  color: theme.colors.ink,
+                  ...tabularNums,
+                }}
               >
-                {p.name}
+                {hi + 1}
               </Text>
             ))}
+            <Text
+              style={{
+                width: SUM_W,
+                textAlign: "center",
+                fontFamily: fontFamily.bold,
+                fontSize: 11,
+                color: theme.colors.ink,
+              }}
+            >
+              {t("match.scorecard.sumShort")}
+            </Text>
           </View>
-          <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 2 }}>
-            {holeIndexes.map((hi) => {
-              const holeNo = hi + 1;
-              const par = holePars?.[hi] ?? null;
-              return (
-                <View key={holeNo} style={{ width: cellW, alignItems: "center" }}>
-                  <Text style={{ fontFamily: fontFamily.semibold, color: muted, fontSize: 11 }}>
-                    {holeNo}
-                  </Text>
-                  <Text style={{ fontFamily: fontFamily.regular, color: muted, fontSize: 11 }}>
-                    {par ?? "–"}
-                  </Text>
-                  {cards.map((p) => {
-                    const cell = p.card.holes[hi]!;
-                    return (
-                      <Text
-                        key={p.userId}
+
+          {/* 파 행 */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              minHeight: ROW_H,
+              borderBottomWidth: 1,
+              borderBottomColor: theme.colors.lineSoft,
+              paddingHorizontal: theme.space[1],
+            }}
+          >
+            <Text
+              style={{
+                width: NAME_W,
+                paddingLeft: theme.space[1],
+                fontFamily: fontFamily.regular,
+                fontSize: 12,
+                color: strong,
+              }}
+            >
+              {t("match.scorecard.par")}
+            </Text>
+            {holeIndexes.map((hi) => (
+              <Text
+                key={hi}
+                style={{
+                  flex: 1,
+                  textAlign: "center",
+                  fontFamily: fontFamily.regular,
+                  fontSize: 12,
+                  color: strong,
+                  ...tabularNums,
+                }}
+              >
+                {holePars?.[hi] ?? "–"}
+              </Text>
+            ))}
+            <Text
+              style={{
+                width: SUM_W,
+                textAlign: "center",
+                fontFamily: fontFamily.semibold,
+                fontSize: 12,
+                color: strong,
+                ...tabularNums,
+              }}
+            >
+              {holePars
+                ? holeIndexes.reduce((a, i) => a + (holePars[i] ?? 0), 0)
+                : "–"}
+            </Text>
+          </View>
+
+          {/* 선수 행 */}
+          {cards.map((p, rowIdx) => {
+            const block = label === "OUT" ? p.card.out : p.card.in!;
+            const last = rowIdx === cards.length - 1;
+            return (
+              <View
+                key={p.userId}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  minHeight: ROW_H,
+                  borderBottomWidth: last ? 0 : 1,
+                  borderBottomColor: theme.colors.lineSoft,
+                  paddingHorizontal: theme.space[1],
+                }}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    width: NAME_W,
+                    paddingLeft: theme.space[1],
+                    fontFamily: fontFamily.bold,
+                    fontSize: 13,
+                    color: ink,
+                  }}
+                >
+                  {p.name}
+                </Text>
+                {holeIndexes.map((hi) => {
+                  const cell = p.card.holes[hi]!;
+                  const holeNo = hi + 1;
+                  return (
+                    <View
+                      key={holeNo}
+                      style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
+                    >
+                      <ScoreMark
+                        strokes={cell.strokes}
+                        mark={cell.mark}
                         accessibilityLabel={t("match.scorecard.cellA11y", {
                           name: p.name,
                           hole: holeNo,
                           strokes: cell.strokes,
                           mark: cellLabel(cell.strokes, cell.mark),
                         })}
-                        style={{
-                          fontFamily: fontFamily.semibold,
-                          color: markColor(cell.mark),
-                          fontSize: 12,
-                          marginTop: 4,
-                        }}
-                      >
-                        {cellLabel(cell.strokes, cell.mark)}
-                      </Text>
-                    );
-                  })}
-                </View>
-              );
-            })}
-            <View style={{ width: cellW + 4, alignItems: "center" }}>
-              <Text style={{ fontFamily: fontFamily.semibold, color: muted, fontSize: 11 }}>
-                {label}
-              </Text>
-              <Text style={{ fontFamily: fontFamily.regular, color: muted, fontSize: 11 }}>
-                {holePars
-                  ? holeIndexes.reduce((a, i) => a + (holePars[i] ?? 0), 0)
-                  : "–"}
-              </Text>
-              {cards.map((p) => {
-                const block = label === "OUT" ? p.card.out : p.card.in!;
-                return (
-                  <Text
-                    key={p.userId}
-                    style={{
-                      fontFamily: fontFamily.bold,
-                      color: ink,
-                      fontSize: 12,
-                      marginTop: 4,
-                    }}
-                  >
-                    {block.strokes}
-                  </Text>
-                );
-              })}
-            </View>
-          </View>
+                      />
+                    </View>
+                  );
+                })}
+                <Text
+                  style={{
+                    width: SUM_W,
+                    textAlign: "center",
+                    fontFamily: fontFamily.bold,
+                    fontSize: 13,
+                    color: ink,
+                    ...tabularNums,
+                  }}
+                >
+                  {block.strokes}
+                </Text>
+              </View>
+            );
+          })}
         </View>
-      </View>
+      </Card>
     );
   }
-
-  const meSummary = summaryLine(cards[0]!.holeScores, holePars);
 
   return (
     <View style={{ gap: theme.space[3] }}>
@@ -168,33 +236,127 @@ export function ScorecardTable({ holes, holePars, players }: Props) {
           }
         />
       ))}
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text style={{ fontFamily: fontFamily.semibold, color: ink }}>
-          {t("match.scorecard.tot")}
-        </Text>
-        <View style={{ gap: theme.space[1] }}>
-          {cards.map((p) => (
-            <Text key={p.userId} style={{ fontFamily: fontFamily.bold, color: ink, textAlign: "right" }}>
-              {p.name} {p.card.tot.strokes}
-              {p.card.tot.vsPar != null
-                ? ` (${p.card.tot.vsPar > 0 ? "+" : ""}${p.card.tot.vsPar})`
-                : ""}
+
+      <View
+        accessibilityLabel={t("match.scorecard.legend")}
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: theme.space[2] + theme.space[1],
+          paddingHorizontal: theme.space[1],
+        }}
+      >
+        {(
+          [
+            { key: "birdie", shape: "circle" as const },
+            { key: "eagle", shape: "doubleCircle" as const },
+            { key: "bogey", shape: "square" as const },
+            { key: "double", shape: "filled" as const },
+          ] as const
+        ).map((item) => (
+          <View
+            key={item.key}
+            style={{ flexDirection: "row", alignItems: "center", gap: 5 }}
+          >
+            <LegendSwatch shape={item.shape} />
+            <Text style={{ ...theme.text.tabLabel, color: muted }}>
+              {t(`match.scorecard.mark.${item.key}`)}
             </Text>
-          ))}
-        </View>
+          </View>
+        ))}
       </View>
-      {meSummary ? (
-        <Text
-          accessibilityRole="summary"
-          style={{ fontFamily: fontFamily.regular, color: muted, fontSize: theme.text.caption.fontSize }}
+
+      <Card accessibilityLabel={t("match.scorecard.tot")}>
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginVertical: -theme.space[1],
+          }}
         >
-          {t("match.scorecard.summary", {
-            birdies: meSummary.birdies,
-            pars: meSummary.pars,
-            bogeys: meSummary.bogeys,
-          })}
-        </Text>
-      ) : null}
+          <Text style={{ fontFamily: fontFamily.bold, fontSize: 14, color: ink }}>
+            {t("match.scorecard.tot")}
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[4] }}>
+            {cards.map((p) => (
+              <Text
+                key={p.userId}
+                style={{ fontFamily: fontFamily.regular, fontSize: 14, color: ink }}
+              >
+                {p.name}{" "}
+                <Text style={{ fontFamily: fontFamily.bold, ...tabularNums }}>
+                  {p.card.tot.strokes}
+                </Text>
+              </Text>
+            ))}
+          </View>
+        </View>
+      </Card>
     </View>
+  );
+}
+
+function LegendSwatch({
+  shape,
+}: {
+  shape: "circle" | "doubleCircle" | "square" | "filled";
+}) {
+  const theme = useTheme();
+  const s = 14;
+  if (shape === "filled") {
+    return (
+      <View
+        style={{ width: s, height: s, backgroundColor: theme.colors.scoreDouble }}
+      />
+    );
+  }
+  if (shape === "square") {
+    return (
+      <View
+        style={{
+          width: s,
+          height: s,
+          borderWidth: 1.5,
+          borderColor: theme.colors.accent,
+        }}
+      />
+    );
+  }
+  if (shape === "doubleCircle") {
+    return (
+      <View
+        style={{
+          width: s,
+          height: s,
+          borderRadius: theme.radius.pill,
+          borderWidth: 1.5,
+          borderColor: theme.colors.brand,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <View
+          style={{
+            width: s - 5,
+            height: s - 5,
+            borderRadius: theme.radius.pill,
+            borderWidth: 1.5,
+            borderColor: theme.colors.brand,
+          }}
+        />
+      </View>
+    );
+  }
+  return (
+    <View
+      style={{
+        width: s,
+        height: s,
+        borderRadius: theme.radius.pill,
+        borderWidth: 1.5,
+        borderColor: theme.colors.brand,
+      }}
+    />
   );
 }

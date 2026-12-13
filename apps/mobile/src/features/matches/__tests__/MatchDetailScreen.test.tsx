@@ -118,11 +118,15 @@ describe('SCR-204 경기 상세', () => {
     ]);
 
     await renderScreen();
-    expect(await screen.findByText('12월 20일 (일) 오전 7:30')).toBeTruthy();
-    expect(screen.getByText('스크린')).toBeTruthy();
+    // T-213 리프레시: 섹션 라벨(종류·날짜) · 코스 제목 · 큰 타수 · 동반자 줄
+    expect(await screen.findByText('스크린 · 12월 20일 (일)')).toBeTruthy();
+    expect(screen.getByRole('header', { name: '골프존 식사점' })).toBeTruthy();
     expect(screen.getByText('골프존 식사점 · 18홀 · 파 72')).toBeTruthy();
+    expect(screen.getByText('확정')).toBeTruthy();
+    expect(screen.getByText('나')).toBeTruthy();
     expect(screen.getByText('박정훈 82타 · +10')).toBeTruthy();
     expect(screen.getByText('나 90타 · +18')).toBeTruthy();
+    expect(screen.getByLabelText('나, 90타, +18')).toBeTruthy();
     expect(screen.queryByText(/0 : 0/)).toBeNull();
     expect(screen.queryByText(/1팀/)).toBeNull();
     expect(screen.getByRole('button', { name: '뒤로' })).toBeTruthy();

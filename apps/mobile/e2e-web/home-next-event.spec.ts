@@ -38,7 +38,8 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
   await expect(page.getByText("참석으로 응답했어요")).toHaveCount(0);
   await going.click();
   await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
-  await expect(page.getByText("9")).toBeVisible();
+  // 참석 수는 progressbar 접근성 이름으로 확인 (getByText('9')는 너무 느슨함)
+  await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
   await expect(page.getByText(/\/ 12명 참석/)).toBeVisible();
   await expect(going).toBeEnabled();
   mkdirSync(compareDir, { recursive: true });

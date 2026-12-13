@@ -1316,19 +1316,43 @@
       "set1": "Set 1 (team1-team2)",
       "set2": "Set 2 (team1-team2)",
       "editScorecard": "Edit scorecard",
-      "saveScorecard": "Save scorecard"
+      "saveScorecard": "Save scorecard",
+      "editShort": "Edit",
+      "roundSummary": "Round summary",
+      "metaKindDate": "{{kind}} · {{date}}",
+      "courseMeta": "{{holes}} holes · par {{par}}",
+      "meScoreLabel": "Me",
+      "badge": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "disputed": "Disputed",
+        "void": "Void"
+      },
+      "editHint": "After confirmation, only admins can edit · a reason is logged",
+      "statBirdie": "Birdie",
+      "statPar": "Par",
+      "statBogey": "Bogey",
+      "statDouble": "Double+"
     },
     "scorecard": {
       "hole": "Hole",
       "par": "Par",
       "parShort": "Par {{n}}",
       "tot": "Total",
+      "sumShort": "Tot",
       "block": {
         "OUT": "Front (OUT)",
         "IN": "Back (IN)"
       },
       "cellA11y": "{{name}} hole {{hole}} {{mark}}",
-      "summary": "Birdies {{birdies}} · pars {{pars}} · bogeys {{bogeys}}"
+      "summary": "Birdies {{birdies}} · pars {{pars}} · bogeys {{bogeys}} · doubles {{doubles}}",
+      "legend": "Mark legend",
+      "mark": {
+        "birdie": "Birdie",
+        "eagle": "Eagle",
+        "bogey": "Bogey",
+        "double": "Double or worse"
+      }
     },
     "dispute": {
       "title": "Resolve dispute",

@@ -216,12 +216,14 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
         }}
       >
         {faces.length > 0 ? (
-          <View style={{ flexDirection: "row" }}>
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ flexDirection: "row" }}
+          >
             {faces.map((p, i) => (
               <View
                 key={p.user_id}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
                 style={{
                   width: 26,
                   height: 26,
@@ -247,20 +249,44 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
             ))}
           </View>
         ) : null}
-        <Text style={{ ...theme.text.caption, color: theme.colors.brandSoft }}>
-          <Text
-            style={{
-              fontFamily: fontFamily.bold,
-              color: theme.colors.bg,
-              ...tabularNums,
-            }}
-          >
-            {event.going_count}
+        {/* 정원 있으면 progressbar로 참석 수 고지 (e2e·이벤트 상세와 같은 이름) */}
+        <View
+          accessible
+          accessibilityRole={ev.capacity != null ? "progressbar" : "text"}
+          accessibilityLabel={
+            ev.capacity != null
+              ? t("events.detail.progressLabel", {
+                  count: event.going_count,
+                  capacity: ev.capacity,
+                })
+              : t("home.nextEvent.count", { count: event.going_count })
+          }
+          accessibilityValue={
+            ev.capacity != null
+              ? {
+                  min: 0,
+                  max: ev.capacity,
+                  now: event.going_count,
+                }
+              : undefined
+          }
+          style={{ flexDirection: "row", alignItems: "baseline", flexShrink: 1 }}
+        >
+          <Text style={{ ...theme.text.caption, color: theme.colors.brandSoft }}>
+            <Text
+              style={{
+                fontFamily: fontFamily.bold,
+                color: theme.colors.bg,
+                ...tabularNums,
+              }}
+            >
+              {event.going_count}
+            </Text>
+            {ev.capacity != null
+              ? t("home.nextEvent.countWithCapacity", { capacity: ev.capacity })
+              : t("home.nextEvent.countOnly")}
           </Text>
-          {ev.capacity != null
-            ? t("home.nextEvent.countWithCapacity", { capacity: ev.capacity })
-            : t("home.nextEvent.countOnly")}
-        </Text>
+        </View>
       </View>
       {error ? (
         <Text

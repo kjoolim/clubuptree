@@ -115,16 +115,18 @@ describe("buildScorecard", () => {
 });
 
 describe("summarizeHoleScores", () => {
-  it("버디·파·보기 수를 센다 (이글은 버디에 포함)", () => {
+  it("버디·파·보기·더블+ 수를 센다 (이글은 버디에 포함)", () => {
     const scores = [...EVEN];
     scores[0] = 3; // birdie
     scores[2] = 1; // eagle → birdies
     scores[3] = 6; // bogey
-    // rest par
+    scores[9] = 6; // double on par 4
+    // rest par → 14 pars
     const s = summarizeHoleScores(scores, PAR72);
     expect(s.birdies).toBe(2);
     expect(s.bogeys).toBe(1);
-    expect(s.pars).toBe(15);
+    expect(s.doubles).toBe(1);
+    expect(s.pars).toBe(14);
   });
 
   it("파 미상이면 전부 0", () => {
@@ -132,6 +134,7 @@ describe("summarizeHoleScores", () => {
       birdies: 0,
       pars: 0,
       bogeys: 0,
+      doubles: 0,
     });
   });
 });
