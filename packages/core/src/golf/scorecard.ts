@@ -32,6 +32,8 @@ export type HoleScoreSummary = {
   birdies: number;
   pars: number;
   bogeys: number;
+  /** 더블 보기 이상 (refresh/Scorecard 요약) */
+  doubles: number;
 };
 
 const HOLE_STROKE_MIN = 1;
@@ -166,7 +168,7 @@ export function buildScorecard(
   };
 }
 
-/** 홀별이 있을 때 버디·파·보기 수 (FR-B14 P1 일부). 파 미상 홀은 세지 않음 */
+/** 홀별이 있을 때 버디·파·보기·더블+ 수 (FR-B14 P1 일부 · SCR-204). 파 미상 홀은 세지 않음 */
 export function summarizeHoleScores(
   holeScores: readonly number[],
   holePars: readonly number[] | null | undefined,
@@ -175,12 +177,14 @@ export function summarizeHoleScores(
   let birdies = 0;
   let pars = 0;
   let bogeys = 0;
+  let doubles = 0;
   for (const h of card.holes) {
     if (h.mark === "birdie" || h.mark === "eagle_or_better") birdies += 1;
     else if (h.mark === "par") pars += 1;
     else if (h.mark === "bogey") bogeys += 1;
+    else if (h.mark === "double_or_worse") doubles += 1;
   }
-  return { birdies, pars, bogeys };
+  return { birdies, pars, bogeys, doubles };
 }
 
 /** front(+back) course hole_pars를 라운드 홀 수에 맞게 이어 붙임. 하나라도 없으면 null(파 미상) */

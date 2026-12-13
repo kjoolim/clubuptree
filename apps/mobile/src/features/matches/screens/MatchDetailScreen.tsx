@@ -4,12 +4,21 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
-import { deviceTimeZone, formatDateTimeLabel } from '../../../lib/datetime';
+import {
+  deviceTimeZone,
+  formatDateLabel,
+  formatDateTimeLabel,
+  utcToZoned,
+} from '../../../lib/datetime';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { Button } from '../../../ui/Button';
+import { Card } from '../../../ui/Card';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
+import { SectionLabel } from '../../../ui/SectionLabel';
 import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
+import { fontFamily, tabularNums } from '../../../ui/tokens';
 import { listClubMembers } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
 import {
@@ -33,7 +42,7 @@ import {
 } from '../api';
 import { ScorecardTable } from '../components/ScorecardTable';
 import { golfKindLabel, golfRoundTitle, golfScoreLines } from '../matchDetailView';
-import { resolveRoundHolePars } from '../scorecardView';
+import { resolveRoundHolePars, summaryLine } from '../scorecardView';
 
 export function MatchDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -248,6 +257,27 @@ export function MatchDetailScreen() {
             ? t('match.dispute.voided')
             : (match?.status ?? '');
 
+  const statusBadgeKey =
+    match?.status === 'pending'
+      ? 'match.detail.badge.pending'
+      : match?.status === 'confirmed'
+        ? 'match.detail.badge.confirmed'
+        : match?.status === 'disputed'
+          ? 'match.detail.badge.disputed'
+          : match?.status === 'void'
+            ? 'match.detail.badge.void'
+            : null;
+
+  const myGolf = golfScores.find((s) => s.user_id === user?.id) ?? golfScores[0];
+  const myHoleScores =
+    myGolf?.hole_scores && myGolf.hole_scores.length > 0 ? myGolf.hole_scores : null;
+  const mySummary = myHoleScores && holePars ? summaryLine(myHoleScores, holePars) : null;
+  const myLine = golfLines.find((l) => l.userId === (user?.id ?? myGolf?.user_id));
+  const dateShort = match
+    ? formatDateLabel(utcToZoned(match.played_at, tz).date, locale)
+    : '';
+
+  // 골프 스코어카드 수정은 본문 버튼(목업). 족구·확인·무효만 하단 바.
   const footer =
     canConfirm && !showDispute && mode === 'none' ? (
       <BottomActionBar
@@ -261,19 +291,6 @@ export function MatchDetailScreen() {
         actions={[
           { label: t('match.detail.edit'), onPress: () => setMode('edit'), variant: 'secondary' },
           { label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' },
-        ]}
-      />
-    ) : isGolf && mode === 'none' && !showDispute && canEditScorecard ? (
-      <BottomActionBar
-        actions={[
-          {
-            label: t('match.detail.editScorecard'),
-            onPress: () => setMode('scorecard'),
-            variant: 'secondary',
-          },
-          ...(isAdmin && match?.status === 'confirmed'
-            ? [{ label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' as const }]
-            : []),
         ]}
       />
     ) : isAdmin && match?.status === 'confirmed' && mode === 'none' && !showDispute && isGolf ? (
@@ -290,11 +307,34 @@ export function MatchDetailScreen() {
     );
   }
 
+  const scorecardPlayers =
+    golfRound != null
+      ? golfScores
+          .filter((s) => (s.hole_scores?.length ?? 0) > 0)
+          .map((s) => ({
+            userId: s.user_id,
+            name:
+              s.user_id === user?.id
+                ? t('record.me')
+                : (names[s.user_id] ?? t('record.unknownMember')),
+            holeScores: s.hole_scores!,
+          }))
+      : [];
+
   return (
     <ScrollScreen
       title={t('match.detail.title')}
       backLabel={t('match.detail.back')}
       fallbackHref="/record"
+      trailing={
+        isGolf && canEditScorecard && mode === 'none' && !showDispute
+          ? {
+              label: t('match.detail.editShort'),
+              onPress: () => setMode('scorecard'),
+              accessibilityLabel: t('match.detail.editScorecard'),
+            }
+          : undefined
+      }
       footer={
         <>
           {footer}
@@ -307,65 +347,203 @@ export function MatchDetailScreen() {
       }
     >
       {error ? <Banner tone="danger" message={t('match.detail.error')} /> : null}
-      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{playedLabel}</Text>
 
       {isGolf ? (
-        <View style={{ gap: theme.space[2] }}>
-          {golfRound ? (
-            <>
-              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>
-                {golfKindLabel(golfRound.round_kind, tr)}
-              </Text>
+        <View style={{ gap: theme.space[3] }}>
+          <Card emphasized accessibilityLabel={t('match.detail.roundSummary')}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: theme.space[2],
+              }}
+            >
+              <SectionLabel tone="strong" uppercase={false}>
+                {golfRound
+                  ? t('match.detail.metaKindDate', {
+                      kind: golfKindLabel(golfRound.round_kind, tr),
+                      date: dateShort,
+                    })
+                  : dateShort}
+              </SectionLabel>
+              {statusBadgeKey ? (
+                <Badge
+                  label={t(statusBadgeKey)}
+                  variant={match.status === 'confirmed' ? 'brand-soft' : 'neutral'}
+                />
+              ) : null}
+            </View>
+            {golfRound ? (
+              <>
+                <Text
+                  accessibilityRole="header"
+                  style={{
+                    fontFamily: fontFamily.bold,
+                    fontSize: 20,
+                    lineHeight: 28,
+                    letterSpacing: -0.3,
+                    color: theme.colors.ink,
+                    marginTop: theme.space[2],
+                  }}
+                >
+                  {golfRound.course_name}
+                </Text>
+                <Text
+                  style={{
+                    ...theme.text.caption,
+                    color: theme.colors.inkMuted,
+                    marginTop: 2,
+                  }}
+                >
+                  {golfRoundTitle(golfRound, tr)}
+                </Text>
+              </>
+            ) : (
               <Text
-                accessibilityRole="header"
-                style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}
+                style={{
+                  fontFamily: fontFamily.semibold,
+                  color: theme.colors.ink,
+                  marginTop: theme.space[2],
+                }}
               >
-                {golfRoundTitle(golfRound, tr)}
+                {t('record.golfRow')}
               </Text>
-            </>
-          ) : (
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-              {t('record.golfRow')}
-            </Text>
-          )}
-          <View style={{ gap: theme.space[1] }}>
-            {golfLines.map((line) => (
-              <Text
-                key={line.userId}
-                accessibilityLabel={t('match.detail.golfScoreLabel', {
-                  name: line.name,
-                  gross: line.gross,
-                  vsPar: line.vsPar,
-                })}
-                style={{ fontFamily: fontFamily.regular, color: theme.colors.ink }}
+            )}
+            {myLine ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'flex-end',
+                  gap: theme.space[4],
+                  marginTop: theme.space[4],
+                  flexWrap: 'wrap',
+                }}
               >
-                {t('match.detail.golfScore', {
-                  name: line.name,
-                  gross: line.gross,
-                  vsPar: line.vsPar,
-                })}
-              </Text>
-            ))}
-          </View>
+                <View>
+                  <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                    {t('match.detail.meScoreLabel')}
+                  </Text>
+                  <Text
+                    accessibilityLabel={
+                      hasHoleScores
+                        ? t('match.detail.golfScoreLabel', {
+                            name: myLine.name,
+                            gross: myLine.gross,
+                            vsPar: myLine.vsPar,
+                          })
+                        : undefined
+                    }
+                    style={{
+                      fontFamily: fontFamily.bold,
+                      fontSize: 44,
+                      lineHeight: 48,
+                      letterSpacing: -0.5,
+                      color: theme.colors.ink,
+                      ...tabularNums,
+                    }}
+                  >
+                    {myLine.gross}
+                    <Text
+                      style={{
+                        fontFamily: fontFamily.semibold,
+                        fontSize: 18,
+                        color: theme.colors.inkMuted,
+                      }}
+                    >
+                      {` ${myLine.vsPar}`}
+                    </Text>
+                  </Text>
+                </View>
+                {mySummary ? (
+                  <View
+                    accessibilityRole="summary"
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      gap: theme.space[3],
+                      marginBottom: theme.space[1],
+                    }}
+                  >
+                    {(
+                      [
+                        ['statBirdie', mySummary.birdies],
+                        ['statPar', mySummary.pars],
+                        ['statBogey', mySummary.bogeys],
+                        ['statDouble', mySummary.doubles],
+                      ] as const
+                    ).map(([key, n]) => (
+                      <Text
+                        key={key}
+                        style={{
+                          fontFamily: fontFamily.regular,
+                          fontSize: 13,
+                          color: theme.colors.ink,
+                        }}
+                      >
+                        {t(`match.detail.${key}`)}{' '}
+                        <Text style={{ fontFamily: fontFamily.bold, ...tabularNums }}>{n}</Text>
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+            {/* 홀별 없을 때 전원 타수 줄 · 홀별 있으면 동반자만(나는 큰 숫자) */}
+            <View style={{ gap: theme.space[1], marginTop: theme.space[3] }}>
+              {golfLines
+                .filter((line) => !hasHoleScores || line.userId !== myLine?.userId)
+                .map((line) => (
+                  <Text
+                    key={line.userId}
+                    accessibilityLabel={t('match.detail.golfScoreLabel', {
+                      name: line.name,
+                      gross: line.gross,
+                      vsPar: line.vsPar,
+                    })}
+                    style={{ fontFamily: fontFamily.regular, color: theme.colors.ink }}
+                  >
+                    {t('match.detail.golfScore', {
+                      name: line.name,
+                      gross: line.gross,
+                      vsPar: line.vsPar,
+                    })}
+                  </Text>
+                ))}
+            </View>
+          </Card>
+
           {hasHoleScores && golfRound ? (
             <ScorecardTable
               holes={(golfRound.holes === 9 ? 9 : 18) as 9 | 18}
               holePars={holePars}
-              players={golfScores
-                .filter((s) => (s.hole_scores?.length ?? 0) > 0)
-                .map((s) => ({
-                  userId: s.user_id,
-                  name:
-                    s.user_id === user?.id
-                      ? t('record.me')
-                      : (names[s.user_id] ?? t('record.unknownMember')),
-                  holeScores: s.hole_scores!,
-                }))}
+              players={scorecardPlayers}
             />
+          ) : null}
+
+          {canEditScorecard && mode === 'none' && !showDispute ? (
+            <View style={{ gap: theme.space[2] }}>
+              <Button
+                label={t('match.detail.editScorecard')}
+                variant="secondary"
+                size="lg"
+                onPress={() => setMode('scorecard')}
+              />
+              <Text
+                style={{
+                  ...theme.text.tabLabel,
+                  color: theme.colors.lineStrong,
+                  textAlign: 'center',
+                }}
+              >
+                {t('match.detail.editHint')}
+              </Text>
+            </View>
           ) : null}
         </View>
       ) : (
         <View style={{ gap: theme.space[2] }}>
+          <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{playedLabel}</Text>
           <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
             {t('match.detail.score', { a: wins1, b: wins2 })}
           </Text>
@@ -380,10 +558,10 @@ export function MatchDetailScreen() {
               </Text>
             ))}
           </View>
+          <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{statusLabel}</Text>
         </View>
       )}
 
-      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{statusLabel}</Text>
       {match.status === 'disputed' && openDisputeId ? (
         <Pressable onPress={() => router.push(`/match/${id}/dispute` as Href)}>
           <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>

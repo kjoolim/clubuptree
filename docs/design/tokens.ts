@@ -24,6 +24,8 @@ const light = {
   warningSoft: "#f8eae2",
   onWarningSoft: "#7a2f12",
   danger: "#b4372a",
+  /** 골프 스코어카드 더블 이상 마크 면 (refresh README §8) */
+  scoreDouble: "#5c4a2a",
 } as const;
 
 const dark = {
@@ -46,6 +48,7 @@ const dark = {
   warningSoft: "#3a2a12",
   onWarningSoft: "#f5c044",
   danger: "#ff7a7a",
+  scoreDouble: "#c4a574",
 } as const;
 
 export const colors = { light, dark };

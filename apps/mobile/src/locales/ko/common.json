@@ -1268,19 +1268,43 @@
       "set1": "1세트 점수 (팀1-팀2)",
       "set2": "2세트 점수 (팀1-팀2)",
       "editScorecard": "스코어카드 수정",
-      "saveScorecard": "스코어카드 저장"
+      "saveScorecard": "스코어카드 저장",
+      "editShort": "수정",
+      "roundSummary": "라운드 요약",
+      "metaKindDate": "{{kind}} · {{date}}",
+      "courseMeta": "{{holes}}홀 · 파 {{par}}",
+      "meScoreLabel": "나",
+      "badge": {
+        "pending": "확인 대기",
+        "confirmed": "확정",
+        "disputed": "이의",
+        "void": "무효"
+      },
+      "editHint": "확정 뒤 수정은 운영진만 · 사유와 함께 이력이 남아요",
+      "statBirdie": "버디",
+      "statPar": "파",
+      "statBogey": "보기",
+      "statDouble": "더블+"
     },
     "scorecard": {
       "hole": "홀",
       "par": "파",
       "parShort": "파 {{n}}",
       "tot": "합계",
+      "sumShort": "합",
       "block": {
         "OUT": "전반 (OUT)",
         "IN": "후반 (IN)"
       },
       "cellA11y": "{{name}} {{hole}}홀 {{mark}}",
-      "summary": "버디 {{birdies}} · 파 {{pars}} · 보기 {{bogeys}}"
+      "summary": "버디 {{birdies}} · 파 {{pars}} · 보기 {{bogeys}} · 더블+ {{doubles}}",
+      "legend": "기호 설명",
+      "mark": {
+        "birdie": "버디",
+        "eagle": "이글",
+        "bogey": "보기",
+        "double": "더블 이상"
+      }
     },
     "dispute": {
       "title": "이의제기 판정",

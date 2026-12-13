@@ -63,6 +63,10 @@ describe('토큰 대비 (T-210, WCAG 글자 4.5:1 · 컨트롤 3:1)', () => {
     expect(contrastRatio(light.onAccent, light.accent)).toBeGreaterThanOrEqual(5);
   });
 
+  it('스코어카드 더블 마크 흰 숫자는 4.5:1 이상', () => {
+    expect(contrastRatio('#ffffff', light.scoreDouble)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('다크 본문·브랜드도 4.5:1을 유지한다', () => {
     const dark = colors.dark;
     expect(contrastRatio(dark.ink, dark.bg)).toBeGreaterThanOrEqual(4.5);

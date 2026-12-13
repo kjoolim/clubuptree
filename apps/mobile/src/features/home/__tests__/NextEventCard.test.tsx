@@ -99,6 +99,7 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
     expect(screen.getByText("마감까지 1일")).toBeTruthy();
     expect(screen.getByRole("header", { name: "토요일 정기 모임" })).toBeTruthy();
     expect(screen.getByText("12월 12일 (토) 오후 3:00 · 족구장 A")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "참석 12명, 정원 16명" })).toBeTruthy();
     expect(screen.getByText(/\/ 16명 참석/)).toBeTruthy();
     expect(screen.queryByText(/응답했어요/)).toBeNull();
     for (const name of ["참석", "불참", "미정"]) {
@@ -125,7 +126,7 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
     expect(mockSubmitRsvp).toHaveBeenCalledWith(
       expect.objectContaining({ eventId: EVENT, status: "going", isOnline: true }),
     );
-    expect(screen.getByText("13", { exact: true })).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "참석 13명, 정원 16명" })).toBeTruthy();
     expect(screen.getByLabelText("참석으로 응답했어요 · +5 XP")).toBeTruthy();
   });
 

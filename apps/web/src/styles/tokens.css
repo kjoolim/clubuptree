@@ -20,6 +20,7 @@
   --color-warning-soft: #f8eae2;
   --color-on-warning-soft: #7a2f12;
   --color-danger: #b4372a;
+  --color-score-double: #5c4a2a;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -82,4 +83,5 @@
   --color-warning-soft: #3a2a12;
   --color-on-warning-soft: #f5c044;
   --color-danger: #ff7a7a;
+  --color-score-double: #c4a574;
 }
