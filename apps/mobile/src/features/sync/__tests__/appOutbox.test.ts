@@ -1,8 +1,17 @@
 import { OUTBOX_RSVP, rsvpPayloadSchema } from '../../events/rsvpPayload';
-import { appOutboxTransport, OUTBOX_JOKGU_MATCH } from '../appOutbox';
+import {
+  OUTBOX_SESSION_COURT_FINISH,
+  OUTBOX_SESSION_UPDATE_SCORE,
+} from '../../session/sessionPayload';
+import {
+  appOutboxTransport,
+  OUTBOX_JOKGU_MATCH,
+} from '../appOutbox';
 
 const mockRsvp = jest.fn();
 const mockSubmit = jest.fn();
+const mockUpdateScore = jest.fn();
+const mockCourtFinish = jest.fn();
 
 jest.mock('../../events/rsvpApi', () => ({
   rsvpEvent: (...args: unknown[]) => mockRsvp(...args),
@@ -11,6 +20,12 @@ jest.mock('../../events/rsvpApi', () => ({
 jest.mock('../../matches/api', () => ({
   jokguMatchPayloadSchema: { parse: (p: unknown) => p },
   submitJokguMatch: (...args: unknown[]) => mockSubmit(...args),
+}));
+
+jest.mock('../../session/api', () => ({
+  updateScore: (...args: unknown[]) => mockUpdateScore(...args),
+  courtFinish: (...args: unknown[]) => mockCourtFinish(...args),
+  courtStart: jest.fn(),
 }));
 
 describe('T-021c appOutboxTransport', () => {
@@ -68,5 +83,32 @@ describe('T-021c appOutboxTransport', () => {
       createdAt: 1,
     });
     expect(mockSubmit).toHaveBeenCalled();
+  });
+
+  it('session.update_score·court_finish를 해당 API로 보낸다 (T-134)', async () => {
+    mockUpdateScore.mockResolvedValue(undefined);
+    mockCourtFinish.mockResolvedValue(undefined);
+    const gameId = '11111111-1111-4111-8111-111111111111';
+    const sessionId = '22222222-2222-4222-8222-222222222222';
+    await appOutboxTransport({
+      id: 'a',
+      idempotencyKey: 'a',
+      type: OUTBOX_SESSION_UPDATE_SCORE,
+      payload: { game_id: gameId, session_id: sessionId, scores: [{ t1: 1, t2: 0 }] },
+      status: 'pending',
+      attempts: 0,
+      createdAt: 1,
+    });
+    expect(mockUpdateScore).toHaveBeenCalledWith(gameId, [{ t1: 1, t2: 0 }], null);
+    await appOutboxTransport({
+      id: 'b',
+      idempotencyKey: 'b',
+      type: OUTBOX_SESSION_COURT_FINISH,
+      payload: { game_id: gameId, session_id: sessionId, scores: [{ t1: 21, t2: 19 }] },
+      status: 'pending',
+      attempts: 0,
+      createdAt: 2,
+    });
+    expect(mockCourtFinish).toHaveBeenCalledWith(gameId, sessionId, [{ t1: 21, t2: 19 }]);
   });
 });

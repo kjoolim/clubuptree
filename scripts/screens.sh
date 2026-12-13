@@ -62,6 +62,8 @@ npx playwright test e2e-web/club-tab.spec.ts
 npx playwright test e2e-web/t130-badminton-captures.spec.ts
 # T-133 배드민턴 게임판(SCR-610·612)
 npx playwright test e2e-web/t133-session-board.spec.ts
+# T-134 코트 게임(SCR-611)
+npx playwright test e2e-web/t134-court.spec.ts
 # 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
 npx playwright test e2e-web/club-info.spec.ts
 # SCR-005a 앱 시작 시 클럽 선택(2개 이상). 캡처 후 클럽만 고르고 데이터는 안 바꿈
