@@ -181,6 +181,11 @@ select public.save_team_sheet(jsonb_build_object(
   'kind', 'golf_groups', 'team_count', 10, 'expected_version', 3,
   'groups', jsonb_build_array(jsonb_build_object('group_no', 1, 'tee_time', '2026-12-20T07:12:00+09:00'))
 ));
+-- 회원 조회는 확정+공개된 표만 (미공개 0행은 0092)
+select public.finalize_team_sheet(
+  (select id from tmp_sheet),
+  jsonb_build_object('mode', 'on_finalize')
+);
 
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select is(

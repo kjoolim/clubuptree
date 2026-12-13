@@ -11,6 +11,8 @@ const settingsSchema = z.object({
   readonly_share: z.enum(["none", "cards", "link"]),
   auto_confirm_hours: z.number().int(),
   team_making_policy: z.enum(["admins_only", "admins_and_facilitators", "all_members"]),
+  group_reveal_default: z.enum(["on_finalize", "scheduled", "manual"]),
+  group_makers: z.array(z.string().uuid()),
   jokgu_players: z.number().int(),
   jokgu_sets_to_win: z.number().int(),
   jokgu_points_per_set: z.number().int(),
@@ -27,8 +29,10 @@ export type ClubSettingsPatch = Partial<
     | "operation_mode"
     | "readonly_share"
     | "team_making_policy"
+    | "group_reveal_default"
+    | "group_makers"
   >
->;
+> & { match_chair_ids?: string[] };
 
 const SETTINGS_COLUMNS = Object.keys(settingsSchema.shape).join(",");
 

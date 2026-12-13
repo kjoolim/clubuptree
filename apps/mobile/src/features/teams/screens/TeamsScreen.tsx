@@ -4,7 +4,14 @@ import { useTranslation } from "react-i18next";
 import { ScrollView, Text, View } from "react-native";
 
 import { useAuth } from "../../../lib/auth/AuthContext";
-import { deviceTimeZone, formatDateLabel, utcToZoned } from "../../../lib/datetime";
+import {
+  deviceTimeZone,
+  formatDateLabel,
+  isDate,
+  isTime,
+  utcToZoned,
+  zonedToUtc,
+} from "../../../lib/datetime";
 import { canRenderCardImage, type CardImage } from "../../../lib/platform/shareImage";
 import { Banner } from "../../../ui/Banner";
 import { BottomActionBar } from "../../../ui/BottomActionBar";
@@ -17,6 +24,7 @@ import { useTheme } from "../../../ui/theme";
 import { fontFamily } from "../../../ui/tokens";
 import { useClubStore } from "../../club/clubStore";
 import { listClubMembers } from "../../club/membersApi";
+import { getClubSettingsOverview } from "../../club/settingsApi";
 import { getEventDetail } from "../../events/rsvpApi";
 import { getJokguClubRules } from "../../matches/api";
 import { drawGroupCard, groupCardSize } from "../../share/groupCard";
@@ -24,6 +32,7 @@ import { ShareActions } from "../../share/ShareActions";
 import {
   canMakeTeams,
   finalizeTeamSheet,
+  revealTeamSheet,
   invokeTeamsBalance,
   listEventPlayers,
   listTeamRatings,
@@ -31,6 +40,7 @@ import {
   saveTeamSheet,
   subscribeTeamsChannel,
 } from "../api";
+import { RevealModePicker, type GroupRevealMode } from "../components/RevealModePicker";
 import { TeamTile } from "../components/TeamTile";
 import {
   buildTeamCardModel,
@@ -87,6 +97,10 @@ export function TeamsScreen() {
   const [version, setVersion] = useState(1);
   const [seed, setSeed] = useState<number | undefined>();
   const [finalized, setFinalized] = useState(false);
+  const [revealMode, setRevealMode] = useState<GroupRevealMode>("on_finalize");
+  const [revealDate, setRevealDate] = useState("");
+  const [revealTime, setRevealTime] = useState("19:00");
+  const [revealed, setRevealed] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [viewers, setViewers] = useState<string[]>([]);
@@ -110,9 +124,16 @@ export function TeamsScreen() {
       allowed ? listClubMembers(clubId) : Promise.resolve([]),
     ]);
     const players = buildTeamPlayers(eventPlayers, ratings);
+    if (allowed) {
+      const overview = await getClubSettingsOverview(clubId).catch(() => null);
+      if (overview) setRevealMode(overview.settings.group_reveal_default);
+    }
+    const local = utcToZoned(detail.event.starts_at, tz);
+    setRevealDate(local.date);
+    setRevealTime(local.time);
     setData({
       title: detail.event.title,
-      date: utcToZoned(detail.event.starts_at, tz).date,
+      date: local.date,
       players,
       playersPerSide: rules.playersPerSide,
       allowed,
@@ -128,6 +149,7 @@ export function TeamsScreen() {
       setSeed(sheet.seed ?? undefined);
       setTeamCount(sheet.team_count);
       setFinalized(sheet.status === "final");
+      setRevealed(Boolean(sheet.revealed_at));
       for (const s of (sheet.team_slots ?? []) as { user_id: string; team_no: number }[]) {
         if (s.user_id in next) next[s.user_id] = s.team_no;
       }
@@ -224,10 +246,15 @@ export function TeamsScreen() {
         expected_version: version,
       });
       setSheetId(saved.sheet_id);
-      await finalizeTeamSheet(saved.sheet_id);
+      const at =
+        revealMode === "scheduled"
+          ? zonedToUtc(revealDate, revealTime, tz)?.toISOString()
+          : undefined;
+      await finalizeTeamSheet(saved.sheet_id, { mode: revealMode, at });
       // finalize_team_sheet가 version을 하나 더 올린다
       setVersion(saved.version + 1);
       setFinalized(true);
+      setRevealed(revealMode !== "manual");
       channel.current?.notifySaved();
     } catch (e) {
       if (e instanceof Error && e.name === "CONFLICT_VERSION") {
@@ -399,13 +426,35 @@ export function TeamsScreen() {
 
   const selectedTeam = selected ? (assignment[selected] ?? null) : null;
   const selectedName = players.find((p) => p.user_id === selected)?.name ?? "";
-  const canFinalize = editable && !busy && unassigned.length === 0 && players.length >= 2;
+  const canFinalize =
+    editable &&
+    !busy &&
+    unassigned.length === 0 &&
+    players.length >= 2 &&
+    (revealMode !== "scheduled" || (isDate(revealDate) && isTime(revealTime)));
+
+  async function onRevealNow() {
+    if (!sheetId) return;
+    setBusy(true);
+    setErrorKey(null);
+    try {
+      await revealTeamSheet(sheetId);
+      setRevealed(true);
+    } catch {
+      setErrorKey("teams.error");
+    } finally {
+      setBusy(false);
+    }
+  }
   // 참석 0명이면 "균형 좋음"을 숨긴다 (실사용 점검)
   const status =
     players.length === 0
       ? undefined
       : unassigned.length > 0
-        ? { text: t("teams.status.unassigned", { count: unassigned.length }), tone: "muted" as const }
+        ? {
+            text: t("teams.status.unassigned", { count: unassigned.length }),
+            tone: "muted" as const,
+          }
         : spread >= SPREAD_WARN
           ? { text: t("teams.balance.warn", { n: spread }), tone: "warning" as const }
           : { text: t("teams.balance.good", { n: spread }), tone: "success" as const };
@@ -604,7 +653,24 @@ export function TeamsScreen() {
               variant: "primary",
             },
           ]}
-        />
+        >
+          <RevealModePicker
+            mode={revealMode}
+            onMode={setRevealMode}
+            date={revealDate}
+            time={revealTime}
+            onDate={setRevealDate}
+            onTime={setRevealTime}
+          />
+          {finalized && !revealed ? (
+            <Button
+              label={t("groups.reveal.now")}
+              variant="soft"
+              disabled={busy || !sheetId}
+              onPress={() => void onRevealNow()}
+            />
+          ) : null}
+        </BottomActionBar>
       ) : null}
     </View>
   );

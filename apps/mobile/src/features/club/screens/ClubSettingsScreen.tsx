@@ -15,6 +15,7 @@ import { listPlaces } from "../../places/api";
 import { activePlaces, defaultPlace } from "../../places/placeView";
 import { getGolfStartDefaults, type GolfStartDefaults } from "../api";
 import { useClubStore } from "../clubStore";
+import { listClubMembers, type ClubMember } from "../membersApi";
 import { BadmintonFormatsSettings, bmFormatsSummary } from "../components/BadmintonFormatsSettings";
 import { GolfStartSettings } from "../components/GolfStartSettings";
 import { getBmSettings, type BmSettings } from "../gradesApi";
@@ -22,11 +23,17 @@ import {
   getClubSettingsOverview,
   updateClubSettings,
   type ClubSettingsOverview,
-  type ClubSettingsPatch,
   type ClubSettingsRow,
 } from "../settingsApi";
 
-type ChoiceKey = keyof Required<ClubSettingsPatch>;
+type ChoiceKey =
+  | "operation_mode"
+  | "readonly_share"
+  | "join_mode"
+  | "invite_policy"
+  | "require_real_name"
+  | "team_making_policy"
+  | "group_reveal_default";
 
 /** 줄을 누르면 고르는 설정과 선택지 (값 → 문구 키) */
 const CHOICES: { [K in ChoiceKey]: { title: string; options: ClubSettingsRow[K][] } } = {
@@ -38,6 +45,10 @@ const CHOICES: { [K in ChoiceKey]: { title: string; options: ClubSettingsRow[K][
   team_making_policy: {
     title: "teamMaking",
     options: ["admins_only", "admins_and_facilitators", "all_members"],
+  },
+  group_reveal_default: {
+    title: "groupReveal",
+    options: ["on_finalize", "scheduled", "manual"],
   },
 };
 
@@ -63,7 +74,10 @@ export function ClubSettingsScreen() {
     bm: null,
   });
   const [error, setError] = useState(false);
-  const [sheet, setSheet] = useState<ChoiceKey | "golfStart" | "bmFormats" | null>(null);
+  const [sheet, setSheet] = useState<ChoiceKey | "golfStart" | "bmFormats" | "groupMaking" | null>(
+    null,
+  );
+  const [members, setMembers] = useState<ClubMember[]>([]);
   const [busy, setBusy] = useState(false);
   const onGolfError = useCallback(() => setError(true), []);
   const onBmError = useCallback(() => setError(true), []);
@@ -77,6 +91,9 @@ export function ClubSettingsScreen() {
         (value: T) => {
           if (alive) apply(value);
         };
+      listClubMembers(activeClubId)
+        .then(keep(setMembers))
+        .catch(() => undefined);
       getClubSettingsOverview(activeClubId)
         .then(
           keep((next: ClubSettingsOverview) => {
@@ -138,9 +155,34 @@ export function ClubSettingsScreen() {
     }
   }
 
+  async function savePairing(patch: { group_makers?: string[]; match_chair_ids?: string[] }) {
+    if (!activeClubId || !overview) return;
+    setBusy(true);
+    setError(false);
+    try {
+      const settings = await updateClubSettings(activeClubId, patch);
+      setOverview({ ...overview, settings });
+      if (patch.match_chair_ids) {
+        const chairs = new Set(patch.match_chair_ids);
+        setMembers((rows) => rows.map((m) => ({ ...m, match_chair: chairs.has(m.user_id) })));
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const s = overview?.settings;
   const isGolf = overview?.club.sport === "golf";
   const isBadminton = overview?.club.sport === "badminton";
+  const showPairing = isGolf;
+  const chairCount = members.filter((m) => m.match_chair).length;
+  const makerCount = s?.group_makers.length ?? 0;
+  const pairingSummary =
+    chairCount === 0 && makerCount === 0
+      ? t("club.settings.groupMaking.adminsOnly")
+      : t("club.settings.groupMaking.summary", { chairs: chairCount, makers: makerCount });
   const golf = extras.golf;
   const bm = extras.bm;
   const optionLabel = (key: ChoiceKey, value: unknown) =>
@@ -290,6 +332,16 @@ export function ClubSettingsScreen() {
             {choiceRow("team_making_policy")}
           </>
         )}
+        {showPairing ? (
+          <>
+            <MenuRow
+              title={t("club.settings.groupMaking.title")}
+              value={s ? pairingSummary : undefined}
+              onPress={s && !busy ? () => setSheet("groupMaking") : undefined}
+            />
+            {choiceRow("group_reveal_default")}
+          </>
+        ) : null}
         <MenuRow
           title={t("club.settings.autoConfirm")}
           value={s ? t("club.settings.hours", { count: s.auto_confirm_hours }) : undefined}
@@ -363,6 +415,83 @@ export function ClubSettingsScreen() {
             onError={onGolfError}
             onChange={(next) => setExtras((e) => ({ ...e, golf: next }))}
           />
+        </BottomSheet>
+      ) : null}
+
+      {showPairing && activeClubId ? (
+        <BottomSheet
+          visible={sheet === "groupMaking"}
+          title={t("club.settings.groupMaking.title")}
+          closeLabel={t("club.settings.close")}
+          onClose={() => setSheet(null)}
+        >
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {t("club.settings.groupMaking.hint")}
+          </Text>
+          {members.map((m, i) => {
+            const makerOn = Boolean(s?.group_makers.includes(m.user_id));
+            return (
+              <View
+                key={m.user_id}
+                style={{
+                  borderTopWidth: i === 0 ? 0 : 1,
+                  borderTopColor: theme.colors.line,
+                  paddingVertical: theme.space[2],
+                  gap: theme.space[2],
+                }}
+              >
+                <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{m.name}</Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
+                  <Pressable
+                    accessibilityRole="switch"
+                    accessibilityLabel={t("club.settings.groupMaking.chairOf", { name: m.name })}
+                    accessibilityState={{ checked: m.match_chair, disabled: busy }}
+                    onPress={() => {
+                      if (busy || !s) return;
+                      const next = members
+                        .filter((row) =>
+                          row.user_id === m.user_id ? !row.match_chair : row.match_chair,
+                        )
+                        .map((row) => row.user_id);
+                      void savePairing({ match_chair_ids: next });
+                    }}
+                    style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
+                  >
+                    <Text
+                      style={{
+                        ...theme.text.label,
+                        color: m.match_chair ? theme.colors.brand : theme.colors.inkMuted,
+                      }}
+                    >
+                      {t("club.settings.groupMaking.chair")}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="switch"
+                    accessibilityLabel={t("club.settings.groupMaking.makerOf", { name: m.name })}
+                    accessibilityState={{ checked: makerOn, disabled: busy }}
+                    onPress={() => {
+                      if (busy || !s) return;
+                      const set = new Set(s.group_makers);
+                      if (set.has(m.user_id)) set.delete(m.user_id);
+                      else set.add(m.user_id);
+                      void savePairing({ group_makers: [...set] });
+                    }}
+                    style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
+                  >
+                    <Text
+                      style={{
+                        ...theme.text.label,
+                        color: makerOn ? theme.colors.brand : theme.colors.inkMuted,
+                      }}
+                    >
+                      {t("club.settings.groupMaking.maker")}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          })}
         </BottomSheet>
       ) : null}
 

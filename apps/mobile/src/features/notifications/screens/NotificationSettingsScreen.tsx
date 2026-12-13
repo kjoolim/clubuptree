@@ -39,6 +39,7 @@ const TOGGLE_KEYS = [
   'level.up',
   'badge.earned',
   'rules.changed',
+  'team.revealed',
 ] as const;
 
 export function NotificationSettingsScreen() {

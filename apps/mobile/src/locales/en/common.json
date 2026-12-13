@@ -289,12 +289,28 @@
           "admins_only": "Admins only",
           "admins_and_facilitators": "Admins · facilitators",
           "all_members": "All members"
+        },
+        "group_reveal_default": {
+          "on_finalize": "Right after confirm",
+          "scheduled": "At a set time",
+          "manual": "Later, by hand"
         }
       },
       "countPlaces": "{{count}} places",
       "hours": "after {{count}} hours",
       "titleCount": "{{count}} titles",
-      "placesNone": "None yet"
+      "placesNone": "None yet",
+      "groupReveal": "When groups go public",
+      "groupMaking": {
+        "title": "Who can make groups",
+        "hint": "Admins can always make groups. Match chairs and chosen members can too",
+        "adminsOnly": "Admins only",
+        "summary": "Admins · {{chairs}} chairs · {{makers}} chosen",
+        "chair": "Match chair",
+        "maker": "Groups",
+        "chairOf": "{{name}} match chair",
+        "makerOf": "{{name}} can make groups"
+      }
     },
     "menu": {
       "soon": "Coming soon",
@@ -584,6 +600,12 @@
         "title": "Club rules changed",
         "body": "{{title}}"
       }
+    },
+    "team": {
+      "revealed": {
+        "title": "Groups are up",
+        "body": "{{title}}"
+      }
     }
   },
   "dues": {
@@ -672,7 +694,8 @@
       "bm.edited": "Score edited",
       "level.up": "Level up",
       "badge.earned": "Badges",
-      "rules.changed": "Club rules"
+      "rules.changed": "Club rules",
+      "team.revealed": "Groups published"
     }
   },
   "notif": {
@@ -1538,6 +1561,14 @@
       "brand": "ClubUpTree",
       "fileName": "groups-{{date}}",
       "showHandicap": "Show handicaps when sharing"
+    },
+    "reveal": {
+      "on_finalize": "Show now",
+      "scheduled": "Set a time",
+      "manual": "Later",
+      "now": "Publish now",
+      "atDate": "Publish date",
+      "atTime": "Publish time"
     }
   },
   "rank": {

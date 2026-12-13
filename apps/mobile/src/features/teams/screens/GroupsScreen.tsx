@@ -8,36 +8,45 @@ import {
   MIN_GROUPS,
   resolveGroupHandicaps,
   type StartMode,
-} from '@clubuptree/core';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+} from "@clubuptree/core";
+import { router, useLocalSearchParams, type Href } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
-import { useAuth } from '../../../lib/auth/AuthContext';
-import { deviceTimeZone, formatDateLabel, utcToZoned, zonedToUtc } from '../../../lib/datetime';
-import { canRenderCardImage, type CardImage } from '../../../lib/platform/shareImage';
-import { ariaPressed } from '../../../ui/ariaPressed';
-import { Banner } from '../../../ui/Banner';
-import { BottomActionBar } from '../../../ui/BottomActionBar';
-import { Button } from '../../../ui/Button';
-import { Card } from '../../../ui/Card';
-import { Chip } from '../../../ui/Chip';
-import { ScreenHeader } from '../../../ui/ScreenHeader';
-import { SegmentedControl } from '../../../ui/SegmentedControl';
-import { Skeleton } from '../../../ui/Skeleton';
-import { Toggle } from '../../../ui/Toggle';
-import { useTheme } from '../../../ui/theme';
-import { getGolfStartDefaults, GOLF_START_DEFAULTS, type GolfStartDefaults } from '../../club/api';
-import { useClubStore } from '../../club/clubStore';
-import { getEventDetail } from '../../events/rsvpApi';
-import { drawGroupCard, groupCardSize } from '../../share/groupCard';
-import { ShareActions } from '../../share/ShareActions';
+import { useAuth } from "../../../lib/auth/AuthContext";
+import {
+  deviceTimeZone,
+  formatDateLabel,
+  isDate,
+  isTime,
+  utcToZoned,
+  zonedToUtc,
+} from "../../../lib/datetime";
+import { canRenderCardImage, type CardImage } from "../../../lib/platform/shareImage";
+import { ariaPressed } from "../../../ui/ariaPressed";
+import { Banner } from "../../../ui/Banner";
+import { BottomActionBar } from "../../../ui/BottomActionBar";
+import { Button } from "../../../ui/Button";
+import { Card } from "../../../ui/Card";
+import { Chip } from "../../../ui/Chip";
+import { ScreenHeader } from "../../../ui/ScreenHeader";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
+import { Skeleton } from "../../../ui/Skeleton";
+import { Toggle } from "../../../ui/Toggle";
+import { useTheme } from "../../../ui/theme";
+import { getGolfStartDefaults, GOLF_START_DEFAULTS, type GolfStartDefaults } from "../../club/api";
+import { useClubStore } from "../../club/clubStore";
+import { getClubSettingsOverview } from "../../club/settingsApi";
+import { getEventDetail } from "../../events/rsvpApi";
+import { drawGroupCard, groupCardSize } from "../../share/groupCard";
+import { ShareActions } from "../../share/ShareActions";
 import {
   type GolfSheet,
   type GroupConstraintWire,
   canMakeTeams,
   finalizeTeamSheet,
+  revealTeamSheet,
   getGolfEventInfo,
   invokeGroupsBalance,
   listEventPlayers,
@@ -45,9 +54,10 @@ import {
   listSavedGroupConstraints,
   loadGolfGroupsSheet,
   saveTeamSheet,
-} from '../api';
-import { GroupCard } from '../components/GroupCard';
-import { TeeTimesCard } from '../components/TeeTimesCard';
+} from "../api";
+import { GroupCard } from "../components/GroupCard";
+import { RevealModePicker, type GroupRevealMode } from "../components/RevealModePicker";
+import { TeeTimesCard } from "../components/TeeTimesCard";
 import {
   averageSpread,
   buildGroupCardModel,
@@ -61,17 +71,17 @@ import {
   TEE_INTERVALS,
   type GroupMeta,
   type GroupPlayer,
-} from '../groupsForm';
-import { compactGroupMeta, courseNamesFor, startCoursePair } from '../startCourse';
+} from "../groupsForm";
+import { compactGroupMeta, courseNamesFor, startCoursePair } from "../startCourse";
 
 // FR-B13·B15: 골프 조편성은 자동·수동만 (드래프트는 족구 편짜기 FR-B25)
-type Mode = 'auto' | 'manual';
+type Mode = "auto" | "manual";
 
 type LocalConstraint =
-  | { key: string; type: 'same'; a: string; b: string }
-  | { key: string; type: 'diff'; a: string; b: string }
-  | { key: string; type: 'fix_team'; player_id: string; team_index: number }
-  | { key: string; type: 'captain'; player_id: string };
+  | { key: string; type: "same"; a: string; b: string }
+  | { key: string; type: "diff"; a: string; b: string }
+  | { key: string; type: "fix_team"; player_id: string; team_index: number }
+  | { key: string; type: "captain"; player_id: string };
 
 type Loaded = {
   title: string;
@@ -90,12 +100,12 @@ type Loaded = {
 };
 
 function toWire(c: LocalConstraint): GroupConstraintWire {
-  if (c.type === 'same') return { type: 'same', a: c.a, b: c.b };
-  if (c.type === 'diff') return { type: 'diff', a: c.a, b: c.b };
-  if (c.type === 'fix_team') {
-    return { type: 'fix_team', player_id: c.player_id, team_index: c.team_index };
+  if (c.type === "same") return { type: "same", a: c.a, b: c.b };
+  if (c.type === "diff") return { type: "diff", a: c.a, b: c.b };
+  if (c.type === "fix_team") {
+    return { type: "fix_team", player_id: c.player_id, team_index: c.team_index };
   }
-  return { type: 'captain', player_id: c.player_id };
+  return { type: "captain", player_id: c.player_id };
 }
 
 function sheetMeta(sheet: GolfSheet, count: number, tz: string): GroupMeta[] {
@@ -103,8 +113,8 @@ function sheetMeta(sheet: GolfSheet, count: number, tz: string): GroupMeta[] {
   for (const g of sheet.team_sheet_groups) {
     if (g.group_no < 1 || g.group_no > count) continue;
     meta[g.group_no - 1] = {
-      tee: g.tee_time ? utcToZoned(g.tee_time, tz).time : '',
-      course: g.start_course ?? '',
+      tee: g.tee_time ? utcToZoned(g.tee_time, tz).time : "",
+      course: g.start_course ?? "",
     };
   }
   return meta;
@@ -116,23 +126,21 @@ export function GroupsScreen() {
   const theme = useTheme();
   const { user } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const clubName = useClubStore(
-    (s) => s.clubs.find((c) => c.id === s.activeClubId)?.name ?? '',
-  );
+  const clubName = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.name ?? "");
   const tz = deviceTimeZone();
-  const locale = i18n?.language ?? 'ko';
+  const locale = i18n?.language ?? "ko";
   const timeLabel = useCallback((hhmm: string) => hhmm, []);
 
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [mode, setMode] = useState<Mode>('manual');
+  const [mode, setMode] = useState<Mode>("manual");
   const [assignment, setAssignment] = useState<Record<string, number | null>>({});
   const [captains, setCaptains] = useState<Record<number, string>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [groupSize, setGroupSize] = useState(MAX_GROUP_SIZE);
   const [teamCount, setTeamCount] = useState(1);
   const [meta, setMeta] = useState<GroupMeta[]>([]);
-  const [firstTee, setFirstTee] = useState('');
+  const [firstTee, setFirstTee] = useState("");
   const [interval, setIntervalMin] = useState<number>(GOLF_START_DEFAULTS.teeIntervalMin);
   const [startModeOverride, setStartMode] = useState<StartMode | null>(null);
   const [shareHandicap, setShareHandicap] = useState(true);
@@ -143,6 +151,10 @@ export function GroupsScreen() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [constraints, setConstraints] = useState<LocalConstraint[]>([]);
+  const [revealMode, setRevealMode] = useState<GroupRevealMode>("on_finalize");
+  const [revealDate, setRevealDate] = useState("");
+  const [revealTime, setRevealTime] = useState("07:00");
+  const [revealed, setRevealed] = useState(false);
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -161,6 +173,10 @@ export function GroupsScreen() {
           getGolfStartDefaults(detail.event.club_id),
         ])
       : [[], [], GOLF_START_DEFAULTS];
+    if (allowed) {
+      const overview = await getClubSettingsOverview(detail.event.club_id).catch(() => null);
+      if (overview) setRevealMode(overview.settings.group_reveal_default);
+    }
     const startDefaults: GolfStartDefaults = {
       ...clubDefaults,
       courseLabels: courseLabelsFor(golf.place?.course_labels, clubDefaults.courseLabels),
@@ -190,6 +206,7 @@ export function GroupsScreen() {
       venueCourses: golf.courses ?? [],
     });
     setFirstTee(local.time);
+    setRevealDate(local.date);
     setIntervalMin(startDefaults.teeIntervalMin);
 
     const size = MAX_GROUP_SIZE;
@@ -203,9 +220,10 @@ export function GroupsScreen() {
     if (sheet) {
       setSheetId(sheet.id);
       setVersion(sheet.version);
-      setMode(sheet.mode === 'auto' ? 'auto' : 'manual');
+      setMode(sheet.mode === "auto" ? "auto" : "manual");
       setSeed(sheet.seed ?? undefined);
-      setFinalized(sheet.status === 'final');
+      setFinalized(sheet.status === "final");
+      setRevealed(Boolean(sheet.revealed_at));
       for (const s of sheet.team_slots) {
         next[s.user_id] = s.team_no;
         if (s.is_captain) cap[s.team_no - 1] = s.user_id;
@@ -235,7 +253,8 @@ export function GroupsScreen() {
   const startDefaults = data?.startDefaults ?? GOLF_START_DEFAULTS;
   const startMode = startModeOverride ?? defaultStartMode(teamCount, startDefaults.splitMinGroups);
   const intervalOptions = useMemo(
-    () => [...new Set<number>([...TEE_INTERVALS, startDefaults.teeIntervalMin])].sort((a, b) => a - b),
+    () =>
+      [...new Set<number>([...TEE_INTERVALS, startDefaults.teeIntervalMin])].sort((a, b) => a - b),
     [startDefaults.teeIntervalMin],
   );
   const unassigned = players.filter((p) => assignment[p.user_id] == null);
@@ -293,34 +312,39 @@ export function GroupsScreen() {
     setSelected(null);
   }
 
-  function addConstraint(kind: LocalConstraint['type']) {
+  function addConstraint(kind: LocalConstraint["type"]) {
     if (players.length < 2) return;
     const key = `${Date.now()}`;
     const a = players[0]!.user_id;
     const b = players[1]!.user_id;
-    if (kind === 'same' || kind === 'diff') {
+    if (kind === "same" || kind === "diff") {
       setConstraints((prev) => [...prev, { key, type: kind, a, b }]);
-    } else if (kind === 'fix_team') {
-      setConstraints((prev) => [...prev, { key, type: 'fix_team', player_id: a, team_index: 0 }]);
+    } else if (kind === "fix_team") {
+      setConstraints((prev) => [...prev, { key, type: "fix_team", player_id: a, team_index: 0 }]);
     } else {
-      setConstraints((prev) => [...prev, { key, type: 'captain', player_id: a }]);
+      setConstraints((prev) => [...prev, { key, type: "captain", player_id: a }]);
     }
   }
 
   function applyPreset(def: Record<string, unknown>) {
-    const type = String(def.type ?? '');
+    const type = String(def.type ?? "");
     const members = Array.isArray(def.members) ? (def.members as string[]) : [];
     const key = `preset-${Date.now()}`;
-    if ((type === 'same' || type === 'diff') && members.length >= 2) {
+    if ((type === "same" || type === "diff") && members.length >= 2) {
       setConstraints((prev) => [...prev, { key, type, a: members[0]!, b: members[1]! }]);
-    } else if (type === 'fixed_group' && members[0]) {
+    } else if (type === "fixed_group" && members[0]) {
       const groupNo = Number(def.group_no ?? 1);
       setConstraints((prev) => [
         ...prev,
-        { key, type: 'fix_team', player_id: String(members[0]), team_index: Math.max(0, groupNo - 1) },
+        {
+          key,
+          type: "fix_team",
+          player_id: String(members[0]),
+          team_index: Math.max(0, groupNo - 1),
+        },
       ]);
-    } else if (type === 'captain' && members[0]) {
-      setConstraints((prev) => [...prev, { key, type: 'captain', player_id: String(members[0]) }]);
+    } else if (type === "captain" && members[0]) {
+      setConstraints((prev) => [...prev, { key, type: "captain", player_id: String(members[0]) }]);
     }
   }
 
@@ -348,15 +372,15 @@ export function GroupsScreen() {
       }
       setAssignment(next);
       setCaptains(cap);
-      setMode('auto');
+      setMode("auto");
     } catch (e) {
-      const name = e instanceof Error ? e.name : '';
+      const name = e instanceof Error ? e.name : "";
       setErrorKey(
-        name === 'CONSTRAINT_CONFLICT'
-          ? 'groups.constraintConflict'
-          : name === 'VALIDATION_FAILED'
-            ? 'groups.sizeMismatch'
-            : 'groups.balanceError',
+        name === "CONSTRAINT_CONFLICT"
+          ? "groups.constraintConflict"
+          : name === "VALIDATION_FAILED"
+            ? "groups.sizeMismatch"
+            : "groups.balanceError",
       );
     } finally {
       setBusy(false);
@@ -378,7 +402,7 @@ export function GroupsScreen() {
       const saved = await saveTeamSheet({
         sheet_id: sheetId,
         event_id: id,
-        kind: 'golf_groups',
+        kind: "golf_groups",
         mode,
         team_count: teamCount,
         slots,
@@ -392,17 +416,22 @@ export function GroupsScreen() {
         })),
       });
       setSheetId(saved.sheet_id);
-      await finalizeTeamSheet(saved.sheet_id);
+      const at =
+        revealMode === "scheduled"
+          ? zonedToUtc(revealDate, revealTime, tz)?.toISOString()
+          : undefined;
+      await finalizeTeamSheet(saved.sheet_id, { mode: revealMode, at });
       // finalize_team_sheet가 version을 하나 더 올린다
       setVersion(saved.version + 1);
       setFinalized(true);
+      setRevealed(revealMode !== "manual");
     } catch (e) {
-      const name = e instanceof Error ? e.name : '';
-      if (name === 'CONFLICT_VERSION') {
-        setErrorKey('groups.conflict');
+      const name = e instanceof Error ? e.name : "";
+      if (name === "CONFLICT_VERSION") {
+        setErrorKey("groups.conflict");
         await reload().catch(() => undefined);
       } else {
-        setErrorKey('groups.error');
+        setErrorKey("groups.error");
       }
     } finally {
       setBusy(false);
@@ -411,8 +440,8 @@ export function GroupsScreen() {
 
   const header = (
     <ScreenHeader
-      title={t('groups.title')}
-      leading={{ kind: 'back', label: t('groups.back'), onPress: back }}
+      title={t("groups.title")}
+      leading={{ kind: "back", label: t("groups.back"), onPress: back }}
     />
   );
 
@@ -423,8 +452,11 @@ export function GroupsScreen() {
         <View style={{ padding: theme.space[4], gap: theme.space[3] }}>
           {loadError ? (
             <>
-              <Banner tone="danger" message={t('groups.loadError')} />
-              <Button label={t('groups.retry')} onPress={() => void reload().catch(() => setLoadError(true))} />
+              <Banner tone="danger" message={t("groups.loadError")} />
+              <Button
+                label={t("groups.retry")}
+                onPress={() => void reload().catch(() => setLoadError(true))}
+              />
             </>
           ) : (
             <>
@@ -455,7 +487,11 @@ export function GroupsScreen() {
       {
         clubName,
         title: data.title,
-        subtitle: t('groups.share.cardSubtitle', { date: dateLabel, count: players.length, groups: teamCount }),
+        subtitle: t("groups.share.cardSubtitle", {
+          date: dateLabel,
+          count: players.length,
+          groups: teamCount,
+        }),
         rows,
         spread: shareSpread,
         showHandicap,
@@ -465,15 +501,15 @@ export function GroupsScreen() {
     );
     return {
       ...groupCardSize(model),
-      fileName: t('groups.share.fileName', { date: data.date }),
-      title: t('groups.share.cardTitle', { title: data.title }),
+      fileName: t("groups.share.fileName", { date: data.date }),
+      title: t("groups.share.cardTitle", { title: data.title }),
       text: buildText(),
       draw: (ctx) => drawGroupCard(ctx, model),
     };
   };
   const share = (
     <ShareActions
-      title={t('groups.share.cardTitle', { title: data.title })}
+      title={t("groups.share.cardTitle", { title: data.title })}
       buildText={buildText}
       buildCard={canRenderCardImage ? buildCard : undefined}
     />
@@ -482,9 +518,9 @@ export function GroupsScreen() {
   const summaryLine = [
     data.title,
     dateLabel,
-    t('groups.attending', { count: players.length }),
-    t('groups.groupCount', { count: teamCount }),
-  ].join(' · ');
+    t("groups.attending", { count: players.length }),
+    t("groups.groupCount", { count: teamCount }),
+  ].join(" · ");
 
   if (!data.allowed) {
     const ready = finalized && rows.some((r) => r.members.length > 0);
@@ -494,27 +530,35 @@ export function GroupsScreen() {
         <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}>
           <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{summaryLine}</Text>
           {!ready ? (
-            <Card accessibilityLabel={t('groups.mine.notReady')}>
-              <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{t('groups.mine.notReady')}</Text>
+            <Card accessibilityLabel={t("groups.mine.notReady")}>
+              <Text style={{ ...theme.text.body, color: theme.colors.ink }}>
+                {t("groups.mine.notReady")}
+              </Text>
             </Card>
           ) : (
             <>
-              <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
-                {t('groups.mine.title')}
+              <Text
+                accessibilityRole="header"
+                style={{ ...theme.text.heading, color: theme.colors.ink }}
+              >
+                {t("groups.mine.title")}
               </Text>
               {myRow ? (
                 <GroupCard
                   row={myRow}
-                  summary={t('groups.memberCount', { count: myRow.members.length })}
+                  summary={t("groups.memberCount", { count: myRow.members.length })}
                   metaLabel={compactGroupMeta(myRow.meta.tee, myRow.meta.course) || undefined}
                   showHandicap={false}
                   myUserId={user?.id}
                 />
               ) : (
-                <Banner message={t('groups.mine.notIn')} />
+                <Banner message={t("groups.mine.notIn")} />
               )}
-              <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
-                {t('groups.mine.all')}
+              <Text
+                accessibilityRole="header"
+                style={{ ...theme.text.heading, color: theme.colors.ink }}
+              >
+                {t("groups.mine.all")}
               </Text>
               {rows
                 .filter((r) => r.no !== myRow?.no)
@@ -522,7 +566,7 @@ export function GroupsScreen() {
                   <GroupCard
                     key={r.no}
                     row={r}
-                    summary={t('groups.memberCount', { count: r.members.length })}
+                    summary={t("groups.memberCount", { count: r.members.length })}
                     metaLabel={compactGroupMeta(r.meta.tee, r.meta.course) || undefined}
                     showHandicap={false}
                   />
@@ -536,20 +580,39 @@ export function GroupsScreen() {
   }
 
   const sectionTitle = { ...theme.text.label, color: theme.colors.ink };
-  const canFinalize = !busy && unassigned.length === 0 && oversized.length === 0 && players.length >= MIN_GROUPS;
+  const canFinalize =
+    !busy &&
+    unassigned.length === 0 &&
+    oversized.length === 0 &&
+    players.length >= MIN_GROUPS &&
+    (revealMode !== "scheduled" || (isDate(revealDate) && isTime(revealTime)));
+
+  async function onRevealNow() {
+    if (!sheetId) return;
+    setBusy(true);
+    setErrorKey(null);
+    try {
+      await revealTeamSheet(sheetId);
+      setRevealed(true);
+    } catch {
+      setErrorKey("groups.error");
+    } finally {
+      setBusy(false);
+    }
+  }
   const hint =
     players.length === 0
       ? undefined
       : unassigned.length > 0
-        ? t('groups.hintUnassigned', { count: unassigned.length })
+        ? t("groups.hintUnassigned", { count: unassigned.length })
         : oversized.length > 0
-          ? t('groups.hintOversized', {
-              groups: oversized.map((n) => t('groups.groupLabel', { n })).join(', '),
+          ? t("groups.hintOversized", {
+              groups: oversized.map((n) => t("groups.groupLabel", { n })).join(", "),
               size: groupSize,
             })
           : spread >= 3
-            ? t('groups.balance.warn', { n: spread })
-            : t('groups.balance.good', { n: spread });
+            ? t("groups.balance.warn", { n: spread })
+            : t("groups.balance.good", { n: spread });
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -564,18 +627,22 @@ export function GroupsScreen() {
       >
         <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{summaryLine}</Text>
         {finalized ? (
-          <Card emphasized accessibilityLabel={t('groups.finalized')}>
+          <Card emphasized accessibilityLabel={t("groups.finalized")}>
             <View style={{ gap: theme.space[2] }}>
-              <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>{t('groups.finalized')}</Text>
-              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('groups.finalizedHint')}</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
+              <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>
+                {t("groups.finalized")}
+              </Text>
+              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                {t("groups.finalizedHint")}
+              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
                 <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
-                  {t('groups.share.showHandicap')}
+                  {t("groups.share.showHandicap")}
                 </Text>
                 <Toggle
                   value={shareHandicap}
                   onValueChange={setShareHandicap}
-                  accessibilityLabel={t('groups.share.showHandicap')}
+                  accessibilityLabel={t("groups.share.showHandicap")}
                 />
               </View>
               {share}
@@ -584,92 +651,117 @@ export function GroupsScreen() {
         ) : null}
         {errorKey ? (
           <Banner
-            tone={errorKey === 'groups.error' || errorKey === 'groups.balanceError' ? 'danger' : 'warning'}
+            tone={
+              errorKey === "groups.error" || errorKey === "groups.balanceError"
+                ? "danger"
+                : "warning"
+            }
             message={t(errorKey)}
           />
         ) : null}
-        {players.some((p) => p.handicap == null) ? <Banner message={t('groups.provisionalHint')} /> : null}
+        {players.some((p) => p.handicap == null) ? (
+          <Banner message={t("groups.provisionalHint")} />
+        ) : null}
 
         <SegmentedControl
           value={mode}
-          accessibilityLabel={t('groups.modeLabel')}
+          accessibilityLabel={t("groups.modeLabel")}
           onChange={(v) => {
             const next = v as Mode;
             setMode(next);
-            if (next === 'auto') void onAutoBalance(seed);
+            if (next === "auto") void onAutoBalance(seed);
           }}
           options={[
-            { value: 'auto', label: t('groups.mode.auto') },
-            { value: 'manual', label: t('groups.mode.manual') },
+            { value: "auto", label: t("groups.mode.auto") },
+            { value: "manual", label: t("groups.mode.manual") },
           ]}
         />
 
         <View style={{ gap: theme.space[2] }}>
-          <Text style={sectionTitle}>{t('groups.sizeTitle')}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-            {Array.from({ length: MAX_GROUP_SIZE - MIN_GROUP_SIZE + 1 }, (_, i) => MIN_GROUP_SIZE + i).map((n) => (
+          <Text style={sectionTitle}>{t("groups.sizeTitle")}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
+            {Array.from(
+              { length: MAX_GROUP_SIZE - MIN_GROUP_SIZE + 1 },
+              (_, i) => MIN_GROUP_SIZE + i,
+            ).map((n) => (
               <Chip
                 key={n}
-                label={t('groups.sizeOption', { n })}
-                accessibilityLabel={t('groups.sizeOptionLabel', { n })}
+                label={t("groups.sizeOption", { n })}
+                accessibilityLabel={t("groups.sizeOptionLabel", { n })}
                 selected={groupSize === n}
                 onPress={() => applySize(n)}
               />
             ))}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
-            <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>{t('groups.countTitle')}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
+            <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
+              {t("groups.countTitle")}
+            </Text>
             <Button
               label="−"
               variant="secondary"
-              accessibilityLabel={t('groups.countLess')}
+              accessibilityLabel={t("groups.countLess")}
               disabled={teamCount <= 1}
               onPress={() => applyCount(teamCount - 1)}
             />
             <Text
-              accessibilityLabel={t('groups.groupCount', { count: teamCount })}
-              style={{ ...theme.text.heading, color: theme.colors.ink, minWidth: theme.size.touchMin, textAlign: 'center' }}
+              accessibilityLabel={t("groups.groupCount", { count: teamCount })}
+              style={{
+                ...theme.text.heading,
+                color: theme.colors.ink,
+                minWidth: theme.size.touchMin,
+                textAlign: "center",
+              }}
             >
-              {t('groups.groupCount', { count: teamCount })}
+              {t("groups.groupCount", { count: teamCount })}
             </Text>
             <Button
               label="+"
               variant="secondary"
-              accessibilityLabel={t('groups.countMore')}
+              accessibilityLabel={t("groups.countMore")}
               disabled={teamCount >= Math.min(MAX_GROUPS, Math.max(1, players.length))}
               onPress={() => applyCount(teamCount + 1)}
             />
           </View>
           {players.length > 0 && !groupsFit(players.length, teamCount, groupSize) ? (
             <Text style={{ ...theme.text.caption, color: theme.colors.warning }}>
-              {t('groups.sizeMismatch')}
+              {t("groups.sizeMismatch")}
             </Text>
           ) : null}
         </View>
 
         <View style={{ gap: theme.space[2] }}>
-          <Text style={sectionTitle}>{t('groups.constraints.title')}</Text>
+          <Text style={sectionTitle}>{t("groups.constraints.title")}</Text>
           {data.presets.length > 0 ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
               {data.presets.map((p) => (
                 <Chip key={p.id} label={p.label} onPress={() => applyPreset(p.constraint_def)} />
               ))}
             </View>
           ) : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-            {(['same', 'diff', 'fix_team', 'captain'] as const).map((kind) => (
-              <Chip key={kind} dashed label={t(`groups.constraints.add.${kind}`)} onPress={() => addConstraint(kind)} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
+            {(["same", "diff", "fix_team", "captain"] as const).map((kind) => (
+              <Chip
+                key={kind}
+                dashed
+                label={t(`groups.constraints.add.${kind}`)}
+                onPress={() => addConstraint(kind)}
+              />
             ))}
           </View>
           {constraints.map((c) => {
-            const name = (uid: string) => players.find((p) => p.user_id === uid)?.name ?? t('groups.unknownMember');
+            const name = (uid: string) =>
+              players.find((p) => p.user_id === uid)?.name ?? t("groups.unknownMember");
             return (
               <Text key={c.key} style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                {c.type === 'same' || c.type === 'diff'
+                {c.type === "same" || c.type === "diff"
                   ? t(`groups.constraints.line.${c.type}`, { a: name(c.a), b: name(c.b) })
-                  : c.type === 'fix_team'
-                    ? t('groups.constraints.line.fix_team', { name: name(c.player_id), n: c.team_index + 1 })
-                    : t('groups.constraints.line.captain', { name: name(c.player_id) })}
+                  : c.type === "fix_team"
+                    ? t("groups.constraints.line.fix_team", {
+                        name: name(c.player_id),
+                        n: c.team_index + 1,
+                      })
+                    : t("groups.constraints.line.captain", { name: name(c.player_id) })}
               </Text>
             );
           })}
@@ -691,7 +783,9 @@ export function GroupsScreen() {
           onFill={fillTees}
         />
 
-        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('groups.hint')}</Text>
+        <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+          {t("groups.hint")}
+        </Text>
 
         {rows.map((row, i) => {
           const avg = averages[i];
@@ -701,8 +795,8 @@ export function GroupsScreen() {
               row={row}
               summary={
                 avg == null
-                  ? t('groups.memberCount', { count: row.members.length })
-                  : t('groups.avg', { avg: Math.round(avg * 10) / 10, count: row.members.length })
+                  ? t("groups.memberCount", { count: row.members.length })
+                  : t("groups.avg", { avg: Math.round(avg * 10) / 10, count: row.members.length })
               }
               metaLabel={compactGroupMeta(row.meta.tee, row.meta.course) || undefined}
               showHandicap
@@ -715,14 +809,16 @@ export function GroupsScreen() {
         <View
           style={{
             borderWidth: 1,
-            borderStyle: 'dashed',
+            borderStyle: "dashed",
             borderColor: theme.colors.lineStrong,
             borderRadius: theme.radius.md,
             padding: theme.space[3],
             gap: theme.space[2],
           }}
         >
-          <Text style={sectionTitle}>{t('groups.unassignedCount', { count: unassigned.length })}</Text>
+          <Text style={sectionTitle}>
+            {t("groups.unassignedCount", { count: unassigned.length })}
+          </Text>
           {unassigned.map((p) => (
             <Pressable
               key={p.user_id}
@@ -733,10 +829,10 @@ export function GroupsScreen() {
               onPress={() => setSelected((cur) => (cur === p.user_id ? null : p.user_id))}
               style={{
                 minHeight: theme.size.touchMin,
-                justifyContent: 'center',
+                justifyContent: "center",
                 paddingHorizontal: theme.space[2],
                 borderRadius: theme.radius.sm,
-                backgroundColor: selected === p.user_id ? theme.colors.brandSoft : 'transparent',
+                backgroundColor: selected === p.user_id ? theme.colors.brandSoft : "transparent",
               }}
             >
               <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{p.name}</Text>
@@ -744,9 +840,9 @@ export function GroupsScreen() {
           ))}
         </View>
 
-        {mode === 'auto' ? (
+        {mode === "auto" ? (
           <Button
-            label={t('groups.reshuffle')}
+            label={t("groups.reshuffle")}
             variant="soft"
             disabled={busy}
             onPress={() => void onAutoBalance(Math.floor(Math.random() * 1_000_000))}
@@ -756,7 +852,9 @@ export function GroupsScreen() {
 
       {selected ? (
         <View
-          accessibilityLabel={t('groups.moveTitle', { name: players.find((p) => p.user_id === selected)?.name ?? '' })}
+          accessibilityLabel={t("groups.moveTitle", {
+            name: players.find((p) => p.user_id === selected)?.name ?? "",
+          })}
           style={{
             padding: theme.space[3],
             gap: theme.space[2],
@@ -766,21 +864,23 @@ export function GroupsScreen() {
           }}
         >
           <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
-            {t('groups.moveTitle', { name: players.find((p) => p.user_id === selected)?.name ?? '' })}
+            {t("groups.moveTitle", {
+              name: players.find((p) => p.user_id === selected)?.name ?? "",
+            })}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
             {rows.map((r) => (
               <Chip
                 key={r.no}
-                label={t('groups.moveTo', { n: r.no })}
+                label={t("groups.moveTo", { n: r.no })}
                 selected={assignment[selected] === r.no}
                 onPress={() => assignTo(r.no)}
               />
             ))}
             {assignment[selected] != null ? (
               <>
-                <Chip label={t('groups.makeCaptain')} onPress={makeCaptain} />
-                <Chip label={t('groups.unassign')} dashed onPress={() => assignTo(null)} />
+                <Chip label={t("groups.makeCaptain")} onPress={makeCaptain} />
+                <Chip label={t("groups.unassign")} dashed onPress={() => assignTo(null)} />
               </>
             ) : null}
           </View>
@@ -790,13 +890,30 @@ export function GroupsScreen() {
         hint={hint}
         actions={[
           {
-            label: finalized ? t('groups.refinalize') : t('groups.finalize'),
+            label: finalized ? t("groups.refinalize") : t("groups.finalize"),
             disabled: !canFinalize,
             onPress: () => void onFinalize(),
-            variant: 'primary',
+            variant: "primary",
           },
         ]}
-      />
+      >
+        <RevealModePicker
+          mode={revealMode}
+          onMode={setRevealMode}
+          date={revealDate}
+          time={revealTime}
+          onDate={setRevealDate}
+          onTime={setRevealTime}
+        />
+        {finalized && !revealed ? (
+          <Button
+            label={t("groups.reveal.now")}
+            variant="soft"
+            disabled={busy || !sheetId}
+            onPress={() => void onRevealNow()}
+          />
+        ) : null}
+      </BottomActionBar>
     </View>
   );
 }

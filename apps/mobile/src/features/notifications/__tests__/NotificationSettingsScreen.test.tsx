@@ -92,6 +92,12 @@ describe('SCR-508 알림 켜기 진입점', () => {
     expect(getByRole('switch', { name: 'notifications.keys.badge.earned' })).toBeTruthy();
   });
 
+  it('조편성 공개 알림 토글을 보여준다 (T-055x)', async () => {
+    mockGetBrowserContext.mockReturnValue({ kakaoInApp: false, ios: false, standalone: true });
+    const { getByRole } = await renderScreen();
+    expect(getByRole('switch', { name: 'notifications.keys.team.revealed' })).toBeTruthy();
+  });
+
   it('로컬 규칙 변경 알림 토글을 보여준다 (T-062)', async () => {
     mockGetBrowserContext.mockReturnValue({ kakaoInApp: false, ios: false, standalone: true });
     const { getByRole } = await renderScreen();

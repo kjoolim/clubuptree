@@ -292,9 +292,25 @@
           "admins_only": "운영진만",
           "admins_and_facilitators": "운영진·진행자",
           "all_members": "회원 모두"
+        },
+        "group_reveal_default": {
+          "on_finalize": "확정하면 바로",
+          "scheduled": "지정한 시각",
+          "manual": "나중에 직접"
         }
       },
-      "placesNone": "아직 없어요"
+      "placesNone": "아직 없어요",
+      "groupReveal": "조 공개 기본",
+      "groupMaking": {
+        "title": "조편성 권한",
+        "hint": "운영진은 언제나 조를 짤 수 있어요. 경기위원장과 지정한 회원도 짤 수 있어요",
+        "adminsOnly": "운영진만",
+        "summary": "운영진 · 경기위원장 {{chairs}}명 · 지정 {{makers}}명",
+        "chair": "경기위원장",
+        "maker": "조편성",
+        "chairOf": "{{name}} 경기위원장",
+        "makerOf": "{{name}} 조편성 지정"
+      }
     },
     "menu": {
       "soon": "준비 중",
@@ -584,6 +600,12 @@
         "title": "규칙이 바뀌었어요",
         "body": "{{title}}"
       }
+    },
+    "team": {
+      "revealed": {
+        "title": "조가 공개됐어요",
+        "body": "{{title}}"
+      }
     }
   },
   "dues": {
@@ -672,7 +694,8 @@
       "bm.edited": "점수 수정",
       "level.up": "레벨업",
       "badge.earned": "배지",
-      "rules.changed": "우리 클럽 규칙"
+      "rules.changed": "우리 클럽 규칙",
+      "team.revealed": "조편성 공개"
     }
   },
   "notif": {
@@ -1538,6 +1561,14 @@
       "brand": "클럽업트리",
       "fileName": "조편성-{{date}}",
       "showHandicap": "공유할 때 핸디 표시"
+    },
+    "reveal": {
+      "on_finalize": "바로 공개",
+      "scheduled": "시각 지정",
+      "manual": "나중에",
+      "now": "지금 공개",
+      "atDate": "공개 날짜",
+      "atTime": "공개 시각"
     }
   },
   "rank": {

@@ -1,7 +1,7 @@
 -- FR-A21 / SCR-404: 출석 후보에 명부 포함, 편짜기 인원은 출석 기준
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(14);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select x.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', x.email,
@@ -29,7 +29,7 @@ begin
 end; $$;
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
-select public.create_club('명부출석클럽', 'golf', null, 'KR', 'event_first', null);
+select public.create_club('명부출석클럽', 'jokgu', null, 'KR', 'event_first', null);
 
 create temporary table tmp_club as
 select id as club_id from clubs where name = '명부출석클럽';
@@ -148,6 +148,68 @@ select results_eq(
   $$select user_id, provisional from public.list_group_handicaps((select event_id from tmp_event))$$,
   $$values ('d4444444-4444-4444-8444-444444444444'::uuid, true)$$,
   '출석 확정 후 list_group_handicaps는 출석자만'
+);
+
+-- 골프: going ∪ 출석(명단 추가 포함)
+select test_as_user('a1111111-1111-4111-8111-111111111111');
+select public.create_club('골프명부클럽', 'golf', null, 'KR', 'event_first', null);
+
+reset role;
+create temporary table tmp_golf as
+select id as club_id from clubs where name = '골프명부클럽';
+grant select on tmp_golf to authenticated;
+insert into club_members(club_id, user_id, role, status, display_name)
+select club_id, uid, 'member', 'active', dn
+from tmp_golf, (values
+  ('b2222222-2222-4222-8222-222222222222'::uuid, null::text),
+  ('c3333333-3333-4333-8333-333333333333'::uuid, null::text),
+  ('d4444444-4444-4444-8444-444444444444'::uuid, '권명부'::text)
+) u(uid, dn);
+
+select test_as_user('a1111111-1111-4111-8111-111111111111');
+create temporary table tmp_golf_event(event_id uuid);
+insert into tmp_golf_event
+select public.upsert_event(jsonb_build_object(
+  'club_id', (select club_id from tmp_golf),
+  'title', '골프 명부 일정',
+  'kind', 'tournament',
+  'starts_at', now() + interval '3 hours',
+  'round_kind', 'screen'
+));
+grant select on tmp_golf_event to authenticated;
+
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+select public.rsvp((select event_id from tmp_golf_event), 'going', 'g-going');
+
+select test_as_user('a1111111-1111-4111-8111-111111111111');
+select public.confirm_attendance(
+  (select event_id from tmp_golf_event),
+  array['d4444444-4444-4444-8444-444444444444'::uuid]
+);
+
+select is(
+  (select count(*)::int from jsonb_array_elements(public.list_event_players((select event_id from tmp_golf_event)))),
+  2,
+  '골프 출석 확정 후 편짜기 인원은 going∪attendance 2명'
+);
+
+select ok(
+  (
+    select array_agg(e->>'user_id' order by e->>'user_id')
+    from jsonb_array_elements(public.list_event_players((select event_id from tmp_golf_event))) e
+  ) = array[
+    'b2222222-2222-4222-8222-222222222222',
+    'd4444444-4444-4444-8444-444444444444'
+  ],
+  '골프 편짜기 인원은 민수(going)+명부(attendance)'
+);
+
+select results_eq(
+  $$select user_id, provisional from public.list_group_handicaps((select event_id from tmp_golf_event)) order by user_id$$,
+  $$values
+    ('b2222222-2222-4222-8222-222222222222'::uuid, true),
+    ('d4444444-4444-4444-8444-444444444444'::uuid, true)$$,
+  '골프 list_group_handicaps는 going∪attendance'
 );
 
 select * from finish();

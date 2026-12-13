@@ -84,6 +84,16 @@ jest.mock("../../club/membersApi", () => ({
   listClubMembers: (...args: unknown[]) => mockMembers(...args),
 }));
 
+jest.mock("../../club/settingsApi", () => ({
+  getClubSettingsOverview: () =>
+    Promise.resolve({
+      settings: { group_reveal_default: "on_finalize", group_makers: [] },
+      club: { name: "위시티 족구", sport: "jokgu", region: "화성시" },
+      termName: null,
+      titleCount: 0,
+    }),
+}));
+
 jest.mock("../../../lib/platform/shareImage", () => ({
   canRenderCardImage: false,
   shareCardImage: jest.fn(),
@@ -220,7 +230,9 @@ describe("SCR-205 TeamsScreen (T-033a)", () => {
     await press("한지호, 실력 점수 배치 중");
     await press("한지호 님을 2팀으로");
     await press("편성 확정하고 공유");
-    await waitFor(() => expect(mockFinalize).toHaveBeenCalledWith(SHEET));
+    await waitFor(() =>
+      expect(mockFinalize).toHaveBeenCalledWith(SHEET, { mode: "on_finalize", at: undefined }),
+    );
     expect(mockSave).toHaveBeenCalledWith(
       expect.objectContaining({
         sheet_id: SHEET,
