@@ -87,6 +87,70 @@ revoke all on public.account_export_events from public, anon, authenticated;
 grant select, insert on public.account_export_events to service_role;
 -- RPC security definer가 기록. 클라이언트 직접 접근 없음.
 
+-- 명부 병합 대상에 새 profiles FK 열 추가 (TC-DB-RS-04)
+create or replace function public.merge_member_reference_targets()
+returns table(table_name text, column_name text)
+language sql
+immutable
+as $$
+  values
+    ('club_members', 'user_id'),
+    ('club_members', 'removed_by'),
+    ('invites', 'created_by'),
+    ('term_officers', 'user_id'),
+    ('home_layouts', 'published_by'),
+    ('audit_logs', 'actor_id'),
+    ('clubs', 'created_by'),
+    ('club_settings', 'payer_user_id'),
+    ('roster_links', 'placeholder_id'),
+    ('roster_links', 'created_by'),
+    ('roster_links', 'claimed_by'),
+    ('member_private', 'user_id'),
+    ('member_private', 'updated_by'),
+    ('profiles', 'merged_into'),
+    ('events', 'created_by'),
+    ('event_facilitators', 'user_id'),
+    ('event_rsvps', 'user_id'),
+    ('attendance', 'user_id'),
+    ('attendance', 'checked_by'),
+    ('no_shows', 'user_id'),
+    ('notices', 'created_by'),
+    ('notice_reads', 'user_id'),
+    ('push_tokens', 'user_id'),
+    ('notification_prefs', 'user_id'),
+    ('notifications', 'user_id'),
+    ('dues_items', 'created_by'),
+    ('dues_payments', 'user_id'),
+    ('dues_payments', 'marked_by'),
+    ('sponsorships', 'sponsor_user_id'),
+    ('sponsorships', 'recorded_by'),
+    ('team_sheets', 'created_by'),
+    ('team_sheets', 'updated_by'),
+    ('team_slots', 'user_id'),
+    ('matches', 'entered_by'),
+    ('match_participants', 'user_id'),
+    ('match_confirmations', 'user_id'),
+    ('match_disputes', 'opened_by'),
+    ('match_disputes', 'resolved_by'),
+    ('player_ratings', 'user_id'),
+    ('golf_scores', 'user_id'),
+    ('saved_group_constraints', 'created_by'),
+    ('handicap_policies', 'updated_by'),
+    ('member_fixed_handicaps', 'user_id'),
+    ('member_fixed_handicaps', 'set_by'),
+    ('handicap_snapshots', 'user_id'),
+    ('handicap_snapshots', 'overridden_by'),
+    ('award_grants', 'user_id'),
+    ('award_grants', 'granted_by'),
+    ('event_series', 'created_by'),
+    ('golf_venues', 'created_by'),
+    ('golf_venue_courses', 'created_by'),
+    ('golf_course_suggestions', 'created_by'),
+    ('account_deletions', 'user_id'),
+    ('account_export_events', 'user_id')
+$$;
+revoke execute on function public.merge_member_reference_targets() from public, anon, authenticated;
+
 -- ---------------------------------------------------------------------------
 -- 내부 헬퍼
 -- ---------------------------------------------------------------------------

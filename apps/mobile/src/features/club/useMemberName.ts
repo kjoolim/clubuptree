@@ -1,5 +1,4 @@
-import { useTranslation } from 'react-i18next';
-
+import { t } from '../../lib/i18n';
 import { useClubStore } from './clubStore';
 
 /** 클럽 내 표시 이름 우선, 없으면 닉네임. 탈퇴·삭제 유예는 "탈퇴한 회원" (T-090) */
@@ -9,7 +8,6 @@ export function useMemberName(input: {
   nickname?: string | null;
   deletedAt?: string | null;
 }): string {
-  const { t } = useTranslation();
   const { clubs, activeClubId } = useClubStore();
   const self = clubs.find((c) => c.id === activeClubId);
   if (input.deletedAt) return t('member.withdrawn');
