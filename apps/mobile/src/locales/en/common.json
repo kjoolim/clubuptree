@@ -1844,6 +1844,37 @@
       "saveError": "Couldn't save your nickname",
       "nicknameInvalid": "Use 1–20 characters"
     },
+    "growth": {
+      "section": "Progress",
+      "open": "Level and records",
+      "openA11y": "Level, XP, badges, and records by club",
+      "title": "My profile",
+      "level": "Level {{level}}",
+      "levelA11y": "{{name}}, level {{level}}",
+      "heroA11y": "{{name}}, level {{level}}",
+      "xp": "{{xp}} XP",
+      "xpNext": "{{remain}} to the next level",
+      "xpMax": "This is the top level",
+      "xpProgress": "Level {{level}}, {{xp}} XP, {{next}}",
+      "badges": "Badges",
+      "badgesEmpty": "No badges yet",
+      "badgesPick": "{{count}} badges earned. Pick the ones to feature",
+      "records": "Records by club",
+      "recordLine": "{{attendance}} attended · {{games}} matches · {{wins}} wins",
+      "clubA11y": "{{name}}, level {{level}}, {{attendance}} attended, {{games}} matches, {{wins}} wins",
+      "seeBadges": "Choose badges",
+      "loadError": "Couldn't load your profile",
+      "retry": "Try again",
+      "empty": "You haven't joined a club yet"
+    },
+    "levelUp": {
+      "title": "You leveled up",
+      "body": "You reached a new level in {{club}}",
+      "jumped": "Up from level {{from}} in one go",
+      "confirm": "OK",
+      "a11y": "{{club}}, level {{level}}",
+      "error": "Couldn't save. Please try again"
+    },
     "badges": {
       "section": "Badges & titles",
       "open": "Badge & title collection",

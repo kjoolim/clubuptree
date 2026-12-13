@@ -45,7 +45,7 @@
 | `TabBar` | 4탭, 배지 숫자 | 메인 | 선택: 채운 아이콘 + brand / 비선택: lineStrong |
 | `ScoreStepper` | −/숫자/+ (score 글자) | 족구 세트 점수 | 버튼 48×48 |
 | `NumberPad` | 3×4, 지움·홀별 | 골프 타수 | 키 높이 48 |
-| `ProgressBar` | brand / warning / danger | 참석 인원, 업로드, 저장 공간 | 높이 8, pill |
+| `ProgressBar` | brand / warning / danger / accent(XP·레벨) | 참석 인원, 업로드, 저장 공간, 레벨 XP | 높이 8, pill. accent는 성장 막대에만 |
 | `LevelAvatar` | 아바타 + 브라스(accent) 링 + 레벨 pill | 상단 바, 랭킹 내 순위 | accent는 성장·영예에만 |
 | `TeamCard` | 팀 기호·평균 점수·선수 칸(드래그·탭 배정) | 편짜기 | 드래그 + 탭 배정 동시 지원 |
 | `MatchCard` | pending(확인 요청) / waiting(내가 입력) / confirmed / disputed | 기록 탭 | 상태는 아이콘+문장 |

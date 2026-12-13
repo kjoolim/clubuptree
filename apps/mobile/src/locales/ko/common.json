@@ -1844,6 +1844,37 @@
       "saveError": "닉네임을 저장하지 못했어요",
       "nicknameInvalid": "닉네임은 1~20자로 적어 주세요"
     },
+    "growth": {
+      "section": "성장",
+      "open": "레벨과 기록",
+      "openA11y": "레벨, 경험치, 배지, 클럽별 기록",
+      "title": "내 프로필",
+      "level": "레벨 {{level}}",
+      "levelA11y": "{{name}}, 레벨 {{level}}",
+      "heroA11y": "{{name}} 레벨 {{level}}",
+      "xp": "{{xp}} XP",
+      "xpNext": "다음 레벨까지 {{remain}}",
+      "xpMax": "최고 레벨이에요",
+      "xpProgress": "레벨 {{level}}, {{xp}} XP, {{next}}",
+      "badges": "배지",
+      "badgesEmpty": "아직 받은 배지가 없어요",
+      "badgesPick": "받은 배지 {{count}}개 · 대표로 골라 주세요",
+      "records": "클럽별 기록",
+      "recordLine": "출석 {{attendance}} · 경기 {{games}} · 승리 {{wins}}",
+      "clubA11y": "{{name}}, 레벨 {{level}}, 출석 {{attendance}}, 경기 {{games}}, 승리 {{wins}}",
+      "seeBadges": "배지 고르기",
+      "loadError": "프로필을 불러오지 못했어요",
+      "retry": "다시 시도",
+      "empty": "가입한 클럽이 없어요"
+    },
+    "levelUp": {
+      "title": "레벨이 올랐어요",
+      "body": "{{club}}에서 새 레벨을 달성했어요",
+      "jumped": "레벨 {{from}}에서 한 번에 올랐어요",
+      "confirm": "확인",
+      "a11y": "{{club}} 레벨 {{level}} 달성",
+      "error": "확인을 저장하지 못했어요. 다시 눌러 주세요"
+    },
     "badges": {
       "section": "배지·칭호",
       "open": "배지·칭호 도감",

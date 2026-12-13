@@ -106,6 +106,13 @@ const GOLF: Shot[] = [
     // 전용 목업 PNG 없음 → 합성본에 '목업 없음'
     ready: /대표 배지/,
   },
+  {
+    scr: "SCR-502-profile",
+    title: "내 프로필",
+    path: "/me/profile",
+    // SCR-504 축하 모달은 레벨이 오르기 전 데모에서는 안 뜬다. 전용 목업 없음.
+    ready: /배지 고르기/,
+  },
 ];
 
 const LOGIN: Shot = {

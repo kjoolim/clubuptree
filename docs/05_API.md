@@ -189,6 +189,8 @@
 | `revert_home_layout` | club_id | void | E04 |
 | `set_featured_badges` | club_id, badge_ids[≤3] | void | C02 |
 | `equip_title` | club_id, title_id | void | C03 |
+| `get_my_growth` | – | 본인 활성 클럽 [{club_id, name, sport, level, xp, celebrated_level, pending, xp_floor, xp_next, badges[], records{attendance, games, wins}}]. pending = level > celebrated_level (SCR-504) | C01, C02 |
+| `ack_level_celebration` | club_id | {level, celebrated_level}. 본인 celebrated_level을 현재 level로. 이미 같으면 그대로 (1회) | C01 |
 | `react_feed` | feed_id, emoji | void | C05 |
 
 ### 2.8 댓글 (FR-A19)

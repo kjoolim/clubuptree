@@ -118,15 +118,22 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
     expect(await findByRole('button', { name: '위시티 자이 굿샷 클럽 프로필, 운영진' })).toBeTruthy();
     expect(getByRole('button', { name: '위시티 족구 클럽 프로필, 회원' })).toBeTruthy();
     expect(getByText('Lv.7')).toBeTruthy();
-    for (const name of ['배지·칭호', '내 클럽', '설정', '계정']) {
+    for (const name of ['성장', '배지·칭호', '내 클럽', '설정', '계정']) {
       expect(getByRole('header', { name })).toBeTruthy();
     }
+    expect(getByRole('button', { name: '레벨, 경험치, 배지, 클럽별 기록' })).toBeTruthy();
     expect(getByRole('button', { name: '배지·칭호 도감 열기' })).toBeTruthy();
     expect(getByRole('button', { name: '알림 설정' })).toBeTruthy();
     expect(getByRole('button', { name: '화면 모드, 시스템 설정 따름' })).toBeTruthy();
     expect(getByRole('button', { name: '글자 크기, 보통' })).toBeTruthy();
     expect(getByRole('button', { name: '로그아웃' })).toBeTruthy();
     expect(getByRole('button', { name: '계정 삭제' })).toBeTruthy();
+  });
+
+  it('레벨과 기록은 내 프로필로 간다', async () => {
+    const { getByRole } = await renderMe();
+    await fireEvent.press(getByRole('button', { name: '레벨, 경험치, 배지, 클럽별 기록' }));
+    expect(mockPush).toHaveBeenCalledWith('/me/profile');
   });
 
   it('클럽 프로필을 누르면 그 클럽을 고르고 SCR-426 화면으로 간다', async () => {
