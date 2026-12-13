@@ -50,6 +50,13 @@ test.describe("골프장 고르기 (T-049, SCR-438a)", () => {
     await expect(page.getByRole("button", { name: "검색어 지우기" })).toBeVisible();
 
     await rows.nth(0).click();
+    // 27홀은 자동 선택 없음 → 전반·후반을 직접 고른다
+    await expect(page.getByRole("button", { name: "전반 레이크" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await page.getByRole("button", { name: "전반 레이크" }).click();
+    await page.getByRole("button", { name: "후반 밸리" }).click();
     await expect(page.getByRole("button", { name: "후반 밸리" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -93,6 +100,8 @@ test.describe("골프장 고르기 (T-049, SCR-438a)", () => {
     await expect(page.getByLabel("장소 이름")).toHaveValue("솔빛CC");
     await page.getByRole("button", { name: "골프장 고르기" }).click();
     await searchAndOpen(page, "솔빛", "솔빛레이크CC");
+    await page.getByRole("button", { name: "전반 레이크" }).click();
+    await page.getByRole("button", { name: "후반 밸리" }).click();
     await page.getByRole("button", { name: "솔빛레이크CC · 레이크/밸리 선택" }).click();
 
     await expect(page.getByRole("button", { name: "솔빛레이크CC · 레이크/밸리 선택" })).toHaveCount(

@@ -125,14 +125,14 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
       expect.objectContaining({ eventId: EVENT, status: "going", isOnline: true }),
     );
     expect(screen.getByText(/참석 13명/)).toBeTruthy();
-    expect(screen.getByText("참석으로 응답했어요")).toBeTruthy();
+    expect(screen.getByText("참석으로 응답했어요 · +5 XP")).toBeTruthy();
   });
 
   it("불참으로 응답한 상태면 불참이 고른 버튼", async () => {
     mockNext.mockResolvedValue(next({ my_rsvp: { status: "not_going", waitlist_pos: null } }));
     await renderCard();
     expect(await screen.findByRole("button", { name: "불참", selected: true })).toBeTruthy();
-    expect(screen.getByText("불참으로 응답했어요")).toBeTruthy();
+    expect(screen.getByText("불참으로 응답했어요 · +5 XP")).toBeTruthy();
     expect(screen.getByRole("button", { name: "참석", selected: false })).toBeTruthy();
   });
 
@@ -151,7 +151,7 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
     await fireEvent.press(await screen.findByRole("button", { name: "참석" }));
     expect(await screen.findByText("연결되면 응답을 보낼게요")).toBeTruthy();
     expect(screen.getByRole("button", { name: "참석", selected: true })).toBeTruthy();
-    expect(screen.getByText("참석으로 응답했어요")).toBeTruthy();
+    expect(screen.getByText("참석으로 응답했어요 · +5 XP")).toBeTruthy();
   });
 
   it("취소된 일정이면 취소 문장을 보이고 응답 버튼을 끈다 (FR-A32 ④)", async () => {

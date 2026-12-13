@@ -91,7 +91,7 @@ describe("SCR-438b 코스 정보 등록·수정 제안 (목업 CourseEdit, FR-B2
     expect(screen.getByRole("button", { name: "등록하고 고르기" })).toBeTruthy();
   });
 
-  it("TC-GV-03 코스 세 개를 등록하면 바로 앞의 두 코스로 골라진다", async () => {
+  it("TC-GV-03 코스 세 개를 등록하면 선택 화면으로 돌아와 전반·후반을 고른다", async () => {
     mockAddCourses.mockImplementation((_id: string, cs: { name: string }[]) =>
       Promise.resolve(
         cs.map((c, i) => ({
@@ -107,12 +107,17 @@ describe("SCR-438b 코스 정보 등록·수정 제안 (목업 CourseEdit, FR-B2
     await fireEvent.changeText(screen.getByLabelText("코스 2 이름"), "힐");
     await fireEvent.changeText(screen.getByLabelText("코스 3 이름"), "포레스트");
     await press("등록하고 고르기");
-    await waitFor(() => expect(onPick).toHaveBeenCalled());
     expect(mockAddCourses).toHaveBeenCalledWith(NURI.id, [
       { name: "레이크", holes: 9, par: 36 },
       { name: "힐", holes: 9, par: 36 },
       { name: "포레스트", holes: 9, par: 36 },
     ]);
+    // 27홀은 자동 확정하지 않음 → 전반·후반을 직접 고른다
+    expect(onPick).not.toHaveBeenCalled();
+    await press("전반 레이크");
+    await press("후반 힐");
+    await press("누리레이크GC · 레이크/힐 선택");
+    await waitFor(() => expect(onPick).toHaveBeenCalled());
     expect(onPick.mock.calls[0][0].combo).toEqual({
       label: "누리레이크GC · 레이크/힐",
       holes: 18,
