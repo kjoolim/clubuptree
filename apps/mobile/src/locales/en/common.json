@@ -1428,7 +1428,8 @@
     "title": "{{sport}} ranking",
     "sport": {
       "jokgu": "Jokgu",
-      "golf": "Golf"
+      "golf": "Golf",
+      "badminton": "Badminton"
     },
     "my": "My rank",
     "provisional": "Provisional · {{n}}/{{min}} games",

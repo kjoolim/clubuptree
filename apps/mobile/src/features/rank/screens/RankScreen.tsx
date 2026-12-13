@@ -26,6 +26,7 @@ import {
   formatScore,
   gamesLine,
   provisionalLine,
+  isEloLike,
   provisionalMin,
   rowMeta,
 } from "../rankView";
@@ -156,7 +157,7 @@ export function RankScreen() {
           score: formatScore(mine.value, metric, locale),
         });
     const detail = mine.provisional
-      ? t(metric === "elo" ? "rank.myProvisionalHint" : "rank.myProvisionalHintGolf", {
+      ? t(isEloLike(metric) ? "rank.myProvisionalHint" : "rank.myProvisionalHintGolf", {
           count: Math.max(provisionalMin(metric) - mine.games, 1),
         })
       : [
@@ -226,7 +227,13 @@ export function RankScreen() {
         }}
       >
         <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
-          {t("rank.title", { sport: isGolf ? t("rank.sport.golf") : t("rank.sport.jokgu") })}
+          {t("rank.title", {
+            sport: isGolf
+              ? t("rank.sport.golf")
+              : isBadminton
+                ? t("rank.sport.badminton")
+                : t("rank.sport.jokgu"),
+          })}
         </Text>
         {activeSeason ? (
           <SegmentedControl

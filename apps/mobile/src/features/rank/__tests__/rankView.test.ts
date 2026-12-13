@@ -24,8 +24,9 @@ function row(patch: Partial<LeaderboardRow> = {}): LeaderboardRow {
 }
 
 describe("rankView (SCR-301, 목업 Ranking)", () => {
-  it("점수는 천 단위 구분, 족구는 정수·골프 핸디는 소수 한 자리", () => {
+  it("점수는 천 단위 구분, 족구·배드민턴은 정수·골프 핸디는 소수 한 자리", () => {
     expect(formatScore(1642.4, "elo", "ko")).toBe("1,642");
+    expect(formatScore(1642.4, "bm_doubles", "ko")).toBe("1,642");
     expect(formatScore(12.345, "handicap_screen", "ko")).toBe("12.3");
   });
 
@@ -50,6 +51,10 @@ describe("rankView (SCR-301, 목업 Ranking)", () => {
       'rank.provisionalGolf:{"n":1,"min":3}',
     );
     expect(provisionalMin("elo")).toBe(10);
+    expect(provisionalMin("bm_doubles")).toBe(10);
+    expect(rowMeta(row({ provisional: true, games: 4 }), "bm_doubles", t)).toBe(
+      'rank.provisional:{"n":4,"min":10}',
+    );
   });
 
   it("승수가 있으면 줄은 '24경기 · 18승', 카드는 '24경기 18승', 골프는 라운드만", () => {
@@ -58,6 +63,9 @@ describe("rankView (SCR-301, 목업 Ranking)", () => {
       'rank.gamesWinsCard:{"count":24,"wins":18}',
     );
     expect(rowMeta(row({ wins: 0 }), "elo", t)).toBe('rank.gamesWins:{"count":24,"wins":0}');
+    expect(rowMeta(row({ wins: 7 }), "bm_doubles", t)).toBe(
+      'rank.gamesWins:{"count":24,"wins":7}',
+    );
     expect(rowMeta(row({ wins: null }), "handicap_screen", t)).toBe('rank.rounds:{"count":24}');
   });
 

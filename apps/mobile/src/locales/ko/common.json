@@ -1428,7 +1428,8 @@
     "title": "{{sport}} 랭킹",
     "sport": {
       "jokgu": "족구",
-      "golf": "골프"
+      "golf": "골프",
+      "badminton": "배드민턴"
     },
     "my": "내 순위",
     "provisional": "배치 중 · {{n}}/{{min}}경기",

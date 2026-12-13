@@ -1,7 +1,6 @@
 -- T-137 (part 2/2): 세션 실력 점수 일괄·재계산·오늘 기록·급수 랭킹 (FR-I12)
 -- 선행: 0085_rating_metric_bm_doubles.sql
 -- Elo 공식은 packages/core/rating/elo.ts · public._elo_* 와 동일.
--- 번호: T-050 머지 후 main 마지막+1로 rename 가능.
 
 -- ══════════════════════════════════════════════════════════════
 -- 1. metric · rating_events 소스 (session_game)
@@ -651,6 +650,8 @@ $$;
 -- 6. privileges
 -- ══════════════════════════════════════════════════════════════
 
+revoke all on function public._snapshot_leaderboard(uuid, public.rating_metric, int, int)
+  from public, anon, authenticated;
 revoke all on function public._elo_margin_weight_from_bm_scores(jsonb, int, int)
   from public, anon, authenticated;
 revoke all on function public.apply_session_game_rating(uuid)
