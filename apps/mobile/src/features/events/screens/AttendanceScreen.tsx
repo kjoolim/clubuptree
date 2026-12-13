@@ -17,6 +17,7 @@ import {
   listAttendanceCandidates,
   type AttendanceCandidate,
 } from '../attendanceApi';
+import { attendanceQrUrl } from '../attendanceQrUrl';
 import { AttendanceQrCode } from '../components/AttendanceQrCode';
 import { getEventDetail } from '../rsvpApi';
 
@@ -164,7 +165,10 @@ export function AttendanceScreen() {
             {t('events.attendance.qrHint')}
           </Text>
           {qrToken ? (
-            <AttendanceQrCode value={qrToken} accessibilityLabel={t('events.attendance.qrCode')} />
+            <AttendanceQrCode
+              value={attendanceQrUrl(qrToken)}
+              accessibilityLabel={t('events.attendance.qrCode')}
+            />
           ) : (
             <View
               accessibilityLabel={t('events.attendance.qrLoading')}

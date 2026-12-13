@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -96,21 +96,26 @@ describe('DisplayScreen SCR-613', () => {
     mockCourtFinish.mockReset();
   });
 
+  afterEach(() => {
+    cleanup();
+  });
+
   it('코트·다음 순서·QR·호출 중 라벨을 보여 준다', async () => {
-    render(wrap(<DisplayScreen token="display-token-xyz" />));
+    // jest-expo RNTL: await render — screen 전역은 경쟁으로 flake 남
+    const view = await render(wrap(<DisplayScreen token="display-token-xyz" />));
     await waitFor(() => {
-      expect(screen.getByLabelText(/큰 화면/)).toBeTruthy();
+      expect(view.getByLabelText(/큰 화면/)).toBeTruthy();
     });
-    expect(screen.getByText(/다음 순서/)).toBeTruthy();
-    expect(screen.getByLabelText('체크인 QR')).toBeTruthy();
-    expect(screen.getByLabelText('3번 코트 시작')).toBeTruthy();
+    expect(view.getByText(/다음 순서/)).toBeTruthy();
+    expect(view.getByLabelText('체크인 QR')).toBeTruthy();
+    expect(view.getByLabelText('3번 코트 시작')).toBeTruthy();
   });
 
   it('키오스크에서 이름을 누르면 체크인한다', async () => {
-    render(wrap(<DisplayScreen token="display-token-xyz" />));
-    await waitFor(() => screen.getByRole('button', { name: '홍길동 체크인' }));
+    const view = await render(wrap(<DisplayScreen token="display-token-xyz" />));
+    await waitFor(() => view.getByRole('button', { name: '홍길동 체크인' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: '홍길동 체크인' }));
+      fireEvent.press(view.getByRole('button', { name: '홍길동 체크인' }));
     });
     await waitFor(() =>
       expect(mockCheckIn).toHaveBeenCalledWith(
@@ -124,9 +129,9 @@ describe('DisplayScreen SCR-613', () => {
     const err = new Error('gone');
     err.name = 'GONE';
     mockFetch.mockRejectedValue(err);
-    render(wrap(<DisplayScreen token="old" />));
+    const view = await render(wrap(<DisplayScreen token="old" />));
     await waitFor(() => {
-      expect(screen.getByText('이 게임판 화면은 끝났어요')).toBeTruthy();
+      expect(view.getByLabelText('이 게임판 화면은 끝났어요')).toBeTruthy();
     });
   });
 });

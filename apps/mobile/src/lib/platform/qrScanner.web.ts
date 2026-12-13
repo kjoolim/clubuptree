@@ -1,20 +1,13 @@
 import type { QrScanner } from './types';
-
-type BarcodeDetectorLike = {
-  detect(source: ImageBitmapSource): Promise<Array<{ rawValue?: string }>>;
-};
-
-type BarcodeDetectorCtor = new (options?: { formats?: string[] }) => BarcodeDetectorLike;
+import { decodeQr } from './qrDecode';
 
 /**
- * 웹 QrScanner (03 §15.2) — 카메라로 찍은 사진에서 QR을 읽는다.
- * BarcodeDetector가 없으면 null(붙여넣기 UI로 이어감). T-022a / FR-A09
+ * 웹 QrScanner 원샷(사진) 폴백 (03 §15.2).
+ * 실시간 뷰파인더는 `LiveQrViewfinder`가 담당한다. T-022a / FR-A09
  */
 export const qrScanner: QrScanner = {
   async scan() {
     if (typeof document === 'undefined') return null;
-    const Detector = (globalThis as { BarcodeDetector?: BarcodeDetectorCtor }).BarcodeDetector;
-    if (!Detector) return null;
 
     const file = await pickImage();
     if (!file) return null;
@@ -22,9 +15,14 @@ export const qrScanner: QrScanner = {
     try {
       const bitmap = await createImageBitmap(file);
       try {
-        const codes = await new Detector({ formats: ['qr_code'] }).detect(bitmap);
-        const value = codes.find((c) => c.rawValue)?.rawValue?.trim();
-        return value || null;
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.drawImage(bitmap, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        return decodeQr({ bitmapSource: bitmap, imageData });
       } finally {
         bitmap.close();
       }
@@ -46,7 +44,6 @@ function pickImage(): Promise<File | null> {
       window.removeEventListener('focus', onFocus);
     };
     const onFocus = () => {
-      // 사용자가 피커를 닫으면 change가 안 올 수 있어 짧게 기다린다
       window.setTimeout(() => {
         if (!input.files?.length) {
           cleanup();

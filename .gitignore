@@ -54,3 +54,4 @@ supabase/functions/_shared/core/
 .cache/
 tmp/
 temp/
+apps/mobile/e2e-web/fixtures/.generated/
