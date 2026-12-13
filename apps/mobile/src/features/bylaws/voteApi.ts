@@ -2,6 +2,18 @@ import { z } from "zod";
 
 import { getSupabase } from "../../lib/supabase/client";
 
+const tallySchema = z.object({
+  yes: z.coerce.number(),
+  no: z.coerce.number(),
+  voted: z.coerce.number(),
+  members: z.coerce.number(),
+  yes_ratio: z.coerce.number(),
+  turnout: z.coerce.number(),
+  pass_ratio: z.coerce.number(),
+  quorum_ratio: z.coerce.number(),
+  passed: z.boolean(),
+});
+
 const voteSchema = z.object({
   id: z.string().uuid(),
   club_id: z.string().uuid(),
@@ -11,20 +23,7 @@ const voteSchema = z.object({
   pass_ratio: z.coerce.number(),
   quorum_ratio: z.coerce.number(),
   status: z.enum(["open", "passed", "rejected", "cancelled"]),
-  result: z
-    .object({
-      yes: z.coerce.number(),
-      no: z.coerce.number(),
-      voted: z.coerce.number(),
-      members: z.coerce.number(),
-      yes_ratio: z.coerce.number(),
-      turnout: z.coerce.number(),
-      pass_ratio: z.coerce.number(),
-      quorum_ratio: z.coerce.number(),
-      passed: z.boolean(),
-    })
-    .nullable()
-    .optional(),
+  result: tallySchema.nullable().optional(),
 });
 
 const ballotSchema = z.object({
@@ -41,6 +40,7 @@ const consentSchema = z.object({
   consented_at: z.string(),
 });
 
+export type BylawVoteTally = z.infer<typeof tallySchema>;
 export type BylawVoteRow = z.infer<typeof voteSchema>;
 export type BylawBallotRow = z.infer<typeof ballotSchema>;
 export type BylawConsentRow = z.infer<typeof consentSchema>;
@@ -69,6 +69,16 @@ export async function getBylawVote(voteId: string) {
   return data ? voteSchema.parse(data) : null;
 }
 
+/** 집계만. 누가 찬성·반대했는지는 돌려주지 않는다. */
+export async function getBylawVoteResult(voteId: string) {
+  const { data, error } = await getSupabase().rpc("get_bylaw_vote_result", {
+    p_vote_id: voteId,
+  });
+  if (error) throw error;
+  return tallySchema.parse(data);
+}
+
+/** RLS가 본인 표만 돌려준다. */
 export async function listBylawBallots(voteId: string) {
   const { data, error } = await getSupabase()
     .from("bylaw_ballots")

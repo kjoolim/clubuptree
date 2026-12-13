@@ -3,6 +3,7 @@ import {
   castBylawBallot,
   consentBylaw,
   getBylawVote,
+  getBylawVoteResult,
   listBylawBallots,
   listBylawConsents,
   listBylawVotes,
@@ -46,6 +47,24 @@ describe("voteApi (T-065)", () => {
       p_pass_ratio: 0.5,
       p_quorum_ratio: 0,
     });
+  });
+
+  it("get_bylaw_vote_result는 집계만 받는다", async () => {
+    const tally = {
+      yes: 2,
+      no: 1,
+      voted: 3,
+      members: 3,
+      yes_ratio: 2 / 3,
+      turnout: 1,
+      pass_ratio: 0.5,
+      quorum_ratio: 0,
+      passed: true,
+    };
+    const rpc = jest.fn(async () => ({ data: tally, error: null }));
+    __setSupabaseForTest({ rpc } as never);
+    await expect(getBylawVoteResult(VOTE)).resolves.toMatchObject({ yes: 2, no: 1, voted: 3 });
+    expect(rpc).toHaveBeenCalledWith("get_bylaw_vote_result", { p_vote_id: VOTE });
   });
 
   it("cast_bylaw_ballot·consent_bylaw RPC를 호출한다", async () => {

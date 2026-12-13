@@ -166,6 +166,7 @@ insert into allow_list(sig) values
   ('search_bylaws(p_club_id uuid, p_query text)'),
   ('open_bylaw_vote(p_version_id uuid, p_closes_at timestamp with time zone, p_pass_ratio numeric, p_quorum_ratio numeric)'),
   ('cast_bylaw_ballot(p_vote_id uuid, p_choice text)'),
+  ('get_bylaw_vote_result(p_vote_id uuid)'),
   ('consent_bylaw(p_version_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);

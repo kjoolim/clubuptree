@@ -28,7 +28,7 @@ create table public.bylaw_ballots (
   cast_at timestamptz not null default now(),
   primary key (vote_id, user_id)
 );
-comment on table public.bylaw_ballots is '회칙 투표 표 (FR-F05). 쓰기는 cast_bylaw_ballot RPC만';
+comment on table public.bylaw_ballots is '회칙 투표 표 (FR-F05). 읽기는 본인 표만. 집계는 get_bylaw_vote_result. 쓰기는 cast_bylaw_ballot RPC만';
 
 create table public.bylaw_consents (
   club_id uuid not null references public.clubs on delete cascade,
@@ -49,12 +49,7 @@ create policy bylaw_votes_select on public.bylaw_votes
   for select using (public.is_club_member(club_id));
 
 create policy bylaw_ballots_select on public.bylaw_ballots
-  for select using (
-    exists (
-      select 1 from public.bylaw_votes v
-      where v.id = vote_id and public.is_club_member(v.club_id)
-    )
-  );
+  for select using (user_id = auth.uid());
 
 create policy bylaw_consents_select on public.bylaw_consents
   for select using (public.is_club_member(club_id));
@@ -442,6 +437,56 @@ begin
   on conflict (club_id, user_id, version_id) do nothing;
 end;
 $$;
+
+create or replace function public.get_bylaw_vote_result(p_vote_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_vote public.bylaw_votes%rowtype;
+  v_members int;
+  v_yes int;
+  v_no int;
+begin
+  if v_uid is null then
+    raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
+  end if;
+  if p_vote_id is null then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+
+  select * into v_vote from public.bylaw_votes where id = p_vote_id;
+  if not found then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  if not public.is_club_member(v_vote.club_id) then
+    raise exception 'FORBIDDEN' using errcode = '42501';
+  end if;
+
+  select count(*)::int into v_members
+  from public.club_members
+  where club_id = v_vote.club_id and status = 'active';
+
+  select
+    count(*) filter (where choice = 'yes')::int,
+    count(*) filter (where choice = 'no')::int
+  into v_yes, v_no
+  from public.bylaw_ballots
+  where vote_id = v_vote.id;
+
+  return public._tally_bylaw_vote(
+    v_members, coalesce(v_yes, 0), coalesce(v_no, 0),
+    v_vote.pass_ratio, v_vote.quorum_ratio
+  );
+end;
+$$;
+
+revoke all on function public.get_bylaw_vote_result(uuid) from public, anon, authenticated;
+grant execute on function public.get_bylaw_vote_result(uuid) to authenticated;
 
 revoke all on function public.open_bylaw_vote(uuid, timestamptz, numeric, numeric)
   from public, anon, authenticated;

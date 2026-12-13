@@ -1,6 +1,6 @@
 /**
  * SCR-418 회칙 개정 투표 (FLOW-09, FR-F05, T-065)
- * 회원: 변경 요지·찬/반. 운영진: 집계. 화면당 brand 주행동 1개(찬성).
+ * 회원: 변경 요지·찬/반(본인 표만). 운영진: 집계 RPC. 화면당 brand 주행동 1개(찬성).
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams, type Href } from "expo-router";
@@ -17,11 +17,10 @@ import { ScrollScreen } from "../../../ui/ScrollScreen";
 import { SectionLabel } from "../../../ui/SectionLabel";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
-import { listClubMembers } from "../../club/membersApi";
 import { useClubStore } from "../../club/clubStore";
 import { getClubBylaw } from "../api";
-import { castBylawBallot, getBylawVote, listBylawBallots } from "../voteApi";
-import { liveVoteTally, myBallot, pct } from "../voteView";
+import { castBylawBallot, getBylawVote, getBylawVoteResult, listBylawBallots } from "../voteApi";
+import { myBallot, pct } from "../voteView";
 
 export function BylawVoteScreen() {
   const { t, i18n } = useTranslation();
@@ -46,10 +45,10 @@ export function BylawVoteScreen() {
     queryFn: () => listBylawBallots(voteId),
     enabled: Boolean(voteId),
   });
-  const membersQuery = useQuery({
-    queryKey: ["club", activeClubId, "members"],
-    queryFn: () => listClubMembers(activeClubId!),
-    enabled: Boolean(activeClubId),
+  const resultQuery = useQuery({
+    queryKey: ["club", activeClubId, "bylaws", "vote-result", voteId],
+    queryFn: () => getBylawVoteResult(voteId),
+    enabled: Boolean(voteId) && isAdmin,
   });
   const proposalQuery = useQuery({
     queryKey: ["club", activeClubId, "bylaws", voteQuery.data?.proposal_version_id],
@@ -60,7 +59,7 @@ export function BylawVoteScreen() {
   const vote = voteQuery.data;
   const ballots = ballotsQuery.data ?? [];
   const mine = myBallot(ballots, user?.id ?? null);
-  const tally = vote ? liveVoteTally(vote, ballots, membersQuery.data?.length ?? 0) : null;
+  const tally = resultQuery.data ?? null;
   const open = vote?.status === "open";
   const tz = deviceTimeZone();
 
@@ -72,6 +71,9 @@ export function BylawVoteScreen() {
       await castBylawBallot(voteId, choice);
       await queryClient.invalidateQueries({
         queryKey: ["club", activeClubId, "bylaws", "ballots", voteId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["club", activeClubId, "bylaws", "vote-result", voteId],
       });
     } catch {
       setError(true);

@@ -15,8 +15,8 @@ const USER = "u1111111-1111-4111-8111-111111111111";
 const mockCast = jest.fn();
 const mockGetVote = jest.fn();
 const mockBallots = jest.fn();
+const mockResult = jest.fn();
 const mockBylaw = jest.fn();
-const mockMembers = jest.fn();
 
 jest.mock("expo-router", () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
@@ -27,10 +27,6 @@ jest.mock("../../../lib/auth/AuthContext", () => ({
   useAuth: () => ({ user: { id: USER } }),
 }));
 
-jest.mock("../../club/membersApi", () => ({
-  listClubMembers: (...args: unknown[]) => mockMembers(...args),
-}));
-
 jest.mock("../api", () => ({
   getClubBylaw: (...args: unknown[]) => mockBylaw(...args),
 }));
@@ -38,6 +34,7 @@ jest.mock("../api", () => ({
 jest.mock("../voteApi", () => ({
   getBylawVote: (...args: unknown[]) => mockGetVote(...args),
   listBylawBallots: (...args: unknown[]) => mockBallots(...args),
+  getBylawVoteResult: (...args: unknown[]) => mockResult(...args),
   castBylawBallot: (...args: unknown[]) => mockCast(...args),
 }));
 
@@ -86,7 +83,17 @@ describe("SCR-418 BylawVoteScreen (T-065)", () => {
       result: null,
     });
     mockBallots.mockResolvedValue([]);
-    mockMembers.mockResolvedValue([{ user_id: USER }, { user_id: "u2" }]);
+    mockResult.mockResolvedValue({
+      yes: 1,
+      no: 0,
+      voted: 1,
+      members: 2,
+      yes_ratio: 1,
+      turnout: 0.5,
+      pass_ratio: 0.5,
+      quorum_ratio: 0,
+      passed: true,
+    });
     mockBylaw.mockResolvedValue({
       version: { id: VERSION, version_no: 2, status: "proposed" },
       articles: [

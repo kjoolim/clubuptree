@@ -1,7 +1,7 @@
 -- T-065: 회칙 투표·동의 (FR-F04~F06, TC-DB-BY-02~04, TC-DB-INV-07)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(45);
 
 select set_config('app.now', '2026-06-01T00:00:00+00', true);
 
@@ -171,11 +171,52 @@ select public.cast_bylaw_ballot((select vote from tmp_vote), 'yes');
 select test_as_user('d4444444-4444-4444-8444-444444444444');
 select public.cast_bylaw_ballot((select vote from tmp_vote), 'no');
 
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+select is(
+  (select count(*)::int from public.bylaw_ballots
+    where vote_id = (select vote from tmp_vote) and user_id <> auth.uid()),
+  0,
+  '다른 회원 표는 0행'
+);
+select is(
+  (select choice from public.bylaw_ballots
+    where vote_id = (select vote from tmp_vote) and user_id = auth.uid()),
+  'yes',
+  '본인 표는 본다'
+);
+select is(
+  (select (public.get_bylaw_vote_result((select vote from tmp_vote))->>'yes')::int),
+  2,
+  '집계는 찬성 수만'
+);
+select is(
+  (select (public.get_bylaw_vote_result((select vote from tmp_vote))->>'no')::int),
+  1,
+  '집계는 반대 수만'
+);
+select ok(
+  not (public.get_bylaw_vote_result((select vote from tmp_vote)) ? 'user_id'),
+  '집계에 투표자 식별이 없다'
+);
+
+select test_as_user('a1111111-1111-4111-8111-111111111111');
+select is(
+  (select count(*)::int from public.bylaw_ballots
+    where vote_id = (select vote from tmp_vote) and user_id <> auth.uid()),
+  0,
+  '운영진도 다른 회원 표는 0행'
+);
+
 select test_as_user('c3333333-3333-4333-8333-333333333333');
 select throws_ok(
   $$select public.cast_bylaw_ballot((select vote from tmp_vote), 'yes')$$,
   '42501', 'FORBIDDEN',
   '다른 클럽 회원은 투표하지 못한다'
+);
+select throws_ok(
+  $$select public.get_bylaw_vote_result((select vote from tmp_vote))$$,
+  '42501', 'FORBIDDEN',
+  '다른 클럽은 집계를 보지 못한다'
 );
 select is(
   (select count(*)::int from public.bylaw_votes where club_id = (select club from tmp_g)),
@@ -340,6 +381,14 @@ select is(
 );
 
 reset role;
+select ok(
+  has_function_privilege('authenticated', 'public.get_bylaw_vote_result(uuid)', 'EXECUTE'),
+  'authenticated는 집계 RPC를 실행할 수 있다'
+);
+select ok(
+  not has_function_privilege('anon', 'public.get_bylaw_vote_result(uuid)', 'EXECUTE'),
+  'anon은 집계 RPC를 실행할 수 없다'
+);
 select set_config('request.jwt.claim.sub', '', true);
 select throws_ok(
   $$select public.open_bylaw_vote(
