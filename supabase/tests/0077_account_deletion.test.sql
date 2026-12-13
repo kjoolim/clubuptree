@@ -61,18 +61,18 @@ insert into public.dues_payments(item_id, user_id, paid, paid_at) values
 
 insert into public.matches(id, club_id, sport, status, played_at, entered_by)
 select
-  'm0000001-0001-4001-8001-000000000001',
+  'b0000001-0001-4001-8001-000000000001',
   c.id,
   'jokgu', 'confirmed', '2026-05-01T03:00:00+00',
   'a0000001-0001-4001-8001-000000000001'
 from public.clubs c where c.name = '위시티족구';
 
 insert into public.match_participants(match_id, user_id, side, result) values
- ('m0000001-0001-4001-8001-000000000001','a0000001-0001-4001-8001-000000000002',1,1),
- ('m0000001-0001-4001-8001-000000000001','a0000001-0001-4001-8001-000000000004',2,0);
+ ('b0000001-0001-4001-8001-000000000001','a0000001-0001-4001-8001-000000000002',1,1),
+ ('b0000001-0001-4001-8001-000000000001','a0000001-0001-4001-8001-000000000004',2,0);
 
 insert into public.jokgu_sets(match_id, set_no, side1, side2) values
- ('m0000001-0001-4001-8001-000000000001',1,15,10);
+ ('b0000001-0001-4001-8001-000000000001',1,15,10);
 
 insert into public.push_tokens(token, user_id, platform, web_keys, updated_at)
 values (
@@ -144,7 +144,7 @@ select is(
 
 select is(
   (select count(*)::int from public.match_participants
-   where match_id = 'm0000001-0001-4001-8001-000000000001'),
+   where match_id = 'b0000001-0001-4001-8001-000000000001'),
   2,
   '경기 참가자 행 유지'
 );
