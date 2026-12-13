@@ -40,6 +40,11 @@ export function withBumpedScore(
   return [...scores.slice(0, -1), next];
 }
 
+/** 낙관적 점수 vs 서버 점수 비교용 (세트 점수 합) */
+export function scorePointsTotal(scores: ScorePair[]): number {
+  return scores.reduce((sum, s) => sum + s.t1 + s.t2, 0);
+}
+
 type ScoreEditSummary = {
   editorId: string;
   from: ScorePair;

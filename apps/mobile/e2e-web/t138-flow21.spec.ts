@@ -215,7 +215,14 @@ test('FLOW-21 체크인8·매칭2·코트·수정 권한', async ({ page }) => {
   await expect(page.getByLabel('1팀 2점')).toBeVisible({ timeout: 15000 });
   await page.getByRole('button', { name: '2팀 점수 더하기' }).click();
   await expect(page.getByLabel('2팀 1점')).toBeVisible({ timeout: 15000 });
-  await expect(page.getByLabel('1팀 2점')).toBeVisible();
+  // 서버 반영·realtime reload 후에도 2-1이 유지되는지 한 번에 확인
+  await expect
+    .poll(async () => {
+      const t1 = await page.getByLabel('1팀 2점').isVisible().catch(() => false);
+      const t2 = await page.getByLabel('2팀 1점').isVisible().catch(() => false);
+      return t1 && t2;
+    }, { timeout: 20000 })
+    .toBe(true);
 
   await page.waitForLoadState('networkidle');
   await captureWithMockup(page, {

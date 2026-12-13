@@ -38,6 +38,7 @@ import {
   formatElapsed,
   latestScoreEdit,
   relativeAgoSec,
+  scorePointsTotal,
   withBumpedScore,
 } from '../courtView';
 import {
@@ -72,6 +73,8 @@ export function CourtGameScreen() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const sub = useRef<{ close: () => void } | null>(null);
   const scoreDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** persistScore 진행 중 realtime reload가 낙관적 점수를 지우지 않게 */
+  const scoreWritesInFlight = useRef(0);
 
   const clubRole = useClubStore((s) => {
     const clubId = snap?.session.club_id ?? s.activeClubId;
@@ -85,7 +88,14 @@ export function CourtGameScreen() {
     try {
       const next = await loadGame(gameId);
       setSnap(next);
-      setLocalScores(null);
+      // 디바운스·전송 중이면 낙관적 점수를 realtime reload가 지우지 않는다 (FLOW-21 flake)
+      setLocalScores((prev) => {
+        if (prev == null) return null;
+        if (scoreDebounce.current || scoreWritesInFlight.current > 0) return prev;
+        const server = next.game.scores ?? [];
+        if (scorePointsTotal(prev) > scorePointsTotal(server)) return prev;
+        return null;
+      });
     } catch {
       setLoadError(true);
     }
@@ -184,11 +194,18 @@ export function CourtGameScreen() {
       setQueued(true);
       return;
     }
+    scoreWritesInFlight.current += 1;
     try {
       await updateScore(gameId, nextScores, format);
       await outbox.remove(key);
       setQueued(false);
-      void reload();
+      const fresh = await loadGame(gameId);
+      setSnap(fresh);
+      setLocalScores((prev) => {
+        if (scoreDebounce.current) return prev;
+        if (prev && scorePointsTotal(prev) > scorePointsTotal(nextScores)) return prev;
+        return null;
+      });
     } catch (e) {
       const name = e instanceof Error ? e.name : '';
       if (name === 'FORBIDDEN' || name === 'INVALID_STATE' || name === 'VALIDATION_FAILED') {
@@ -198,6 +215,8 @@ export function CourtGameScreen() {
       } else {
         setQueued(true);
       }
+    } finally {
+      scoreWritesInFlight.current = Math.max(0, scoreWritesInFlight.current - 1);
     }
   }
 
