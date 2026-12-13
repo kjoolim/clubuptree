@@ -8,7 +8,7 @@ describe('rank api', () => {
 
   it('getLeaderboard handicap_screen metric', async () => {
     __setSupabaseForTest({
-      rpc: async (_name: string, args: Record<string, unknown>) => ({
+      rpc: async (_name: string, _args: Record<string, unknown>) => ({
         data: [
           {
             rank: 1,

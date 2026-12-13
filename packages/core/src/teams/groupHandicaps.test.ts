@@ -57,16 +57,21 @@ describe('조편성 핸디 (T-043a, FR-B17)', () => {
     expect(result.teams.every((t) => t.playerIds.length === 4)).toBe(true);
   });
 
-  it('기본 조 수는 2~12 사이, 조 인원은 2~4로 맞춘다', () => {
-    expect(defaultGroupCount(3, 4)).toBe(2);
+  it('기본 조 수는 ceil(참석/조 인원), 1~12·참석 수 이하', () => {
+    expect(defaultGroupCount(1, 4)).toBe(1);
+    expect(defaultGroupCount(3, 4)).toBe(1);
+    expect(defaultGroupCount(5, 4)).toBe(2);
     expect(defaultGroupCount(13, 4)).toBe(4);
     expect(defaultGroupCount(13, 3)).toBe(5);
     expect(defaultGroupCount(60, 4)).toBe(12);
     expect(defaultGroupCount(9, 9)).toBe(3);
     expect(defaultGroupCount(9, 1)).toBe(5);
+    expect(defaultGroupCount(0, 4)).toBe(1);
   });
 
   it('조 수·인원으로 모두 들어가는지 검사한다', () => {
+    expect(groupsFit(1, 1, 4)).toBe(true);
+    expect(groupsFit(1, 2, 4)).toBe(false);
     expect(groupsFit(12, 3, 4)).toBe(true);
     expect(groupsFit(13, 3, 4)).toBe(false);
     expect(groupsFit(2, 3, 4)).toBe(false);

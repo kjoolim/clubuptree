@@ -48,16 +48,20 @@ export function resolveGroupHandicaps(entries: GroupHandicapEntry[]): ResolvedGr
   return { players, clubAverage, shown };
 }
 
-/** 조 인원에 맞는 기본 조 수 (2~12) */
+/**
+ * 조 인원에 맞는 기본 조 수: ceil(참석/조 인원), 1~12·참석 수 이하.
+ * 참석이 0명이면 1조(빈 조 자리만).
+ */
 export function defaultGroupCount(playerCount: number, groupSize: number): number {
+  if (playerCount <= 0) return 1;
   const size = Math.min(MAX_GROUP_SIZE, Math.max(MIN_GROUP_SIZE, Math.floor(groupSize)));
-  return Math.min(MAX_GROUPS, Math.max(MIN_GROUPS, Math.ceil(playerCount / size)));
+  return Math.min(MAX_GROUPS, playerCount, Math.ceil(playerCount / size));
 }
 
-/** 조 수·인원으로 모두 들어갈 수 있는지 */
+/** 조 수·인원으로 모두 들어갈 수 있는지 (용량만 본다. 최소 2조는 강제하지 않음) */
 export function groupsFit(playerCount: number, groupCount: number, groupSize: number): boolean {
   return (
-    groupCount >= MIN_GROUPS &&
+    groupCount >= 1 &&
     groupCount <= MAX_GROUPS &&
     groupSize >= MIN_GROUP_SIZE &&
     groupSize <= MAX_GROUP_SIZE &&

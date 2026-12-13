@@ -1,5 +1,5 @@
 import { router, type Href } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
@@ -19,6 +19,7 @@ import {
   type LeaderboardRow,
   type SeasonRow,
 } from "../api";
+import { preferredHandicapKind, totalGames } from "../preferredHandicapKind";
 import {
   displayName,
   formatDelta,
@@ -44,7 +45,9 @@ export function RankScreen() {
   const [seasons, setSeasons] = useState<SeasonRow[] | null>(null);
   const [picked, setPicked] = useState<Filter | null>(null);
   const [handicapKind, setHandicapKind] = useState<"screen" | "field">("screen");
+  const [kindReady, setKindReady] = useState(false);
   const [error, setError] = useState(false);
+  const userPickedKind = useRef(false);
   const locale = i18n.language;
 
   const isGolf = club?.sport === "golf";
@@ -61,8 +64,49 @@ export function RankScreen() {
   // 목업: 시즌이 있으면 시즌이 먼저, 없으면 전체 기간
   const filter: Filter = picked ?? (activeSeason ? "season" : "all");
 
+  // 골프: 기록이 있는 쪽(필드/스크린)을 기본 탭으로
+  useEffect(() => {
+    userPickedKind.current = false;
+    setPicked(null);
+    setSeasons(null);
+    setRows([]);
+    if (!clubId) {
+      setKindReady(false);
+      return;
+    }
+    if (!isGolf) {
+      setHandicapKind("screen");
+      setKindReady(true);
+      return;
+    }
+    let cancelled = false;
+    setKindReady(false);
+    void (async () => {
+      try {
+        const seasonList = await listSeasons(clubId);
+        if (cancelled) return;
+        setSeasons(seasonList);
+        const season = seasonList.find((s) => !s.closed_at) ?? seasonList[0] ?? null;
+        const seasonId = season?.id ?? null;
+        const [screenRows, fieldRows] = await Promise.all([
+          getLeaderboard(clubId, { metric: "handicap_screen", seasonId, limit: 50 }),
+          getLeaderboard(clubId, { metric: "handicap_field", seasonId, limit: 50 }),
+        ]);
+        if (cancelled || userPickedKind.current) return;
+        setHandicapKind(preferredHandicapKind(totalGames(screenRows), totalGames(fieldRows)));
+      } catch {
+        if (!cancelled && !userPickedKind.current) setHandicapKind("screen");
+      } finally {
+        if (!cancelled) setKindReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [clubId, isGolf]);
+
   const reload = useCallback(async () => {
-    if (!clubId) return;
+    if (!clubId || !kindReady) return;
     setError(false);
     const seasonList = seasons ?? (await listSeasons(clubId));
     if (!seasons) setSeasons(seasonList);
@@ -74,11 +118,12 @@ export function RankScreen() {
         metric,
       }),
     );
-  }, [clubId, picked, metric, seasons]);
+  }, [clubId, picked, metric, seasons, kindReady]);
 
   useEffect(() => {
+    if (!kindReady) return;
     void reload().catch(() => setError(true));
-  }, [reload]);
+  }, [reload, kindReady]);
 
   const mine = useMemo(() => rows.find((r) => r.user.id === user?.id) ?? null, [rows, user?.id]);
 
@@ -194,7 +239,10 @@ export function RankScreen() {
           <SegmentedControl
             accessibilityLabel={t("rank.handicapKind.label")}
             value={handicapKind}
-            onChange={(v) => setHandicapKind(v as "screen" | "field")}
+            onChange={(v) => {
+              userPickedKind.current = true;
+              setHandicapKind(v as "screen" | "field");
+            }}
             options={[
               { value: "screen", label: t("rank.handicapKind.screen") },
               { value: "field", label: t("rank.handicapKind.field") },

@@ -55,7 +55,7 @@ describe('datetime', () => {
     expect(formatTimeLabel('', 'ko')).toBe('');
   });
 
-  it('날짜+시각: "12월 20일 (일) 오전 7:30" (초 없음)', () => {
+  it('표시: "12월 20일 (일) 오전 7:30" (초 없음)', () => {
     expect(formatDateTimeLabel('2026-12-19T22:30:00.000Z', 'Asia/Seoul', 'ko')).toBe(
       '12월 20일 (일) 오전 7:30',
     );

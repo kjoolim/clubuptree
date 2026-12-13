@@ -1,17 +1,16 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Text, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { ListRow } from '../../../ui/ListRow';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
-import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../clubStore';
 import { listMyClubs } from '../membersApi';
 import { selectActiveClub } from '../selectActiveClub';
 
-/** SCR-406 클럽 전환 — 고른 클럽은 KeyValueStore에 기억한다 (T-015a) */
+/** SCR-406 클럽 전환 — 고른 클럽은 KeyValueStore에 기억한다 (T-015a). 새 클럽·뒤로 포함 */
 export function ClubSwitchScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -34,24 +33,19 @@ export function ClubSwitchScreen() {
   }, [setClubs]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.space[4] }}>
-      <Text
-        accessibilityRole="header"
-        style={{
-          fontFamily: fontFamily.bold,
-          fontSize: theme.text.title.fontSize,
-          color: theme.colors.ink,
-        }}
-      >
-        {t('club.switch.title')}
-      </Text>
-      <FlatList
-        data={clubs}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
+    <ScrollScreen
+      title={t('club.switch.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/home' as Href}
+      contentContainerStyle={{ gap: theme.space[2] }}
+    >
+      {clubs.map((item) => {
+        const role = t(`me.clubs.role.${item.role}`);
+        return (
           <ListRow
+            key={item.id}
             title={item.name}
-            subtitle={item.role}
+            subtitle={role}
             value={item.id === activeClubId ? '✓' : undefined}
             onPress={() => {
               if (!user) return;
@@ -61,8 +55,13 @@ export function ClubSwitchScreen() {
             }}
             accessibilityLabel={t('club.switch.pick', { name: item.name })}
           />
-        )}
+        );
+      })}
+      <ListRow
+        title={t('club.switch.create')}
+        onPress={() => router.push('/club/new' as Href)}
+        accessibilityLabel={t('club.switch.create')}
       />
-    </View>
+    </ScrollScreen>
   );
 }

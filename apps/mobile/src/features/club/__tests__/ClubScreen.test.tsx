@@ -60,7 +60,7 @@ describe("SCR-401 ClubScreen (T-007b ①)", () => {
     setRole("owner");
     await renderScreen();
     expect(screen.getByRole("header", { name: "위시티 굿샷" })).toBeTruthy();
-    expect(await screen.findByText("골프 · 회원 12명 · 운영진")).toBeTruthy();
+    expect(await screen.findByText("골프 · 회원 12명 · 운영자")).toBeTruthy();
     expect(mockSummary).toHaveBeenCalledWith(CLUB, ME, true);
 
     const headers = screen.getAllByRole("header").map((h) => h.props.children);

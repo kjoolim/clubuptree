@@ -162,7 +162,8 @@
     },
     "switch": {
       "title": "클럽 전환",
-      "pick": "{{name}} 선택"
+      "pick": "{{name}} 선택",
+      "create": "새 클럽 만들기"
     },
     "settings": {
       "title": "클럽 설정",
@@ -1120,6 +1121,7 @@
       "validationFailed": "입력값이 올바르지 않아요",
       "pendingTitle": "확인 대기 중",
       "pendingBody": "동반자에게 확인 요청을 보냈어요",
+      "savedTitle": "저장했어요",
       "viewMatch": "경기 보기",
       "backToRecord": "기록 탭으로",
       "reason": {
@@ -1159,10 +1161,13 @@
     },
     "detail": {
       "title": "경기 상세",
+      "back": "뒤로",
       "error": "경기를 불러오지 못했어요",
       "score": "{{a}} : {{b}}",
       "side": "{{n}}팀 {{count}}명",
       "setRow": "{{n}}세트 {{s1}}–{{s2}}",
+      "golfScore": "{{name}} {{gross}}타 · {{vsPar}}",
+      "golfScoreLabel": "{{name}}, {{gross}}타, {{vsPar}}",
       "openDispute": "이의제기 판정하기",
       "reason": "이의 사유",
       "submitDispute": "이의제기 보내기",
@@ -1619,11 +1624,13 @@
         },
         "event": {
           "title": "첫 일정 만들기",
-          "hint": "월례회는 1년치를 한 번에"
+          "hintGolf": "월례회는 1년치를 한 번에",
+          "hintJokgu": "정기 모임을 잡아 보세요"
         },
         "members": {
           "title": "회원 초대 · 명부 등록",
-          "hint": "카톡으로 링크 보내기"
+          "hint": "카톡으로 링크 보내기",
+          "hintRoster": "명부에 회원을 올려 보세요"
         }
       }
     }
@@ -1645,7 +1652,7 @@
       "profile": "클럽 프로필",
       "profileA11y": "{{name}} 클럽 프로필, {{role}}",
       "role": {
-        "owner": "운영진",
+        "owner": "운영자",
         "admin": "운영진",
         "member": "회원"
       },

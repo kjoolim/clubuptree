@@ -18,6 +18,7 @@ const mockSave = jest.fn();
 const mockFinalize = jest.fn();
 const mockShareText = jest.fn();
 const mockStartDefaults = jest.fn();
+const mockGetEventDetail = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
@@ -25,24 +26,27 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('../../events/rsvpApi', () => ({
-  getEventDetail: () =>
-    Promise.resolve({
-      event: {
-        id: 'e1111111-1111-4111-8111-111111111111',
-        club_id: 'c1111111-1111-4111-8111-111111111111',
-        title: '12월 정기 라운드',
-        starts_at: '2026-12-19T22:00:00.000Z',
-        kind: 'regular',
-      },
-      my_rsvp: { status: 'going' },
-      going: ['김운영', '박총무', '이성민', '정태영', '최민지', '한도윤'].map((name, i) => ({
-        user_id: `a0000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
-        name,
-      })),
-      going_count: 6,
-      waitlist_count: 0,
-    }),
+  getEventDetail: (...args: unknown[]) => mockGetEventDetail(...args),
 }));
+
+function eventDetail(goingNames: string[]) {
+  return {
+    event: {
+      id: EVENT,
+      club_id: CLUB,
+      title: '12월 정기 라운드',
+      starts_at: '2026-12-19T22:00:00.000Z',
+      kind: 'regular',
+    },
+    my_rsvp: { status: 'going' },
+    going: goingNames.map((name, i) => ({
+      user_id: `a0000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      name,
+    })),
+    going_count: goingNames.length,
+    waitlist_count: 0,
+  };
+}
 
 const mockGolfInfo = jest.fn();
 const GOLF_INFO = { tee_time: '2026-12-19T22:12:00.000Z', round_kind: 'field', course_name: '위시티CC' };
@@ -138,6 +142,9 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
       activeClubId: CLUB,
       clubs: [{ id: CLUB, name: '위시티 자이 굿샷', sport: 'golf', role: 'owner', level: 1 }],
     });
+    mockGetEventDetail.mockResolvedValue(
+      eventDetail(['김운영', '박총무', '이성민', '정태영', '최민지', '한도윤']),
+    );
     mockCanMake.mockResolvedValue(true);
     mockSheet.mockResolvedValue(null);
     mockSave.mockResolvedValue({ sheet_id: SHEET, version: 1 });
@@ -145,6 +152,15 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     mockShareText.mockResolvedValue('copied');
     mockStartDefaults.mockResolvedValue({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ['OUT', 'IN'] });
     mockGolfInfo.mockReset().mockResolvedValue(GOLF_INFO);
+  });
+
+  it('참석 1명이면 기본 1조이고 용량 경고·조 수 +/- 고착이 없다', async () => {
+    mockGetEventDetail.mockResolvedValue(eventDetail(['김운영']));
+    await renderScreen();
+    expect(await screen.findByText(/출석 1명 · 1조/)).toBeTruthy();
+    expect(screen.queryByText('참석자가 다 들어가지 않아요')).toBeNull();
+    expect(screen.getByRole('button', { name: '조 하나 늘리기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '조 하나 줄이기' })).toBeDisabled();
   });
 
   it('실제 핸디로 자동 조편성하고 조 인원·조 수를 보낸다 (고정 24 아님)', async () => {

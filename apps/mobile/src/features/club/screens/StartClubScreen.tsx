@@ -1,20 +1,46 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter, type Href } from 'expo-router';
+import { Redirect, useRouter, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { logout } from '../../me/logout';
 import { Button } from '../../../ui/Button';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
+import { useClubStore } from '../clubStore';
+import { resolveSignedInEntryHref } from '../resolveSignedInEntryHref';
 
+/** SCR-005 클럽 시작 — 이미 클럽이 있으면 홈/전환으로 보낸다 */
 export function StartClubScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { signOut, profile } = useAuth();
+  const hydrated = useClubStore((s) => s.hydrated);
+  const clubs = useClubStore((s) => s.clubs);
+  const activeClubId = useClubStore((s) => s.activeClubId);
+
+  if (!hydrated) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: theme.colors.bg,
+        }}
+      >
+        <ActivityIndicator color={theme.colors.brand} accessibilityLabel="loading" />
+      </View>
+    );
+  }
+
+  const entry = resolveSignedInEntryHref({ clubCount: clubs.length, activeClubId });
+  if (entry !== '/start') {
+    return <Redirect href={entry as Href} />;
+  }
 
   return (
     <View

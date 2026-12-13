@@ -140,6 +140,16 @@ describe("SCR-203 골프 라운드 입력 (목업 GolfInput)", () => {
     expect(mockSubmit).not.toHaveBeenCalled();
   });
 
+  it("동반자 없이 저장하면 '저장했어요'만 보인다", async () => {
+    await renderScreen();
+    await fireEvent.changeText(screen.getByLabelText("코스"), "골프존 식사점");
+    await typeScore("90");
+    await press("저장하기");
+    expect(await screen.findByText("저장했어요")).toBeTruthy();
+    expect(screen.queryByText("확인 대기 중")).toBeNull();
+    expect(screen.queryByText("동반자 없이 저장했어요")).toBeNull();
+  });
+
   it("동반자를 시트에서 고르고, 누르면 그 사람 타수를 입력한 뒤 저장하고 확인 요청", async () => {
     await renderScreen();
     await fireEvent.changeText(screen.getByLabelText("코스"), "골프존 식사점");

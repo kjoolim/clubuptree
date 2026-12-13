@@ -33,7 +33,7 @@ test.describe("골프 라운드 입력 (SCR-203)", () => {
     await page.getByLabel("코스", { exact: true }).fill("카카오VX 일산");
     await typeScore(page, "90");
     await page.getByRole("button", { name: "저장하기" }).click();
-    await expect(page.getByText("동반자 없이 저장했어요")).toBeVisible();
+    await expect(page.getByText("저장했어요")).toBeVisible();
 
     await openInput(page);
     await page.getByRole("button", { name: "카카오VX 일산" }).click();

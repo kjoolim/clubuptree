@@ -77,7 +77,7 @@ test.describe("골프장 고르기 (T-049, SCR-438a)", () => {
     await expect(page.getByRole("button", { name: "기준타수 파 72, 바꾸기" })).toBeVisible();
     await typeScore(page, "85");
     await page.getByRole("button", { name: "저장하기" }).click();
-    await expect(page.getByText("동반자 없이 저장했어요")).toBeVisible();
+    await expect(page.getByText("저장했어요")).toBeVisible();
 
     const saved = (await demoRest(
       `golf_rounds?select=venue_id,front_course_id,back_course_id,holes,par,course_name&venue_id=eq.${SOL}`,

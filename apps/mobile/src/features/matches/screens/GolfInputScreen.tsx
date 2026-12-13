@@ -330,19 +330,15 @@ export function GolfInputScreen() {
   );
 
   if (submittedId) {
+    const solo = companions.length === 0;
     return (
       <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
         {header}
         <View style={{ flex: 1, padding: theme.space[4], gap: theme.space[3] }}>
           <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
-            {t("match.golf.pendingTitle")}
+            {solo ? t("match.golf.savedTitle") : t("match.golf.pendingTitle")}
           </Text>
-          <Banner
-            tone="info"
-            message={
-              companions.length > 0 ? t("match.golf.pendingBody") : t("match.golf.savedSolo")
-            }
-          />
+          {!solo ? <Banner tone="info" message={t("match.golf.pendingBody")} /> : null}
         </View>
         <BottomActionBar
           actions={[

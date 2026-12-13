@@ -117,9 +117,10 @@ export function formatTimeLabel(time: string, locale: string): string {
 }
 
 /** '12월 20일 (일) 오전 7:30' · 'Sun, Dec 20 7:30 AM' (초 없이, 목록·카드 공통) */
-export function formatDateTimeLabel(at: Date | string, timeZone: string, locale: string): string {
-  const z = utcToZoned(at, timeZone);
-  const date = formatDateLabel(z.date, locale);
-  const time = formatTimeLabel(z.time, locale);
-  return date && time ? `${date} ${time}` : date || time;
+export function formatDateTimeLabel(iso: string | Date, timeZone: string, locale: string): string {
+  const at = utcToZoned(iso, timeZone);
+  const date = formatDateLabel(at.date, locale);
+  const time = formatTimeLabel(at.time, locale);
+  if (!date || !time) return date || time;
+  return `${date} ${time}`;
 }

@@ -7,6 +7,7 @@ import { HomeScreen } from "../screens/HomeScreen";
 
 const CLUB = "c1111111-1111-4111-8111-111111111111";
 const mockPinned = jest.fn();
+const mockBlockOrder = jest.fn();
 
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 
@@ -20,6 +21,10 @@ jest.mock("../../notices/api", () => ({
 
 jest.mock("../../rank/api", () => ({
   getLeaderboard: () => Promise.resolve([]),
+}));
+
+jest.mock("../api", () => ({
+  getHomeBlockOrder: (...args: unknown[]) => mockBlockOrder(...args),
 }));
 
 jest.mock("../components/NextEventCard", () => ({ NextEventCard: () => null }));
@@ -40,6 +45,9 @@ describe("SCR-101 홈 pinned_notice 블록 (02_IA §5)", () => {
 
   beforeEach(() => {
     mockPinned.mockReset();
+    mockBlockOrder
+      .mockReset()
+      .mockResolvedValue(["next_event", "pinned_notice", "ranking_top3"]);
     useClubStore.setState({
       activeClubId: CLUB,
       clubs: [{ id: CLUB, name: "위시티 족구", sport: "jokgu", role: "member", level: 1 }],
@@ -69,5 +77,14 @@ describe("SCR-101 홈 pinned_notice 블록 (02_IA §5)", () => {
     await renderHome();
     await screen.findByRole("header", { name: "랭킹 Top 3" });
     expect(screen.queryByRole("header", { name: "고정 공지" })).toBeNull();
+  });
+
+  it("ranking_first면 랭킹 블록이 고정 공지보다 앞에 온다", async () => {
+    mockBlockOrder.mockResolvedValue(["ranking_top3", "next_event", "pinned_notice"]);
+    mockPinned.mockResolvedValue([{ id: "n1", title: "공지", read_count: 1 }]);
+    await renderHome();
+    await screen.findByRole("header", { name: "랭킹 Top 3" });
+    const headers = screen.getAllByRole("header").map((n) => n.props.children);
+    expect(headers.indexOf("랭킹 Top 3")).toBeLessThan(headers.indexOf("고정 공지"));
   });
 });

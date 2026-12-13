@@ -74,6 +74,24 @@ describe('카카오 로그인 콜백 화면', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/setup-profile'));
   });
 
+  it('프로필이 있으면 index(/)로 보내 클럽 홈·시작을 가른다', async () => {
+    mockComplete.mockResolvedValue({ ok: true });
+    const screen = await renderScreen();
+    await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+    mockAuth = {
+      ...mockAuth,
+      session: { access_token: 'x' },
+      profile: { id: 'u', nickname: '민수' },
+      needsProfileSetup: false,
+    };
+    await screen.rerender(
+      <ThemeProvider>
+        <KakaoCallbackScreen />
+      </ThemeProvider>,
+    );
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
+  });
+
   it('실패하면 안내와 다시 로그인 버튼을 보여준다', async () => {
     mockParams = { error: 'access_denied' };
     mockComplete.mockResolvedValue({ ok: false, messageKey: 'auth.errors.kakaoCancelled' });

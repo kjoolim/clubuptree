@@ -1,6 +1,8 @@
 // T-090 Edge: account-export — 내 데이터 JSON + 서명 URL 1시간 (NFR-04, 05_API)
 // 사진 원본 제외. 하루 3회는 build_account_export RPC가 RATE_LIMITED.
 
+import { corsHeaders, corsPreflightResponse, jsonResponse } from '../_shared/cors.ts';
+
 export type ExportDeps = {
   getCaller: (authorization: string | null) => Promise<string | null>;
   buildExport: (userId: string) => Promise<unknown>;
@@ -11,17 +13,10 @@ export type ExportDeps = {
   ) => Promise<{ url: string; expires_at: string } | null>;
 };
 
-export const corsHeaders: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+export { corsHeaders };
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+  return jsonResponse(status, body);
 }
 
 function fail(status: number, code: string, messageKey: string): Response {
@@ -43,7 +38,7 @@ function mapRpcError(message: string): Response | null {
 
 export function createHandler(deps: ExportDeps) {
   return async (req: Request): Promise<Response> => {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+    if (req.method === 'OPTIONS') return corsPreflightResponse();
     if (req.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED', 'errors.generic');
 
     const userId = await deps.getCaller(req.headers.get('Authorization')).catch(() => null);
