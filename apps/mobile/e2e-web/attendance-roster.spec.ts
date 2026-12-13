@@ -4,16 +4,18 @@ import { captureWithMockup } from "./compose";
 import { anonKey, demoRest, navigateInApp, pickClub, signIn, supabaseUrl } from "./demo";
 
 // FR-A21 / SCR-404: 명부 회원도 출석·조편성 대상. 명부 7명 → 출석 → 골프 조편성 2조
+// 데모 클럽(위시티 자이 굿샷) 명부 수를 건드리지 않도록 전용 클럽을 만든다.
 
-const GOLF_CLUB = "위시티 자이 굿샷";
-const ROSTER_NAMES = ["출석명부1", "출석명부2", "출석명부3", "출석명부4", "출석명부5"];
-
-async function golfClubId() {
-  const clubs = (await demoRest("rpc/list_my_clubs", {})) as { id: string; name: string }[];
-  const club = clubs.find((c) => c.name === GOLF_CLUB);
-  if (!club) throw new Error("골프 클럽을 못 찾았어요");
-  return club.id;
-}
+const CLUB_NAME = `출석명부클럽-${Date.now()}`;
+const ROSTER_NAMES = [
+  "출석명부1",
+  "출석명부2",
+  "출석명부3",
+  "출석명부4",
+  "출석명부5",
+  "출석명부6",
+  "출석명부7",
+];
 
 async function demoEdge(path: string, body: unknown) {
   const sessionRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
@@ -44,21 +46,26 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
   test.describe.configure({ mode: "serial" });
 
   test("명단에 명부 회원이 보이고 출석 확정 후 조편성 2조에 반영된다", async ({ page }) => {
-    const clubId = await golfClubId();
+    const clubId = (await demoRest("rpc/create_club", {
+      p_name: CLUB_NAME,
+      p_sport: "golf",
+      p_region: "경기",
+      p_country: "KR",
+      p_template: "event_first",
+      p_setup: { operation_mode: "roster" },
+    })) as string;
 
-    // 데모에 권명부·황명부 2명 + 5명 추가 → 명부 7명
     const created = (await demoEdge("roster-add", {
       club_id: clubId,
       members: ROSTER_NAMES.map((display_name) => ({ display_name })),
     })) as { user_id: string }[];
-    expect(created.length).toBe(5);
+    expect(created.length).toBe(7);
 
     const roster = (await demoRest("rpc/list_roster_members", { p_club_id: clubId })) as {
       user_id: string;
       name: string;
     }[];
-    expect(roster.length).toBeGreaterThanOrEqual(7);
-    const seven = roster.slice(0, 7);
+    expect(roster.length).toBe(7);
 
     const eventId = (await demoRest("rpc/upsert_event", {
       p_event: {
@@ -72,15 +79,15 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
     })) as string;
 
     await signIn(page);
-    await pickClub(page, GOLF_CLUB);
+    await pickClub(page, CLUB_NAME);
     await navigateInApp(page, `/event/${eventId}/attendance`);
 
     await expect(page.getByRole("heading", { name: "출석 체크" })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("명부 출석 조편성")).toBeVisible();
 
     // 명부 배지·이름 표시 (참석 응답 없어도 목록에 있음)
-    // getByLabel('명부')는 숨은 클럽 메뉴 "명부 회원 · 계정 연결"과 겹치므로 행 a11y·exact 텍스트로 본다
-    for (const row of seven) {
+    // getByLabel('명부')는 숨은 클럽 메뉴 aria-label과 겹치므로 행 a11y·exact 텍스트로 본다
+    for (const row of roster) {
       await expect(page.getByText(row.name, { exact: true }).first()).toBeVisible();
       await expect(page.getByLabel(`${row.name}, 명부`)).toBeVisible();
     }
@@ -93,7 +100,7 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
       mockup: "EventDetail",
     });
 
-    // 전원 끄고 명부 7명만 켠 뒤 확정
+    // 전원 끄고 명부 7명만 켠 뒤 확정 (운영자 본인도 목록에 있을 수 있음)
     const switches = page.getByRole("switch");
     const count = await switches.count();
     for (let i = 0; i < count; i++) {
@@ -102,7 +109,7 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
         await sw.click();
       }
     }
-    for (const row of seven) {
+    for (const row of roster) {
       await page.getByRole("switch", { name: `${row.name} 출석` }).click();
     }
     await page.getByRole("button", { name: "출석 확정" }).click();

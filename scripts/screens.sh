@@ -47,8 +47,6 @@ npx playwright test e2e-web/rank.spec.ts
 npx playwright test e2e-web/golf-input.spec.ts
 npx playwright test e2e-web/rsvp-realtime.spec.ts
 npx playwright test e2e-web/attendance-qr.spec.ts
-# FR-A21 명부 출석 → 골프 조편성 (명부 추가·새 일정 만들어 데이터를 바꾸므로 QR 뒤)
-npx playwright test e2e-web/attendance-roster.spec.ts
 npx playwright test e2e-web/account-email.spec.ts
 # 5주 뒤부터 반복 일정을 만들어 "다음 일정"을 바꿀 수 있으니 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/series.spec.ts
@@ -70,6 +68,8 @@ npx playwright test e2e-web/active-club.spec.ts
 npx playwright test e2e-web/member-manage.spec.ts
 # 명부 계정 연결 링크(SCR-431·432). 클립보드만 쓰고 데모 회원을 병합하지 않는다
 npx playwright test e2e-web/roster-claim.spec.ts
+# FR-A21 명부 출석 → 골프 조편성. 전용 클럽을 만들므로 데모 명부(roster-claim) 뒤에 둔다
+npx playwright test e2e-web/attendance-roster.spec.ts
 # T-013 초대 만료·재가입 불가(SCR-011). 로그인 불필요
 npx playwright test e2e-web/invite-blocked.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
