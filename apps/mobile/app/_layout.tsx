@@ -11,6 +11,7 @@ import { AccountLinkGate } from '../src/features/account/AccountLinkGate';
 import { ActiveClubBootstrap } from '../src/features/club/ActiveClubBootstrap';
 import { ClubEntryGate } from '../src/features/club/ClubEntryGate';
 import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
+import { LevelUpGate } from '../src/features/me/LevelUpGate';
 import { AuthProvider } from '../src/lib/auth/AuthContext';
 import '../src/lib/i18n';
 import { initSentry } from '../src/lib/sentry';
@@ -54,6 +55,7 @@ export default function RootLayout() {
       <ThemeProvider>
         <AuthProvider>
           <ActiveClubBootstrap>
+            <LevelUpGate />
             <RootNavigator />
           </ActiveClubBootstrap>
         </AuthProvider>

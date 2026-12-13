@@ -131,6 +131,7 @@ create table club_members (
   status        member_status not null default 'active',
   xp            bigint not null default 0,            -- 서버만 갱신
   level         int not null default 1,
+  celebrated_level int not null default 1,           -- SCR-504 확인한 레벨. level보다 작으면 다음 실행에 축하 1회 (FR-C01). 서버만 갱신. 1 ≤ celebrated_level ≤ level
   equipped_title_id uuid,
   is_facilitator boolean not null default false,      -- 상시 진행자 (FR-B27)
   display_name  text check (char_length(display_name) between 1 and 20), -- 클럽 내 표시 이름 (FR-A14), null이면 profiles.nickname

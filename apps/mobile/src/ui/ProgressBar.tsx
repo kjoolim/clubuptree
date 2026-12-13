@@ -2,7 +2,8 @@ import { View } from 'react-native';
 
 import { useTheme } from './theme';
 
-export type ProgressTone = 'brand' | 'warning' | 'danger';
+/** accent: XP·레벨 진행 (브라스). 화면의 브랜드 주행동과 겹치지 않게 */
+export type ProgressTone = 'brand' | 'warning' | 'danger' | 'accent';
 
 type Props = {
   value: number;
@@ -18,7 +19,9 @@ export function ProgressBar({ value, tone = 'brand', accessibilityLabel }: Props
       ? theme.colors.danger
       : tone === 'warning'
         ? theme.colors.warning
-        : theme.colors.brand;
+        : tone === 'accent'
+          ? theme.colors.accent
+          : theme.colors.brand;
 
   return (
     <View

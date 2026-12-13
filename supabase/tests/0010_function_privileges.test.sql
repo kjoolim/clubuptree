@@ -150,7 +150,9 @@ insert into allow_list(sig) values
   ('edit_golf_scores(p_match_id uuid, p_scores jsonb, p_reason text)'),
   ('set_featured_badges(p_club_id uuid, p_badge_ids uuid[])'),
   ('equip_title(p_club_id uuid, p_title_id uuid)'),
-  ('search_rules(p_club uuid, p_query text, p_sport sport_code)');
+  ('search_rules(p_club uuid, p_query text, p_sport sport_code)'),
+  ('get_my_growth()'),
+  ('ack_level_celebration(p_club_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

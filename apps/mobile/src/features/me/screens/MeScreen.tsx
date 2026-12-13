@@ -343,6 +343,15 @@ export function MeScreen() {
           </Pressable>
         </View>
 
+        <Section title={t('me.growth.section')}>
+          <Row
+            title={t('me.growth.open')}
+            last
+            onPress={() => router.push('/me/profile' as Href)}
+            accessibilityLabel={t('me.growth.openA11y')}
+          />
+        </Section>
+
         {activeClubId ? (
           <Section title={t('me.badges.section')}>
             <Row
