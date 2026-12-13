@@ -57,6 +57,10 @@ function setup(opts: {
   putPngAsJpeg?: boolean;
   putMissing?: boolean;
   sizeOverride?: number;
+  /** 기본 false — r2/minio와 동일하게 HEAD·매직 검증 */
+  trustClaimedBytes?: boolean;
+  /** storage.name 위조(가드 테스트). 기본 memory */
+  storageNameOverride?: 'memory' | 'r2' | 'minio';
 } = {}) {
   const mem = createMemoryStorage();
   const row = (opts.media ?? [media()])[0]!;
@@ -117,7 +121,10 @@ function setup(opts: {
     updateLastAlertPct: async (_c, pct) => {
       snap = { ...snap, last_alert_pct: pct };
     },
-    storage: mem,
+    storage: opts.storageNameOverride && opts.storageNameOverride !== 'memory'
+      ? ({ ...mem, name: opts.storageNameOverride } as typeof mem)
+      : mem,
+    trustClaimedBytes: opts.trustClaimedBytes,
     nowMs: () => Date.parse('2026-06-01T00:00:00.000Z'),
   };
   return { handler: createHandler(deps), alerts, deleted, ready, getSnap: () => snap };
@@ -184,3 +191,56 @@ Deno.test('complete UNAUTHENTICATED', async () => {
   const res = await handler(post({ reservation_id: RES, completed: [MID], failed: [] }));
   assertEquals(res.status, 401);
 });
+
+Deno.test('객체 없으면 UPLOAD_INCOMPLETE (HEAD 검증, trust 끔)', async () => {
+  const { handler, deleted } = setup({ putMissing: true, trustClaimedBytes: false });
+  const res = await handler(post({ reservation_id: RES, completed: [MID], failed: [] }));
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.ready, []);
+  assertEquals(body.rejected[0].code, 'UPLOAD_INCOMPLETE');
+  assertEquals(deleted.includes(MID), true);
+});
+
+Deno.test('trustClaimedBytes+memory: 객체 없어도 claimed로 ready (dev)', async () => {
+  const { handler, ready } = setup({ putMissing: true, trustClaimedBytes: true });
+  const res = await handler(post({ reservation_id: RES, completed: [MID], failed: [] }));
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.ready, [MID]);
+  assertEquals(body.rejected, []);
+  assertEquals(ready, [MID]);
+});
+
+Deno.test('trustClaimedBytes=true여도 storage.name=r2면 HEAD 검증 유지', async () => {
+  const { handler, deleted } = setup({
+    putMissing: true,
+    trustClaimedBytes: true,
+    storageNameOverride: 'r2',
+  });
+  const res = await handler(post({ reservation_id: RES, completed: [MID], failed: [] }));
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.ready, []);
+  assertEquals(body.rejected[0].code, 'UPLOAD_INCOMPLETE');
+  assertEquals(deleted.includes(MID), true);
+});
+
+Deno.test('요청 body의 trustClaimedBytes는 무시되고 HEAD·매직이 유지된다', async () => {
+  // deps.trustClaimedBytes 미설정(false) — 클라이언트가 body에 넣어도 zod가 버리고 검증 유지
+  const { handler, deleted } = setup({ putPngAsJpeg: true });
+  const res = await handler(
+    post({
+      reservation_id: RES,
+      completed: [MID],
+      failed: [],
+      trustClaimedBytes: true,
+    }),
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.ready, []);
+  assertEquals(body.rejected[0].code, 'MAGIC_MISMATCH');
+  assertEquals(deleted.includes(MID), true);
+});
+

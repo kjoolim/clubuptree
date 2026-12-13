@@ -43,9 +43,9 @@ export type MediaUploadCompleteDeps = {
   storage: StorageProvider;
   nowMs: () => number;
   /**
-   * 개발용 memory 공급자: 브라우저가 memory:// 에 PUT 할 수 없고
-   * Edge 격리 간 Map도 공유되지 않아 HEAD가 항상 실패한다.
-   * true면 claimed variant 바이트로 ready 처리 (T-072). 단위 테스트는 false.
+   * 개발용 memory만: claimed variant 바이트로 ready (T-072).
+   * index는 shouldTrustClaimedUploadBytes(env)로만 주입 — 요청 body에 없음.
+   * handler도 storage.name==='memory'를 함께 요구(이중 가드).
    */
   trustClaimedBytes?: boolean;
 };
@@ -113,8 +113,9 @@ export function createHandler(deps: MediaUploadCompleteDeps) {
     }
     if (failIds.length > 0) await deps.deleteMedia(failIds);
 
-    // 완료분: HEAD + 매직 (trustClaimedBytes 시 claimed 메타 신뢰 — T-072 memory 개발)
-    const trustClaimed = deps.trustClaimedBytes === true;
+    // 완료분: HEAD + 매직. trust는 memory+명시 플래그일 때만(r2/minio는 항상 검증).
+    const trustClaimed =
+      deps.trustClaimedBytes === true && deps.storage.name === 'memory';
 
     for (const id of completedSet) {
       const row = byId.get(id)!;

@@ -1,4 +1,5 @@
 // T-071 Edge: media-upload-complete (05 §3.2)
+import { shouldTrustClaimedUploadBytes } from '../_shared/media/trustClaimed.ts';
 import { createStorageProviderFromEnv } from '../_shared/providers/storage.ts';
 import {
   adminClient,
@@ -77,8 +78,8 @@ const handler = createHandler({
     await admin.from('storage_usage').update({ last_alert_pct: pct }).eq('club_id', clubId);
   },
   storage,
-  // R2 미설정·STORAGE_PROVIDER=memory 개발: 클라이언트 PUT 없이 claimed 메타로 ready (T-072)
-  trustClaimedBytes: storage.name === 'memory',
+  // STORAGE_PROVIDER=memory(명시)일 때만. 요청 body로는 불가. R2 폴백 memory는 false(실패 닫힘).
+  trustClaimedBytes: shouldTrustClaimedUploadBytes(Deno.env, storage),
   nowMs: () => Date.now(),
 });
 
