@@ -82,6 +82,7 @@ select test_as_user('c3333333-3333-4333-8333-333333333333');
 select public.create_club('규칙족구', 'jokgu', null, 'KR', 'event_first', null);
 reset role;
 create temporary table tmp_j as select id as club from public.clubs where name = '규칙족구';
+grant select on tmp_j to authenticated;
 
 insert into public.local_rules (club_id, title, body, related_article_id, updated_by, is_active)
 select g.club, '우리 클럽 오비', '흰 선 밖(OB)은 벌타 후 드롭한다.', a.id,
