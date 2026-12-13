@@ -1115,6 +1115,7 @@
       "validationFailed": "입력값이 올바르지 않아요",
       "pendingTitle": "확인 대기 중",
       "pendingBody": "동반자에게 확인 요청을 보냈어요",
+      "savedTitle": "저장했어요",
       "viewMatch": "경기 보기",
       "backToRecord": "기록 탭으로",
       "reason": {
@@ -1154,10 +1155,13 @@
     },
     "detail": {
       "title": "경기 상세",
+      "back": "뒤로",
       "error": "경기를 불러오지 못했어요",
       "score": "{{a}} : {{b}}",
       "side": "{{n}}팀 {{count}}명",
       "setRow": "{{n}}세트 {{s1}}–{{s2}}",
+      "golfScore": "{{name}} {{gross}}타 · {{vsPar}}",
+      "golfScoreLabel": "{{name}}, {{gross}}타, {{vsPar}}",
       "openDispute": "이의제기 판정하기",
       "reason": "이의 사유",
       "submitDispute": "이의제기 보내기",

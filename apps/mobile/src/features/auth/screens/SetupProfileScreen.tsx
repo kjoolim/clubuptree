@@ -31,7 +31,8 @@ export function SetupProfileScreen() {
     setError(false);
     try {
       await saveProfileSetup({ nickname: trimmed, locale });
-      router.replace(consumeReturnTo('/start') as Href);
+      // 클럽 있으면 index가 마지막 클럽 홈으로 보낸다 (SCR-001)
+      router.replace(consumeReturnTo('/') as Href);
     } finally {
       setBusy(false);
     }

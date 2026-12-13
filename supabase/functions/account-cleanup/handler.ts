@@ -2,6 +2,8 @@
 // 판정은 DB account_cleanup_check(service role 전용)가 한다: 같은 이메일의 다른 계정이 있고,
 // 이 계정에 클럽·기록·명부 연결이 하나도 없을 때만 'ok'.
 
+import { corsHeaders, corsPreflightResponse, jsonResponse } from '../_shared/cors.ts';
+
 export type CleanupCheck = 'ok' | 'no_conflict' | 'not_empty';
 
 export type AccountCleanupDeps = {
@@ -11,17 +13,10 @@ export type AccountCleanupDeps = {
   deleteUser: (userId: string) => Promise<void>;
 };
 
-export const corsHeaders: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+export { corsHeaders };
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+  return jsonResponse(status, body);
 }
 
 function fail(status: number, code: string, messageKey: string): Response {
@@ -30,7 +25,7 @@ function fail(status: number, code: string, messageKey: string): Response {
 
 export function createHandler(deps: AccountCleanupDeps) {
   return async (req: Request): Promise<Response> => {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+    if (req.method === 'OPTIONS') return corsPreflightResponse();
     if (req.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED', 'accountLink.errors.failed');
 
     const userId = await deps.getCaller(req.headers.get('Authorization')).catch(() => null);

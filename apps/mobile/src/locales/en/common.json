@@ -1115,6 +1115,7 @@
       "validationFailed": "Some fields aren’t valid",
       "pendingTitle": "Waiting for confirmation",
       "pendingBody": "We sent a confirm request to your partners",
+      "savedTitle": "Saved",
       "viewMatch": "View match",
       "backToRecord": "Back to Record",
       "reason": {
@@ -1154,10 +1155,13 @@
     },
     "detail": {
       "title": "Match detail",
+      "back": "Back",
       "error": "Couldn’t load the match",
       "score": "{{a}} : {{b}}",
       "side": "Team {{n}} · {{count}}",
       "setRow": "Set {{n}} {{s1}}–{{s2}}",
+      "golfScore": "{{name}} {{gross}} · {{vsPar}}",
+      "golfScoreLabel": "{{name}}, {{gross}} strokes, {{vsPar}}",
       "openDispute": "Resolve dispute",
       "reason": "Dispute reason",
       "submitDispute": "Submit dispute",

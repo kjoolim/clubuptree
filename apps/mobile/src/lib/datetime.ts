@@ -115,3 +115,12 @@ export function formatTimeLabel(time: string, locale: string): string {
     hour12: true,
   }).format(new Date(Date.UTC(2000, 0, 1, h, m)));
 }
+
+/** '12월 20일 (일) 오전 7:30' · 'Sun, Dec 20 7:30 AM' */
+export function formatDateTimeLabel(iso: string | Date, timeZone: string, locale: string): string {
+  const at = utcToZoned(iso, timeZone);
+  const date = formatDateLabel(at.date, locale);
+  const time = formatTimeLabel(at.time, locale);
+  if (!date || !time) return date || time;
+  return `${date} ${time}`;
+}
