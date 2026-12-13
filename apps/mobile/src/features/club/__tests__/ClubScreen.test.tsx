@@ -66,9 +66,9 @@ describe("SCR-401 ClubScreen (T-007b ①)", () => {
     const headers = screen.getAllByRole("header").map((h) => h.props.children);
     expect(headers).toEqual(["위시티 굿샷", "모임", "운영 · 운영진만 보여요", "나"]);
 
-    for (const tile of ["일정", "공지", "회원", "시상 기록", "내 회비", "규칙"])
+    for (const tile of ["일정", "공지", "회원", "시상 기록", "내 회비", "규칙", "회칙"])
       expect(screen.getByRole("button", { name: tile })).toBeEnabled();
-    for (const tile of ["앨범", "회칙"])
+    for (const tile of ["앨범"])
       expect(screen.getByRole("button", { name: `${tile}, 준비 중` })).toBeDisabled();
 
     expect(

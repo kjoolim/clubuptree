@@ -22,7 +22,7 @@ const TILES: Tile[][] = [
   ],
   [
     { key: "rules", href: "/rules" },
-    { key: "bylaws" },
+    { key: "bylaws", href: "/bylaws" },
     { key: "awards", href: "/awards/history" },
     { key: "dues", href: "/dues" },
   ],

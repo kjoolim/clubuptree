@@ -23,9 +23,9 @@ async function demoSession(email = DEMO_EMAIL) {
   return (await res.json()) as Record<string, unknown>;
 }
 
-/** 데모 사용자(김운영, 두 클럽 운영자)로 REST·RPC를 직접 부를 때 */
-export async function demoRest(path: string, body?: unknown) {
-  const session = await demoSession();
+/** 데모 사용자로 REST·RPC를 직접 부를 때. 기본은 김운영(운영자) */
+export async function demoRest(path: string, body?: unknown, email = DEMO_EMAIL) {
+  const session = await demoSession(email);
   const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: {
@@ -36,7 +36,9 @@ export async function demoRest(path: string, body?: unknown) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) throw new Error(`${path} failed: ${res.status} ${await res.text()}`);
-  return res.json() as Promise<unknown>;
+  const text = await res.text();
+  if (!text) return null;
+  return JSON.parse(text) as unknown;
 }
 
 export async function signIn(page: Page, email = DEMO_EMAIL) {

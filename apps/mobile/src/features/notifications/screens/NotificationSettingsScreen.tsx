@@ -40,6 +40,7 @@ const TOGGLE_KEYS = [
   'badge.earned',
   'rules.changed',
   'team.revealed',
+  'bylaws.amended',
 ] as const;
 
 export function NotificationSettingsScreen() {

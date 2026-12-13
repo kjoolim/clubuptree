@@ -60,6 +60,8 @@ npx playwright test e2e-web/golf-venues.spec.ts
 npx playwright test e2e-web/golf-course-contrib.spec.ts
 # 데모 회원 5번이 새 클럽을 만들므로(SCR-101a) 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/club-tab.spec.ts
+# T-064 회칙 초안·시행 RPC (SCR-415~417). 캡처·클럽 탭 뒤에 데모 골프 클럽 회칙을 만든다
+npx playwright test e2e-web/bylaws.spec.ts
 # T-130 배드민턴 종목·급수(SCR-101a·424·614) — 데모 회원 5번이 새 클럽을 더 만든다
 npx playwright test e2e-web/t130-badminton-captures.spec.ts
 # T-133 배드민턴 게임판(SCR-610·612)

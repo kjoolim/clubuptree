@@ -695,7 +695,8 @@
       "level.up": "Level up",
       "badge.earned": "Badges",
       "rules.changed": "Club rules",
-      "team.revealed": "Groups published"
+      "team.revealed": "Groups published",
+      "bylaws.amended": "Bylaws updated"
     }
   },
   "notif": {
@@ -727,6 +728,12 @@
       "earned": {
         "title": "You earned a badge",
         "body": "Pick featured badges in your collection"
+      }
+    },
+    "bylaws": {
+      "amended": {
+        "title": "Club bylaws were updated",
+        "body": "Version {{version_no}} is in effect. Please take a look"
       }
     }
   },
@@ -789,6 +796,76 @@
       "error": "Could not load the notice",
       "pinned": "Pinned",
       "readCount": "{{count}} reads"
+    }
+  },
+  "bylaws": {
+    "view": {
+      "title": "Bylaws",
+      "empty": "No bylaws yet",
+      "emptyAction": "Start from the template",
+      "error": "Could not load bylaws",
+      "retry": "Try again",
+      "search": "Search bylaws",
+      "searchClear": "Clear search",
+      "noHits": "No matching articles",
+      "share": "Share this article",
+      "shareCopied": "Copied the share text",
+      "shareFailed": "Could not share",
+      "pdf": "Export PDF",
+      "pdfOpened": "Save as PDF from the print dialog",
+      "pdfFailed": "Could not open export",
+      "history": "Revision history",
+      "edit": "Edit bylaws",
+      "version": "v{{n}}",
+      "effective": "Since {{date}}",
+      "articleA11y": "{{number}} {{title}}"
+    },
+    "edit": {
+      "title": "Edit bylaws",
+      "paste": "Paste existing bylaws",
+      "pasteHint": "Lines like Article n (title) are split automatically",
+      "parse": "Split into articles",
+      "template": "Load standard template",
+      "warnings": "Please review",
+      "warnDuplicate": "{{number}} is duplicated",
+      "warnMissing": "{{number}} is missing",
+      "warnEmptyBody": "{{number}} has no body",
+      "warnMissingTitle": "{{number}} has no title",
+      "reason": "Reason for change",
+      "reasonPlaceholder": "Why this revision, in one line",
+      "saveDraft": "Save draft",
+      "activate": "Put into effect",
+      "saved": "Draft saved",
+      "activated": "New bylaws are in effect",
+      "error": "Could not save bylaws",
+      "forbidden": "Only admins can edit bylaws",
+      "addArticle": "Add article",
+      "removeArticle": "Remove article",
+      "chapter": "Chapter",
+      "number": "Article number",
+      "articleTitle": "Title",
+      "body": "Body",
+      "confirmActivate": "Put into effect now? Members will be notified"
+    },
+    "history": {
+      "title": "Bylaw history",
+      "empty": "No history yet",
+      "error": "Could not load history",
+      "compare": "Compare",
+      "from": "Older",
+      "to": "Newer",
+      "added": "Added",
+      "removed": "Removed",
+      "changed": "Changed",
+      "unchanged": "Same",
+      "status": {
+        "draft": "Draft",
+        "proposed": "Vote open",
+        "active": "In effect",
+        "superseded": "Previous",
+        "rejected": "Rejected"
+      },
+      "open": "View v{{n}}"
     }
   },
   "events": {

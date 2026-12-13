@@ -258,3 +258,16 @@ export type {
   LocalRuleValue,
   LocalRuleValueSchema,
 } from './rules/localRule.js';
+export { parseBylawText } from './bylaws/parse.js';
+export type {
+  BylawArticleDraft,
+  BylawParseResult,
+  BylawParseWarning,
+  BylawParseWarningCode,
+} from './bylaws/parse.js';
+export { compareBylawArticles } from './bylaws/compare.js';
+export type { BylawArticleRef, BylawDiffKind, BylawDiffRow } from './bylaws/compare.js';
+export {
+  STANDARD_BYLAW_TEMPLATE_TEXT,
+  standardBylawTemplate,
+} from './bylaws/template.js';
