@@ -578,6 +578,12 @@
         "title": "일정 취소",
         "body": "{{title}}"
       }
+    },
+    "rules": {
+      "changed": {
+        "title": "규칙이 바뀌었어요",
+        "body": "{{title}}"
+      }
     }
   },
   "dues": {
@@ -665,7 +671,8 @@
       "bm.overtime": "경기 시간 초과",
       "bm.edited": "점수 수정",
       "level.up": "레벨업",
-      "badge.earned": "배지"
+      "badge.earned": "배지",
+      "rules.changed": "우리 클럽 규칙"
     }
   },
   "notif": {
@@ -2505,7 +2512,72 @@
       "relatedOfficial": "관련 공식 규칙",
       "relatedLocal": "우리 클럽에서 다르게 쓰는 규칙",
       "scopeLine": "적용: {{scope}} · 수정 {{updated}} {{who}}",
-      "unknownEditor": "운영진"
+      "unknownEditor": "운영진",
+      "edit": "수정"
+    },
+    "templates": {
+      "mulligan": "멀리건 허용 횟수",
+      "concedeDistance": "컨시드(OK) 거리",
+      "firstHoleAllPar": "첫 홀 올파",
+      "doubleParCap": "더블파 상한(양파)",
+      "screenGive": "스크린 기브 거리",
+      "jokguSetPoints": "세트 점수",
+      "jokguDeuceCap": "듀스 상한",
+      "serveOrder": "서브 순서",
+      "skillHandicap": "연령·실력 핸디캡 점수",
+      "threePlayer": "인원 부족 시 3인제",
+      "affectsScore": "점수에 영향을 줘요"
+    },
+    "edit": {
+      "title": "우리 클럽 규칙",
+      "back": "뒤로",
+      "addTemplate": "템플릿에서 추가",
+      "addCustom": "직접 쓰기",
+      "save": "저장",
+      "history": "변경 이력",
+      "empty": "아직 우리 클럽 규칙이 없어요",
+      "loading": "규칙 불러오는 중",
+      "error": "규칙을 저장하지 못했어요",
+      "needAdmin": "운영진만 우리 클럽 규칙을 바꿀 수 있어요",
+      "fieldTitle": "제목",
+      "fieldBody": "내용",
+      "fieldValue": "값",
+      "scope": "적용 범위",
+      "active": "지금 쓰는 규칙",
+      "inactive": "쓰지 않음",
+      "related": "관련 공식 조항",
+      "relatedNone": "없음",
+      "relatedPick": "공식 규칙에서 고르기",
+      "templateSheet": "자주 쓰는 규칙",
+      "close": "닫기"
+    },
+    "history": {
+      "title": "규칙이 바뀌었어요",
+      "back": "뒤로",
+      "empty": "아직 바뀐 규칙이 없어요",
+      "loading": "이력 불러오는 중",
+      "error": "이력을 불러오지 못했어요",
+      "ack": "확인함",
+      "acked": "확인했어요",
+      "ackError": "확인을 남기지 못했어요",
+      "rateTitle": "확인한 회원",
+      "rate": "{{acked}} / {{total}}명이 확인했어요 · {{pct}}%",
+      "compare": "바뀐 내용",
+      "added": "(없었음)",
+      "whoWhen": "{{who}} · {{when}}",
+      "field": {
+        "title": "제목",
+        "body": "내용",
+        "value": "값",
+        "scope": "적용 범위",
+        "related_article_id": "관련 조항",
+        "is_active": "사용",
+        "template_id": "템플릿"
+      }
+    },
+    "compare": {
+      "before": "이전",
+      "after": "지금"
     },
     "home": {
       "title": "우리 클럽 규칙",

@@ -17,18 +17,8 @@ import { SectionLabel } from "../../../ui/SectionLabel";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
 import { useClubStore } from "../../club/clubStore";
-import {
-  getLocalRule,
-  getOfficialRule,
-  listRelatedLocalRules,
-  type RuleSource,
-} from "../api";
-import {
-  detailHref,
-  formatRuleUpdatedDay,
-  officialMetaLine,
-  scopeLabelKeys,
-} from "../rulesView";
+import { getLocalRule, getOfficialRule, listRelatedLocalRules, type RuleSource } from "../api";
+import { detailHref, formatRuleUpdatedDay, officialMetaLine, scopeLabelKeys } from "../rulesView";
 
 export function RuleDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -36,7 +26,9 @@ export function RuleDetailScreen() {
   const insets = useSafeAreaInsets();
   const { id, source: sourceParam } = useLocalSearchParams<{ id: string; source?: string }>();
   const source: RuleSource = sourceParam === "local" ? "local" : "official";
-  const { activeClubId } = useClubStore();
+  const { activeClubId, clubs } = useClubStore();
+  const club = clubs.find((c) => c.id === activeClubId);
+  const isAdmin = club?.role === "owner" || club?.role === "admin";
 
   const officialQuery = useQuery({
     queryKey: ["rules", "official", id],
@@ -51,9 +43,7 @@ export function RuleDetailScreen() {
   });
 
   const relatedArticleId =
-    source === "local"
-      ? localQuery.data?.related_article_id
-      : officialQuery.data?.id ?? null;
+    source === "local" ? localQuery.data?.related_article_id : (officialQuery.data?.id ?? null);
 
   const relatedQuery = useQuery({
     queryKey: ["club", activeClubId, "rules", "related", relatedArticleId],
@@ -68,14 +58,10 @@ export function RuleDetailScreen() {
     else router.replace("/rules" as Href);
   }
 
-  const loading =
-    source === "official" ? officialQuery.isLoading : localQuery.isLoading;
-  const error =
-    source === "official" ? officialQuery.isError : localQuery.isError;
+  const loading = source === "official" ? officialQuery.isLoading : localQuery.isLoading;
+  const error = source === "official" ? officialQuery.isError : localQuery.isError;
   const missing =
-    !loading &&
-    !error &&
-    (source === "official" ? !officialQuery.data : !localQuery.data);
+    !loading && !error && (source === "official" ? !officialQuery.data : !localQuery.data);
 
   const title =
     source === "official"
@@ -87,6 +73,14 @@ export function RuleDetailScreen() {
       <ScreenHeader
         title={title}
         leading={{ kind: "back", label: t("rules.detail.back"), onPress: goBack }}
+        trailing={
+          source === "local" && isAdmin && id
+            ? {
+                label: t("rules.detail.edit"),
+                onPress: () => router.push(`/rules/local/edit?id=${id}` as Href),
+              }
+            : undefined
+        }
       />
       <ScrollView
         contentContainerStyle={{
@@ -122,23 +116,14 @@ export function RuleDetailScreen() {
                 {officialQuery.data.summary}
               </Text>
             </Card>
-            <ListRow
-              title={t("rules.detail.ref")}
-              value={officialQuery.data.ref_code}
-              last
-            />
-            <ListRow
-              title={t("rules.detail.edition")}
-              value={officialQuery.data.edition}
-              last
-            />
+            <ListRow title={t("rules.detail.ref")} value={officialQuery.data.ref_code} last />
+            <ListRow title={t("rules.detail.edition")} value={officialQuery.data.edition} last />
             <Pressable
               accessibilityRole="link"
               accessibilityLabel={t("rules.openOriginal")}
               onPress={() => {
                 const url =
-                  officialQuery.data?.official_url ??
-                  officialQuery.data?.source_official_url;
+                  officialQuery.data?.official_url ?? officialQuery.data?.source_official_url;
                 if (url) void Linking.openURL(url);
               }}
               style={{
@@ -185,9 +170,7 @@ export function RuleDetailScreen() {
                     : (localQuery.data.related_title ?? undefined)
                 }
                 onPress={() =>
-                  router.push(
-                    detailHref(localQuery.data!.related_article_id!, "official") as Href,
-                  )
+                  router.push(detailHref(localQuery.data!.related_article_id!, "official") as Href)
                 }
                 accessibilityLabel={t("rules.detail.relatedOfficial")}
               />
@@ -204,9 +187,7 @@ export function RuleDetailScreen() {
                 <ListRow
                   key={r.id}
                   title={r.title}
-                  subtitle={
-                    r.overrides_official ? t("rules.badge.overrides") : undefined
-                  }
+                  subtitle={r.overrides_official ? t("rules.badge.overrides") : undefined}
                   onPress={() => router.push(detailHref(r.id, "local") as Href)}
                   accessibilityLabel={r.title}
                 />

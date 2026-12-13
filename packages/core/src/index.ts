@@ -237,3 +237,24 @@ export type {
   RuleSport,
   RuleSynonym,
 } from './rules/search.js';
+export {
+  LOCAL_RULE_SCOPES,
+  ackRate,
+  defaultLocalRuleValue,
+  diffLocalRuleSnapshots,
+  formatLocalRuleValue,
+  isLocalRuleScope,
+  localRuleBodyOk,
+  localRuleTitleOk,
+  localRuleValueOk,
+  normalizeLocalRuleScope,
+  parseLocalRuleValue,
+  parseLocalRuleValueSchema,
+} from './rules/localRule.js';
+export type {
+  LocalRuleDiff,
+  LocalRuleScope,
+  LocalRuleSnapshot,
+  LocalRuleValue,
+  LocalRuleValueSchema,
+} from './rules/localRule.js';

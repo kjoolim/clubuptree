@@ -38,6 +38,7 @@ const TOGGLE_KEYS = [
   'bm.edited',
   'level.up',
   'badge.earned',
+  'rules.changed',
 ] as const;
 
 export function NotificationSettingsScreen() {

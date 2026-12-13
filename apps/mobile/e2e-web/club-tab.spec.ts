@@ -71,7 +71,7 @@ test("SCR-424 클럽 설정은 묶음별 줄에 지금 값을 보여주고, 굴�
   await expect(page.getByRole("button", { name: /^운영 방식, / })).toBeVisible();
   await expect(page.getByRole("button", { name: /^장소 관리, 기본 / })).toBeVisible();
   await expect(page.getByRole("button", { name: /^골프 티오프 기본값, \d+분 간격/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^로컬 규칙, 준비 중/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "로컬 규칙" })).toBeEnabled();
   await page.waitForLoadState("networkidle");
   await captureWithMockup(page, {
     name: "SCR-424",

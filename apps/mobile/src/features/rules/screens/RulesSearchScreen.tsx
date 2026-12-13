@@ -13,6 +13,7 @@ import { Badge } from "../../../ui/Badge";
 import { Banner } from "../../../ui/Banner";
 import { Card } from "../../../ui/Card";
 import { Chip } from "../../../ui/Chip";
+import { EmptyState } from "../../../ui/EmptyState";
 import { LineIcon } from "../../../ui/LineIcon";
 import { ScreenHeader } from "../../../ui/ScreenHeader";
 import { SearchField } from "../../../ui/SearchField";
@@ -121,6 +122,14 @@ export function RulesSearchScreen() {
         title={t("rules.search.title")}
         subtitle={subtitle}
         leading={{ kind: "back", label: t("rules.search.back"), onPress: goBack }}
+        trailing={
+          isAdmin
+            ? {
+                label: t("rules.search.addLocal"),
+                onPress: () => router.push("/rules/local/edit" as Href),
+              }
+            : undefined
+        }
       />
 
       <View
@@ -209,9 +218,7 @@ export function RulesSearchScreen() {
           gap: theme.space[3],
         }}
       >
-        {searchQuery.isError ? (
-          <Banner tone="danger" message={t("rules.search.error")} />
-        ) : null}
+        {searchQuery.isError ? <Banner tone="danger" message={t("rules.search.error")} /> : null}
 
         {!searching ? (
           <>
@@ -242,7 +249,13 @@ export function RulesSearchScreen() {
         ) : null}
 
         {searching && !searchQuery.isLoading && visible.length === 0 && !searchQuery.isError ? (
-          <View style={{ gap: theme.space[3], paddingVertical: theme.space[4] }}>
+          isAdmin ? (
+            <EmptyState
+              message={t("rules.search.empty")}
+              actionLabel={t("rules.search.addLocal")}
+              onAction={() => router.push("/rules/local/edit" as Href)}
+            />
+          ) : (
             <Text
               accessibilityRole="text"
               accessibilityLabel={t("rules.search.empty")}
@@ -250,10 +263,7 @@ export function RulesSearchScreen() {
             >
               {t("rules.search.empty")}
             </Text>
-            {isAdmin ? (
-              <Banner tone="info" message={t("rules.search.addLocalSoon")} />
-            ) : null}
-          </View>
+          )
         ) : null}
 
         {visible.map((hit, index) => (

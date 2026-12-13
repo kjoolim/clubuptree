@@ -152,7 +152,9 @@ insert into allow_list(sig) values
   ('equip_title(p_club_id uuid, p_title_id uuid)'),
   ('search_rules(p_club uuid, p_query text, p_sport sport_code)'),
   ('get_my_growth()'),
-  ('ack_level_celebration(p_club_id uuid)');
+  ('ack_level_celebration(p_club_id uuid)'),
+  ('upsert_local_rule(p_club uuid, p_rule jsonb)'),
+  ('ack_local_rules(p_club uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

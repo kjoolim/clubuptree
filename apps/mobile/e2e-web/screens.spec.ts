@@ -98,6 +98,18 @@ const GOLF: Shot[] = [
   },
   { scr: "SCR-403", title: "일정 만들기", path: "/event/new" },
   {
+    scr: "SCR-413",
+    title: "로컬 규칙 편집",
+    path: "/rules/local/edit",
+    ready: /우리 클럽 규칙|템플릿에서 추가|직접 쓰기/,
+  },
+  {
+    scr: "SCR-414",
+    title: "로컬 규칙 이력",
+    path: "/rules/local/history",
+    ready: /규칙이 바뀌었어요|확인한 회원|바뀐 내용/,
+  },
+  {
     scr: "SCR-438",
     title: "장소 관리",
     path: "/club/places",
