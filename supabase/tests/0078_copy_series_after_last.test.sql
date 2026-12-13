@@ -37,8 +37,9 @@ insert into tmp_r select 'mid', public.create_series(jsonb_build_object(
   'until_date', '2030-12-31',
   'template', jsonb_build_object('title', '하반기 월례회', 'kind', 'tournament', 'duration_min', 300)
 )) from tmp_c;
-update event_series set season_label = '2030 하반기' where id = (select (r->>'series_id')::uuid from tmp_r where k='mid');
 reset role;
+-- event_series 직접 UPDATE는 authenticated에 없음(0064와 같이 슈퍼유저 픽스처)
+update event_series set season_label = '2030 하반기' where id = (select (r->>'series_id')::uuid from tmp_r where k='mid');
 
 select is(
   (select count(*)::int from events where series_id = (select (r->>'series_id')::uuid from tmp_r where k='mid')),
