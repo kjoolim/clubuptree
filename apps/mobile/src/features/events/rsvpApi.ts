@@ -87,44 +87,75 @@ export async function listClubEvents(clubId: string, from?: string) {
     .parse(data ?? []);
 }
 
-export async function getEventDetail(eventId: string) {
-  const { data, error } = await getSupabase().rpc('get_event_detail', { p_event_id: eventId });
-  if (error) throw error;
-  return z
+const eventDetailSchema = z.object({
+  event: z.object({
+    id: z.string().uuid(),
+    club_id: z.string().uuid(),
+    title: z.string(),
+    starts_at: z.string(),
+    ends_at: z.string().nullable().optional(),
+    place_name: z.string().nullable().optional(),
+    place_url: z.string().nullable().optional(),
+    capacity: z.number().nullable().optional(),
+    rsvp_deadline: z.string().nullable().optional(),
+    kind: z.string(),
+    handicap_policy_id: z.string().uuid().nullable().optional(),
+    series_id: z.string().uuid().nullable().optional(),
+    cancelled_at: z.string().nullable().optional(),
+    cancel_reason: z.string().nullable().optional(),
+    // getEventForEdit과 같이 events에서 보강 (코스·티오프 표시, 06 §4 / SCR-102)
+    round_kind: z.enum(['screen', 'field']).nullable().optional().default(null),
+    course_name: z.string().nullable().optional().default(null),
+    tee_time: z.string().nullable().optional().default(null),
+  }),
+  my_rsvp: z
     .object({
-      event: z.object({
-        id: z.string().uuid(),
-        club_id: z.string().uuid(),
-        title: z.string(),
-        starts_at: z.string(),
-        ends_at: z.string().nullable().optional(),
-        place_name: z.string().nullable().optional(),
-        place_url: z.string().nullable().optional(),
-        capacity: z.number().nullable().optional(),
-        rsvp_deadline: z.string().nullable().optional(),
-        kind: z.string(),
-        handicap_policy_id: z.string().uuid().nullable().optional(),
-        series_id: z.string().uuid().nullable().optional(),
-        cancelled_at: z.string().nullable().optional(),
-        cancel_reason: z.string().nullable().optional(),
-      }),
-      my_rsvp: z
-        .object({
-          status: z.enum(['going', 'not_going', 'maybe', 'waitlist']),
-          waitlist_pos: z.number().nullable().optional(),
-        })
-        .nullable()
-        .optional(),
-      going: z.array(z.object({ user_id: z.string().uuid(), name: z.string() })),
-      going_count: z.number(),
-      waitlist_count: z.number(),
-      maybe_count: z.number().optional().default(0),
-      not_going_count: z.number().optional().default(0),
-      facilitators: z
-        .array(z.object({ user_id: z.string().uuid(), name: z.string() }))
-        .optional()
-        .default([]),
-      team_sheet_status: z.enum(['editing', 'final']).nullable().optional().default(null),
+      status: z.enum(['going', 'not_going', 'maybe', 'waitlist']),
+      waitlist_pos: z.number().nullable().optional(),
     })
-    .parse(data);
+    .nullable()
+    .optional(),
+  going: z.array(z.object({ user_id: z.string().uuid(), name: z.string() })),
+  going_count: z.number(),
+  waitlist_count: z.number(),
+  maybe_count: z.number().optional().default(0),
+  not_going_count: z.number().optional().default(0),
+  facilitators: z
+    .array(z.object({ user_id: z.string().uuid(), name: z.string() }))
+    .optional()
+    .default([]),
+  team_sheet_status: z.enum(['editing', 'final']).nullable().optional().default(null),
+});
+
+const eventGolfCols = z.object({
+  round_kind: z.enum(['screen', 'field']).nullable(),
+  course_name: z.string().nullable(),
+  tee_time: z.string().nullable(),
+});
+
+export async function getEventDetail(eventId: string) {
+  const sb = getSupabase();
+  const { data, error } = await sb.rpc('get_event_detail', { p_event_id: eventId });
+  if (error) throw error;
+  const detail = eventDetailSchema.parse(data);
+  // RPC에 없는 골프 열은 events에서 보강 (마이그레이션 없이, getEventForEdit 패턴)
+  const { data: golf, error: golfError } = await sb
+    .from('events')
+    .select('round_kind, course_name, tee_time')
+    .eq('id', eventId)
+    .maybeSingle();
+  if (golfError) throw golfError;
+  if (golf) {
+    const cols = eventGolfCols.parse(golf);
+    return {
+      ...detail,
+      event: {
+        ...detail.event,
+        round_kind: cols.round_kind,
+        course_name: cols.course_name,
+        tee_time: cols.tee_time,
+      },
+    };
+  }
+  return detail;
 }

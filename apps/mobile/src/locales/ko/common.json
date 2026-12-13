@@ -366,6 +366,7 @@
   },
   "invites": {
     "title": "초대 링크",
+    "back": "뒤로",
     "create": "초대 링크 만들기",
     "empty": "아직 초대 링크가 없어요",
     "revoked": "폐기됨",
@@ -646,6 +647,7 @@
     "editor": {
       "title": "일정 만들기",
       "editTitle": "일정 수정",
+      "back": "뒤로",
       "kind": "일정 유형",
       "kindHint": {
         "regular": "매주·매달 하는 모임이에요",
@@ -729,6 +731,7 @@
     },
     "list": {
       "title": "일정",
+      "back": "뒤로",
       "empty": "예정된 일정이 없어요",
       "error": "일정을 불러오지 못했어요",
       "going": "참석 {{count}}"
@@ -771,13 +774,15 @@
       "showLess": "접기",
       "tournamentMenu": "월례회",
       "status": {
-        "going": "참석으로 응답했어요",
-        "not_going": "불참으로 응답했어요",
-        "maybe": "미정으로 응답했어요",
+        "going": "참석으로 응답했어요 · +{{xp}} XP",
+        "not_going": "불참으로 응답했어요 · +{{xp}} XP",
+        "maybe": "미정으로 응답했어요 · +{{xp}} XP",
         "waitlist": "정원이 차서 대기 {{pos}}번째예요",
         "closed": "응답이 마감됐어요",
         "cancelled": "취소된 일정이라 응답할 수 없어요"
       },
+      "course": "코스 {{name}}",
+      "teeOff": "티오프 {{time}}",
       "shareRsvp": "참석 응답은 여기서 해 주세요",
       "shareCopied": "글을 복사했어요. 단톡방에 붙여 넣으세요",
       "shareFailed": "공유하지 못했어요. 다시 해 주세요",

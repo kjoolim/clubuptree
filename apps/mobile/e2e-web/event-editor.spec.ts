@@ -47,6 +47,9 @@ test.describe("일정 편집 (T-020a)", () => {
     start.setDate(start.getDate() + 10);
 
     await page.getByRole("tab", { name: "월례회" }).click();
+    // 월례회 기본은 매월·1년. 이 케이스는 한 번만 만들어 상세 진입을 본다
+    await expect(page.getByRole("tab", { name: "매월" })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("tab", { name: "안 함" }).click();
     await page.getByLabel("제목").fill("E2E 월례회");
     await page.getByLabel("시작 날짜").fill(ymd(start));
     await page.getByLabel("시작 시간").fill("07:00");

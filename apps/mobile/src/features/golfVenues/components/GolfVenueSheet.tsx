@@ -104,7 +104,9 @@ export function GolfVenueSheet({ visible, clubId, initialKind = "field", onClose
     const first = defaultCoursePick(venue.courses);
     setPick(first);
     setView({ kind: "search" });
-    onPick(makePick(venue, first));
+    // 27홀 등 전반·후반을 직접 고를 때는 바로 확정하지 않고 선택 화면을 보여 준다
+    const readyPick = makePick(venue, first);
+    if (readyPick.combo || venue.courses.length === 0) onPick(readyPick);
   }
 
   function added(venue: GolfVenue) {

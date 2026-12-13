@@ -366,6 +366,7 @@
   },
   "invites": {
     "title": "Invite links",
+    "back": "Back",
     "create": "Create invite link",
     "empty": "No invite links yet",
     "revoked": "Revoked",
@@ -646,6 +647,7 @@
     "editor": {
       "title": "Create event",
       "editTitle": "Edit event",
+      "back": "Back",
       "kind": "Event type",
       "kindHint": {
         "regular": "A recurring meetup",
@@ -729,6 +731,7 @@
     },
     "list": {
       "title": "Events",
+      "back": "Back",
       "empty": "No upcoming events",
       "error": "Could not load events",
       "going": "{{count}} going"
@@ -771,13 +774,15 @@
       "showLess": "Show less",
       "tournamentMenu": "Tournament",
       "status": {
-        "going": "You're going",
-        "not_going": "You're not going",
-        "maybe": "You answered maybe",
+        "going": "You're going · +{{xp}} XP",
+        "not_going": "You're not going · +{{xp}} XP",
+        "maybe": "You answered maybe · +{{xp}} XP",
         "waitlist": "It's full. You're #{{pos}} on the waitlist",
         "closed": "Replies are closed",
         "cancelled": "Cancelled — responses are closed"
       },
+      "course": "Course {{name}}",
+      "teeOff": "Tee-off {{time}}",
       "shareRsvp": "Reply here",
       "shareCopied": "Copied. Paste it in your group chat",
       "shareFailed": "Couldn't share. Please try again",

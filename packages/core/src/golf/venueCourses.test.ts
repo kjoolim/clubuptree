@@ -22,8 +22,11 @@ describe("defaultCoursePick", () => {
   it("18홀 코스면 그 하나만 고른다", () => {
     expect(defaultCoursePick([full])).toEqual({ front: full, back: null });
   });
-  it("9홀 코스가 여럿이면 앞의 두 개를 전반·후반으로", () => {
-    expect(defaultCoursePick([lake, valley, mountain])).toEqual({ front: lake, back: valley });
+  it("9홀 코스가 둘이면 앞의 두 개를 전반·후반으로", () => {
+    expect(defaultCoursePick([lake, valley])).toEqual({ front: lake, back: valley });
+  });
+  it("9홀 코스가 3개 이상(27홀)이면 비워 두고 직접 고르게 한다", () => {
+    expect(defaultCoursePick([lake, valley, mountain])).toEqual({ front: null, back: null });
   });
   it("9홀 코스가 하나면 전반만", () => {
     expect(defaultCoursePick([lake])).toEqual({ front: lake, back: null });

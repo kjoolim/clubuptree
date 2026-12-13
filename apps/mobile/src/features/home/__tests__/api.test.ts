@@ -1,9 +1,13 @@
 import { getNextEvent } from "../api";
 
 const mockRpc = jest.fn();
+const mockFrom = jest.fn();
 
 jest.mock("../../../lib/supabase/client", () => ({
-  getSupabase: () => ({ rpc: (...args: unknown[]) => mockRpc(...args) }),
+  getSupabase: () => ({
+    rpc: (...args: unknown[]) => mockRpc(...args),
+    from: (...args: unknown[]) => mockFrom(...args),
+  }),
 }));
 
 const CLUB = "c1111111-1111-4111-8111-111111111111";
@@ -22,7 +26,18 @@ const row = (id: string, starts_at: string, ends_at: string | null) => ({
 });
 
 describe("getNextEvent (T-021b)", () => {
-  beforeEach(() => mockRpc.mockReset());
+  beforeEach(() => {
+    mockRpc.mockReset();
+    mockFrom.mockReset();
+    // getEventDetail이 events 골프 열을 보강한다 (없으면 null)
+    mockFrom.mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () => Promise.resolve({ data: null, error: null }),
+        }),
+      }),
+    });
+  });
 
   it("하루 전부터 일정을 불러와 끝나지 않은 첫 일정의 상세를 돌려준다", async () => {
     mockRpc.mockImplementation((fn: string) => {
@@ -58,6 +73,7 @@ describe("getNextEvent (T-021b)", () => {
       p_from: "2026-12-10T00:00:00.000Z",
     });
     expect(mockRpc).toHaveBeenNthCalledWith(2, "get_event_detail", { p_event_id: NEXT });
+    expect(mockFrom).toHaveBeenCalledWith("events");
     expect(next?.event.title).toBe("토요일 정기 모임");
   });
 
@@ -65,6 +81,7 @@ describe("getNextEvent (T-021b)", () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
     await expect(getNextEvent(CLUB, NOW)).resolves.toBeNull();
     expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 
   it("조회 오류는 그대로 던진다", async () => {

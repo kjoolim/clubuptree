@@ -7,7 +7,7 @@ import {
   zonedToUtc,
 } from '../../lib/datetime';
 import type { EditableEvent, EventKind, UpsertEventInput } from './api';
-import { emptyRepeat, type RepeatForm } from './repeatForm';
+import { emptyRepeat, withFreq, type RepeatForm } from './repeatForm';
 
 export type DeadlinePreset = 'dayBefore18' | 'sameDay09' | 'custom';
 
@@ -191,13 +191,42 @@ export function buildEventInput(
   };
 }
 
-/** 저장 장소 칩을 고르면 이름·링크를 그 장소로, '다른 장소'면 직접 입력 칸을 비운다 */
+/** 월례회를 고르면 반복 기본값을 매월·1년(EventRepeat 목업)으로 (FR-A31) */
+export function withKind(form: EventForm, kind: EventKind): EventForm {
+  if (kind !== 'tournament' || form.repeat.freq !== 'none') return { ...form, kind };
+  return {
+    ...form,
+    kind,
+    repeat: withFreq({ ...emptyRepeat, end: 'year' }, 'monthly', form.startDate),
+  };
+}
+
+/** 저장 장소 칩을 고르면 이름·링크를 그 장소로, '다른 장소'면 직접 입력 칸을 비운다.
+ * 골프장이 연결된 장소면 코스 이름(course_labels)도 비어 있을 때 채운다 (FR-B28). */
 export function withPlace(
   form: EventForm,
-  place: { id: string; name: string; map_url: string | null } | null,
+  place: {
+    id: string;
+    name: string;
+    map_url: string | null;
+    course_labels?: string[] | null;
+    golf_venue_id?: string | null;
+  } | null,
 ): EventForm {
   if (!place) return { ...form, placeId: null, placeName: '', placeUrl: '' };
-  return { ...form, placeId: place.id, placeName: place.name, placeUrl: place.map_url ?? '' };
+  const next: EventForm = {
+    ...form,
+    placeId: place.id,
+    placeName: place.name,
+    placeUrl: place.map_url ?? '',
+  };
+  const labels = (place.course_labels ?? []).map((c) => c.trim()).filter(Boolean);
+  if (!form.courseName.trim() && labels.length > 0) {
+    const courses = labels.length >= 2 ? `${labels[0]}/${labels[1]}` : labels[0]!;
+    next.courseName = `${place.name} · ${courses}`.slice(0, 80);
+  }
+  if (place.golf_venue_id && !form.roundKind) next.roundKind = 'field';
+  return next;
 }
 
 /**

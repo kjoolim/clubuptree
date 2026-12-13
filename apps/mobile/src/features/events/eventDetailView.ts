@@ -77,7 +77,10 @@ export function optimisticRsvp<
   };
 }
 
-/** 하단 응답 영역 위 문장 (목업 "참석으로 응답했어요") */
+/** 참석 응답 XP (FR-C01, 06 §4 · 목업 EventDetail "+5 XP") */
+export const RSVP_XP = 5;
+
+/** 하단 응답 영역 위 문장 (목업 "참석으로 응답했어요 · +5 XP") */
 export function responseStatus(
   mine: RsvpState | undefined,
   waitlistPos: number | null | undefined,
@@ -86,7 +89,9 @@ export function responseStatus(
   if (mine === 'waitlist') {
     return { key: 'events.detail.status.waitlist', params: { pos: waitlistPos ?? 1 }, tone: 'warning' };
   }
-  if (mine) return { key: `events.detail.status.${mine}`, tone: 'success' };
+  if (mine === 'going' || mine === 'not_going' || mine === 'maybe') {
+    return { key: `events.detail.status.${mine}`, params: { xp: RSVP_XP }, tone: 'success' };
+  }
   if (closed) return { key: 'events.detail.status.closed', tone: 'muted' };
   return null;
 }

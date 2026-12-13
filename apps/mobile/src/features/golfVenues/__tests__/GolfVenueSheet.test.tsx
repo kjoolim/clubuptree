@@ -83,11 +83,17 @@ describe("SCR-438a 골프장 고르기 (목업 CourseSearch)", () => {
     expect(screen.getByLabelText("골프장 이름").props.value).toBe("");
   });
 
-  it("TC-GV-07 고르면 전반 레이크·후반 밸리, 합계 18홀 파 72, 바꾸면 다시 계산", async () => {
+  it("TC-GV-07 27홀은 자동 A/B 없이 전반·후반을 직접 고른다", async () => {
     const { onPick } = await renderSheet();
     await fireEvent.press(await screen.findByRole("button", { name: /^솔빛레이크CC/ }));
-    expect(screen.getByRole("button", { name: "전반 레이크", selected: true })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "후반 밸리", selected: true })).toBeTruthy();
+    // 9홀 코스 3개면 비워 두고 전반부터 고른다 (후반은 전반 선택 뒤)
+    expect(screen.getByRole("button", { name: "전반 레이크", selected: false })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^후반/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "솔빛레이크CC 선택" })).toBeDisabled();
+
+    await fireEvent.press(screen.getByRole("button", { name: "전반 레이크" }));
+    expect(screen.getByRole("button", { name: "후반 밸리", selected: false })).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "후반 밸리" }));
     expect(screen.getByText("18홀 파 72")).toBeTruthy();
 
     await fireEvent.press(screen.getByRole("button", { name: "후반 마운틴" }));

@@ -4,6 +4,8 @@ import {
   formFromEvent,
   nextActionAfterSave,
   withGolfVenue,
+  withKind,
+  withPlace,
   withStartTime,
   type EventForm,
 } from '../eventForm';
@@ -250,6 +252,54 @@ describe('eventForm (T-020a)', () => {
     expect(nextActionAfterSave('tournament', 'golf')).toBe('groups');
     expect(nextActionAfterSave('regular', 'jokgu')).toBe('teams');
     expect(nextActionAfterSave('social', 'golf')).toBeNull();
+  });
+});
+
+describe('월례회·장소 기본값 (SCR-403)', () => {
+  it('월례회를 고르면 반복이 매월·1년으로 채워진다', () => {
+    const f = withKind(emptyForm(NOW, TZ), 'tournament');
+    expect(f.kind).toBe('tournament');
+    expect(f.repeat).toMatchObject({ freq: 'monthly', end: 'year', monthly: 'nthWeekday' });
+  });
+
+  it('이미 반복을 고른 뒤에는 월례회로 바꿔도 반복을 덮지 않는다', () => {
+    const weekly = {
+      ...emptyForm(NOW, TZ),
+      repeat: { ...emptyRepeat, freq: 'weekly' as const, byDay: [6 as const] },
+    };
+    expect(withKind(weekly, 'tournament').repeat.freq).toBe('weekly');
+  });
+
+  it('골프장이 연결된 장소를 고르면 코스·라운드 종류를 채운다', () => {
+    const f = withPlace(emptyForm(NOW, TZ), {
+      id: 'p1',
+      name: '솔빛CC',
+      map_url: 'https://map.example/sol',
+      course_labels: ['OUT', 'IN'],
+      golf_venue_id: 'v1',
+    });
+    expect(f).toMatchObject({
+      placeId: 'p1',
+      placeName: '솔빛CC',
+      placeUrl: 'https://map.example/sol',
+      courseName: '솔빛CC · OUT/IN',
+      roundKind: 'field',
+    });
+  });
+
+  it('코스 이름이 이미 있으면 장소의 코스로 덮지 않는다', () => {
+    const f = withPlace(
+      { ...emptyForm(NOW, TZ), courseName: '직접 적은 코스', roundKind: 'screen' },
+      {
+        id: 'p1',
+        name: '솔빛CC',
+        map_url: null,
+        course_labels: ['OUT', 'IN'],
+        golf_venue_id: 'v1',
+      },
+    );
+    expect(f.courseName).toBe('직접 적은 코스');
+    expect(f.roundKind).toBe('screen');
   });
 });
 

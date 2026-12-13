@@ -200,7 +200,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
         expect.objectContaining({ eventId: EVENT, status: 'going', isOnline: true }),
       ),
     );
-    await screen.findByText('참석으로 응답했어요');
+    await screen.findByText('참석으로 응답했어요 · +5 XP');
     expect(screen.getByRole('button', { name: '참석', selected: true })).toBeTruthy();
   });
 
@@ -209,7 +209,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     await renderScreen();
     await fireEvent.press(screen.getByRole('button', { name: '불참' }));
     await screen.findByText('참석 응답을 저장하지 못했어요');
-    expect(screen.queryByText('불참으로 응답했어요')).toBeNull();
+    expect(screen.queryByText('불참으로 응답했어요 · +5 XP')).toBeNull();
   });
 
   it('오프라인·일시 실패면 낙관을 유지하고 대기 안내를 보여 준다 (T-021c)', async () => {
@@ -219,7 +219,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     await fireEvent.press(screen.getByRole('button', { name: '참석' }));
     await screen.findByText('연결되면 응답을 보낼게요');
     expect(screen.getByRole('button', { name: '참석', selected: true })).toBeTruthy();
-    expect(screen.getByText('참석으로 응답했어요')).toBeTruthy();
+    expect(screen.getByText('참석으로 응답했어요 · +5 XP')).toBeTruthy();
   });
 
   it('정원이 차서 대기면 순번을 알려 준다', async () => {
@@ -310,6 +310,24 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     expect(screen.getByText('진행자를 정하지 않았어요')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: '진행자 지정' }));
     expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}/edit`);
+  });
+
+  it('골프 일정은 코스·티오프를 보여 준다', async () => {
+    setClub('golf');
+    mockGet.mockResolvedValue(
+      detail(
+        {},
+        {
+          kind: 'tournament',
+          title: '토요일 정기 모임',
+          course_name: '솔빛CC · OUT/IN',
+          tee_time: '2026-12-12T22:30:00.000Z',
+        },
+      ),
+    );
+    await renderScreen();
+    expect(screen.getByText('코스 솔빛CC · OUT/IN')).toBeTruthy();
+    expect(screen.getByText('티오프 오전 7:30')).toBeTruthy();
   });
 
   it('월례회는 순위·핸디·일괄 입력·시상을 한 카드로 묶는다 (운영진)', async () => {

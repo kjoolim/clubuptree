@@ -32,6 +32,7 @@ import {
   planSummary,
   planTitle,
   planYear,
+  planYearLabel,
   rowPlace,
   rowTime,
   shortDate,
@@ -103,7 +104,10 @@ export function YearPlanScreen({ seriesId }: { seriesId: string }) {
   const shown = fold === null ? rows : rows.slice(0, fold);
   const folded = fold === null ? [] : rows.slice(fold);
   const editingRow = rows.find((r) => r.id === editing) ?? null;
-  const nextYear = plan ? planYear(plan) + 1 : 0;
+  // 이어 만들기 버튼 연도: 시리즈 기간 끝 해 + 1 (제목 연도와 같은 기준)
+  const nextYear = plan
+    ? Number(planYearLabel(plan).split("~").pop()) + 1
+    : 0;
   const bounded = plan ? plan.series.until_date !== null || plan.series.max_count !== null : false;
   const carryList = plan ? carriedPlaces(plan, tz, t) : [];
 

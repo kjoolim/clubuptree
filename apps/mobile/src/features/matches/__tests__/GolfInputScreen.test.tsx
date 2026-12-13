@@ -208,6 +208,9 @@ describe("SCR-203 골프 라운드 입력 (목업 GolfInput)", () => {
     await renderScreen();
     await press("골프장 고르기");
     await fireEvent.press(await screen.findByRole("button", { name: /^솔빛레이크CC, / }));
+    // 27홀은 자동 선택 없음 → 전반·후반을 직접 고른다
+    await press("전반 레이크");
+    await press("후반 밸리");
     await press("솔빛레이크CC · 레이크/밸리 선택");
     expect(screen.getByLabelText("코스").props.value).toBe("솔빛레이크CC · 레이크/밸리");
     expect(screen.getByRole("tab", { name: "필드", selected: true })).toBeTruthy();
@@ -230,6 +233,8 @@ describe("SCR-203 골프 라운드 입력 (목업 GolfInput)", () => {
     await renderScreen();
     await press("골프장 고르기");
     await fireEvent.press(await screen.findByRole("button", { name: /^솔빛레이크CC, / }));
+    await press("전반 레이크");
+    await press("후반 밸리");
     await press("솔빛레이크CC · 레이크/밸리 선택");
     await press("9홀");
     await typeScore("44");

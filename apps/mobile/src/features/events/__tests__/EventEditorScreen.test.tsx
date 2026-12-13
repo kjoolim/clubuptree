@@ -19,7 +19,12 @@ const mockListPlaces = jest.fn();
 let mockParams: { id?: string } = {};
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
+  useRouter: () => ({
+    replace: mockReplace,
+    push: jest.fn(),
+    back: jest.fn(),
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -123,12 +128,24 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     mockParams = {};
   });
 
+  it('월례회를 고르면 반복이 매월로 채워진다', async () => {
+    setClub('golf');
+    const screen = await render(wrap(<EventEditorScreen />));
+    await fireEvent.press(screen.getByRole('tab', { name: 'events.kind.tournament' }));
+    expect(screen.getByRole('tab', { name: 'events.repeat.freq.monthly' })).toHaveProp(
+      'accessibilityState',
+      { selected: true },
+    );
+  });
+
   it('월례회를 만들면 조편성 하러 가기를 안내한다', async () => {
     setClub('golf');
     mockUpsert.mockResolvedValue(EVENT);
     const screen = await render(wrap(<EventEditorScreen />));
 
     await fireEvent.press(screen.getByRole('tab', { name: 'events.kind.tournament' }));
+    // 한 번만 만드는 경우: 기본 매월을 끄고 저장
+    await fireEvent.press(screen.getByRole('tab', { name: 'events.repeat.freq.none' }));
     await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '12월 월례회');
     await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-12-19');
     await fireEvent.changeText(screen.getByLabelText('events.editor.startTime'), '07:00');
