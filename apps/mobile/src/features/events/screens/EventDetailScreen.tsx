@@ -14,8 +14,10 @@ import { LineIcon, type LineIconName } from '../../../ui/LineIcon';
 import { ListRow } from '../../../ui/ListRow';
 import { ProgressBar } from '../../../ui/ProgressBar';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
+import { SectionLabel } from '../../../ui/SectionLabel';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
+import { fontFamily, tabularNums } from '../../../ui/tokens';
 import { getClubSport } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
 import type { SportCode } from '../../club/sport';
@@ -31,6 +33,7 @@ import {
   initialOf,
   optimisticRsvp,
   pairingAction,
+  placeDetailLine,
   responseStatus,
   timeRangeLabel,
   visibleAttendees,
@@ -44,7 +47,7 @@ type Answer = Exclude<RsvpStatus, 'waitlist'>;
 
 const KINDS = ['regular', 'tournament', 'social'] as const;
 
-/** SCR-102 일정 상세 — 목업 EventDetail (FR-A05, FLOW-02, IMPLEMENTATION_GUIDE §5.2) */
+/** SCR-102 일정 상세 — 리프레시 EventDetail (T-211, FR-A05, FLOW-02) */
 export function EventDetailScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -241,6 +244,14 @@ export function EventDetailScreen() {
   const { shown, more } = visibleAttendees(detail.going, expanded);
   const kind = (KINDS as readonly string[]).includes(ev.kind) ? ev.kind : 'regular';
   const facilitator = detail.facilitators[0];
+  const placeSub = placeDetailLine({
+    courseName: ev.course_name,
+    teeTime: ev.tee_time,
+    tz,
+    locale,
+    courseLabel: (name) => t('events.detail.course', { name }),
+    teeLabel: (time) => t('events.detail.teeOff', { time }),
+  });
 
   async function share() {
     // FR-A12 / T-026: EXPO_PUBLIC_WEB_URL 있으면 `/e/{id}` OG, 없으면 웹앱 `/event/{id}`
@@ -274,36 +285,66 @@ export function EventDetailScreen() {
       onPress={onPress}
       style={{ minHeight: theme.size.touchMin, justifyContent: 'center', paddingLeft: theme.space[2] }}
     >
-      <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>{label}</Text>
+      <Text style={{ ...theme.text.caption, fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+        {label}
+      </Text>
     </Pressable>
   );
 
-  const infoRow = (icon: LineIconName, text: string, opts: { first?: boolean; tone?: 'warning'; trailing?: ReactNode } = {}) => (
+  const infoRow = (
+    icon: LineIconName,
+    text: string,
+    opts: {
+      first?: boolean;
+      tone?: 'warning';
+      trailing?: ReactNode;
+      subtitle?: string | null;
+      last?: boolean;
+    } = {},
+  ) => (
     <View
       style={{
         flexDirection: 'row',
-        alignItems: 'center',
-        gap: theme.space[3],
-        minHeight: theme.size.touchMin + theme.space[1],
+        alignItems: opts.subtitle ? 'flex-start' : 'center',
+        gap: theme.space[3] + 2,
+        paddingVertical: theme.space[3] + 2,
+        paddingHorizontal: theme.space[4],
         borderTopWidth: opts.first ? 0 : 1,
-        borderTopColor: theme.colors.line,
+        borderTopColor: theme.colors.lineSoft,
       }}
     >
-      <LineIcon name={icon} color={opts.tone === 'warning' ? theme.colors.warning : theme.colors.inkMuted} />
-      <Text
-        style={{
-          ...(opts.tone === 'warning' ? theme.text.bodyStrong : theme.text.body),
-          color: opts.tone === 'warning' ? theme.colors.warning : theme.colors.ink,
-          flex: 1,
-        }}
-      >
-        {text}
-      </Text>
+      <View style={{ marginTop: opts.subtitle ? 2 : 0 }}>
+        <LineIcon
+          name={icon}
+          color={opts.tone === 'warning' ? theme.colors.warning : theme.colors.inkMuted}
+        />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          style={{
+            ...theme.text.label,
+            fontSize: 15,
+            lineHeight: 22,
+            color: opts.tone === 'warning' ? theme.colors.warning : theme.colors.ink,
+          }}
+        >
+          {opts.tone === 'warning' ? null : null}
+          {text}
+        </Text>
+        {opts.subtitle ? (
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{opts.subtitle}</Text>
+        ) : null}
+      </View>
       {opts.trailing}
     </View>
   );
 
-  const card = { backgroundColor: theme.colors.surface, borderRadius: theme.radius.md } as const;
+  const card = {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.card,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
+  } as const;
 
   // FLOW-03: 운영진은 명단/QR 표시(SCR-404), 회원은 QR 스캔(SCR-405) — T-022a
   const actionRows: { label: string; onPress: () => void }[] = [
@@ -317,19 +358,60 @@ export function EventDetailScreen() {
   ];
   const pivotDate = utcToZoned(ev.starts_at, tz).date;
   const responders = detail.going_count + detail.waitlist_count + detail.maybe_count;
-  const tournamentRows: { label: string; href: string }[] =
-    ev.kind === 'tournament'
-      ? [
-          { label: t('events.detail.standings'), href: `/tournament/${ev.id}` },
-          ...(isAdmin
-            ? [
-                { label: t('handicap.event.title'), href: `/tournament/${ev.id}/handicaps` },
-                { label: t('events.detail.bulkResults'), href: `/event/${ev.id}/bulk-results` },
-                { label: t('awards.preview.title'), href: `/tournament/${ev.id}/awards` },
-              ]
-            : [{ label: t('awards.result.title'), href: `/tournament/${ev.id}/awards` }]),
-        ]
-      : [];
+
+  // 리프레시 월례회 도구 2×2 (골프 대회) / 족구는 편짜기·출석 등
+  const toolCells: { label: string; onPress: () => void }[] = [];
+  if (ev.kind === 'tournament') {
+    toolCells.push({ label: t('events.detail.standings'), onPress: () => router.push(`/tournament/${ev.id}` as Href) });
+    if (isAdmin) {
+      toolCells.push({
+        label: t('handicap.event.title'),
+        onPress: () => router.push(`/tournament/${ev.id}/handicaps` as Href),
+      });
+      toolCells.push({
+        label: t('events.detail.bulkResults'),
+        onPress: () => router.push(`/event/${ev.id}/bulk-results` as Href),
+      });
+      toolCells.push({
+        label: t('awards.preview.title'),
+        onPress: () => router.push(`/tournament/${ev.id}/awards` as Href),
+      });
+    } else {
+      toolCells.push({
+        label: t('awards.result.title'),
+        onPress: () => router.push(`/tournament/${ev.id}/awards` as Href),
+      });
+    }
+  }
+  if (pairing) {
+    toolCells.unshift({ label: t(pairing.labelKey), onPress: () => go(`/${pairing.path}`) });
+  }
+  if (sport === 'badminton' && !cancelled) {
+    if (sessionId) {
+      toolCells.push({
+        label: t('events.detail.sessionOpen'),
+        onPress: () => router.push(`/session/${sessionId}` as Href),
+      });
+    } else if (isAdmin) {
+      toolCells.push({
+        label: t('events.detail.sessionCreate'),
+        onPress: () => router.push(`/session/new?eventId=${ev.id}` as Href),
+      });
+    }
+  }
+
+  const tools = toolCells.slice(0, 4);
+
+  const statusBar =
+    status == null
+      ? undefined
+      : status.params?.xp != null
+        ? {
+            text: t(`${status.key}Base`, status.params),
+            tone: status.tone,
+            xpLabel: t('events.detail.status.xp', { xp: status.params.xp }),
+          }
+        : { text: t(status.key, status.params ?? {}), tone: status.tone };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -344,20 +426,25 @@ export function EventDetailScreen() {
       />
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: theme.space[4],
-          paddingVertical: theme.space[6],
+          paddingHorizontal: theme.space[4] + theme.space[1],
+          paddingVertical: theme.space[4],
           gap: theme.space[4],
         }}
       >
-        <View style={{ gap: theme.space[2], alignItems: 'flex-start' }}>
-          <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
-            <Badge label={t(`events.kind.${kind}`)} variant="brand-soft" />
+        <View style={{ gap: theme.space[1] + 2 }}>
+          <View style={{ flexDirection: 'row', gap: theme.space[2], alignItems: 'center' }}>
+            <SectionLabel tone="accent" uppercase={false} accessibilityLabel={t(`events.kind.${kind}`)}>
+              {t(`events.kind.${kind}`)}
+            </SectionLabel>
             {cancelled ? <Badge label={t('events.cancelledBadge')} /> : null}
           </View>
           <Text
             accessibilityRole="header"
             style={{
-              ...theme.text.title,
+              fontFamily: fontFamily.bold,
+              fontSize: 28,
+              lineHeight: 34,
+              letterSpacing: -0.3,
               color: cancelled ? theme.colors.inkMuted : theme.colors.ink,
               textDecorationLine: cancelled ? 'line-through' : 'none',
             }}
@@ -381,77 +468,87 @@ export function EventDetailScreen() {
         {error ? <Banner tone="danger" message={t('events.detail.error')} /> : null}
         {queued ? <Banner tone="warning" message={t('events.detail.queued')} /> : null}
 
-        <View style={{ ...card, paddingHorizontal: theme.space[4], paddingVertical: theme.space[1] }}>
+        <View style={card} accessibilityLabel={t('events.detail.infoCard')}>
           {infoRow('calendar', when, { first: true })}
           {ev.place_name
             ? infoRow('pin', ev.place_name, {
-                trailing: ev.place_url ? link(t('events.detail.map'), () => void Linking.openURL(ev.place_url!)) : null,
+                subtitle: placeSub,
+                trailing: ev.place_url
+                  ? link(t('events.detail.map'), () => void Linking.openURL(ev.place_url!))
+                  : null,
               })
-            : null}
-          {ev.course_name
-            ? infoRow('pin', t('events.detail.course', { name: ev.course_name }))
-            : null}
-          {ev.tee_time
-            ? infoRow(
-                'clock',
-                t('events.detail.teeOff', {
-                  time: formatTimeLabel(utcToZoned(ev.tee_time, tz).time, locale),
-                }),
-              )
-            : null}
+            : placeSub
+              ? infoRow('pin', placeSub)
+              : null}
           {deadline
             ? infoRow(
                 'clock',
-                t(closed ? 'events.detail.deadlineClosed' : 'events.detail.deadline', { datetime: deadline.label }),
+                t(closed ? 'events.detail.deadlineClosed' : 'events.detail.deadline', {
+                  datetime: deadline.label,
+                }),
                 { tone: closed ? undefined : 'warning' },
               )
             : null}
-          {infoRow(
-            'person',
-            facilitator
-              ? detail.facilitators.length > 1
-                ? t('events.detail.facilitatorMany', { name: facilitator.name, count: detail.facilitators.length - 1 })
-                : t('events.detail.facilitator', { name: facilitator.name })
-              : t('events.detail.noFacilitator'),
-            {
-              trailing: (() => {
-                if (sport === 'badminton' && !cancelled) {
-                  if (sessionId) {
-                    return link(t('events.detail.sessionOpen'), () =>
-                      router.push(`/session/${sessionId}` as Href),
-                    );
-                  }
-                  if (isAdmin) {
-                    return link(t('events.detail.sessionCreate'), () =>
-                      router.push(`/session/new?eventId=${ev.id}` as Href),
-                    );
-                  }
-                  return null;
-                }
-                return pairing ? link(t(pairing.labelKey), () => go(`/${pairing.path}`)) : null;
-              })(),
-            },
-          )}
+        </View>
+
+        {/* 진행자: 리프레시 3행 밖 — 기존 문구·링크 유지 */}
+        <View style={{ ...card, paddingHorizontal: theme.space[4], paddingVertical: theme.space[1] }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: theme.space[3],
+              minHeight: theme.size.touchMin + theme.space[1],
+            }}
+          >
+            <LineIcon name="person" color={theme.colors.inkMuted} />
+            <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
+              {facilitator
+                ? detail.facilitators.length > 1
+                  ? t('events.detail.facilitatorMany', {
+                      name: facilitator.name,
+                      count: detail.facilitators.length - 1,
+                    })
+                  : t('events.detail.facilitator', { name: facilitator.name })
+                : t('events.detail.noFacilitator')}
+            </Text>
+          </View>
         </View>
 
         <View style={{ ...card, padding: theme.space[4], gap: theme.space[2] }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: theme.space[2] }}>
-            <Text style={{ ...theme.text.heading, color: theme.colors.ink, flexShrink: 1 }}>
-              {t('events.detail.goingCount', { count: detail.going_count })}
-              <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              gap: theme.space[2],
+            }}
+          >
+            <Text style={{ ...theme.text.label, color: theme.colors.ink, flexShrink: 1 }}>
+              {t('events.detail.goingLabel')}
+              <Text style={{ fontFamily: fontFamily.bold, fontSize: 22, ...tabularNums }}>
+                {` ${detail.going_count}`}
+              </Text>
+              <Text style={{ ...theme.text.body, color: theme.colors.lineStrong, fontWeight: '500' }}>
                 {ev.capacity != null
-                  ? t('events.detail.capacity', { count: ev.capacity })
+                  ? t('events.detail.capacityShort', { count: ev.capacity })
                   : t('events.detail.noCapacity')}
               </Text>
             </Text>
             <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-              {t('events.detail.otherCounts', { maybe: detail.maybe_count, notGoing: detail.not_going_count })}
+              {t('events.detail.otherCounts', {
+                maybe: detail.maybe_count,
+                notGoing: detail.not_going_count,
+              })}
             </Text>
           </View>
           {ev.capacity != null ? (
             <ProgressBar
               value={detail.going_count / Math.max(1, ev.capacity)}
-              accessibilityLabel={t('events.detail.progressLabel', { count: detail.going_count, capacity: ev.capacity })}
+              accessibilityLabel={t('events.detail.progressLabel', {
+                count: detail.going_count,
+                capacity: ev.capacity,
+              })}
             />
           ) : null}
           {detail.waitlist_count > 0 ? (
@@ -466,23 +563,39 @@ export function EventDetailScreen() {
           ) : (
             <View
               accessibilityLabel={t('events.detail.attendees')}
-              style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: theme.space[2], rowGap: theme.space[2] }}
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                marginTop: theme.space[2],
+                rowGap: theme.space[2] + 2,
+              }}
             >
               {shown.map((p) => (
-                <View key={p.user_id} style={{ width: `${100 / 6}%`, alignItems: 'center', gap: theme.space[1] }}>
+                <View
+                  key={p.user_id}
+                  style={{ width: `${100 / 6}%`, alignItems: 'center', gap: theme.space[1] }}
+                >
                   <View
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
                     style={{
-                      width: theme.size.avatarMd,
-                      height: theme.size.avatarMd,
+                      width: 38,
+                      height: 38,
                       borderRadius: theme.radius.pill,
-                      backgroundColor: theme.colors.brandSoft,
+                      backgroundColor: theme.colors.surfaceAlt,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
-                    <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>{initialOf(p.name)}</Text>
+                    <Text
+                      style={{
+                        ...theme.text.caption,
+                        fontFamily: fontFamily.bold,
+                        color: theme.colors.ink,
+                      }}
+                    >
+                      {initialOf(p.name)}
+                    </Text>
                   </View>
                   <Text numberOfLines={1} style={{ ...theme.text.tabLabel, color: theme.colors.inkMuted }}>
                     {p.name}
@@ -494,7 +607,9 @@ export function EventDetailScreen() {
           {more > 0 || expanded ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={expanded ? t('events.detail.showLess') : t('events.detail.showMore', { count: more })}
+              accessibilityLabel={
+                expanded ? t('events.detail.showLess') : t('events.detail.showMore', { count: more })
+              }
               onPress={() => setExpanded((v) => !v)}
               style={{ minHeight: theme.size.touchMin, alignItems: 'center', justifyContent: 'center' }}
             >
@@ -505,14 +620,42 @@ export function EventDetailScreen() {
           ) : null}
         </View>
 
-        {tournamentRows.length > 0 ? (
-          <View style={{ ...card, overflow: 'hidden' }} accessibilityLabel={t('events.detail.tournamentMenu')}>
-            <Text style={{ ...theme.text.heading, color: theme.colors.ink, padding: theme.space[4], paddingBottom: theme.space[2] }}>
-              {t('events.detail.tournamentMenu')}
-            </Text>
-            {tournamentRows.map((r) => (
-              <ListRow key={r.href} title={r.label} onPress={() => router.push(r.href as Href)} />
-            ))}
+        {tools.length > 0 ? (
+          <View
+            style={{ ...card, overflow: 'hidden' }}
+            accessibilityLabel={
+              ev.kind === 'tournament' ? t('events.detail.tools') : t('events.detail.tournamentMenu')
+            }
+          >
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {tools.map((cell, i) => {
+                const col = i % 2;
+                const row = Math.floor(i / 2);
+                const rows = Math.ceil(tools.length / 2);
+                return (
+                  <Pressable
+                    key={cell.label}
+                    accessibilityRole="button"
+                    accessibilityLabel={cell.label}
+                    onPress={cell.onPress}
+                    style={{
+                      width: '50%',
+                      minHeight: theme.size.touchMin + theme.space[2],
+                      paddingVertical: theme.space[3] + 2,
+                      paddingHorizontal: theme.space[4],
+                      justifyContent: 'center',
+                      borderRightWidth: col === 0 ? 1 : 0,
+                      borderBottomWidth: row < rows - 1 ? 1 : 0,
+                      borderColor: theme.colors.lineSoft,
+                    }}
+                  >
+                    <Text style={{ ...theme.text.caption, fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+                      {cell.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         ) : null}
 
@@ -525,7 +668,7 @@ export function EventDetailScreen() {
         ) : null}
       </ScrollView>
       <BottomActionBar
-        status={status ? { text: t(status.key, status.params ?? {}), tone: status.tone } : undefined}
+        status={statusBar}
         actions={(['going', 'not_going', 'maybe'] as const).map((s) => ({
           label: t(`events.detail.${s === 'not_going' ? 'notGoing' : s}`),
           onPress: () => void respond(s),
