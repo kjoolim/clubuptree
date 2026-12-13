@@ -163,8 +163,18 @@
     },
     "switch": {
       "title": "Switch club",
+      "selectTitle": "Choose a club",
       "pick": "Select {{name}}",
-      "create": "Create a new club"
+      "create": "Create a new club",
+      "meta": "{{sport}} · {{role}}",
+      "nextEvent": "{{title}} · {{when}}",
+      "noNextEvent": "No upcoming events",
+      "badgeUnanswered": "{{count}} unanswered",
+      "badgeJoin": "{{count}} join requests",
+      "lastUsed": "Last used",
+      "empty": "You're not in any clubs yet",
+      "error": "Couldn't load your clubs",
+      "retry": "Try again"
     },
     "grades": {
       "title": "Grade levels",

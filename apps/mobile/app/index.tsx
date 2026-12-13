@@ -21,6 +21,7 @@ export default function Index() {
   const hydrated = useClubStore((s) => s.hydrated);
   const clubs = useClubStore((s) => s.clubs);
   const activeClubId = useClubStore((s) => s.activeClubId);
+  const entryChoiceDone = useClubStore((s) => s.entryChoiceDone);
 
   if (!ready || (session && !hydrated)) {
     return (
@@ -36,11 +37,13 @@ export default function Index() {
   if (needsProfileSetup) {
     return <Redirect href={'/setup-profile' as Href} />;
   }
-  return (
-    <Redirect
-      href={
-        resolveSignedInEntryHref({ clubCount: clubs.length, activeClubId }) as Href
-      }
-    />
-  );
+  const entry = resolveSignedInEntryHref({
+    clubCount: clubs.length,
+    activeClubId,
+    entryChoiceDone,
+  });
+  // SCR-005a: 시작 분기로 열릴 때는 from=entry (제목·뒤로 구분)
+  const href =
+    entry === '/club/switch' ? ('/club/switch?from=entry' as Href) : (entry as Href);
+  return <Redirect href={href} />;
 }

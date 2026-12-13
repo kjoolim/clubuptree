@@ -28,7 +28,12 @@ describe('T-015a ActiveClubBootstrap', () => {
     mockReady = true;
     mockUser = { id: USER };
     mockListMyClubs.mockReset();
-    useClubStore.setState({ activeClubId: null, clubs: [], hydrated: false });
+    useClubStore.setState({
+      activeClubId: null,
+      clubs: [],
+      hydrated: false,
+      entryChoiceDone: false,
+    });
   });
 
   it('저장한 클럽을 복원하고 hydrated를 true로 만든다', async () => {
@@ -62,6 +67,23 @@ describe('T-015a ActiveClubBootstrap', () => {
 
     await waitFor(() => expect(useClubStore.getState().activeClubId).toBe(GOLF));
     await expect(keyValueStore.getItem(`clubuptree:activeClubId:${USER}`)).resolves.toBe(GOLF);
+    expect(useClubStore.getState().entryChoiceDone).toBe(true);
+  });
+
+  it('클럽이 2개면 시작 분기에서 고르도록 entryChoiceDone을 켜지 않는다', async () => {
+    mockListMyClubs.mockResolvedValue([
+      { id: GOLF, name: '굿샷', sport: 'golf', role: 'owner', level: 1 },
+      { id: JOKGU, name: '족구', sport: 'jokgu', role: 'member', level: 2 },
+    ]);
+
+    render(
+      <ActiveClubBootstrap>
+        <Text>ok</Text>
+      </ActiveClubBootstrap>,
+    );
+
+    await waitFor(() => expect(useClubStore.getState().hydrated).toBe(true));
+    expect(useClubStore.getState().entryChoiceDone).toBe(false);
   });
 
   it('로그아웃이면 클럽 상태를 비운다', async () => {

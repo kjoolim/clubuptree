@@ -9,6 +9,7 @@ import 'react-native-reanimated';
 import { AccountDeletionGate } from '../src/features/account/AccountDeletionGate';
 import { AccountLinkGate } from '../src/features/account/AccountLinkGate';
 import { ActiveClubBootstrap } from '../src/features/club/ActiveClubBootstrap';
+import { ClubEntryGate } from '../src/features/club/ClubEntryGate';
 import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
 import { AuthProvider } from '../src/lib/auth/AuthContext';
 import '../src/lib/i18n';
@@ -70,6 +71,7 @@ function RootNavigator() {
       <KakaoInAppBanner />
       <AccountLinkGate />
       <AccountDeletionGate />
+      <ClubEntryGate />
       <Stack
         screenOptions={{
           headerShown: false,

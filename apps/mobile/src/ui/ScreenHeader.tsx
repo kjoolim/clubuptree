@@ -6,8 +6,8 @@ import { useTheme } from './theme';
 
 type Props = {
   title: string;
-  /** 왼쪽 버튼: close=✕(목업 JokguInput), back=선 아이콘 chevron(목업 EventDetail) */
-  leading: { kind: 'close' | 'back'; label: string; onPress: () => void };
+  /** 왼쪽 버튼: close=✕(목업 JokguInput), back=선 아이콘 chevron(목업 EventDetail). 없으면 제목만(SCR-005a 시작 진입) */
+  leading?: { kind: 'close' | 'back'; label: string; onPress: () => void } | null;
   /** 오른쪽 버튼: 글자(목업 JokguInput [규칙]) 또는 아이콘(목업 EventDetail 공유, icon이 있으면 label은 읽기 전용) */
   trailing?: { label: string; onPress: () => void; accessibilityLabel?: string; icon?: ReactNode };
   /** 제목 아래 한 줄 (목업 Teams "토요일 정기 모임 · 출석 10명") */
@@ -32,23 +32,27 @@ export function ScreenHeader({ title, leading, trailing, subtitle, aside }: Prop
         borderBottomColor: theme.colors.line,
       }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={leading.label}
-        onPress={leading.onPress}
-        style={{
-          minWidth: theme.size.touchMin,
-          minHeight: theme.size.touchMin,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {leading.kind === 'close' ? (
-          <Text style={{ ...theme.text.title, color: theme.colors.ink }}>✕</Text>
-        ) : (
-          <LineIcon name="chevronLeft" color={theme.colors.ink} />
-        )}
-      </Pressable>
+      {leading ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={leading.label}
+          onPress={leading.onPress}
+          style={{
+            minWidth: theme.size.touchMin,
+            minHeight: theme.size.touchMin,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {leading.kind === 'close' ? (
+            <Text style={{ ...theme.text.title, color: theme.colors.ink }}>✕</Text>
+          ) : (
+            <LineIcon name="chevronLeft" color={theme.colors.ink} />
+          )}
+        </Pressable>
+      ) : (
+        <View style={{ width: theme.space[2] }} />
+      )}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           accessibilityRole="header"

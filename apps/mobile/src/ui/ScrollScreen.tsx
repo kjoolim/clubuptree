@@ -8,9 +8,10 @@ import { useTheme } from "./theme";
 
 type Props = {
   title: string;
-  backLabel: string;
-  /** 앞 화면이 없을 때(새로고침·직접 진입) 갈 곳 */
-  fallbackHref: Href;
+  /** 없으면 뒤로 버튼 숨김 (SCR-005a 시작 진입) */
+  backLabel?: string;
+  /** 앞 화면이 없을 때(새로고침·직접 진입) 갈 곳. backLabel이 있을 때만 씀 */
+  fallbackHref?: Href;
   trailing?: { label: string; onPress: () => void; accessibilityLabel?: string };
   contentContainerStyle?: StyleProp<ViewStyle>;
   /** 스크롤 밖 하단 고정 영역 */
@@ -36,14 +37,18 @@ export function ScrollScreen({
 
   function goBack() {
     if (router.canGoBack()) router.back();
-    else router.replace(fallbackHref);
+    else if (fallbackHref) router.replace(fallbackHref);
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg, paddingTop: insets.top }}>
       <ScreenHeader
         title={title}
-        leading={{ kind: "back", label: backLabel, onPress: goBack }}
+        leading={
+          backLabel
+            ? { kind: "back", label: backLabel, onPress: goBack }
+            : null
+        }
         trailing={trailing}
       />
       <ScrollView

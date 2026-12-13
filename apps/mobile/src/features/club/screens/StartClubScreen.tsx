@@ -21,6 +21,7 @@ export function StartClubScreen() {
   const hydrated = useClubStore((s) => s.hydrated);
   const clubs = useClubStore((s) => s.clubs);
   const activeClubId = useClubStore((s) => s.activeClubId);
+  const entryChoiceDone = useClubStore((s) => s.entryChoiceDone);
 
   if (!hydrated) {
     return (
@@ -37,9 +38,15 @@ export function StartClubScreen() {
     );
   }
 
-  const entry = resolveSignedInEntryHref({ clubCount: clubs.length, activeClubId });
+  const entry = resolveSignedInEntryHref({
+    clubCount: clubs.length,
+    activeClubId,
+    entryChoiceDone,
+  });
   if (entry !== '/start') {
-    return <Redirect href={entry as Href} />;
+    const href =
+      entry === '/club/switch' ? ('/club/switch?from=entry' as Href) : (entry as Href);
+    return <Redirect href={href} />;
   }
 
   return (
