@@ -183,6 +183,8 @@ select ok(
   '경기위원장은 조편성 가능'
 );
 
+-- notifications는 본인 행만 보이므로 전체 건수는 postgres로 센다
+reset role;
 select is(
   (select count(*)::int from notifications
     where key = 'team.revealed'
