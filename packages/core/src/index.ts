@@ -151,3 +151,24 @@ export {
   initialCourseEntries,
 } from './golf/courseEntry.js';
 export type { CourseEntry, CourseEntryError, HoleCheck } from './golf/courseEntry.js';
+export {
+  gradeIndexOf,
+  matchBadmintonGames,
+  partitionsOfFour,
+} from './badminton/matchmaking.js';
+export type {
+  BmConstraint,
+  BmDeferReason,
+  BmDeferReasonCode,
+  BmGameType,
+  BmGender,
+  BmHistory,
+  BmMatchedGame,
+  BmMatchInput,
+  BmMatchResult,
+  BmMatchRules,
+  BmPairCount,
+  BmPlayer,
+  BmQueueEntry,
+  BmQueueMode,
+} from './badminton/matchmaking.js';
