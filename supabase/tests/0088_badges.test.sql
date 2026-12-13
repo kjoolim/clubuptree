@@ -1,7 +1,7 @@
 -- T-051: 배지·칭호 RLS · 지급 · 대표 배지 · 칭호 장착
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(16);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -115,6 +115,7 @@ select ok(
   ),
   'TC-DB-BDG: 첫 경기 → first_match'
 );
+set local role postgres;
 select ok(
   exists (
     select 1 from notifications
@@ -211,13 +212,21 @@ select is(
   'equipped_title_id 저장'
 );
 
--- merge 가드에 user_badges
+-- merge 가드에 user_badges (목록 함수는 authenticated EXECUTE 없음)
+set local role postgres;
 select ok(
   exists (
     select 1 from public.merge_member_composite_key_targets()
     where table_name = 'user_badges' and column_name = 'user_id'
   ),
   '0029 가드: user_badges composite'
+);
+select ok(
+  exists (
+    select 1 from public.merge_member_reference_targets()
+    where table_name = 'user_badges' and column_name = 'user_id'
+  ),
+  'merge 목록에 user_badges.user_id'
 );
 
 select * from finish();

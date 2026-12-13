@@ -787,7 +787,7 @@ grant execute on function public.set_featured_badges(uuid, uuid[]) to authentica
 grant execute on function public.equip_title(uuid, uuid) to authenticated;
 
 -- ══════════════════════════════════════════════════════════════
--- 7. merge 가드: user_badges
+-- 7. merge 가드: user_badges (0084 목록 + user_badges)
 -- ══════════════════════════════════════════════════════════════
 
 create or replace function public.merge_member_reference_targets()
@@ -798,34 +798,56 @@ as $$
   values
     ('club_members', 'user_id'),
     ('club_members', 'removed_by'),
-    ('clubs', 'created_by'),
+    ('invites', 'created_by'),
     ('term_officers', 'user_id'),
+    ('home_layouts', 'published_by'),
+    ('audit_logs', 'actor_id'),
+    ('clubs', 'created_by'),
+    ('club_settings', 'payer_user_id'),
+    ('roster_links', 'placeholder_id'),
+    ('roster_links', 'created_by'),
+    ('roster_links', 'claimed_by'),
     ('member_private', 'user_id'),
+    ('member_private', 'updated_by'),
+    ('profiles', 'merged_into'),
+    ('events', 'created_by'),
     ('event_facilitators', 'user_id'),
     ('event_rsvps', 'user_id'),
     ('attendance', 'user_id'),
     ('attendance', 'checked_by'),
     ('no_shows', 'user_id'),
+    ('notices', 'created_by'),
     ('notice_reads', 'user_id'),
-    ('notifications', 'user_id'),
-    ('notification_prefs', 'user_id'),
     ('push_tokens', 'user_id'),
+    ('notification_prefs', 'user_id'),
+    ('notifications', 'user_id'),
+    ('dues_items', 'created_by'),
     ('dues_payments', 'user_id'),
-    ('profiles', 'merged_into'),
+    ('dues_payments', 'marked_by'),
+    ('sponsorships', 'sponsor_user_id'),
+    ('sponsorships', 'recorded_by'),
+    ('team_sheets', 'created_by'),
+    ('team_sheets', 'updated_by'),
     ('team_slots', 'user_id'),
+    ('matches', 'entered_by'),
     ('match_participants', 'user_id'),
     ('match_confirmations', 'user_id'),
-    ('matches', 'entered_by'),
+    ('match_disputes', 'opened_by'),
+    ('match_disputes', 'resolved_by'),
     ('player_ratings', 'user_id'),
-    ('rating_events', 'user_id'),
     ('golf_scores', 'user_id'),
+    ('saved_group_constraints', 'created_by'),
+    ('handicap_policies', 'updated_by'),
     ('member_fixed_handicaps', 'user_id'),
     ('member_fixed_handicaps', 'set_by'),
     ('handicap_snapshots', 'user_id'),
+    ('handicap_snapshots', 'overridden_by'),
     ('award_grants', 'user_id'),
     ('award_grants', 'granted_by'),
-    ('sponsorships', 'member_id'),
-    ('sponsorships', 'created_by'),
+    ('event_series', 'created_by'),
+    ('golf_venues', 'created_by'),
+    ('golf_venue_courses', 'created_by'),
+    ('golf_course_suggestions', 'created_by'),
     ('account_deletions', 'user_id'),
     ('account_export_events', 'user_id'),
     ('member_grades', 'user_id'),
@@ -843,6 +865,7 @@ $$;
 
 revoke execute on function public.merge_member_reference_targets() from public, anon, authenticated;
 
+-- UNIQUE(club_id, user_id, rule_key, ref_id) → composite-key 목록 필수 (TC-DB 0029 가드)
 create or replace function public.merge_member_composite_key_targets()
 returns table(table_name text, column_name text)
 language sql
@@ -875,6 +898,7 @@ as $$
 $$;
 revoke execute on function public.merge_member_composite_key_targets() from public, anon, authenticated;
 
+-- merge: xp_events unique 충돌 처리
 create or replace function public.merge_member_references(
   p_from uuid,
   p_to uuid
@@ -907,6 +931,35 @@ begin
       where f.user_id = p_from and not exists (
         select 1 from public.member_private t where t.club_id = f.club_id and t.user_id = p_to);
       delete from public.member_private where user_id = p_from;
+    elsif r.table_name = 'member_fixed_handicaps' and r.column_name = 'user_id' then
+      update public.member_fixed_handicaps f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.member_fixed_handicaps t where t.club_id = f.club_id and t.user_id = p_to);
+      delete from public.member_fixed_handicaps where user_id = p_from;
+    elsif r.table_name = 'member_grades' and r.column_name = 'user_id' then
+      update public.member_grades f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.member_grades t where t.club_id = f.club_id and t.user_id = p_to);
+      delete from public.member_grades where user_id = p_from;
+    elsif r.table_name = 'session_players' and r.column_name = 'user_id' then
+      update public.session_players f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.session_players t where t.session_id = f.session_id and t.user_id = p_to);
+      delete from public.session_players where user_id = p_from;
+    elsif r.table_name = 'handicap_snapshots' and r.column_name = 'user_id' then
+      update public.handicap_snapshots f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.handicap_snapshots t where t.event_id = f.event_id and t.user_id = p_to);
+      delete from public.handicap_snapshots where user_id = p_from;
+    elsif r.table_name = 'award_grants' and r.column_name = 'user_id' then
+      update public.award_grants f set user_id = p_to
+      where f.user_id = p_from and not exists (
+        select 1 from public.award_grants t
+        where t.event_id is not distinct from f.event_id
+          and t.award_type_id = f.award_type_id
+          and t.user_id = p_to
+          and t.status = 'granted');
+      delete from public.award_grants where user_id = p_from;
     elsif r.table_name = 'event_facilitators' and r.column_name = 'user_id' then
       update public.event_facilitators f set user_id = p_to
       where f.user_id = p_from and not exists (
@@ -937,6 +990,17 @@ begin
         and exists (select 1 from public.notification_prefs t where t.user_id = p_to);
       update public.notification_prefs set user_id = p_to where user_id = p_from;
     elsif r.table_name = 'dues_payments' and r.column_name = 'user_id' then
+      update public.dues_payments t
+      set paid = (t.paid or f.paid),
+          paid_at = case
+            when (t.paid or f.paid) and not (t.paid and f.paid) then
+              case when f.paid then f.paid_at else t.paid_at end
+            when t.paid and f.paid then coalesce(t.paid_at, f.paid_at)
+            else null end,
+          memo = case when f.paid and not t.paid then f.memo when t.paid then t.memo else coalesce(t.memo, f.memo) end,
+          marked_by = case when f.paid and not t.paid then f.marked_by when t.paid then t.marked_by else coalesce(t.marked_by, f.marked_by) end
+      from public.dues_payments f
+      where f.user_id = p_from and t.user_id = p_to and t.item_id = f.item_id;
       delete from public.dues_payments f using public.dues_payments t
       where f.user_id = p_from and t.user_id = p_to and t.item_id = f.item_id;
       update public.dues_payments set user_id = p_to where user_id = p_from;
@@ -972,7 +1036,6 @@ begin
         );
       update public.xp_events set user_id = p_to where user_id = p_from;
     elsif r.table_name = 'user_badges' and r.column_name = 'user_id' then
-      -- 같은 badge는 to 쪽 유지. featured는 이후 ≤3으로 정리
       delete from public.user_badges f
       where f.user_id = p_from
         and exists (
@@ -1016,6 +1079,8 @@ begin
     end if;
   end loop;
 
+
+  -- 배열 열: user_ids / team1 / team2 원소 치환 (TC-DB-BM-09)
   update public.session_queue
   set user_ids = public._bm_uuid_array_replace(user_ids, p_from, p_to)
   where p_from = any (user_ids);
@@ -1032,6 +1097,9 @@ begin
   where id = p_from;
 end;
 $$;
+
+
+
 
 revoke execute on function public.merge_member_references(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.merge_member_references(uuid, uuid) to service_role;
