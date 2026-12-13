@@ -18,13 +18,18 @@ let mockParams: { email?: string } = {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
   useLocalSearchParams: () => mockParams,
+  Redirect: () => null,
 }));
 
 jest.mock('../../../lib/auth/AuthContext', () => ({
   useAuth: () => ({
+    ready: true,
+    session: null,
+    needsProfileSetup: false,
     signInWithOAuth: mockSignInWithOAuth,
     requestEmailOtp: mockRequestEmailOtp,
     verifyEmailOtp: mockVerifyEmailOtp,
+    consumeReturnTo: (fallback: string) => fallback,
     authProviders: mockProviders,
   }),
 }));
