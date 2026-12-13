@@ -487,6 +487,10 @@
     "push-dispatch": {
       "verify_jwt": false
     },
+    // session-dispatch: 앱 JWT 또는 Vault SESSION_DISPATCH_SECRET(cron). gateway JWT 검증은 cron을 막음.
+    "session-dispatch": {
+      "verify_jwt": false
+    },
     "kakao-oidc": {
       "verify_jwt": false
     },

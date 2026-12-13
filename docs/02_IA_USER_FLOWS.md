@@ -536,6 +536,10 @@ flowchart TD
 | `dues.reminder` | 미납 리마인드 | 미납자 | SCR-409 | ON |
 | `storage.threshold` | 80·95·100% | 운영진 | SCR-422 | ON |
 | `billing.failed` | 결제 실패 | 결제자 | SCR-423 | ON |
+| `bm.called` | 코트 배정·호출 | 게임 4명 | SCR-610 (`/session/{id}`) | ON |
+| `bm.recall` | 호출 후 n분 미입장 재알림 | 게임 4명 | SCR-610 | ON |
+| `bm.overtime` | 경기 시간 초과("끝났나요?") | 게임 4명 | SCR-611 (`/session/{id}/game/{gameId}`) | ON |
+| `bm.edited` | 점수·방식 수정 | 편집자 제외 참가자 | SCR-611 | ON |
 
 - 방해금지 시간(기본 22:00~08:00)에는 모아서 아침에 발송. 단, 그날 일정 관련 알림은 예외 설정 가능
 - 같은 종류 알림이 짧은 시간에 여러 건이면 묶어서 1건으로 ("확인 요청 3건")

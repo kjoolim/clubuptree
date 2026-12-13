@@ -113,14 +113,14 @@
 | `enqueue` | session_id, mode, user_ids[], game_type? | queue_id | 허용 queue_modes만. 체크인(in)만. `state_version`++ 후 앱→`session-dispatch` | I05 |
 | `leave_queue` | queue_id | void | 본인(포함)·운영진. 미매칭만 | I05 |
 | `court_start` | game_id, format? | void | called→playing. 참여자(체크인)·운영진·키오스크 | I08 |
-| `update_score` | game_id, scores, format? | void | 참여자(체크인 중) 또는 운영진. 첫 점수 후 format은 pending→상대 확인 | I09 |
-| `confirm_format_change` | game_id | void | pending 요청자의 상대팀 1명(또는 운영진) | I09 |
+| `update_score` | game_id, scores, format? | void | 참여자(체크인 중) 또는 운영진. 첫 점수 후 format은 pending→상대 확인. 점수 변경 시 `bm.edited`(편집자 제외, 3분 묶음) | I09 |
+| `confirm_format_change` | game_id | void | pending 요청자의 상대팀 1명(또는 운영진). 확정 시 `bm.edited` | I09 |
 | `court_finish` | game_id, scores | void | playing→finished, 코트 비움, games/consecutive++, `state_version`++. 앱→`session-dispatch` | I08 |
 | `clear_court` | game_id | void | called/playing→void. 운영진·키오스크·다음 순서. 앱→`session-dispatch` | I08 |
 | `admin_block_court` / `admin_reorder` / `admin_swap_player` / `admin_revert` | … | void | 운영진 수동 | I10 |
-| `edit_locked_game` | game_id, scores, reason | void | 잠금 후 운영진. reason 필수 | I09 |
+| `edit_locked_game` | game_id, scores, reason | void | 잠금 후 운영진. reason 필수. 참가자에게 `bm.edited` | I09 |
 | `apply_session_dispatch` | session_id, games jsonb, state_version | {created,assigned,discarded?} | **service_role 전용**. advisory lock. 버전 불일치·선수 중복이면 후보 버림 → 게임 생성·코트 배정·`bm.called` | I06·I07 |
-| `process_session_timeouts` | session_id | {recalled} | service_role. 호출 초과 void·게임 초과 알림 | I07·I08 |
+| `process_session_timeouts` | session_id | {recalled,reminded} | service_role. 호출 n분→`bm.recall` 재알림 → 한 번 더 n분→void(`recalled`). playing 초과→`bm.overtime` 1회 | I07·I08 |
 | pg_cron `tick_play_sessions` (30초) | – | int | 시간 초과·자동 닫힘 후, 대기 큐 남은 세션만 Vault로 `session-dispatch` 호출 | I03·I07·I08 |
 
 ### 2.2 일정·참석·출석

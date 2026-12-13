@@ -32,6 +32,10 @@ const TOGGLE_KEYS = [
   'notice.created',
   'match.confirm_request',
   'dues.reminder',
+  'bm.called',
+  'bm.recall',
+  'bm.overtime',
+  'bm.edited',
 ] as const;
 
 export function NotificationSettingsScreen() {

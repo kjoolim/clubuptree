@@ -8,6 +8,8 @@ import {
 import { importWebPushVapidKeys } from './vapid_keys.ts';
 
 export type WebPushPayload = {
+  title: string;
+  body: string;
   title_key: string;
   body_key: string;
   params: Record<string, unknown>;

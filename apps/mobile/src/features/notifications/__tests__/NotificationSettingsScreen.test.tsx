@@ -70,4 +70,13 @@ describe('SCR-508 알림 켜기 진입점', () => {
     expect(getByRole('button', { name: 'install.kakao.open' })).toBeTruthy();
     expect(queryByRole('switch', { name: 'notifications.settings.push' })).toBeNull();
   });
+
+  it('배드민턴 호출·재알림·초과·수정 알림 토글을 보여준다', async () => {
+    mockGetBrowserContext.mockReturnValue({ kakaoInApp: false, ios: false, standalone: true });
+    const { getByRole } = await renderScreen();
+    expect(getByRole('switch', { name: 'notifications.keys.bm.called' })).toBeTruthy();
+    expect(getByRole('switch', { name: 'notifications.keys.bm.recall' })).toBeTruthy();
+    expect(getByRole('switch', { name: 'notifications.keys.bm.overtime' })).toBeTruthy();
+    expect(getByRole('switch', { name: 'notifications.keys.bm.edited' })).toBeTruthy();
+  });
 });

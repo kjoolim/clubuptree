@@ -1093,6 +1093,8 @@ create table session_games (
   winner      smallint check (winner in (1,2)),
   source      text not null check (source in ('auto','pair','four','manual')),
   called_at   timestamptz, started_at timestamptz, finished_at timestamptz,
+  recall_notified_at timestamptz,          -- FR-I07: call_timeout 후 bm.recall 1회. 한 번 더 초과 시 void
+  overtime_notified_at timestamptz,        -- FR-I08: game_overtime 후 bm.overtime 1회
   pending_format jsonb,                    -- 첫 점수 후 방식 변경 대기(상대 1명 확인, FR-I09)
   pending_format_by uuid references profiles,
   updated_by  uuid references profiles,
@@ -1116,6 +1118,7 @@ create table session_game_edits (          -- 점수·방식 변경 이력 (FR-I
 - **매칭은 core 한 곳, 배정·잠금은 DB 한 곳** (AGENTS 2-3: 매칭 공식을 SQL에 다시 쓰지 않는다)
   - Edge `session-dispatch`: 게임판 상태(큐·선수·이력·규칙·`state_version`)를 읽어 core `badminton/matchmaking.ts`(시드 고정)로 게임 후보를 만들고 → RPC `apply_session_dispatch(session_id, games jsonb, state_version)`를 호출한다
   - `apply_session_dispatch`(service role 전용, advisory lock): `state_version`이 달라졌거나 선수가 이미 다른 게임에 있으면 그 후보는 버린다(경합 안전) → 게임 생성 → 빈 코트 배정 → 호출 알림(`bm.called`). 코트 배정·시간 초과 처리는 SQL이 한다(계산 공식이 아니라 상태 전이)
+  - `process_session_timeouts`: 호출 n분→`bm.recall` → 한 번 더 n분→void; playing 초과→`bm.overtime` 1회. 점수·방식 수정 RPC는 편집자 제외 `bm.edited`(3분 묶음)
   - 트리거: 앱이 enqueue·court_finish·clear_court·check_out 성공 후 `session-dispatch` 호출(실패해도 쓰기 RPC는 이미 성공 — 흐름 비차단), pg_cron 30초 `tick_play_sessions`가 시간 초과 처리 후 대기 큐가 남은 세션만 `net.http_post`로 `session-dispatch` 호출(Vault URL·bearer, push-dispatch와 같은 방식)
 - Realtime: private 채널 `session:{id}:board`(클럽 회원 select·insert) + `play_sessions`/`session_players`/`session_queue`/`session_games` postgres_changes
 - 수정 권한: 게임판 open && 요청자가 그 게임 참여자 && session_players.state <> 'out' → 허용. 아니면 운영진만, 잠금 후엔 reason 필수. 첫 점수 후 방식 변경은 `pending_format` + 상대 1명 `confirm_format_change`
