@@ -55,7 +55,7 @@ describe("tallyBylawVote (T-065, TC-DB-BY-02·03)", () => {
     expect(r.passed).toBe(false);
   });
 
-  it("동률은 의결 기준을 넘지 못하면 부결이다", () => {
+  it("찬성 비율이 의결 기준과 같으면 가결이다", () => {
     const r = tallyBylawVote({
       memberCount: 4,
       yesCount: 1,

@@ -113,7 +113,11 @@ export function BylawsEditScreen() {
 
   if (!isAdmin) {
     return (
-      <ScrollScreen title={t("bylaws.edit.title")} backLabel={t("me.back")} fallbackHref={"/bylaws" as Href}>
+      <ScrollScreen
+        title={t("bylaws.edit.title")}
+        backLabel={t("me.back")}
+        fallbackHref={"/bylaws" as Href}
+      >
         <Banner tone="warning" message={t("bylaws.edit.forbidden")} />
       </ScrollScreen>
     );
@@ -223,7 +227,12 @@ export function BylawsEditScreen() {
               value={a.body}
               onChangeText={(v) => update(i, { body: v })}
               multiline
-              style={{ ...theme.text.body, color: theme.colors.ink, minHeight: 72, textAlignVertical: "top" }}
+              style={{
+                ...theme.text.body,
+                color: theme.colors.ink,
+                minHeight: 72,
+                textAlignVertical: "top",
+              }}
             />
             <Pressable
               accessibilityRole="button"

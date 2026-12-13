@@ -250,14 +250,8 @@ export function ClubSettingsScreen() {
         {choiceRow("invite_policy")}
         {choiceRow("require_real_name")}
         {choiceRow("require_bylaw_consent")}
-        <MenuRow
-          title={t("club.settings.bylawVote")}
-          onPress={go("/bylaws/vote/new")}
-        />
-        <MenuRow
-          title={t("club.settings.bylawConsent")}
-          onPress={go("/bylaws/consent")}
-        />
+        <MenuRow title={t("club.settings.bylawVote")} onPress={go("/bylaws/vote/new")} />
+        <MenuRow title={t("club.settings.bylawConsent")} onPress={go("/bylaws/consent")} />
         <MenuRow
           title={t("club.settings.visibility")}
           value={s ? t(`club.settings.visibilityValue.${s.visibility}`) : undefined}
