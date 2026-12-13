@@ -31,6 +31,10 @@ jest.mock("../settingsApi", () => ({
   updateClubSettings: (...args: unknown[]) => mockUpdate(...args),
 }));
 
+jest.mock("../membersApi", () => ({
+  listClubMembers: () => Promise.resolve([]),
+}));
+
 jest.mock("../api", () => ({
   ...jest.requireActual("../api"),
   getGolfStartDefaults: () =>
@@ -76,6 +80,8 @@ const settings: ClubSettingsOverview["settings"] = {
   readonly_share: "cards",
   auto_confirm_hours: 48,
   team_making_policy: "admins_only",
+  group_reveal_default: "on_finalize",
+  group_makers: [],
   jokgu_players: 4,
   jokgu_sets_to_win: 2,
   jokgu_points_per_set: 15,
@@ -201,7 +207,8 @@ describe("SCR-424 ClubSettingsScreen (T-007b)", () => {
     expect(
       await screen.findByRole("button", { name: "세트 규칙, 15점 · 2세트 먼저, 준비 중" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "편 짤 수 있는 사람, 운영진만" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "조편성 권한, 운영진만" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "조 공개 기본, 확정하면 바로" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^핸디캡 규칙/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^골프 티오프/ })).toBeNull();
   });

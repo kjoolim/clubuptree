@@ -72,52 +72,64 @@ insert into event_facilitators(event_id, user_id)
 select id, 'a0000000-0000-4000-8000-000000000003'
 from tmp_ev where title = '정모A';
 
--- 정책 admins_only (기본)
+-- 권한: 운영진 + 경기위원장 + group_makers (team_making_policy·event_facilitators는 부여하지 않음)
 select test_as_user('a0000000-0000-4000-8000-000000000001');
-select ok(public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM admin admins_only');
+select ok(public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM admin');
 
 select test_as_user('a0000000-0000-4000-8000-000000000002');
-select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM fac admins_only 거부');
+select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM 상시 진행자 거부');
 
 select test_as_user('a0000000-0000-4000-8000-000000000003');
-select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM 진행자 admins_only 거부');
+select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM 일정 진행자 거부');
 
 select test_as_user('a0000000-0000-4000-8000-000000000004');
-select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM mem admins_only 거부');
+select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM mem 거부');
 
 select test_as_user('a0000000-0000-4000-8000-000000000005');
 select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'TC-DB-TEAM outsider 거부');
 
--- admins_and_facilitators
 set local role postgres;
-update club_settings set team_making_policy = 'admins_and_facilitators'
-where club_id = (select id from tmp_club);
+update club_members set match_chair = true
+where club_id = (select id from tmp_club)
+  and user_id = 'a0000000-0000-4000-8000-000000000004';
 
-select test_as_user('a0000000-0000-4000-8000-000000000001');
-select ok(public.can_make_teams((select id from tmp_ev where title='정모A')), 'admin facilitators');
+select test_as_user('a0000000-0000-4000-8000-000000000004');
+select ok(public.can_make_teams((select id from tmp_ev where title='정모A')), '경기위원장 허용');
+select ok(public.can_make_teams((select id from tmp_ev where title='정모B')), '경기위원장은 클럽 단위');
+
+set local role postgres;
+update club_members set match_chair = false
+where club_id = (select id from tmp_club)
+  and user_id = 'a0000000-0000-4000-8000-000000000004';
+update club_settings set group_makers = array['a0000000-0000-4000-8000-000000000002'::uuid]
+where club_id = (select id from tmp_club);
 
 select test_as_user('a0000000-0000-4000-8000-000000000002');
-select ok(public.can_make_teams((select id from tmp_ev where title='정모A')), '상시 fac facilitators');
-
-select test_as_user('a0000000-0000-4000-8000-000000000003');
-select ok(public.can_make_teams((select id from tmp_ev where title='정모A')), '일정 진행자 facilitators');
-
-select test_as_user('a0000000-0000-4000-8000-000000000003');
-select ok(not public.can_make_teams((select id from tmp_ev where title='정모B')), 'TC-DB-TEAM-16 다른 일정 거부');
+select ok(public.can_make_teams((select id from tmp_ev where title='정모A')), 'group_makers 허용');
+select ok(public.can_make_teams((select id from tmp_ev where title='정모B')), 'group_makers는 클럽 단위');
 
 select test_as_user('a0000000-0000-4000-8000-000000000004');
-select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'mem facilitators 거부');
-
--- all_members
-set local role postgres;
-update club_settings set team_making_policy = 'all_members'
-where club_id = (select id from tmp_club);
-
-select test_as_user('a0000000-0000-4000-8000-000000000004');
-select ok(public.can_make_teams((select id from tmp_ev where title='정모A')), 'mem all_members');
+select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), '지정 밖 회원 거부');
 
 select test_as_user('a0000000-0000-4000-8000-000000000005');
-select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'outsider all_members 거부');
+select ok(not public.can_make_teams((select id from tmp_ev where title='정모A')), 'outsider group_makers 거부');
+
+select test_as_user('a0000000-0000-4000-8000-000000000003');
+select throws_ok(
+  format(
+    $q$select public.save_team_sheet(jsonb_build_object(
+      'event_id', %L::uuid,
+      'kind', 'jokgu_teams',
+      'mode', 'manual',
+      'team_count', 2,
+      'slots', '[]'::jsonb
+    ))$q$,
+    (select id from tmp_ev where title='정모A')
+  ),
+  'P0001',
+  'FORBIDDEN',
+  '권한 없는 회원 save FORBIDDEN'
+);
 
 -- save_team_sheet + CONFLICT_VERSION
 select test_as_user('a0000000-0000-4000-8000-000000000001');

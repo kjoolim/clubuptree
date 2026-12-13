@@ -78,11 +78,14 @@ select is(
 );
 select is(
   public.get_event_detail('e5555555-5555-4555-8555-555555555555')->>'team_sheet_status',
-  'editing', '편성 중'
+  null, '편성 중은 회원에게 숨김'
 );
 reset role;
 
-update team_sheets set status = 'final', updated_at = now() + interval '1 minute'
+update team_sheets
+set status = 'final',
+    revealed_at = now(),
+    updated_at = now() + interval '1 minute'
 where event_id = 'e5555555-5555-4555-8555-555555555555';
 
 select test_as_user('d4444444-4444-4444-8444-444444444444');

@@ -82,6 +82,16 @@ jest.mock('../../club/api', () => ({
   getGolfStartDefaults: (...args: unknown[]) => mockStartDefaults(...args),
 }));
 
+jest.mock('../../club/settingsApi', () => ({
+  getClubSettingsOverview: () =>
+    Promise.resolve({
+      settings: { group_reveal_default: 'on_finalize', group_makers: [] },
+      club: { name: '위시티 굿샷', sport: 'golf', region: '화성시' },
+      termName: null,
+      titleCount: 0,
+    }),
+}));
+
 jest.mock('../../../lib/platform/shareImage', () => ({
   canRenderCardImage: false,
   shareCardImage: jest.fn(),
@@ -205,6 +215,8 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     // 1조 (12+8+20)/3=13.3, 2조 (18+15)/2=16.5 → 차 3.2
     expect(screen.getByText('평균 핸디 13.3 · 3명')).toBeTruthy();
     expect(screen.getByText('조 평균 핸디 차 3.2 · 조금 기울었어요')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '바로 공개' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '조편성 확정' })).toBeTruthy();
   });
 
   it('티타임을 간격으로 채우고, 확정하면 조별 티타임(UTC)·코스를 저장한 뒤 공유 버튼이 나온다', async () => {
@@ -229,7 +241,9 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     await fireEvent.changeText(screen.getByLabelText('2조 시작 코스'), ' 10번 홀 ');
     await press('조편성 확정');
 
-    await waitFor(() => expect(mockFinalize).toHaveBeenCalledWith(SHEET));
+    await waitFor(() =>
+      expect(mockFinalize).toHaveBeenCalledWith(SHEET, { mode: 'on_finalize', at: undefined }),
+    );
     expect(mockSave.mock.calls[0][0]).toMatchObject({
       event_id: EVENT,
       kind: 'golf_groups',

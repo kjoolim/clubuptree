@@ -121,14 +121,19 @@ select lives_ok(
 
 select is(
   (select count(*)::int from jsonb_array_elements(public.list_event_players((select event_id from tmp_event)))),
-  1,
-  '출석 확정 후 편짜기 인원은 attendance 1명'
+  2,
+  '출석 확정 후 편짜기 인원은 going∪attendance 2명'
 );
 
-select is(
-  public.list_event_players((select event_id from tmp_event))->0->>'user_id',
-  'd4444444-4444-4444-8444-444444444444',
-  '출석 확정 후 편짜기 인원은 명부'
+select ok(
+  (
+    select array_agg(e->>'user_id' order by e->>'user_id')
+    from jsonb_array_elements(public.list_event_players((select event_id from tmp_event))) e
+  ) = array[
+    'b2222222-2222-4222-8222-222222222222',
+    'd4444444-4444-4444-8444-444444444444'
+  ],
+  '출석 확정 후 편짜기 인원은 민수(going)+명부(attendance)'
 );
 
 -- 클럽 밖 사용자는 출석 확정 거부
@@ -145,9 +150,11 @@ select throws_ok(
 
 -- 출석 기준 핸디 (명부만, 레이팅 없음 → provisional)
 select results_eq(
-  $$select user_id, provisional from public.list_group_handicaps((select event_id from tmp_event))$$,
-  $$values ('d4444444-4444-4444-8444-444444444444'::uuid, true)$$,
-  '출석 확정 후 list_group_handicaps는 출석자만'
+  $$select user_id, provisional from public.list_group_handicaps((select event_id from tmp_event)) order by user_id$$,
+  $$values
+    ('b2222222-2222-4222-8222-222222222222'::uuid, true),
+    ('d4444444-4444-4444-8444-444444444444'::uuid, true)$$,
+  '출석 확정 후 list_group_handicaps는 going∪attendance'
 );
 
 select * from finish();
