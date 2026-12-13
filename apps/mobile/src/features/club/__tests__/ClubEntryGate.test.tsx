@@ -1,6 +1,6 @@
 import { render, waitFor } from '@testing-library/react-native';
 
-import { ClubEntryGate } from '../ClubEntryGate';
+import { ClubEntryGate, shouldForceClubSwitch } from '../ClubEntryGate';
 import { useClubStore } from '../clubStore';
 
 const mockReplace = jest.fn();
@@ -38,11 +38,26 @@ describe('ClubEntryGate (SCR-005a)', () => {
     });
   });
 
+  it('홈·탭만 강제 선택 대상이다', () => {
+    expect(shouldForceClubSwitch('/home')).toBe(true);
+    expect(shouldForceClubSwitch('/club')).toBe(true);
+    expect(shouldForceClubSwitch('/club/new')).toBe(false);
+    expect(shouldForceClubSwitch('/club/switch')).toBe(false);
+    expect(shouldForceClubSwitch('/club/settings')).toBe(false);
+  });
+
   it('클럽 2개·미선택이면 홈에서 선택 화면으로 보낸다', async () => {
     render(<ClubEntryGate />);
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith('/club/switch?from=entry'),
     );
+  });
+
+  it('/club/new 는 가로채지 않는다', async () => {
+    mockPath = '/club/new';
+    render(<ClubEntryGate />);
+    await waitFor(() => expect(useClubStore.getState().hydrated).toBe(true));
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('이미 골랐으면 보내지 않는다', async () => {

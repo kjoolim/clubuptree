@@ -4,16 +4,21 @@ import { useEffect } from 'react';
 import { isClubSwitchBypassPath } from './resolveSignedInEntryHref';
 import { useClubStore } from './clubStore';
 
-const AUTH_PATHS = ['/login', '/onboarding', '/setup-profile', '/account-link', '/auth'];
-
-function isAuthOrSetupPath(pathname: string): boolean {
-  return AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+/**
+ * 앱 본체(홈·하단 탭)로 들어왔을 때만 클럽 선택을 강제한다.
+ * /club/new·설정·초대 등 의도된 경로는 가로채지 않는다 (SCR-005a).
+ */
+export function shouldForceClubSwitch(pathname: string): boolean {
+  const p = pathname.replace(/\/$/, '') || '/';
+  if (p === '/' || p === '/home') return true;
+  if (p === '/record' || p === '/rank' || p === '/club' || p === '/me') return true;
+  if (p.startsWith('/(tabs)')) return true;
+  return false;
 }
 
 /**
- * SCR-005a: JS 세션을 새로 열었을 때(새로고침·딥링크 제외) 클럽이 2개 이상이면
- * 홈 등 다른 경로로 바로 들어와도 클럽 선택으로 보낸다.
- * 같은 세션에서 이미 골랐거나(entryChoiceDone) 초대·일정·알림이면 묻지 않는다.
+ * SCR-005a: JS 세션을 새로 열었을 때 클럽이 2개 이상이면 홈/탭으로 바로 들어온 경우
+ * 클럽 선택으로 보낸다. 같은 세션에서 이미 골랐거나 딥링크면 묻지 않는다.
  */
 export function ClubEntryGate() {
   const pathname = usePathname();
@@ -26,13 +31,12 @@ export function ClubEntryGate() {
   useEffect(() => {
     if (!hydrated || clubCount < 2 || entryChoiceDone) return;
 
-    if (pathname.startsWith('/club/switch')) return;
-    if (isAuthOrSetupPath(pathname)) return;
-
     if (isClubSwitchBypassPath(pathname)) {
       setEntryChoiceDone(true);
       return;
     }
+
+    if (!shouldForceClubSwitch(pathname)) return;
 
     router.replace('/club/switch?from=entry' as Href);
   }, [
