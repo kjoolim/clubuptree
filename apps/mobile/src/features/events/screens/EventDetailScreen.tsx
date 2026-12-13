@@ -18,6 +18,7 @@ import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
 import { useClubStore } from '../../club/clubStore';
 import { useAppOutbox } from '../../sync/appOutbox';
+import { getOpenSessionForEvent } from '../../session/api';
 import { canMakeTeams } from '../../teams/api';
 import { cancelEvent, listScopeEvents, type ScopeEvent } from '../api';
 import { ScopeSheet, type SheetScope } from '../components/ScopeSheet';
@@ -60,6 +61,8 @@ export function EventDetailScreen() {
   const [expanded, setExpanded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
+  /** 배드민턴 열린 게임판 (SCR-610·612, T-133) */
+  const [sessionId, setSessionId] = useState<string | null>(null);
   // FR-A32 일정 취소 (SCR-403a 취소 범위)
   const [cancelAsk, setCancelAsk] = useState(false);
   const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
@@ -67,7 +70,13 @@ export function EventDetailScreen() {
   const reload = useCallback(async () => {
     if (!id) return;
     setDetail(await getEventDetail(id));
-  }, [id]);
+    if (sport === 'badminton') {
+      const open = await getOpenSessionForEvent(id);
+      setSessionId(open?.id ?? null);
+    } else {
+      setSessionId(null);
+    }
+  }, [id, sport]);
 
   useEffect(() => {
     void reload().catch(() => setError(true));
@@ -388,7 +397,24 @@ export function EventDetailScreen() {
                 ? t('events.detail.facilitatorMany', { name: facilitator.name, count: detail.facilitators.length - 1 })
                 : t('events.detail.facilitator', { name: facilitator.name })
               : t('events.detail.noFacilitator'),
-            { trailing: pairing ? link(t(pairing.labelKey), () => go(`/${pairing.path}`)) : null },
+            {
+              trailing: (() => {
+                if (sport === 'badminton' && !cancelled) {
+                  if (sessionId) {
+                    return link(t('events.detail.sessionOpen'), () =>
+                      router.push(`/session/${sessionId}` as Href),
+                    );
+                  }
+                  if (isAdmin) {
+                    return link(t('events.detail.sessionCreate'), () =>
+                      router.push(`/session/new?eventId=${ev.id}` as Href),
+                    );
+                  }
+                  return null;
+                }
+                return pairing ? link(t(pairing.labelKey), () => go(`/${pairing.path}`)) : null;
+              })(),
+            },
           )}
         </View>
 

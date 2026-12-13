@@ -51,7 +51,7 @@ export function pairingAction(input: {
   canPair: boolean;
   sheetStatus: 'editing' | 'final' | null;
 }): { labelKey: string; path: 'groups' | 'teams' } | null {
-  if (!input.sport) return null;
+  if (!input.sport || input.sport === 'badminton') return null;
   const golf = input.sport === 'golf';
   if (input.canPair) {
     return golf
