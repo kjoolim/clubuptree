@@ -259,7 +259,8 @@ test('FLOW-21 체크인8·매칭2·코트·수정 권한', async ({ page }) => {
   await expect(page.getByRole('button', { name: '1팀 점수 더하기' })).toBeEnabled();
   await page.getByRole('button', { name: '1팀 점수 더하기' }).click();
   await expect(page.getByText('점수 수정 사유')).toBeVisible({ timeout: 10000 });
-  await page.getByLabel('수정 사유').fill('점수 입력 실');
+  // 부모 div aria-label="점수 수정 사유"와 겹치지 않게 textbox role로 지정
+  await page.getByRole('textbox', { name: '수정 사유' }).fill('점수 입력 실');
   await page.getByRole('button', { name: '수정 저장' }).click();
   await expect(page.getByText('점수 수정 사유')).toHaveCount(0, { timeout: 10000 });
 });
