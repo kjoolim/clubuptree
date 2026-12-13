@@ -60,8 +60,9 @@ test('SCR-612·610 게임판 열기·보드', async ({ page }) => {
   }
 
   await expect(page.getByRole('heading', { name: '게임판 열기' })).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText(eventTitle)).toBeVisible();
-  await expect(page.getByText(/25점 1게임/)).toBeVisible();
+  // 일정 제목은 헤더·본문에 둘 다 있을 수 있어 first() (strict mode)
+  await expect(page.getByText(eventTitle).first()).toBeVisible();
+  await expect(page.getByText(/25점 1게임/).first()).toBeVisible();
   await expect(page.getByText(/25점 1게임 · 25점/)).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   await captureWithMockup(page, {
