@@ -11,7 +11,7 @@ import {
   type LeaderboardMetric,
   type LeaderboardRow,
 } from "../../rank/api";
-import { formatDelta, formatScore } from "../../rank/rankView";
+import { formatDelta, formatScore, type DeltaTone } from "../../rank/rankView";
 
 type Props = {
   clubId: string;
@@ -21,7 +21,7 @@ type Props = {
 type StatsView = {
   leftLabel: string;
   leftValue: string;
-  leftMeta?: { text: string; tone: "success" | "muted" };
+  leftMeta?: { text: string; tone: DeltaTone };
   rightLabel: string;
   rightValue: string;
   rightMeta?: string;
@@ -106,10 +106,17 @@ export function MyStatsCards({ clubId, sport }: Props) {
 
   if (!view) return null;
 
+  const metaToneColor = (tone?: DeltaTone) =>
+    tone === "success"
+      ? theme.colors.success
+      : tone === "warning"
+        ? theme.colors.warning
+        : theme.colors.inkMuted;
+
   const cell = (
     label: string,
     value: string,
-    meta?: { text: string; tone?: "success" | "muted" } | string,
+    meta?: { text: string; tone?: DeltaTone } | string,
   ) => (
     <View
       style={{
@@ -151,7 +158,7 @@ export function MyStatsCards({ clubId, sport }: Props) {
             style={{
               fontFamily: fontFamily.semibold,
               fontSize: 12,
-              color: meta.tone === "success" ? theme.colors.success : theme.colors.inkMuted,
+              color: metaToneColor(meta.tone),
               ...tabularNums,
             }}
           >
