@@ -185,8 +185,8 @@ test('FLOW-21 체크인8·매칭2·코트·수정 권한', async ({ page }) => {
   await signIn(page, demoEmail(1));
   await pickClub(page, clubName);
   await navigateInApp(page, `/session/${sessionId}`);
-  // 섹션 제목 "코트"는 Text(heading 아님). 호출 중 카드는 accessibilityLabel "{{label}} 코트 · 호출 중"
-  await expect(page.getByRole('button', { name: '체크인' })).toBeVisible({ timeout: 20000 });
+  // 운영진은 RPC로 이미 체크인 → BottomActionBar는 '체크아웃'. 호출 카드 a11y: "{{label}} 코트 · 호출 중"
+  await expect(page.getByRole('button', { name: '체크아웃' })).toBeVisible({ timeout: 20000 });
   await expect(page.getByRole('button', { name: /코트 · 호출 중/ })).toHaveCount(2, {
     timeout: 15000,
   });
