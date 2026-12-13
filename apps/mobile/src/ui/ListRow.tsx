@@ -10,9 +10,19 @@ type Props = {
   accessibilityLabel?: string;
   /** 취소된 일정처럼 줄을 긋는다 (FR-A32 ④) */
   struck?: boolean;
+  /** 마지막 행이면 구분선 숨김 */
+  last?: boolean;
 };
 
-export function ListRow({ title, subtitle, value, onPress, accessibilityLabel, struck = false }: Props) {
+export function ListRow({
+  title,
+  subtitle,
+  value,
+  onPress,
+  accessibilityLabel,
+  struck = false,
+  last = false,
+}: Props) {
   const theme = useTheme();
   const label = accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join(', ');
 
@@ -28,8 +38,8 @@ export function ListRow({ title, subtitle, value, onPress, accessibilityLabel, s
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.line,
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: theme.colors.lineSoft,
         backgroundColor: theme.colors.surface,
       }}
     >

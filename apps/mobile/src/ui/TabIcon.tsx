@@ -21,7 +21,7 @@ export function TabIcon({
       <LineIcon
         name={name}
         filled={focused}
-        color={focused ? theme.colors.brand : theme.colors.inkMuted}
+        color={focused ? theme.colors.brand : theme.colors.lineStrong}
       />
       {badge > 0 ? (
         <View

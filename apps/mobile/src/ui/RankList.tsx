@@ -38,7 +38,9 @@ export function RankList({ rows, accessibilityLabel }: Props) {
       accessibilityLabel={accessibilityLabel}
       style={{
         backgroundColor: theme.colors.surface,
-        borderRadius: theme.radius.md,
+        borderRadius: theme.radius.card,
+        borderWidth: 1,
+        borderColor: theme.colors.line,
         paddingHorizontal: theme.space[4],
       }}
     >
@@ -50,7 +52,7 @@ export function RankList({ rows, accessibilityLabel }: Props) {
           minHeight: theme.size.touchMin + theme.space[3],
           paddingVertical: theme.space[2],
           borderTopWidth: i === 0 ? 0 : 1,
-          borderTopColor: theme.colors.line,
+          borderTopColor: theme.colors.lineSoft,
         } as const;
         const body = (
           <>
@@ -62,7 +64,8 @@ export function RankList({ rows, accessibilityLabel }: Props) {
                   width: theme.space[6] + theme.space[1],
                   textAlign: "center",
                   fontVariant: ["tabular-nums"],
-                  color: row.highlight ? theme.colors.warning : theme.colors.ink,
+                  // 리프레시: 1위만 브라스(accent)
+                  color: row.highlight ? theme.colors.accent : theme.colors.ink,
                 }}
               >
                 {row.rank ?? "–"}

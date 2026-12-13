@@ -54,7 +54,8 @@ export function TabBar({ items, activeKey, onChange }: Props) {
               style={{
                 ...theme.text.tabLabel,
                 fontFamily: selected ? theme.text.label.fontFamily : theme.text.tabLabel.fontFamily,
-                color: selected ? theme.colors.brand : theme.colors.inkMuted,
+                // 리프레시: 선택 brand, 비선택 lineStrong(#7a8079)
+                color: selected ? theme.colors.brand : theme.colors.lineStrong,
               }}
             >
               {item.label}

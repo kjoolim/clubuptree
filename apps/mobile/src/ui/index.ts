@@ -13,6 +13,7 @@ export { LineIcon } from './LineIcon';
 export { ListRow } from './ListRow';
 export { ProgressBar } from './ProgressBar';
 export { ScreenHeader } from './ScreenHeader';
+export { SectionLabel } from './SectionLabel';
 export { SegmentedControl } from './SegmentedControl';
 export { Skeleton } from './Skeleton';
 export { TabBar } from './TabBar';
