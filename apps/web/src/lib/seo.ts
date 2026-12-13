@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import type { Messages } from "./i18n";
 import { localePath, siteConfig, type Locale } from "./site";
 
-type PageKey = "landing" | "terms" | "privacy" | "support";
+type PageKey = "landing" | "terms" | "privacy" | "support" | "accountDelete";
 
 const titleKey: Record<PageKey, keyof Messages["meta"]> = {
   landing: "landingTitle",
   terms: "termsTitle",
   privacy: "privacyTitle",
   support: "supportTitle",
+  accountDelete: "accountDeleteTitle",
 };
 
 const descKey: Record<PageKey, keyof Messages["meta"]> = {
@@ -16,6 +17,7 @@ const descKey: Record<PageKey, keyof Messages["meta"]> = {
   terms: "termsDescription",
   privacy: "privacyDescription",
   support: "supportDescription",
+  accountDelete: "accountDeleteDescription",
 };
 
 const pathFor: Record<PageKey, string> = {
@@ -23,6 +25,7 @@ const pathFor: Record<PageKey, string> = {
   terms: "/terms",
   privacy: "/privacy",
   support: "/support",
+  accountDelete: "/account/delete",
 };
 
 export function buildMetadata(
