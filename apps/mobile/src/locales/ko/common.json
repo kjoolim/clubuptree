@@ -172,6 +172,7 @@
       "badgeUnanswered": "미응답 일정 {{count}}",
       "badgeJoin": "가입 신청 {{count}}",
       "lastUsed": "마지막에 쓴 클럽",
+      "empty": "아직 가입한 클럽이 없어요",
       "error": "클럽 목록을 불러오지 못했어요",
       "retry": "다시 시도"
     },

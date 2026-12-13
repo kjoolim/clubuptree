@@ -1,25 +1,26 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { deviceTimeZone } from '../../../lib/datetime';
 import { useAuth } from '../../../lib/auth/AuthContext';
+import { deviceTimeZone } from '../../../lib/datetime';
+import { nextEventWhen } from '../../home/nextEvent';
 import { Badge } from '../../../ui/Badge';
 import { Button } from '../../../ui/Button';
-import { Card } from '../../../ui/Card';
 import { EmptyState } from '../../../ui/EmptyState';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { listClubSwitchCards, type ClubSwitchCard } from '../clubSwitchApi';
 import { useClubStore } from '../clubStore';
 import { selectActiveClub } from '../selectActiveClub';
-import { nextEventWhen } from '../../home/nextEvent';
 
 /** SCR-005a 클럽 선택/전환 — from=entry면 제목 '클럽 선택'·뒤로 없음 */
 export function ClubSwitchScreen() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user } = useAuth();
   const params = useLocalSearchParams<{ from?: string }>();
@@ -30,7 +31,7 @@ export function ClubSwitchScreen() {
   const [cards, setCards] = useState<ClubSwitchCard[] | null>(null);
   const [error, setError] = useState(false);
 
-  async function reload() {
+  const reload = useCallback(async () => {
     setError(false);
     try {
       const rows = await listClubSwitchCards();
@@ -48,21 +49,36 @@ export function ClubSwitchScreen() {
       setError(true);
       setCards([]);
     }
-  }
+  }, [setClubs]);
 
   useEffect(() => {
     void reload();
-  }, [setClubs]);
+  }, [reload]);
 
   const title = isEntry ? t('club.switch.selectTitle') : t('club.switch.title');
+  const backLabel = isEntry ? undefined : t('me.back');
+  const createFooter = (
+    <View
+      style={{
+        padding: theme.space[4],
+        paddingBottom: theme.space[4] + insets.bottom,
+        borderTopWidth: 1,
+        borderTopColor: theme.colors.line,
+        backgroundColor: theme.colors.surface,
+      }}
+    >
+      <Button
+        label={t('club.switch.create')}
+        variant="secondary"
+        onPress={() => router.push('/club/new' as Href)}
+        accessibilityLabel={t('club.switch.create')}
+      />
+    </View>
+  );
 
   if (cards === null) {
     return (
-      <ScrollScreen
-        title={title}
-        backLabel={isEntry ? undefined : t('me.back')}
-        fallbackHref={'/home' as Href}
-      >
+      <ScrollScreen title={title} backLabel={backLabel} fallbackHref={'/home' as Href}>
         <ActivityIndicator color={theme.colors.brand} accessibilityLabel="loading" />
       </ScrollScreen>
     );
@@ -70,11 +86,7 @@ export function ClubSwitchScreen() {
 
   if (error) {
     return (
-      <ScrollScreen
-        title={title}
-        backLabel={isEntry ? undefined : t('me.back')}
-        fallbackHref={'/home' as Href}
-      >
+      <ScrollScreen title={title} backLabel={backLabel} fallbackHref={'/home' as Href}>
         <EmptyState
           message={t('club.switch.error')}
           actionLabel={t('club.switch.retry')}
@@ -87,43 +99,33 @@ export function ClubSwitchScreen() {
   return (
     <ScrollScreen
       title={title}
-      backLabel={isEntry ? undefined : t('me.back')}
+      backLabel={backLabel}
       fallbackHref={'/home' as Href}
       contentContainerStyle={{ gap: theme.space[3] }}
-      footer={
-        <View
-          style={{
-            padding: theme.space[4],
-            paddingBottom: theme.space[4],
-            borderTopWidth: 1,
-            borderTopColor: theme.colors.line,
-            backgroundColor: theme.colors.surface,
-          }}
-        >
-          <Button
-            label={t('club.switch.create')}
-            variant="secondary"
-            onPress={() => router.push('/club/new' as Href)}
-            accessibilityLabel={t('club.switch.create')}
-          />
-        </View>
-      }
+      footer={createFooter}
     >
+      {cards.length === 0 ? (
+        <EmptyState
+          message={t('club.switch.empty')}
+          actionLabel={t('club.switch.create')}
+          onAction={() => router.push('/club/new' as Href)}
+        />
+      ) : null}
       {cards.map((item) => {
         const sport = t(`club.create.sport${sportKey(item.sport)}`);
         const role = t(`me.clubs.role.${item.role}`);
         const meta = t('club.switch.meta', { sport, role });
-        const nextLine = item.next_event
+        const whenLine = item.next_event
           ? nextEventWhen(
               item.next_event.starts_at,
               item.next_event.place_name,
               deviceTimeZone(),
               i18n.language,
             )
+          : null;
+        const nextLine = item.next_event
+          ? t('club.switch.nextEvent', { title: item.next_event.title, when: whenLine })
           : t('club.switch.noNextEvent');
-        const nextTitle = item.next_event
-          ? t('club.switch.nextEvent', { title: item.next_event.title, when: nextLine })
-          : nextLine;
         const isLast = item.id === activeClubId;
         const badges: { key: string; label: string; variant: 'warning-soft' | 'brand-soft' }[] =
           [];
@@ -147,44 +149,48 @@ export function ClubSwitchScreen() {
             key={item.id}
             accessibilityRole="button"
             accessibilityLabel={t('club.switch.pick', { name: item.name })}
+            accessibilityState={{ selected: isLast }}
             onPress={() => {
               if (!user) return;
               void selectActiveClub(user.id, item.id).then(() => {
                 router.replace('/home' as Href);
               });
             }}
+            style={{
+              backgroundColor: theme.colors.surface,
+              borderRadius: theme.radius.md,
+              padding: theme.space[4],
+              borderWidth: 1,
+              borderColor: theme.colors.line,
+              gap: theme.space[2],
+              ...(isLast ? theme.shadow.card : null),
+            }}
           >
-            <Card emphasized={isLast}>
-              <View style={{ gap: theme.space[2] }}>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: theme.space[2],
-                  }}
-                >
-                  <Text
-                    style={{ ...theme.text.bodyStrong, color: theme.colors.ink, flex: 1 }}
-                    numberOfLines={1}
-                  >
-                    {item.name}
-                  </Text>
-                  {isLast ? (
-                    <Badge label={t('club.switch.lastUsed')} variant="neutral" />
-                  ) : null}
-                </View>
-                <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{meta}</Text>
-                <Text style={{ ...theme.text.caption, color: theme.colors.ink }}>{nextTitle}</Text>
-                {badges.length > 0 ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[1] }}>
-                    {badges.map((b) => (
-                      <Badge key={b.key} label={b.label} variant={b.variant} />
-                    ))}
-                  </View>
-                ) : null}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: theme.space[2],
+              }}
+            >
+              <Text
+                style={{ ...theme.text.bodyStrong, color: theme.colors.ink, flex: 1 }}
+                numberOfLines={1}
+              >
+                {item.name}
+              </Text>
+              {isLast ? <Badge label={t('club.switch.lastUsed')} variant="neutral" /> : null}
+            </View>
+            <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{meta}</Text>
+            <Text style={{ ...theme.text.caption, color: theme.colors.ink }}>{nextLine}</Text>
+            {badges.length > 0 ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[1] }}>
+                {badges.map((b) => (
+                  <Badge key={b.key} label={b.label} variant={b.variant} />
+                ))}
               </View>
-            </Card>
+            ) : null}
           </Pressable>
         );
       })}

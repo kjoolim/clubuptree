@@ -172,6 +172,7 @@
       "badgeUnanswered": "{{count}} unanswered",
       "badgeJoin": "{{count}} join requests",
       "lastUsed": "Last used",
+      "empty": "You're not in any clubs yet",
       "error": "Couldn't load your clubs",
       "retry": "Try again"
     },
