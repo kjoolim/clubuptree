@@ -1,5 +1,6 @@
 /* GENERATED from docs/design/tokens.ts — do not edit by hand. Run: pnpm --filter @clubuptree/web tokens:css */
 :root {
+  color-scheme: light;
   --color-bg: #f6f8f6;
   --color-surface: #ffffff;
   --color-surface-alt: #eaf2ec;
@@ -55,9 +56,9 @@
   --shadow-float: 0 24px 48px rgba(22, 33, 28, 0.18);
 }
 
-@media (prefers-color-scheme: dark) {
-  /* 랜딩·정책은 라이트 고정(목업). 다크 변수는 이후 테마 전환용으로만 보관 */
-  .theme-follow {
+/* 파일럿 라이트 고정(06 §5). prefers-color-scheme로 바꾸지 않음.
+   다크 재개 시 .theme-dark에 클래스 부여하거나 @media를 다시 켠다. */
+.theme-dark {
   --color-bg: #0f1512;
   --color-surface: #18201c;
   --color-surface-alt: #1f2a24;
@@ -76,5 +77,4 @@
   --color-warning-soft: #3a2a12;
   --color-on-warning-soft: #f5c044;
   --color-danger: #ff7a7a;
-  }
 }

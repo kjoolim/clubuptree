@@ -1,23 +1,62 @@
 import { renderHook, act, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
-import { LightThemeScope, ThemeProvider, useTheme } from "../theme";
+import {
+  LightThemeScope,
+  resolveScheme,
+  ThemeProvider,
+  useTheme,
+} from "../theme";
 
 function wrapper({ children }: { children: ReactNode }) {
-  return <ThemeProvider initialMode="light">{children}</ThemeProvider>;
+  return <ThemeProvider>{children}</ThemeProvider>;
 }
 
+describe("resolveScheme (파일럿 라이트 고정, 06 §5)", () => {
+  it("잠금이면 시스템이 dark·mode가 dark여도 light", () => {
+    expect(resolveScheme("system", "dark", true)).toBe("light");
+    expect(resolveScheme("dark", "dark", true)).toBe("light");
+    expect(resolveScheme("light", "dark", true)).toBe("light");
+  });
+
+  it("잠금 해제면 system+dark → dark, dark 모드 → dark", () => {
+    expect(resolveScheme("system", "dark", false)).toBe("dark");
+    expect(resolveScheme("dark", "light", false)).toBe("dark");
+    expect(resolveScheme("system", "light", false)).toBe("light");
+  });
+});
+
 describe("useTheme", () => {
-  it("라이트 팔레트의 brand 색을 돌려준다", async () => {
+  it("기본 ThemeProvider는 scheme===light (시스템이 dark여도 잠금)", async () => {
     const { result } = await renderHook(() => useTheme(), { wrapper });
     await waitFor(() => {
+      expect(result.current.scheme).toBe("light");
+    });
+    expect(result.current.mode).toBe("light");
+    expect(result.current.colors.brand).toBe("#1e7a4c");
+    expect(result.current.colors.bg).toBe("#f6f8f6");
+  });
+
+  it("라이트 고정 중 setMode('dark')를 호출해도 scheme은 light", async () => {
+    const { result } = await renderHook(() => useTheme(), { wrapper });
+    await act(async () => {
+      result.current.setMode("dark");
+    });
+    await waitFor(() => {
+      expect(result.current.mode).toBe("dark");
       expect(result.current.scheme).toBe("light");
     });
     expect(result.current.colors.brand).toBe("#1e7a4c");
   });
 
-  it("다크로 전환하면 dark 팔레트를 쓴다", async () => {
-    const { result } = await renderHook(() => useTheme(), { wrapper });
+  it("lockLightTheme=false면 다크 팔레트를 쓸 수 있다 (재개용)", async () => {
+    const { result } = await renderHook(() => useTheme(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ThemeProvider initialMode="light" lockLightTheme={false}>
+          {children}
+        </ThemeProvider>
+      ),
+    });
     await act(async () => {
       result.current.setMode("dark");
     });
@@ -30,7 +69,7 @@ describe("useTheme", () => {
   it("LightThemeScope 안은 바깥이 다크여도 라이트 (T-010c 로그인 전 화면)", async () => {
     const { result } = await renderHook(() => useTheme(), {
       wrapper: ({ children }: { children: ReactNode }) => (
-        <ThemeProvider initialMode="dark">
+        <ThemeProvider initialMode="dark" lockLightTheme={false}>
           <LightThemeScope>{children}</LightThemeScope>
         </ThemeProvider>
       ),

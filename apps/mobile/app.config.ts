@@ -71,7 +71,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     orientation: "portrait",
     icon: "./assets/images/icon.png",
     scheme: "clubuptree",
-    userInterfaceStyle: "automatic",
+    // 파일럿 라이트 고정 (06_DESIGN_SYSTEM §5). 다크 재개 시 automatic + PILOT_LOCK_LIGHT_THEME=false
+    userInterfaceStyle: "light",
     ios: {
       supportsTablet: true,
       bundleIdentifier: bundleId,
@@ -94,7 +95,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       shortName: "클럽업트리",
       description:
         "단톡방 대신 기록이 쌓이는 동호회. 골프·족구 일정, 조편성, 경기 기록, 랭킹, 회비를 한곳에서.",
-      themeColor: "#1e7a4c",
+      themeColor: "#f6f8f6",
       backgroundColor: "#f6f8f6",
     },
     plugins: [

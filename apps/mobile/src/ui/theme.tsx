@@ -14,6 +14,12 @@ export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedScheme = "light" | "dark";
 export type ThemeColors = (typeof colors)[ResolvedScheme];
 
+/**
+ * 파일럿 동안 라이트 고정 (06_DESIGN_SYSTEM §5, 2026-12-13).
+ * `false`로 바꾸면 다크·시스템 모드가 다시 동작한다. 다크 토큰·ThemeMode는 유지.
+ */
+export const PILOT_LOCK_LIGHT_THEME = true;
+
 export type Theme = {
   scheme: ResolvedScheme;
   mode: ThemeMode;
@@ -44,32 +50,43 @@ export type Theme = {
 
 const ThemeContext = createContext<Theme | null>(null);
 
-function resolveScheme(
+export function resolveScheme(
   mode: ThemeMode,
   system: "light" | "dark" | null | undefined,
+  lockLight: boolean = PILOT_LOCK_LIGHT_THEME,
 ): ResolvedScheme {
+  if (lockLight) return "light";
   if (mode === "system") {
     return system === "dark" ? "dark" : "light";
   }
   return mode;
 }
 
+function defaultInitialMode(lockLight: boolean = PILOT_LOCK_LIGHT_THEME): ThemeMode {
+  return lockLight ? "light" : "system";
+}
+
 export function ThemeProvider({
   children,
-  initialMode = "system",
+  initialMode,
+  /** 테스트·미리보기에서만 덮어쓴다. 기본은 PILOT_LOCK_LIGHT_THEME */
+  lockLightTheme = PILOT_LOCK_LIGHT_THEME,
 }: {
   children: ReactNode;
   initialMode?: ThemeMode;
+  lockLightTheme?: boolean;
 }) {
   const system = useSystemColorScheme();
-  const [mode, setModeState] = useState<ThemeMode>(initialMode);
+  const [mode, setModeState] = useState<ThemeMode>(
+    () => initialMode ?? defaultInitialMode(lockLightTheme),
+  );
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
   }, []);
 
   const value = useMemo<Theme>(() => {
-    const scheme = resolveScheme(mode, system);
+    const scheme = resolveScheme(mode, system, lockLightTheme);
     const palette: ThemeColors = colors[scheme];
     return {
       scheme,
@@ -86,7 +103,7 @@ export function ThemeProvider({
       },
       color: (name) => palette[name],
     };
-  }, [mode, setMode, system]);
+  }, [lockLightTheme, mode, setMode, system]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

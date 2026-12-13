@@ -20,5 +20,10 @@ export { TabIcon } from './TabIcon';
 export { TimeField } from './TimeField';
 export { Toggle } from './Toggle';
 export { TopBar } from './TopBar';
-export { ThemeProvider, useTheme } from './theme';
+export {
+  PILOT_LOCK_LIGHT_THEME,
+  ThemeProvider,
+  useTheme,
+  resolveScheme,
+} from './theme';
 export * from './tokens';
