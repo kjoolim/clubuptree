@@ -326,7 +326,7 @@ end;
 $$;
 
 revoke execute on function public.merge_member_references(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.merge_member_references(uuid, uuid) to authenticated, service_role;
+grant execute on function public.merge_member_references(uuid, uuid) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- 내부 헬퍼
