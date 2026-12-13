@@ -14,10 +14,20 @@ const CLUB = 'c0000000-0000-4000-8000-000000000001';
 const mockLoad = jest.fn();
 const mockCheckIn = jest.fn();
 const mockSubscribe = jest.fn(() => ({ close: jest.fn() }));
+const mockPush = jest.fn();
 
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), canGoBack: () => true, push: jest.fn(), replace: jest.fn() },
+  router: {
+    back: jest.fn(),
+    canGoBack: () => true,
+    push: (...a: unknown[]) => mockPush(...a),
+    replace: jest.fn(),
+  },
   useLocalSearchParams: () => ({ id: SID }),
+}));
+
+jest.mock('../../../lib/env', () => ({
+  getSiteUrl: () => 'https://app.example',
 }));
 
 jest.mock('../../../lib/auth/AuthContext', () => ({
@@ -111,5 +121,12 @@ describe('SessionBoardScreen SCR-610', () => {
       fireEvent.press(screen.getByRole('button', { name: '체크인' }));
     });
     await waitFor(() => expect(mockCheckIn).toHaveBeenCalledWith(SID));
+  });
+
+  it('큰 화면을 누르면 /display/{token}으로 간다', async () => {
+    render(wrap(<SessionBoardScreen />));
+    await waitFor(() => screen.getByRole('button', { name: '큰 화면' }));
+    fireEvent.press(screen.getByRole('button', { name: '큰 화면' }));
+    expect(mockPush).toHaveBeenCalledWith('/display/tok');
   });
 });

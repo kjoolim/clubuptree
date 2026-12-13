@@ -2099,7 +2099,11 @@
       "submit": "게임판 열기",
       "forbidden": "운영진만 열 수 있어요",
       "conflict": "이미 열린 게임판이 있어요",
-      "error": "게임판을 열지 못했어요"
+      "error": "게임판을 열지 못했어요",
+      "kiosk": "입구 태블릿 모드",
+      "kioskHint": "이름 눌러 체크인 · 코트 시작/끝을 켜요",
+      "kioskOn": "입구 태블릿 모드 켜기",
+      "kioskOff": "입구 태블릿 모드 끄기"
     },
     "board": {
       "title": "게임판",
@@ -2199,6 +2203,33 @@
       "lockReasonPlaceholder": "예: 점수 입력 실",
       "lockReasonSubmit": "수정 저장",
       "deuceCap": "듀스 {{n}}"
+    },
+    "display": {
+      "a11y": "큰 화면 · {{title}}",
+      "gone": "이 게임판 화면은 끝났어요",
+      "loadError": "큰 화면을 불러오지 못했어요",
+      "retry": "다시 시도",
+      "meta": "체크인 {{count}}명 · {{format}}",
+      "formatFallback": "경기",
+      "clock": "지금 {{time}}",
+      "next": "다음 순서",
+      "nextEmpty": "대기 중인 게임이 없어요",
+      "soloWaiting": "대기 매칭 중 ({{count}}명)",
+      "qr": "체크인 QR",
+      "qrTitle": "늦게 오셨나요?",
+      "qrHint": "QR을 찍고 체크인하세요",
+      "courtLabel": "{{label}} 코트",
+      "courtEmpty": "비어 있어요",
+      "enterPlease": "입장해 주세요",
+      "minutes": "{{n}}분",
+      "overtime": "확인 필요 · {{n}}분",
+      "blocked": "막힘",
+      "kioskLoginHint": "입구 태블릿으로 쓰려면 운영진 계정으로 로그인해 주세요",
+      "kioskCheckIn": "이름 눌러 체크인",
+      "kioskCheckInName": "{{name}} 체크인",
+      "kioskStart": "{{label}} 코트 시작",
+      "kioskFinish": "{{label}} 코트 끝내기",
+      "kioskError": "처리를 끝내지 못했어요. 다시 해 주세요"
     }
   }
 }

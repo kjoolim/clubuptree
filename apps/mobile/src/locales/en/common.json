@@ -2099,7 +2099,11 @@
       "submit": "Open board",
       "forbidden": "Only admins can open a board",
       "conflict": "A board is already open",
-      "error": "Couldn’t open the board"
+      "error": "Couldn’t open the board",
+      "kiosk": "Entrance tablet mode",
+      "kioskHint": "Tap names to check in · start/end courts",
+      "kioskOn": "Turn on entrance tablet mode",
+      "kioskOff": "Turn off entrance tablet mode"
     },
     "board": {
       "title": "Play board",
@@ -2199,6 +2203,33 @@
       "lockReasonPlaceholder": "e.g. score typo",
       "lockReasonSubmit": "Save edit",
       "deuceCap": "deuce {{n}}"
+    },
+    "display": {
+      "a11y": "Display · {{title}}",
+      "gone": "This session display has ended",
+      "loadError": "Couldn't load the display",
+      "retry": "Try again",
+      "meta": "{{count}} checked in · {{format}}",
+      "formatFallback": "match",
+      "clock": "Now {{time}}",
+      "next": "Up next",
+      "nextEmpty": "No games waiting",
+      "soloWaiting": "Matching waiters ({{count}})",
+      "qr": "Check-in QR",
+      "qrTitle": "Arriving late?",
+      "qrHint": "Scan the QR to check in",
+      "courtLabel": "Court {{label}}",
+      "courtEmpty": "Open",
+      "enterPlease": "Please enter",
+      "minutes": "{{n}} min",
+      "overtime": "Needs check · {{n}} min",
+      "blocked": "Blocked",
+      "kioskLoginHint": "Sign in as club staff to use entrance tablet mode",
+      "kioskCheckIn": "Tap a name to check in",
+      "kioskCheckInName": "Check in {{name}}",
+      "kioskStart": "Start court {{label}}",
+      "kioskFinish": "Finish court {{label}}",
+      "kioskError": "Couldn't finish that. Please try again"
     }
   }
 }
