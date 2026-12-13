@@ -69,6 +69,7 @@ jest.mock('../api', () => ({
         handicap: h,
         source: h == null ? null : 'handicap_field',
         provisional: h == null,
+        gender: i === 4 ? 'female' : i === 2 ? null : 'male',
       })),
     ),
   listSavedGroupConstraints: () => Promise.resolve([]),
@@ -78,7 +79,12 @@ jest.mock('../api', () => ({
 }));
 
 jest.mock('../../club/api', () => ({
-  GOLF_START_DEFAULTS: { teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ['OUT', 'IN'] },
+  GOLF_START_DEFAULTS: {
+    teeIntervalMin: 7,
+    splitMinGroups: 5,
+    courseLabels: ['OUT', 'IN'],
+    genderMixDefault: 'any',
+  },
   getGolfStartDefaults: (...args: unknown[]) => mockStartDefaults(...args),
 }));
 
@@ -167,7 +173,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     mockSave.mockResolvedValue({ sheet_id: SHEET, version: 1 });
     mockFinalize.mockResolvedValue(undefined);
     mockShareText.mockResolvedValue('copied');
-    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ['OUT', 'IN'] });
+    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ['OUT', 'IN'], genderMixDefault: 'any' });
     mockGolfInfo.mockReset().mockResolvedValue(GOLF_INFO);
   });
 
@@ -194,8 +200,15 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     await renderScreen();
     await screen.findByText('미배정 6명');
     expect(screen.getByText(/핸디 기록이 없는 회원은 —로 보이고/)).toBeTruthy();
-    // FR-B13·B15: 골프는 자동·수동만 (드래프트 없음)
-    expect(screen.getAllByRole('tab').map((el) => el.props.accessibilityLabel)).toEqual(['자동', '수동']);
+    // FR-B13·B15: 골프는 자동·수동만 (드래프트 없음). T-055y 성별 구성 세그먼트도 tab
+    expect(screen.getAllByRole('tab').map((el) => el.props.accessibilityLabel)).toEqual([
+      '자동',
+      '수동',
+      '무관',
+      '동성 우선',
+      '혼성 우선',
+    ]);
+    expect(screen.getByText('성별 미입력 1명')).toBeTruthy();
 
     await press('한 조 2명');
     expect(screen.getByText('12월 정기 라운드 · 12월 20일 (일) · 출석 6명 · 3조')).toBeTruthy();
@@ -276,7 +289,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
   });
 
   it('클럽 기본값(기준 조 수 이상)이면 두 코스로 자동 선택하고, 일정에서 한 코스로 바꿀 수 있다 (FR-B18)', async () => {
-    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 8, splitMinGroups: 3, courseLabels: ['동', '서'] });
+    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 8, splitMinGroups: 3, courseLabels: ['동', '서'], genderMixDefault: 'any' });
     await renderScreen();
     await screen.findByText('미배정 6명');
     expect(mockStartDefaults).toHaveBeenCalledWith(CLUB);
@@ -313,7 +326,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
   });
 
   it('TC-GV-09 일정 장소에 골프장 코스가 연결돼 있으면 OUT/IN 대신 코스 이름으로 출발한다', async () => {
-    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 8, splitMinGroups: 3, courseLabels: ['OUT', 'IN'] });
+    mockStartDefaults.mockResolvedValue({ teeIntervalMin: 8, splitMinGroups: 3, courseLabels: ['OUT', 'IN'], genderMixDefault: 'any' });
     mockGolfInfo.mockResolvedValue({ ...GOLF_INFO, place: { course_labels: ['레이크', '밸리'] } });
     await renderScreen();
     await screen.findByText('미배정 6명');
@@ -356,6 +369,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
       teeIntervalMin: 7,
       splitMinGroups: 2,
       courseLabels: ['OUT', 'IN'],
+      genderMixDefault: 'any',
     });
     mockGolfInfo.mockResolvedValue({
       ...GOLF_INFO,

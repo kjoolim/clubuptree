@@ -26,9 +26,13 @@ export type {
 } from './rating/handicap.js';
 export {
   balanceTeams,
+  countUnknownGenders,
   createRng,
   expandTeamConstraints,
+  extractGenderMixMode,
   findConstraintConflicts,
+  genderMixSoftCost,
+  summarizeTeamGenders,
   ConstraintConflictError,
 } from './teams/balance.js';
 export type {
@@ -36,9 +40,13 @@ export type {
   BalancePlayer,
   BalanceResult,
   BalancedTeam,
+  GenderMixConstraint,
+  GenderMixMode,
+  PlayerGender,
   RecentPair,
   TeamConstraint,
   TeamConstraintInput,
+  TeamGenderSummary,
   TogetherConstraint,
 } from './teams/balance.js';
 export {

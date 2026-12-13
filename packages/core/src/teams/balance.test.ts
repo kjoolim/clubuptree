@@ -296,3 +296,157 @@ describe('TC-CORE-GRP 골프 조편성', () => {
     expect(r.captainsByTeam[2]).toBe('K');
   });
 });
+
+function withGenders(
+  ratings: number[],
+  femaleCount: number,
+  unknownCount = 0,
+): BalancePlayer[] {
+  return ratings.map((rating, i) => {
+    let gender: BalancePlayer['gender'] = 'male';
+    if (i < femaleCount) gender = 'female';
+    else if (i >= ratings.length - unknownCount) gender = null;
+    return { id: String.fromCharCode(65 + i), rating, gender };
+  });
+}
+
+function mixedGroupCount(r: ReturnType<typeof balanceTeams>): number {
+  return r.teams.filter((t) => {
+    const g = t.gender!;
+    return g.male > 0 && g.female > 0;
+  }).length;
+}
+
+function soloFemaleGroups(r: ReturnType<typeof balanceTeams>): number {
+  return r.teams.filter((t) => t.gender!.female === 1).length;
+}
+
+describe('TC-CORE-GMX 골프 성별 구성 (T-055y)', () => {
+  it('TC-CORE-GMX-01: 8명·여성4·동성 우선 → 혼성 조 0 (남4·여4 각각)', () => {
+    const fourF = withGenders([36, 34, 32, 30, 28, 26, 24, 22], 4);
+    const r = balanceTeams({
+      players: fourF,
+      teamCount: 2,
+      seed: 11,
+      maxTeamSize: 4,
+      constraints: [{ type: 'gender_mix', mode: 'same' }],
+    });
+    expect(r.genderMixMode).toBe('same');
+    expect(mixedGroupCount(r)).toBe(0);
+    expect(r.constraintViolations).toBe(0);
+  });
+
+  it('TC-CORE-GMX-02: 8명·여성1·동성 우선 → 혼성 조 1(남는 1명만 섞음)', () => {
+    const players = withGenders([36, 34, 32, 30, 28, 26, 24, 22], 1);
+    const r = balanceTeams({
+      players,
+      teamCount: 2,
+      seed: 3,
+      maxTeamSize: 4,
+      constraints: [{ type: 'gender_mix', mode: 'same' }],
+    });
+    expect(mixedGroupCount(r)).toBe(1);
+    const femaleTeam = r.teams.find((t) => t.gender!.female === 1)!;
+    expect(femaleTeam.gender!.female).toBe(1);
+    expect(femaleTeam.gender!.male).toBe(3);
+  });
+
+  it('TC-CORE-GMX-03: 9명·여성3·혼성 우선 → 여성 분산·단독 여성 조 최소화', () => {
+    const players = withGenders([36, 34, 32, 30, 28, 26, 24, 22, 20], 3);
+    const r = balanceTeams({
+      players,
+      teamCount: 3,
+      seed: 7,
+      maxTeamSize: 4,
+      constraints: [{ type: 'gender_mix', mode: 'mixed' }],
+    });
+    expect(r.genderMixMode).toBe('mixed');
+    // 3명을 3조에 고르게 → 조마다 여1이 최선(단독 여성은 불가피)
+    expect(r.teams.every((t) => t.gender!.female <= 2)).toBe(true);
+    const femaleSpread = r.teams.map((t) => t.gender!.female).sort((a, b) => a - b);
+    expect(femaleSpread[femaleSpread.length - 1]! - femaleSpread[0]!).toBeLessThanOrEqual(1);
+  });
+
+  it('TC-CORE-GMX-04: 12명·여성5·혼성 우선 → 여성 2명 묶기·단독 최소화', () => {
+    const players = withGenders(
+      [36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14],
+      5,
+    );
+    const r = balanceTeams({
+      players,
+      teamCount: 3,
+      seed: 9,
+      maxTeamSize: 4,
+      constraints: [{ type: 'gender_mix', mode: 'mixed' }],
+    });
+    // 5명 → 가능하면 2·2·1, 단독 여성 조 ≤1
+    expect(soloFemaleGroups(r)).toBeLessThanOrEqual(1);
+    expect(r.teams.every((t) => (t.gender!.female > 0 ? t.gender!.male > 0 : true))).toBe(true);
+  });
+
+  it('TC-CORE-GMX-05: 13명·여성2·동성 우선 → 혼성 최소화(남는 인원만)', () => {
+    const players = withGenders(
+      [36, 34, 32, 30, 28, 26, 24, 22, 20, 18, 16, 14, 12],
+      2,
+    );
+    const r = balanceTeams({
+      players,
+      teamCount: 4,
+      seed: 4,
+      maxTeamSize: 4,
+      constraints: [{ type: 'gender_mix', mode: 'same' }],
+    });
+    expect(mixedGroupCount(r)).toBeLessThanOrEqual(1);
+    expect(r.constraintViolations).toBe(0);
+  });
+
+  it('TC-CORE-GMX-06: 고정 조건이 성별 목표와 충돌해도 고정 우선', () => {
+    // 여성 4명을 전부 1조에 고정하면 동성 우선이어도 혼성 1조가 강제된다
+    const players = withGenders([36, 34, 32, 30, 28, 26, 24, 22], 4);
+    const r = balanceTeams({
+      players,
+      teamCount: 2,
+      seed: 1,
+      maxTeamSize: 4,
+      constraints: [
+        { type: 'gender_mix', mode: 'same' },
+        { type: 'form_team', playerId: 'A', teamIndex: 0 }, // 여
+        { type: 'form_team', playerId: 'E', teamIndex: 0 }, // 남 → 혼성 강제
+        { type: 'same', players: ['A', 'E'] },
+      ],
+    });
+    expect(r.constraintViolations).toBe(0);
+    const teamOf = new Map<string, number>();
+    r.teams.forEach((t) => t.playerIds.forEach((id) => teamOf.set(id, t.index)));
+    expect(teamOf.get('A')).toBe(0);
+    expect(teamOf.get('E')).toBe(0);
+    expect(mixedGroupCount(r)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('TC-CORE-GMX-07: 성별 미입력은 중립·unknownGenderCount 집계', () => {
+    const players = withGenders([36, 34, 32, 30, 28, 26, 24, 22], 2, 2);
+    const r = balanceTeams({
+      players,
+      teamCount: 2,
+      seed: 2,
+      maxTeamSize: 4,
+      constraints: [{ type: 'gender_mix', mode: 'same' }],
+    });
+    expect(r.unknownGenderCount).toBe(2);
+    expect(r.teams.every((t) => t.gender != null)).toBe(true);
+    const unknownTotal = r.teams.reduce((s, t) => s + t.gender!.unknown, 0);
+    expect(unknownTotal).toBe(2);
+  });
+
+  it('TC-CORE-GMX-08: 무관(성별 조건 없음)이면 genderMixMode null·기존 균형 유지', () => {
+    const players = withGenders([36, 34, 32, 30, 28, 26, 24, 22], 4);
+    const r = balanceTeams({
+      players,
+      teamCount: 2,
+      seed: 1,
+      maxTeamSize: 4,
+    });
+    expect(r.genderMixMode).toBeNull();
+    expect(r.spread).toBeLessThan(6);
+  });
+});

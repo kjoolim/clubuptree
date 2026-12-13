@@ -19,6 +19,7 @@ jest.mock("../../../lib/supabase/client", () => ({
 
 const row = {
   golf_tee_interval_min: 8,
+  golf_gender_mix_default: "any",
   golf_split_min_groups: 6,
   golf_course_labels: ["동", "서"],
 };
@@ -30,11 +31,12 @@ describe("골프 출발 기본값 API (FR-B18)", () => {
     mockMaybeSingle.mockResolvedValue({ data: row, error: null });
     await expect(getGolfStartDefaults(CLUB)).resolves.toEqual({
       teeIntervalMin: 8,
+      genderMixDefault: "any",
       splitMinGroups: 6,
       courseLabels: ["동", "서"],
     });
     expect(mockSelect).toHaveBeenCalledWith(
-      "golf_tee_interval_min,golf_split_min_groups,golf_course_labels",
+      "golf_tee_interval_min,golf_split_min_groups,golf_course_labels,golf_gender_mix_default",
     );
   });
 

@@ -3,12 +3,14 @@ import { useTranslation } from "react-i18next";
 import { Text, TextInput, View } from "react-native";
 
 import { Button } from "../../../ui/Button";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { useTheme } from "../../../ui/theme";
 import {
   getGolfStartDefaults,
   GOLF_COURSE_LABEL_MAX,
   GOLF_SPLIT_RANGE,
   GOLF_TEE_INTERVAL_RANGE,
+  type GolfGenderMixDefault,
   type GolfStartDefaults,
   updateGolfStartDefaults,
 } from "../api";
@@ -159,6 +161,21 @@ export function GolfStartSettings({
           />
         ))}
       </View>
+
+      <Text style={{ ...theme.text.body, color: theme.colors.ink }}>
+        {t("club.settings.golfStart.genderMix")}
+      </Text>
+      <SegmentedControl
+        value={value.genderMixDefault}
+        accessibilityLabel={t("club.settings.golfStart.genderMix")}
+        disabled={busy}
+        onChange={(v) => void save({ genderMixDefault: v as GolfGenderMixDefault })}
+        options={[
+          { value: "any", label: t("club.settings.golfStart.genderMixAny") },
+          { value: "same", label: t("club.settings.golfStart.genderMixSame") },
+          { value: "mixed", label: t("club.settings.golfStart.genderMixMixed") },
+        ]}
+      />
     </View>
   );
 }

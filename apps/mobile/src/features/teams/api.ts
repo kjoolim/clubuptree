@@ -29,11 +29,21 @@ const groupsBalanceResultSchema = z.object({
       player_ids: z.array(z.string().uuid()),
       avg_handicap: z.number(),
       captain_id: z.string().uuid().nullable(),
+      gender: z
+        .object({
+          male: z.number().int(),
+          female: z.number().int(),
+          unknown: z.number().int(),
+        })
+        .nullable()
+        .optional(),
     }),
   ),
   spread: z.number(),
   repeat_pairs: z.number(),
   constraint_violations: z.number(),
+  unknown_gender_count: z.number().int().optional(),
+  gender_mix_mode: z.enum(["same", "mixed"]).nullable().optional(),
 });
 
 const savedConstraintSchema = z.object({
@@ -150,7 +160,8 @@ export type GroupConstraintWire =
   | { type: "diff"; a: string; b: string }
   | { type: "together"; members: string[] }
   | { type: "fix_team"; player_id: string; team_index: number }
-  | { type: "captain"; player_id: string };
+  | { type: "captain"; player_id: string }
+  | { type: "gender_mix"; mode: "same" | "mixed" };
 
 export async function invokeGroupsBalance(input: {
   event_id: string;
@@ -222,11 +233,13 @@ const groupHandicapSchema = z.object({
   handicap: z.coerce.number().nullable(),
   source: z.string().nullable(),
   provisional: z.boolean(),
+  /** can_make_teams만. 미입력이면 null. birth_year 등 다른 민감 필드 없음 (T-055y) */
+  gender: z.enum(["male", "female", "other"]).nullable().optional().default(null),
 });
 
 export type GroupHandicap = z.infer<typeof groupHandicapSchema>;
 
-/** 참석자별 조편성 핸디: 대회 고정 핸디 → 일정의 스크린/필드 클럽 핸디캡 (0055 list_group_handicaps) */
+/** 참석자별 조편성 핸디(+성별): 대회 고정 핸디 → 일정의 스크린/필드 클럽 핸디캡 (0055·0099 list_group_handicaps) */
 export async function listGroupHandicaps(eventId: string): Promise<GroupHandicap[]> {
   const { data, error } = await getSupabase().rpc("list_group_handicaps", { p_event: eventId });
   if (error) throw error;

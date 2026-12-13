@@ -68,6 +68,7 @@ import {
   findMyGroup,
   groupAverages,
   resizeMeta,
+  summarizeGroupGender,
   TEE_INTERVALS,
   type GroupMeta,
   type GroupPlayer,
@@ -76,6 +77,8 @@ import { compactGroupMeta, courseNamesFor, startCoursePair } from "../startCours
 
 // FR-B13·B15: 골프 조편성은 자동·수동만 (드래프트는 족구 편짜기 FR-B25)
 type Mode = "auto" | "manual";
+
+type GenderMixOption = "any" | "same" | "mixed";
 
 type LocalConstraint =
   | { key: string; type: "same"; a: string; b: string }
@@ -106,6 +109,12 @@ function toWire(c: LocalConstraint): GroupConstraintWire {
     return { type: "fix_team", player_id: c.player_id, team_index: c.team_index };
   }
   return { type: "captain", player_id: c.player_id };
+}
+
+function withGenderMix(hard: LocalConstraint[], mix: GenderMixOption): GroupConstraintWire[] {
+  const wires = hard.map(toWire);
+  if (mix === "same" || mix === "mixed") wires.push({ type: "gender_mix", mode: mix });
+  return wires;
 }
 
 function sheetMeta(sheet: GolfSheet, count: number, tz: string): GroupMeta[] {
@@ -151,6 +160,7 @@ export function GroupsScreen() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [constraints, setConstraints] = useState<LocalConstraint[]>([]);
+  const [genderMix, setGenderMix] = useState<GenderMixOption>("any");
   const [revealMode, setRevealMode] = useState<GroupRevealMode>("on_finalize");
   const [revealDate, setRevealDate] = useState("");
   const [revealTime, setRevealTime] = useState("07:00");
@@ -187,11 +197,18 @@ export function GroupsScreen() {
         return { id: g.user_id, value: h?.handicap ?? null, provisional: h?.provisional ?? true };
       }),
     );
-    const players: GroupPlayer[] = eventPlayers.map((g) => ({
-      user_id: g.user_id,
-      name: g.name,
-      handicap: resolved.shown[g.user_id] ?? null,
-    }));
+    const players: GroupPlayer[] = eventPlayers.map((g) => {
+      const row = handicaps.find((x) => x.user_id === g.user_id);
+      const raw = row?.gender;
+      const gender =
+        raw === "male" || raw === "female" || raw === "other" ? raw : null;
+      return {
+        user_id: g.user_id,
+        name: g.name,
+        handicap: resolved.shown[g.user_id] ?? null,
+        gender: allowed ? gender : undefined,
+      };
+    });
     const local = utcToZoned(golf.tee_time ?? detail.event.starts_at, tz);
     setData({
       title: detail.event.title,
@@ -208,6 +225,7 @@ export function GroupsScreen() {
     setFirstTee(local.time);
     setRevealDate(local.date);
     setIntervalMin(startDefaults.teeIntervalMin);
+    setGenderMix(startDefaults.genderMixDefault ?? "any");
 
     const size = MAX_GROUP_SIZE;
     const count = sheet?.team_count ?? defaultGroupCount(players.length, size);
@@ -358,7 +376,7 @@ export function GroupsScreen() {
         group_count: teamCount,
         group_size: groupSize,
         player_ids: players.map((p) => p.user_id),
-        constraints: constraints.map(toWire),
+        constraints: withGenderMix(constraints, genderMix),
         seed: nextSeed,
       });
       setSeed(result.seed);
@@ -406,7 +424,7 @@ export function GroupsScreen() {
         mode,
         team_count: teamCount,
         slots,
-        constraints: constraints.map(toWire),
+        constraints: withGenderMix(constraints, genderMix),
         seed,
         expected_version: version,
         groups: meta.map((m, i) => ({
@@ -732,6 +750,26 @@ export function GroupsScreen() {
 
         <View style={{ gap: theme.space[2] }}>
           <Text style={sectionTitle}>{t("groups.constraints.title")}</Text>
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {t("groups.gender.title")}
+          </Text>
+          <SegmentedControl
+            value={genderMix}
+            accessibilityLabel={t("groups.gender.title")}
+            onChange={(v) => setGenderMix(v as GenderMixOption)}
+            options={[
+              { value: "any", label: t("groups.gender.any") },
+              { value: "same", label: t("groups.gender.same") },
+              { value: "mixed", label: t("groups.gender.mixed") },
+            ]}
+          />
+          {players.filter((p) => p.gender !== "male" && p.gender !== "female").length > 0 ? (
+            <Banner
+              message={t("groups.gender.unknownHint", {
+                count: players.filter((p) => p.gender !== "male" && p.gender !== "female").length,
+              })}
+            />
+          ) : null}
           {data.presets.length > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
               {data.presets.map((p) => (
@@ -799,6 +837,7 @@ export function GroupsScreen() {
                   : t("groups.avg", { avg: Math.round(avg * 10) / 10, count: row.members.length })
               }
               metaLabel={compactGroupMeta(row.meta.tee, row.meta.course) || undefined}
+              genderSummary={summarizeGroupGender(row.members)}
               showHandicap
               selectedId={selected}
               onPressMember={(uid) => setSelected((cur) => (cur === uid ? null : uid))}

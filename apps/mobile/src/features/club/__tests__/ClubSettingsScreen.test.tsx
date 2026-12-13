@@ -38,7 +38,7 @@ jest.mock("../membersApi", () => ({
 jest.mock("../api", () => ({
   ...jest.requireActual("../api"),
   getGolfStartDefaults: () =>
-    Promise.resolve({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ["OUT", "IN"] }),
+    Promise.resolve({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ["OUT", "IN"], genderMixDefault: "any" }),
 }));
 
 jest.mock("../../places/api", () => ({

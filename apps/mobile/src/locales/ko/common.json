@@ -225,6 +225,10 @@
         "courses": "코스 이름",
         "course1": "첫 번째 코스 이름",
         "course2": "두 번째 코스 이름",
+        "genderMix": "성별 구성 기본",
+        "genderMixAny": "무관",
+        "genderMixSame": "동성 우선",
+        "genderMixMixed": "혼성 우선",
         "summary": "{{n}}분 간격 · {{out}}/{{in}}"
       },
       "visibilityValue": {
@@ -1692,6 +1696,14 @@
         "fix_team": "{{name}} → {{n}}조",
         "captain": "조장: {{name}}"
       }
+    },
+    "gender": {
+      "title": "성별 구성",
+      "any": "무관",
+      "same": "동성 우선",
+      "mixed": "혼성 우선",
+      "chip": "남{{male}}·여{{female}}",
+      "unknownHint": "성별 미입력 {{count}}명"
     },
     "back": "뒤로",
     "loadError": "조편성을 불러오지 못했어요",

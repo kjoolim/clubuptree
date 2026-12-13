@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { ariaPressed } from '../../../ui/ariaPressed';
 import { useTheme } from '../../../ui/theme';
-import { formatHandicap, type GroupRow } from '../groupsForm';
+import { formatHandicap, type GroupGenderSummary, type GroupRow } from '../groupsForm';
 
 type Props = {
   row: GroupRow;
@@ -11,6 +11,9 @@ type Props = {
   summary: string;
   /** 티타임·코스 칩 (보기 전용, '07:30 · 레이크 OUT') */
   metaLabel?: string;
+  /** 권한자 화면만: 남·여 수 칩 */
+  genderSummary?: GroupGenderSummary | null;
+  genderSummaryLabel?: string;
   showHandicap: boolean;
   myUserId?: string;
   selectedId?: string | null;
@@ -22,6 +25,8 @@ export function GroupCard({
   row,
   summary,
   metaLabel,
+  genderSummary,
+  genderSummaryLabel,
   showHandicap,
   myUserId,
   selectedId,
@@ -31,6 +36,11 @@ export function GroupCard({
   const theme = useTheme();
   const isMine = row.members.some((m) => m.user_id === myUserId);
   const groupLabel = t('groups.groupLabel', { n: row.no });
+  const genderLabel =
+    genderSummaryLabel ??
+    (genderSummary
+      ? t('groups.gender.chip', { male: genderSummary.male, female: genderSummary.female })
+      : null);
 
   return (
     <View
@@ -51,25 +61,51 @@ export function GroupCard({
           <Text style={{ ...theme.text.caption, color: theme.colors.brandText }}>{t('groups.mine.badge')}</Text>
         ) : null}
       </View>
-      {metaLabel ? (
-        <View
-          accessibilityLabel={metaLabel}
-          style={{
-            alignSelf: 'flex-start',
-            flexShrink: 0,
-            backgroundColor: theme.colors.brandSoft,
-            borderRadius: theme.radius.pill,
-            paddingHorizontal: theme.space[3],
-            paddingVertical: theme.space[1],
-          }}
-        >
-          <Text
-            numberOfLines={1}
-            ellipsizeMode="clip"
-            style={{ ...theme.text.caption, color: theme.colors.brandText }}
-          >
-            {metaLabel}
-          </Text>
+      {metaLabel || genderLabel ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+          {metaLabel ? (
+            <View
+              accessibilityLabel={metaLabel}
+              style={{
+                alignSelf: 'flex-start',
+                flexShrink: 0,
+                backgroundColor: theme.colors.brandSoft,
+                borderRadius: theme.radius.pill,
+                paddingHorizontal: theme.space[3],
+                paddingVertical: theme.space[1],
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="clip"
+                style={{ ...theme.text.caption, color: theme.colors.brandText }}
+              >
+                {metaLabel}
+              </Text>
+            </View>
+          ) : null}
+          {genderLabel ? (
+            <View
+              accessibilityLabel={genderLabel}
+              style={{
+                alignSelf: 'flex-start',
+                flexShrink: 0,
+                backgroundColor: theme.colors.surfaceAlt,
+                borderRadius: theme.radius.pill,
+                paddingHorizontal: theme.space[3],
+                paddingVertical: theme.space[1],
+                borderWidth: 1,
+                borderColor: theme.colors.line,
+              }}
+            >
+              <Text
+                numberOfLines={1}
+                style={{ ...theme.text.caption, color: theme.colors.inkMuted }}
+              >
+                {genderLabel}
+              </Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
       {row.members.length === 0 ? (
