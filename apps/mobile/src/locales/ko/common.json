@@ -651,7 +651,31 @@
       "event.waitlist_promoted": "대기 승격",
       "notice.created": "공지",
       "match.confirm_request": "경기 확인 요청",
-      "dues.reminder": "회비 리마인드"
+      "dues.reminder": "회비 리마인드",
+      "bm.called": "코트 호출",
+      "bm.recall": "코트 재알림",
+      "bm.overtime": "경기 시간 초과",
+      "bm.edited": "점수 수정"
+    }
+  },
+  "notif": {
+    "bm": {
+      "called": {
+        "title": "{{court_no}}번 코트로 와 주세요",
+        "body": "호출됐어요. 코트에서 시작해 주세요"
+      },
+      "recall": {
+        "title": "{{court_no}}번 코트, 아직이에요",
+        "body": "곧 다음 순서로 넘어가요. 서둘러 와 주세요"
+      },
+      "overtime": {
+        "title": "경기가 길어진 것 같아요",
+        "body": "끝났으면 코트에서 끝을 눌러 주세요"
+      },
+      "edited": {
+        "title": "점수가 바뀌었어요",
+        "body": "같이 친 경기가 수정됐어요. 확인해 주세요"
+      }
     }
   },
   "homeBlock": {

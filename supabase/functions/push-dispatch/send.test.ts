@@ -23,6 +23,8 @@ Deno.test('sendWebPush: aes128gcm + VAPID Authorization, 본문은 암호문 (fe
   const subKeys = await generateSubscriptionKeys();
   const endpoint = 'https://push.example.test/v1/send/subscription-abc';
   const plaintext = JSON.stringify({
+    title: '공지',
+    body: '본문',
     title_key: 'push.notice.created.title',
     body_key: 'push.notice.created.body',
     params: { title: 'hello-plain' },

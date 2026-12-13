@@ -651,7 +651,31 @@
       "event.waitlist_promoted": "Waitlist promoted",
       "notice.created": "Notice",
       "match.confirm_request": "Match confirm request",
-      "dues.reminder": "Dues reminder"
+      "dues.reminder": "Dues reminder",
+      "bm.called": "Court call",
+      "bm.recall": "Court reminder",
+      "bm.overtime": "Game overtime",
+      "bm.edited": "Score edited"
+    }
+  },
+  "notif": {
+    "bm": {
+      "called": {
+        "title": "Please go to court {{court_no}}",
+        "body": "You've been called. Start at the court"
+      },
+      "recall": {
+        "title": "Court {{court_no}} is still waiting",
+        "body": "You'll lose the court soon. Please hurry"
+      },
+      "overtime": {
+        "title": "Is the game finished?",
+        "body": "If you're done, tap End on the court screen"
+      },
+      "edited": {
+        "title": "Score was updated",
+        "body": "A game you played was edited. Take a look"
+      }
     }
   },
   "homeBlock": {

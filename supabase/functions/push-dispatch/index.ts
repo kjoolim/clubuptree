@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 import { checkPushDispatchAuth } from './auth.ts';
 import { canSendWebPush, groupDueNotifications } from './group.ts';
+import { resolvePushCopy } from './resolveCopy.ts';
 import { classifyTokenStatus, decideNotificationPush } from './result.ts';
 import { sendWebPush } from './send.ts';
 
@@ -92,11 +93,18 @@ Deno.serve(async (req) => {
       }
 
       try {
+        const copy = resolvePushCopy(
+          primary.title_key,
+          primary.body_key,
+          primary.params ?? {},
+        );
         const result = await sendWebPush({
           endpoint: t.token,
           p256dh: t.web_keys!.p256dh!,
           auth: t.web_keys!.auth!,
           payload: {
+            title: copy.title,
+            body: copy.body,
             title_key: primary.title_key,
             body_key: primary.body_key,
             params: primary.params,
