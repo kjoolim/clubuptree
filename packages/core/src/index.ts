@@ -273,3 +273,33 @@ export {
 } from './bylaws/template.js';
 export { tallyBylawVote } from './bylaws/vote.js';
 export type { BylawVoteTally, BylawVoteTallyInput } from './bylaws/vote.js';
+export {
+  ANALYTICS_EVENT_NAMES,
+  KPI_IDS,
+  KPI_TARGETS,
+  PILOT_LAUNCH_MIN_MET,
+  aggregateWeeklyKpis,
+  computeAdminSatisfaction,
+  computeAdminWeeklyUsage,
+  computeConfirmRate,
+  computeJoinRate,
+  computeRsvpRate,
+  computeWauRate,
+  isAnalyticsEventName,
+  isInWeek,
+  rateAsPercent,
+  safeRate,
+  summarizeEventWeek,
+  weekBoundsUtc,
+} from './analytics/kpi.js';
+export type {
+  AnalyticsEventName,
+  AnalyticsEventRow,
+  EventWeekCounts,
+  KpiId,
+  KpiResult,
+  RateKpiResult,
+  UsageKpiResult,
+  WeeklyKpiInput,
+  WeeklyKpiReport,
+} from './analytics/kpi.js';

@@ -17,7 +17,8 @@
     "./awards/*": "./src/awards/*.ts",
     "./tournament/*": "./src/tournament/*.ts",
     "./events/*": "./src/events/*.ts",
-    "./badminton/*": "./src/badminton/*.ts"
+    "./badminton/*": "./src/badminton/*.ts",
+    "./analytics/*": "./src/analytics/*.ts"
   },
   "scripts": {
     "build:shared": "node ../../scripts/copy-core-to-shared.mjs",
