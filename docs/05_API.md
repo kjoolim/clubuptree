@@ -120,7 +120,7 @@
 | `court_finish` | game_id, scores | void | playing→finished, 코트 비움, games/consecutive++, `state_version`++. 앱→`session-dispatch` | I08 |
 | `clear_court` | game_id | void | called/playing→void. 운영진·키오스크·다음 순서. 앱→`session-dispatch` | I08 |
 | `admin_block_court` / `admin_reorder` / `admin_swap_player` / `admin_revert` | … | void | 운영진 수동 | I10 |
-| `edit_locked_game` | game_id, scores, reason | void | 잠금 후 운영진. reason 필수. 참가자에게 `bm.edited` | I09 |
+| `edit_locked_game` | game_id, scores, reason | void | 잠금 후 운영진. reason 필수. 참가자에게 `bm.edited`. 점수·승패 갱신 후 클럽 `bm_doubles` 재계산 | I09·I12 |
 | `apply_session_dispatch` | session_id, games jsonb, state_version | {created,assigned,discarded?} | **service_role 전용**. advisory lock. 버전 불일치·선수 중복이면 후보 버림 → 게임 생성·코트 배정·`bm.called` | I06·I07 |
 | `process_session_timeouts` | session_id | {recalled,reminded} | service_role. 호출 n분→`bm.recall` 재알림 → 한 번 더 n분→void(`recalled`). playing 초과→`bm.overtime` 1회 | I07·I08 |
 | pg_cron `tick_play_sessions` (30초) | – | int | 시간 초과·자동 닫힘 후, 대기 큐 남은 세션만 Vault로 `session-dispatch` 호출 | I03·I07·I08 |
