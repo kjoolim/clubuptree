@@ -1,15 +1,18 @@
-import { Tabs } from "expo-router";
+import { Tabs, usePathname } from "expo-router";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useClubStore } from "../../src/features/club/clubStore";
+import { getClubCoverInfo } from "../../src/features/home/api";
+import { useBarCounts } from "../../src/features/navigation/useBarCounts";
+import { useOutboxSync } from "../../src/features/sync/appOutbox";
 import { t } from "../../src/lib/i18n";
 import { OfflineBanner } from "../../src/lib/outbox";
-import { useOutboxSync } from "../../src/features/sync/appOutbox";
-import { useBarCounts } from "../../src/features/navigation/useBarCounts";
 import { TabIcon } from "../../src/ui/TabIcon";
-import { fontFamily } from "../../src/ui/tokens";
 import { TopBar } from "../../src/ui/TopBar";
 import { useTheme } from "../../src/ui/theme";
+import { fontFamily } from "../../src/ui/tokens";
 
 function TabLabel({ label, focused }: { label: string; focused: boolean }) {
   const theme = useTheme();
@@ -30,14 +33,43 @@ function TabLabel({ label, focused }: { label: string; focused: boolean }) {
 export default function TabsLayout() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
   const tabBarHeight = theme.size.tabBar + insets.bottom;
   const { isOnline, failedCount } = useOutboxSync();
   const { unread, pendingConfirmations } = useBarCounts();
+  const { activeClubId } = useClubStore();
+  const onHome = pathname === "/" || pathname.endsWith("/home");
+  const [homeClubColor, setHomeClubColor] = useState<string | undefined>();
+
+  useEffect(() => {
+    if (!onHome || !activeClubId) {
+      setHomeClubColor(undefined);
+      return;
+    }
+    let cancelled = false;
+    void getClubCoverInfo(activeClubId)
+      .then((info) => {
+        if (!cancelled) setHomeClubColor(info.theme_color);
+      })
+      .catch(() => {
+        if (!cancelled) setHomeClubColor(undefined);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [onHome, activeClubId]);
+
+  const barColor = onHome ? homeClubColor : undefined;
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <View style={{ paddingTop: insets.top, backgroundColor: theme.colors.surface }}>
-        <TopBar notificationCount={unread} />
+      <View
+        style={{
+          paddingTop: insets.top,
+          backgroundColor: barColor ?? theme.colors.surface,
+        }}
+      >
+        <TopBar notificationCount={unread} clubColor={barColor} />
       </View>
       <OfflineBanner visible={!isOnline} failedCount={failedCount} />
       <View style={{ flex: 1 }}>

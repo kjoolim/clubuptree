@@ -11,20 +11,39 @@ import { useTheme } from "../../../ui/theme";
 import { fontFamily } from "../../../ui/tokens";
 import { useClubStore } from "../../club/clubStore";
 import { listPinnedNotices } from "../../notices/api";
-import { getLeaderboard, listSeasons, type LeaderboardMetric, type LeaderboardRow } from "../../rank/api";
-import { displayName, formatScore } from "../../rank/rankView";
+import {
+  getLeaderboard,
+  listSeasons,
+  type LeaderboardMetric,
+  type LeaderboardRow,
+} from "../../rank/api";
 import { preferredHandicapKind, totalGames } from "../../rank/preferredHandicapKind";
-import { getHomeBlockOrder } from "../api";
+import { displayName, formatScore } from "../../rank/rankView";
+import { Banner } from "../../../ui/Banner";
+import {
+  getClubCoverInfo,
+  getHomeBlockOrder,
+  getHomeLayoutEditor,
+  getPublishedCustomText,
+  type ClubCoverInfo,
+} from "../api";
+import { ActivityFeedCard } from "../components/ActivityFeedCard";
+import { ClubCover } from "../components/ClubCover";
+import { CustomTextCard } from "../components/CustomTextCard";
+import { DuesStatusCard } from "../components/DuesStatusCard";
+import { GalleryCard } from "../components/GalleryCard";
+import { HallOfFameCard } from "../components/HallOfFameCard";
 import { MyStatsCards } from "../components/MyStatsCards";
 import { NextEventCard } from "../components/NextEventCard";
 import { PinnedNoticeCard } from "../components/PinnedNoticeCard";
 import { RulesShortcutCard } from "../components/RulesShortcutCard";
 import { SetupCard } from "../components/SetupCard";
 import { DEFAULT_HOME_BLOCKS, type HomeBlockKey } from "../homeLayout";
+import { useHomePreviewStore } from "../previewStore";
 
 type Pinned = Awaited<ReturnType<typeof listPinnedNotices>>[number];
 
-/** SCR-101 클럽 홈 — 리프레시 Main (T-211, FR-E03, SCR-101) */
+/** SCR-101 클럽 홈 — 블록 9종·커버 (T-066, FR-E01~E03) */
 export function HomeScreen() {
   const { t, i18n } = useTranslation();
   const tr = (key: string, opts?: Record<string, unknown>) => t(key, opts ?? {});
@@ -34,11 +53,15 @@ export function HomeScreen() {
   const club = clubs.find((c) => c.id === activeClubId);
   const role = club?.role;
   const isAdmin = role === "owner" || role === "admin";
+  const previewDraft = useHomePreviewStore((s) => s.previewDraft);
+  const setPreviewDraft = useHomePreviewStore((s) => s.setPreviewDraft);
   const [pinned, setPinned] = useState<Pinned[]>([]);
   const [top3, setTop3] = useState<LeaderboardRow[]>([]);
   const [metric, setMetric] = useState<LeaderboardMetric>("elo");
   const [seasonLabel, setSeasonLabel] = useState<string | null>(null);
   const [blockOrder, setBlockOrder] = useState<HomeBlockKey[]>(DEFAULT_HOME_BLOCKS);
+  const [cover, setCover] = useState<ClubCoverInfo | null>(null);
+  const [customText, setCustomText] = useState<string | null>(null);
   const locale = i18n.language ?? "ko";
 
   useEffect(() => {
@@ -47,14 +70,31 @@ export function HomeScreen() {
       setTop3([]);
       setBlockOrder(DEFAULT_HOME_BLOCKS);
       setSeasonLabel(null);
+      setCover(null);
+      setCustomText(null);
       return;
     }
     void listPinnedNotices(activeClubId)
       .then(setPinned)
       .catch(() => setPinned([]));
-    void getHomeBlockOrder(activeClubId)
+    void getHomeBlockOrder(activeClubId, { preferDraft: previewDraft && isAdmin })
       .then(setBlockOrder)
       .catch(() => setBlockOrder(DEFAULT_HOME_BLOCKS));
+    void getClubCoverInfo(activeClubId)
+      .then(setCover)
+      .catch(() => setCover(null));
+    if (previewDraft && isAdmin) {
+      void getHomeLayoutEditor(activeClubId)
+        .then((ed) => {
+          const text = ed.blocks.find((b) => b.key === "custom_text" && b.enabled)?.config.text;
+          setCustomText(text?.trim() ? text : null);
+        })
+        .catch(() => setCustomText(null));
+    } else {
+      void getPublishedCustomText(activeClubId)
+        .then(setCustomText)
+        .catch(() => setCustomText(null));
+    }
 
     let cancelled = false;
     void (async () => {
@@ -98,7 +138,7 @@ export function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [activeClubId, club]);
+  }, [activeClubId, club, previewDraft, isAdmin]);
 
   function rankingTitle() {
     const metricKey =
@@ -123,14 +163,12 @@ export function HomeScreen() {
       return activeClubId ? <NextEventCard clubId={activeClubId} isAdmin={isAdmin} /> : null;
     }
     if (key === "pinned_notice") {
-      // 02_IA §5: pinned_notice는 빈 상태면 블록째 숨긴다
       if (pinned.length === 0) return null;
       return (
         <View
           accessibilityLabel={t("homeBlock.pinned_notice")}
           style={{ gap: theme.space[2] }}
         >
-          {/* 접근성·테스트용 숨김 헤더 (시각은 브라스 배지 카드) */}
           <Text
             accessibilityRole="header"
             style={{ position: "absolute", width: 1, height: 1, opacity: 0 }}
@@ -145,6 +183,21 @@ export function HomeScreen() {
     }
     if (key === "rules_shortcut") {
       return <RulesShortcutCard />;
+    }
+    if (key === "activity_feed") {
+      return <ActivityFeedCard />;
+    }
+    if (key === "hall_of_fame") {
+      return <HallOfFameCard />;
+    }
+    if (key === "gallery") {
+      return <GalleryCard />;
+    }
+    if (key === "dues_status") {
+      return isAdmin && activeClubId ? <DuesStatusCard clubId={activeClubId} /> : null;
+    }
+    if (key === "custom_text") {
+      return customText ? <CustomTextCard text={customText} /> : null;
     }
     return (
       <Card accessibilityLabel={t("homeBlock.ranking_top3")}>
@@ -212,19 +265,39 @@ export function HomeScreen() {
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.bg }}
-      contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] + 2 }}
+      contentContainerStyle={{ paddingBottom: theme.space[8], gap: 0 }}
     >
-      {isAdmin && club && user ? (
-        <SetupCard clubId={club.id} clubName={club.name} userId={user.id} sport={club.sport} />
+      {cover ? (
+        <ClubCover
+          info={cover}
+          isAdmin={isAdmin}
+          onEdit={() => router.push("/club/edit-home" as Href)}
+        />
       ) : null}
-      {blockOrder.map((key) => (
-        <BlockSlot key={key}>{renderBlock(key)}</BlockSlot>
-      ))}
-      {activeClubId ? <MyStatsCards clubId={activeClubId} sport={club?.sport} /> : null}
+      <View
+        style={{
+          marginTop: cover ? -theme.space[8] - theme.space[2] : 0,
+          paddingHorizontal: theme.space[4],
+          gap: theme.space[3] + 2,
+        }}
+      >
+        {previewDraft && isAdmin ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("home.previewDone")}
+            onPress={() => setPreviewDraft(false)}
+          >
+            <Banner tone="info" message={t("home.previewBanner")} />
+          </Pressable>
+        ) : null}
+        {isAdmin && club && user ? (
+          <SetupCard clubId={club.id} clubName={club.name} userId={user.id} sport={club.sport} />
+        ) : null}
+        {blockOrder.map((key) => (
+          <View key={key}>{renderBlock(key)}</View>
+        ))}
+        {activeClubId ? <MyStatsCards clubId={activeClubId} sport={club?.sport} /> : null}
+      </View>
     </ScrollView>
   );
-}
-
-function BlockSlot({ children }: { children: ReactNode }) {
-  return <>{children}</>;
 }

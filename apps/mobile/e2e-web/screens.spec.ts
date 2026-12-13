@@ -77,7 +77,7 @@ const JOKGU: Shot[] = [
     title: "클럽 홈 편집",
     path: "/club/edit-home",
     mockup: "HomeEdit",
-    missing: "T-066 (M6)",
+    ready: /클럽 홈 편집|홈에 보일 블록|회원에게 게시/,
   },
 ];
 

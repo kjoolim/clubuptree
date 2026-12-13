@@ -167,7 +167,12 @@ insert into allow_list(sig) values
   ('open_bylaw_vote(p_version_id uuid, p_closes_at timestamp with time zone, p_pass_ratio numeric, p_quorum_ratio numeric)'),
   ('cast_bylaw_ballot(p_vote_id uuid, p_choice text)'),
   ('get_bylaw_vote_result(p_vote_id uuid)'),
-  ('consent_bylaw(p_version_id uuid)');
+  ('consent_bylaw(p_version_id uuid)'),
+  ('normalize_home_blocks(p_blocks jsonb)'),
+  ('get_home_layout(p_club_id uuid)'),
+  ('save_home_layout_draft(p_club_id uuid, p_blocks jsonb, p_template text, p_expected_version uuid)'),
+  ('publish_home_layout(p_layout_id uuid)'),
+  ('revert_home_layout(p_club_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

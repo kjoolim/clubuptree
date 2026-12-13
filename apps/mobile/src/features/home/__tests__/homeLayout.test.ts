@@ -11,14 +11,23 @@ describe("orderHomeBlocks (FR-E03)", () => {
     ).toEqual(["ranking_top3", "next_event", "pinned_notice"]);
   });
 
-  it("꺼진 블록은 빼고, 구현 안 된 키는 무시한다", () => {
+  it("꺼진 블록은 빼고 켠 순서만 돌린다", () => {
     expect(
       orderHomeBlocks([
         { key: "activity_feed", enabled: true, ord: 1, config: {} },
         { key: "next_event", enabled: false, ord: 2, config: {} },
         { key: "pinned_notice", enabled: true, ord: 3, config: {} },
       ]),
-    ).toEqual(["pinned_notice"]);
+    ).toEqual(["activity_feed", "pinned_notice"]);
+  });
+
+  it("모르는 키는 무시한다", () => {
+    expect(
+      orderHomeBlocks([
+        { key: "unknown_block", enabled: true, ord: 1, config: {} },
+        { key: "next_event", enabled: true, ord: 2, config: {} },
+      ]),
+    ).toEqual(["next_event"]);
   });
 
   it("rules_shortcut을 켠 순서를 지킨다 (T-061)", () => {
