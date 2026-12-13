@@ -3,24 +3,25 @@
 // IMPLEMENTATION_GUIDE §4: warningSoft·tabLabel·shadow 추가 (T-007)
 
 const light = {
-  bg: "#f6f8f6",
+  // 2026-12-13 디자인 리프레시(아이보리 & 포레스트) — docs/design/mockups/refresh/README.md
+  bg: "#f7f5f0",
   surface: "#ffffff",
-  surfaceAlt: "#eaf2ec",
+  surfaceAlt: "#f2eee5",
   ink: "#16211c",
-  inkMuted: "#56645d",
-  line: "#d5ddd8",
-  lineStrong: "#7e8e85",
-  brand: "#1e7a4c",
+  inkMuted: "#5f675f",
+  line: "#e6e1d6",
+  lineStrong: "#7a8079",
+  brand: "#1f5c45",
   onBrand: "#ffffff",
-  brandSoft: "#ddf0e4",
-  brandText: "#17663f",
-  accent: "#f2b01e",
-  onAccent: "#16211c",
-  success: "#2e7d32",
-  warning: "#a65400",
-  warningSoft: "#fff1d6",
-  onWarningSoft: "#7a4300",
-  danger: "#c62828",
+  brandSoft: "#e7f1ea",
+  brandText: "#1f5c45",
+  accent: "#87672c",
+  onAccent: "#ffffff",
+  success: "#1f7a55",
+  warning: "#9a3f1c",
+  warningSoft: "#f8eae2",
+  onWarningSoft: "#7a2f12",
+  danger: "#b4372a",
 } as const;
 
 const dark = {

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>클럽 홈</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F5C45;text-decoration:none}a:hover{color:#15402F}
+.num{font-family:Inter,'Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F5F0;font-family:'Noto Sans KR',sans-serif;color:#16211C;display:flex;flex-direction:column;overflow:hidden">
+
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px">
+    <button style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px" aria-label="클럽 전환">
+      <span style="font-size:11px;letter-spacing:.14em;color:#7A8079;font-weight:500">GOLF · 세종</span>
+      <span style="display:flex;align-items:center;gap:6px;font-size:20px;font-weight:800;letter-spacing:-.02em">위시티 자이 굿샷
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16211C" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
+    </button>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button style="all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;position:relative" aria-label="알림 2건">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16211C" stroke-width="1.7" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 01-3.4 0"/></svg>
+        <span style="position:absolute;top:10px;right:11px;width:7px;height:7px;border-radius:50%;background:#B4532A"></span>
+      </button>
+      <button style="all:unset;cursor:pointer;position:relative;width:40px;height:40px;border-radius:50%;background:#E9E4D8;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;box-shadow:0 0 0 2px #F7F5F0,0 0 0 3.5px #9A7536" aria-label="내 프로필, 레벨 12">민
+        <span class="num" style="position:absolute;bottom:-4px;right:-6px;background:#9A7536;color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:8px;border:1.5px solid #F7F5F0">12</span>
+      </button>
+    </div>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:4px 16px 16px;display:flex;flex-direction:column;gap:14px">
+
+    <section style="background:#1F5C45;border-radius:22px;padding:20px 20px 18px;color:#F7F5F0;box-shadow:0 12px 28px -14px rgba(20,60,44,.55)" aria-label="다음 일정">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;letter-spacing:.14em;font-weight:600;color:#BFD6C9">NEXT ROUND</span>
+        <span style="font-size:12px;font-weight:600;background:rgba(247,245,240,.14);padding:4px 10px;border-radius:999px">마감까지 1일</span>
+      </div>
+      <h1 style="margin:12px 0 4px;font-size:24px;font-weight:800;letter-spacing:-.03em">12월 월례회</h1>
+      <p style="margin:0;font-size:14px;color:#D6E4DC">12월 20일 (일) · <span class="num">07:30</span> 티오프 · 세종레이캐슬</p>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:16px">
+        <div style="display:flex">
+          <span style="width:26px;height:26px;border-radius:50%;background:#E9E4D8;color:#16211C;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #1F5C45">박</span>
+          <span style="width:26px;height:26px;border-radius:50%;background:#DDE8E0;color:#16211C;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #1F5C45;margin-left:-8px">이</span>
+          <span style="width:26px;height:26px;border-radius:50%;background:#EFE6D2;color:#16211C;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #1F5C45;margin-left:-8px">김</span>
+        </div>
+        <span style="font-size:13px;color:#D6E4DC"><b class="num" style="color:#fff">12</b> / 16명 참석</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px">
+        <button style="all:unset;cursor:pointer;text-align:center;height:46px;border-radius:14px;background:#F7F5F0;color:#1F5C45;font-weight:700;font-size:15px">참석</button>
+        <button style="all:unset;cursor:pointer;text-align:center;height:46px;border-radius:14px;border:1px solid rgba(247,245,240,.35);color:#F7F5F0;font-weight:600;font-size:15px">불참</button>
+        <button style="all:unset;cursor:pointer;text-align:center;height:46px;border-radius:14px;border:1px solid rgba(247,245,240,.35);color:#F7F5F0;font-weight:600;font-size:15px">미정</button>
+      </div>
+    </section>
+
+    <section style="background:#fff;border:1px solid #E6E1D6;border-radius:18px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start" aria-label="고정 공지">
+      <span style="flex:none;font-size:11px;font-weight:700;color:#9A7536;border:1px solid #D9C8A4;border-radius:6px;padding:2px 6px;margin-top:2px">공지</span>
+      <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+        <span style="font-size:15px;font-weight:700">12월 월례회 조편성 안내</span>
+        <span style="font-size:13px;color:#5F675F">조편성은 금요일 저녁에 확정돼요 · 총무 이성민</span>
+      </div>
+    </section>
+
+    <section style="background:#fff;border:1px solid #E6E1D6;border-radius:18px;padding:16px 16px 6px" aria-label="이번 시즌 랭킹">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+        <span style="font-size:11px;letter-spacing:.14em;font-weight:600;color:#7A8079">2026 시즌 · 필드 핸디</span>
+        <a href="Ranking.dc.html" style="font-size:13px;font-weight:600">전체 보기</a>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #EFEBE2">
+        <span class="num" style="width:18px;font-size:15px;font-weight:700;color:#9A7536">1</span>
+        <span style="flex:1;font-size:15px;font-weight:600">박정훈</span>
+        <span class="num" style="font-size:15px;font-weight:700">8.4</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #EFEBE2">
+        <span class="num" style="width:18px;font-size:15px;font-weight:700;color:#5F675F">2</span>
+        <span style="flex:1;font-size:15px;font-weight:600">이성민</span>
+        <span class="num" style="font-size:15px;font-weight:700">10.1</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 0">
+        <span class="num" style="width:18px;font-size:15px;font-weight:700;color:#5F675F">3</span>
+        <span style="flex:1;font-size:15px;font-weight:600">김도윤</span>
+        <span class="num" style="font-size:15px;font-weight:700">11.7</span>
+      </div>
+    </section>
+
+    <section style="display:flex;gap:10px" aria-label="내 기록">
+      <div style="flex:1;background:#fff;border:1px solid #E6E1D6;border-radius:16px;padding:12px 14px">
+        <span style="font-size:12px;color:#5F675F">내 핸디</span>
+        <div class="num" style="font-size:22px;font-weight:700;margin-top:2px">14.2 <span style="font-size:12px;color:#1F7A55;font-weight:600">▼ 0.6</span></div>
+      </div>
+      <div style="flex:1;background:#fff;border:1px solid #E6E1D6;border-radius:16px;padding:12px 14px">
+        <span style="font-size:12px;color:#5F675F">베스트</span>
+        <div class="num" style="font-size:22px;font-weight:700;margin-top:2px">81 <span style="font-size:12px;color:#5F675F;font-weight:500">11월</span></div>
+      </div>
+    </section>
+  </main>
+
+  <nav style="height:76px;flex:none;background:#fff;border-top:1px solid #E6E1D6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:10px" aria-label="탭">
+    <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#1F5C45;font-size:11px;font-weight:700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#1F5C45" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>홈</a>
+    <a href="Scorecard.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7A8079;font-size:11px;font-weight:500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A8079" stroke-width="1.7" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>기록</a>
+    <a href="Ranking.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7A8079;font-size:11px;font-weight:500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A8079" stroke-width="1.7" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>랭킹</a>
+    <a href="ClubSelect.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7A8079;font-size:11px;font-weight:500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A8079" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18.5 20a6.5 6.5 0 00-3-5.5"/></svg>클럽</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

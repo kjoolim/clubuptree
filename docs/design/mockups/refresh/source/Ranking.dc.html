@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>랭킹</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F5C45;text-decoration:none}a:hover{color:#15402F}
+.num{font-family:Inter,'Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F5F0;font-family:'Noto Sans KR',sans-serif;color:#16211C;display:flex;flex-direction:column;overflow:hidden">
+
+  <header style="padding:20px 20px 10px">
+    <span style="font-size:11px;letter-spacing:.14em;font-weight:600;color:#7A8079">2026 시즌</span>
+    <h1 style="margin:4px 0 14px;font-size:26px;font-weight:800;letter-spacing:-.03em">골프 랭킹</h1>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#ECE7DC;border-radius:12px;padding:3px" role="tablist" aria-label="핸디 기준">
+      <button role="tab" aria-selected="true" style="all:unset;cursor:pointer;text-align:center;height:38px;border-radius:10px;background:#fff;font-weight:700;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.06)">필드</button>
+      <button role="tab" aria-selected="false" style="all:unset;cursor:pointer;text-align:center;height:38px;border-radius:10px;font-weight:600;font-size:14px;color:#5F675F">스크린</button>
+    </div>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:6px 16px 16px;display:flex;flex-direction:column;gap:12px">
+    <section style="background:#16211C;color:#F7F5F0;border-radius:20px;padding:18px;display:flex;align-items:center;gap:16px" aria-label="내 순위">
+      <span style="position:relative;width:54px;height:54px;border-radius:50%;background:#2B3A32;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;box-shadow:0 0 0 2px #16211C,0 0 0 4px #C9A45C">민
+        <span class="num" style="position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);background:#C9A45C;color:#16211C;font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px">Lv.12</span></span>
+      <div style="flex:1">
+        <span style="font-size:12px;color:#A8B3AC">내 순위</span>
+        <div style="font-size:24px;font-weight:800"><span class="num">5</span>위 <span style="font-size:15px;font-weight:600;color:#D6DED9">· 핸디 <span class="num">14.2</span></span></div>
+        <span style="font-size:12px;color:#8FD3AE">▼ 0.6 최근 30일 · 8라운드</span>
+      </div>
+    </section>
+
+    <section style="background:#fff;border:1px solid #E6E1D6;border-radius:18px;padding:4px 16px" aria-label="순위">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+        <div style="{{r.rowStyle}}">
+          <span class="num" style="{{r.rankStyle}}">{{r.rank}}</span>
+          <span style="width:36px;height:36px;border-radius:50%;background:#EFEAE0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#3D4A42">{{r.i}}</span>
+          <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+            <span style="font-size:15px;font-weight:700">{{r.name}}</span>
+            <span style="font-size:12px;color:#5F675F">{{r.sub}}</span>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end">
+            <span class="num" style="font-size:16px;font-weight:700">{{r.v}}</span>
+            <span class="num" style="{{r.dStyle}}">{{r.d}}</span>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+    <a href="#" style="text-align:center;font-size:13px;font-weight:600">핸디는 어떻게 계산되나요?</a>
+  </main>
+
+  <nav style="height:76px;flex:none;background:#fff;border-top:1px solid #E6E1D6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:10px" aria-label="탭">
+    <a href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7A8079;font-size:11px;font-weight:500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A8079" stroke-width="1.7" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>홈</a>
+    <a href="Scorecard.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7A8079;font-size:11px;font-weight:500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A8079" stroke-width="1.7" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>기록</a>
+    <a href="Ranking.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#1F5C45;font-size:11px;font-weight:700">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F5C45" stroke-width="2" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/></svg>랭킹</a>
+    <a href="ClubSelect.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#7A8079;font-size:11px;font-weight:500">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A8079" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><path d="M16 4.5a3.5 3.5 0 010 7M18.5 20a6.5 6.5 0 00-3-5.5"/></svg>클럽</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const data = [
+['박정훈','12라운드 · 베스트 76','8.4','▼ 0.8'],
+['이성민','10라운드 · 베스트 78','10.1','▲ 0.3'],
+['김도윤','9라운드 · 베스트 80','11.7','▼ 1.5'],
+['최현우','11라운드 · 베스트 81','13.0','–'],
+['나 (민수)','8라운드 · 베스트 81','14.2','▼ 0.6'],
+['정태영','7라운드 · 베스트 85','16.9','▲ 0.4'],
+['오준서','배치 중 · 2/3라운드','–','']
+];
+const rows = data.map((d, i) => {
+const me = d[0].startsWith('나');
+const provisional = d[2] === '–';
+const rank = provisional ? '–' : String(i + 1);
+const medal = i === 0 ? '#9A7536' : '#5F675F';
+return {
+rank, name: d[0], sub: d[1], v: d[2], d: d[3], i: d[0][0],
+rowStyle: 'display:flex;align-items:center;gap:12px;padding:9px 8px;margin:0 -8px;border-radius:12px;' + (me ? 'background:#EEF4F0;' : '') + (i < data.length - 1 && !me ? 'border-bottom:1px solid #EFEBE2;' : ''),
+rankStyle: 'width:20px;text-align:center;font-size:15px;font-weight:700;color:' + medal,
+dStyle: 'font-size:11px;font-weight:600;color:' + (d[3].startsWith('▼') ? '#1F7A55' : d[3].startsWith('▲') ? '#9A3F1C' : '#7A8079')
+};
+});
+return { rows };
+}
+}
+</script>
+</body>
+</html>
