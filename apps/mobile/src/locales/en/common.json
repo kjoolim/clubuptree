@@ -578,6 +578,12 @@
         "title": "Event cancelled",
         "body": "{{title}}"
       }
+    },
+    "rules": {
+      "changed": {
+        "title": "Club rules changed",
+        "body": "{{title}}"
+      }
     }
   },
   "dues": {
@@ -665,7 +671,8 @@
       "bm.overtime": "Game overtime",
       "bm.edited": "Score edited",
       "level.up": "Level up",
-      "badge.earned": "Badges"
+      "badge.earned": "Badges",
+      "rules.changed": "Club rules"
     }
   },
   "notif": {
@@ -2505,7 +2512,72 @@
       "relatedOfficial": "Related official rule",
       "relatedLocal": "How our club applies it",
       "scopeLine": "Applies: {{scope}} · Updated {{updated}} {{who}}",
-      "unknownEditor": "an admin"
+      "unknownEditor": "an admin",
+      "edit": "Edit"
+    },
+    "templates": {
+      "mulligan": "Mulligans allowed",
+      "concedeDistance": "Concede (OK) distance",
+      "firstHoleAllPar": "First hole all par",
+      "doubleParCap": "Double-par cap",
+      "screenGive": "Screen gimme distance",
+      "jokguSetPoints": "Set points",
+      "jokguDeuceCap": "Deuce cap",
+      "serveOrder": "Serve order",
+      "skillHandicap": "Skill handicap points",
+      "threePlayer": "Switch to 3 when short",
+      "affectsScore": "This changes the score"
+    },
+    "edit": {
+      "title": "Club rules",
+      "back": "Back",
+      "addTemplate": "Add from template",
+      "addCustom": "Write your own",
+      "save": "Save",
+      "history": "Change history",
+      "empty": "No club rules yet",
+      "loading": "Loading rules",
+      "error": "Couldn’t save the rule",
+      "needAdmin": "Only admins can change club rules",
+      "fieldTitle": "Title",
+      "fieldBody": "Details",
+      "fieldValue": "Value",
+      "scope": "Applies to",
+      "active": "In use",
+      "inactive": "Not in use",
+      "related": "Related official rule",
+      "relatedNone": "None",
+      "relatedPick": "Pick an official rule",
+      "templateSheet": "Common rules",
+      "close": "Close"
+    },
+    "history": {
+      "title": "Club rules changed",
+      "back": "Back",
+      "empty": "No rule changes yet",
+      "loading": "Loading history",
+      "error": "Couldn’t load history",
+      "ack": "Got it",
+      "acked": "You’ve confirmed this",
+      "ackError": "Couldn’t save confirmation",
+      "rateTitle": "Who’s seen it",
+      "rate": "{{acked}} / {{total}} members confirmed · {{pct}}%",
+      "compare": "What changed",
+      "added": "(new)",
+      "whoWhen": "{{who}} · {{when}}",
+      "field": {
+        "title": "Title",
+        "body": "Details",
+        "value": "Value",
+        "scope": "Applies to",
+        "related_article_id": "Related article",
+        "is_active": "In use",
+        "template_id": "Template"
+      }
+    },
+    "compare": {
+      "before": "Before",
+      "after": "Now"
     },
     "home": {
       "title": "Club rules",

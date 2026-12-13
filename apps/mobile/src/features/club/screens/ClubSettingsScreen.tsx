@@ -15,10 +15,7 @@ import { listPlaces } from "../../places/api";
 import { activePlaces, defaultPlace } from "../../places/placeView";
 import { getGolfStartDefaults, type GolfStartDefaults } from "../api";
 import { useClubStore } from "../clubStore";
-import {
-  BadmintonFormatsSettings,
-  bmFormatsSummary,
-} from "../components/BadmintonFormatsSettings";
+import { BadmintonFormatsSettings, bmFormatsSummary } from "../components/BadmintonFormatsSettings";
 import { GolfStartSettings } from "../components/GolfStartSettings";
 import { getBmSettings, type BmSettings } from "../gradesApi";
 import {
@@ -181,9 +178,7 @@ export function ClubSettingsScreen() {
         <MenuRow
           title={t("club.settings.sportRegion")}
           value={
-            overview
-              ? [sportLabel, overview.club.region].filter(Boolean).join(" · ")
-              : undefined
+            overview ? [sportLabel, overview.club.region].filter(Boolean).join(" · ") : undefined
           }
           onPress={go("/club/info")}
           last
@@ -264,8 +259,7 @@ export function ClubSettingsScreen() {
                   ? bmFormatsSummary(
                       bm.bm_formats,
                       t("club.settings.bmFormats.empty"),
-                      (first, more) =>
-                        t("club.settings.bmFormats.summary", { first, more }),
+                      (first, more) => t("club.settings.bmFormats.summary", { first, more }),
                     )
                   : undefined
               }
@@ -274,9 +268,7 @@ export function ClubSettingsScreen() {
             <MenuRow
               title={t("club.settings.bmGrades")}
               value={
-                bm
-                  ? t("club.settings.bmGradesValue", { count: bm.bm_grades.length })
-                  : undefined
+                bm ? t("club.settings.bmGradesValue", { count: bm.bm_grades.length }) : undefined
               }
               onPress={go("/club/grades")}
             />
@@ -312,7 +304,7 @@ export function ClubSettingsScreen() {
           }
           onPress={go("/club/awards")}
         />
-        <MenuRow title={t("club.settings.localRules")} soonLabel={soon} last />
+        <MenuRow title={t("club.settings.localRules")} onPress={go("/rules/local/edit")} last />
       </MenuSection>
 
       <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>

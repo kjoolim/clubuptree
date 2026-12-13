@@ -213,6 +213,48 @@ from public.rule_articles a
 where a.ref_code = 'Rule 18.2'
 limit 1;
 
+-- T-062 이력·비교 캡처: v1 → v2
+update public.local_rules
+set version = 2
+where club_id = (select golf from demo_club)
+  and title = 'OB 나면 특설티에서 4타째';
+insert into public.local_rule_history (rule_id, version, snapshot, changed_by, changed_at)
+select
+  r.id,
+  1,
+  jsonb_build_object(
+    'title', r.title,
+    'body', 'OB가 나면 그 자리에서 한 타 더하고 칩니다.',
+    'value', null,
+    'scope', to_jsonb(r.scope),
+    'related_article_id', r.related_article_id,
+    'is_active', true,
+    'template_id', null
+  ),
+  r.updated_by,
+  timestamptz '2025-10-01 10:00:00+09'
+from public.local_rules r
+where r.club_id = (select golf from demo_club)
+  and r.title = 'OB 나면 특설티에서 4타째';
+insert into public.local_rule_history (rule_id, version, snapshot, changed_by, changed_at)
+select
+  r.id,
+  2,
+  jsonb_build_object(
+    'title', r.title,
+    'body', r.body,
+    'value', null,
+    'scope', to_jsonb(r.scope),
+    'related_article_id', r.related_article_id,
+    'is_active', true,
+    'template_id', null
+  ),
+  r.updated_by,
+  r.updated_at
+from public.local_rules r
+where r.club_id = (select golf from demo_club)
+  and r.title = 'OB 나면 특설티에서 4타째';
+
 -- ── 골프 임기·직책 (T-120, SCR-433·433a): 고문(일반 회원 권한) 추가, 지금 임기 운영진 4명, 지난 임기 1개 ──
 insert into public.club_titles (club_id, name, role, is_owner, sort_order)
 values ((select golf from demo_club), '고문', 'member', false, 3);
