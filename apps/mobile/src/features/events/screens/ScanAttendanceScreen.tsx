@@ -1,8 +1,11 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput, View } from 'react-native';
 
+import { getBrowserContext, openInExternalBrowser } from '../../../lib/platform/browserEnv';
+import { LiveQrViewfinder } from '../../../lib/platform/LiveQrViewfinder';
+import type { LiveQrCameraError } from '../../../lib/platform/LiveQrViewfinder.types';
 import { qrScanner } from '../../../lib/platform/qrScanner';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
@@ -11,8 +14,9 @@ import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { checkInQr } from '../attendanceApi';
+import { extractAttendanceToken } from '../attendanceQrUrl';
 
-/** SCR-405 QR 출석 스캔 — 카메라(어댑터) + 붙여넣기 (T-022a, FR-A09, FLOW-03) */
+/** SCR-405 QR 출석 스캔 — 실시간 뷰파인더 + 붙여넣기 (FR-A09, FLOW-03) */
 export function ScanAttendanceScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -21,9 +25,15 @@ export function ScanAttendanceScreen() {
   const [scanHint, setScanHint] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [viewfinderActive, setViewfinderActive] = useState(true);
+  const [inApp, setInApp] = useState(false);
 
-  async function submit(value: string) {
-    const trimmed = value.trim();
+  useEffect(() => {
+    setInApp(getBrowserContext().kakaoInApp);
+  }, []);
+
+  const submit = useCallback(async (value: string) => {
+    const trimmed = extractAttendanceToken(value);
     if (!trimmed) {
       setError(true);
       return;
@@ -32,17 +42,44 @@ export function ScanAttendanceScreen() {
     setError(false);
     setOk(false);
     setScanHint(null);
+    setViewfinderActive(false);
     try {
       const result = await checkInQr(trimmed);
       setOk(result.ok);
+      setToken(trimmed);
     } catch {
       setError(true);
+      setViewfinderActive(true);
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
 
-  async function onScanCamera() {
+  const onCode = useCallback(
+    (raw: string) => {
+      if (busy || ok) return;
+      void submit(raw);
+    },
+    [busy, ok, submit],
+  );
+
+  const onCameraError = useCallback(
+    (kind: LiveQrCameraError) => {
+      const key =
+        kind === 'permission'
+          ? 'events.scan.permissionDenied'
+          : kind === 'no-camera'
+            ? 'events.scan.noCamera'
+            : kind === 'in-app'
+              ? 'events.scan.inAppBrowser'
+              : 'events.scan.cameraUnavailable';
+      setScanHint(t(key));
+      if (kind === 'in-app') setInApp(true);
+    },
+    [t],
+  );
+
+  async function onScanPhoto() {
     setError(false);
     setOk(false);
     setScanHint(null);
@@ -53,7 +90,6 @@ export function ScanAttendanceScreen() {
         setScanHint(t('events.scan.cameraUnavailable'));
         return;
       }
-      setToken(scanned);
       await submit(scanned);
     } catch {
       setScanHint(t('events.scan.cameraUnavailable'));
@@ -63,6 +99,7 @@ export function ScanAttendanceScreen() {
   }
 
   function back() {
+    setViewfinderActive(false);
     if (router.canGoBack?.()) router.back();
     else router.replace('/(tabs)/home' as Href);
   }
@@ -77,10 +114,24 @@ export function ScanAttendanceScreen() {
         <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
           {t('events.scan.hint')}
         </Text>
+        <LiveQrViewfinder
+          active={viewfinderActive && !ok}
+          onCode={onCode}
+          onError={onCameraError}
+          accessibilityLabel={t('events.scan.viewfinder')}
+        />
+        {inApp ? (
+          <Button
+            label={t('events.scan.openExternal')}
+            variant="secondary"
+            onPress={openInExternalBrowser}
+            accessibilityLabel={t('events.scan.openExternal')}
+          />
+        ) : null}
         <Button
           label={t('events.scan.camera')}
           variant="secondary"
-          onPress={() => void onScanCamera()}
+          onPress={() => void onScanPhoto()}
           disabled={busy}
           accessibilityLabel={t('events.scan.camera')}
         />
