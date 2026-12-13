@@ -222,3 +222,18 @@ export type {
 } from './gamification/badges.js';
 export { DEFAULT_TITLES, isTitleUnlocked } from './gamification/titles.js';
 export type { TitleDef, TitleUnlock } from './gamification/titles.js';
+export {
+  DEFAULT_RULE_SYNONYMS,
+  expandChosungQuery,
+  isChosungQuery,
+  normalizeRuleQuery,
+  searchRuleDocs,
+  toChosung,
+} from './rules/search.js';
+export type {
+  PreparedRuleQuery,
+  RuleHitSource,
+  RuleSearchDoc,
+  RuleSport,
+  RuleSynonym,
+} from './rules/search.js';
