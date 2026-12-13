@@ -5,11 +5,13 @@ import { useTheme } from './theme';
 
 /** danger-outline: 흰 바탕·테두리·danger 글자 (목업 Record [이의제기]) */
 /** inverse: 아이보리 면 + brand 글자 (리프레시 홈 다음 일정 [참석]) */
+/** onBrand: brand 면 위 아이보리 테두리·글자 (리프레시 홈 불참·미정) */
 export type ButtonVariant =
   | 'primary'
   | 'secondary'
   | 'soft'
   | 'inverse'
+  | 'onBrand'
   | 'danger-text'
   | 'danger-outline';
 export type ButtonSize = 'md' | 'lg';
@@ -57,8 +59,13 @@ export function Button({
         ? theme.colors.danger
         : variant === 'soft' || variant === 'inverse'
           ? theme.colors.brandText
-          : theme.colors.ink;
-  const borderWidth = variant === 'secondary' || variant === 'danger-outline' ? 1 : 0;
+          : variant === 'onBrand'
+            ? theme.colors.bg
+            : theme.colors.ink;
+  const borderWidth =
+    variant === 'secondary' || variant === 'danger-outline' || variant === 'onBrand' ? 1 : 0;
+  // brand 면 위: brandSoft를 옅은 테두리로 (hex 하드코딩 금지)
+  const borderColor = variant === 'onBrand' ? theme.colors.brandSoft : theme.colors.lineStrong;
 
   const accessibilityState: AccessibilityState = {
     disabled: isDisabled,
@@ -83,7 +90,7 @@ export function Button({
         justifyContent: 'center',
         backgroundColor: bg,
         borderWidth,
-        borderColor: theme.colors.lineStrong,
+        borderColor,
         opacity: isDisabled ? 0.5 : pressed ? 0.85 : 1,
       })}
     >

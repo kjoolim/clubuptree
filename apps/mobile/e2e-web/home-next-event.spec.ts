@@ -19,15 +19,15 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
   await signIn(page);
   await pickClub(page, "위시티 자이 굿샷");
 
-  // 데모 시드: 실제 화요일이라 마감까지 남은 날은 그날그날 달라요
-  await expect(page.getByText(/^다음 일정 · 마감까지 \d+(일|시간)$/)).toBeVisible();
+  // T-211 리프레시: NEXT ROUND + 마감 필 (데모 시드 요일·남은 날은 그날그날 달라요)
+  await expect(page.getByText("NEXT ROUND")).toBeVisible();
+  await expect(page.getByText(/^마감까지 \d+(일|시간)$/)).toBeVisible();
   const title = page.getByRole("heading", { name: "화요 스크린 라운드" });
   await expect(title).toBeVisible();
   await expect(
     page.getByText(/^\d+월 \d+일 \(화\) 오후 8:00 · 골프존파크 위시티점$/),
   ).toBeVisible();
-  await expect(page.getByText("참석 8명", { exact: false })).toBeVisible();
-  await expect(page.getByText("· 정원 12명")).toBeVisible();
+  await expect(page.getByText(/\/ 12명 참석/)).toBeVisible();
 
   // 목업 Main 블록 순서: next_event → pinned_notice → ranking_top3
   const going = page.getByRole("button", { name: "참석", exact: true });
@@ -38,7 +38,8 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
   await expect(page.getByText("참석으로 응답했어요")).toHaveCount(0);
   await going.click();
   await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
-  await expect(page.getByText("참석 9명", { exact: false })).toBeVisible();
+  await expect(page.getByText("9")).toBeVisible();
+  await expect(page.getByText(/\/ 12명 참석/)).toBeVisible();
   await expect(going).toBeEnabled();
   mkdirSync(compareDir, { recursive: true });
   await page.waitForTimeout(300);

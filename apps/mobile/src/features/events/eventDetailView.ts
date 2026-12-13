@@ -42,6 +42,24 @@ export function deadlineState(
   };
 }
 
+/** 장소 행 보조 줄: 코스 · 티오프 (리프레시 정보 카드 2행 자막) */
+export function placeDetailLine(input: {
+  courseName?: string | null;
+  teeTime?: string | null;
+  tz: string;
+  locale: string;
+  courseLabel: (name: string) => string;
+  teeLabel: (time: string) => string;
+}): string | null {
+  const parts: string[] = [];
+  if (input.courseName) parts.push(input.courseLabel(input.courseName));
+  if (input.teeTime) {
+    const time = formatTimeLabel(utcToZoned(input.teeTime, input.tz).time, input.locale);
+    parts.push(input.teeLabel(time));
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
 /**
  * 진행자 행의 편짜기·조편성 진입 (목업 "편짜기 보기", 감사 §2.1 종목별 주요 버튼)
  * 권한자는 언제나 "하기", 회원은 편성이 확정된 뒤에만 "보기"

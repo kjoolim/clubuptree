@@ -849,6 +849,8 @@
       "error": "Could not save your RSVP",
       "queued": "We'll send your reply when you're back online",
       "goingCount": "{{count}} going",
+      "goingLabel": "Going",
+      "infoCard": "Event info",
       "attendees": "Attendees",
       "noAttendees": "No one has RSVP’d yet",
       "going": "Going",
@@ -875,6 +877,7 @@
       "teamsMake": "Make teams",
       "teamsView": "View teams",
       "capacity": " / {{count}} spots",
+      "capacityShort": " / {{count}}",
       "noCapacity": " · No limit",
       "otherCounts": "Maybe {{maybe}} · Not going {{notGoing}}",
       "progressLabel": "{{count}} going of {{capacity}} spots",
@@ -882,10 +885,15 @@
       "showMore": "+{{count}} more",
       "showLess": "Show less",
       "tournamentMenu": "Tournament",
+      "tools": "Event tools",
       "status": {
         "going": "You're going · +{{xp}} XP",
+        "goingBase": "You're going",
         "not_going": "You're not going · +{{xp}} XP",
+        "not_goingBase": "You're not going",
         "maybe": "You answered maybe · +{{xp}} XP",
+        "maybeBase": "You answered maybe",
+        "xp": "+{{xp}} XP",
         "waitlist": "It's full. You're #{{pos}} on the waitlist",
         "closed": "Replies are closed",
         "cancelled": "Cancelled — responses are closed"
@@ -1729,17 +1737,40 @@
   "home": {
     "nextEvent": {
       "label": "Next event",
+      "section": "NEXT ROUND",
       "labelDays": "Next event · {{count}}d left to reply",
       "labelHours": "Next event · {{count}}h left to reply",
       "labelClosed": "Next event · Replies closed",
+      "deadlineDays": "{{count}}d left",
+      "deadlineHours": "{{count}}h left",
+      "deadlineClosed": "Replies closed",
       "count": "{{count}} going",
       "capacity": " · {{count}} spots",
+      "countWithCapacity": " / {{capacity}} going",
+      "countOnly": " going",
       "empty": "No upcoming events",
       "create": "Create event",
       "open": "Open {{title}}",
       "scanQr": "Check in with QR",
       "rsvpFailed": "Couldn't send your reply. Please try again",
       "queued": "We'll send your reply when you're back online"
+    },
+    "ranking": {
+      "seeAll": "See all",
+      "seasonMetric": "{{season}} · {{metric}}",
+      "metricField": "Field handicap",
+      "metricScreen": "Screen handicap",
+      "metricElo": "Skill score",
+      "metricBm": "Doubles score"
+    },
+    "myStats": {
+      "label": "My stats",
+      "handicap": "My handicap",
+      "best": "Best",
+      "rating": "My score",
+      "winRate": "Win rate",
+      "games": "{{count}} games",
+      "month": "{{month}}"
     },
     "setup": {
       "title": "Let's get your club started",

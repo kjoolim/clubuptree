@@ -6,6 +6,7 @@ import {
   eventShareUrl,
   initialOf,
   pairingAction,
+  placeDetailLine,
   responseStatus,
   timeRangeLabel,
   visibleAttendees,
@@ -41,6 +42,29 @@ describe('SCR-102 일정 상세 표시 규칙 (T-021a)', () => {
       closed: false,
     });
     expect(deadlineState(at, Date.parse(at) + 1, TZ, 'ko')?.closed).toBe(true);
+  });
+
+  it('장소 자막: 코스·티오프를 한 줄로 묶는다 (T-211)', () => {
+    expect(
+      placeDetailLine({
+        courseName: '솔빛CC',
+        teeTime: '2026-12-12T22:30:00.000Z',
+        tz: TZ,
+        locale: 'ko',
+        courseLabel: (name) => `코스 ${name}`,
+        teeLabel: (time) => `티오프 ${time}`,
+      }),
+    ).toBe('코스 솔빛CC · 티오프 오전 7:30');
+    expect(
+      placeDetailLine({
+        courseName: null,
+        teeTime: null,
+        tz: TZ,
+        locale: 'ko',
+        courseLabel: (n) => n,
+        teeLabel: (t) => t,
+      }),
+    ).toBeNull();
   });
 
   it('편짜기·조편성 진입: 권한자는 하기, 회원은 확정 뒤에만 보기', () => {
