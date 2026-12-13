@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 
+import type { SportCode } from './sport';
+
 type ClubSummary = {
   id: string;
   name: string;
-  sport: 'golf' | 'jokgu';
+  sport: SportCode;
   role: 'owner' | 'admin' | 'member';
   level: number;
 };

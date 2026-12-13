@@ -44,7 +44,7 @@ function status(
   };
 }
 
-async function renderCard(userId = USER, sport: "golf" | "jokgu" = "golf") {
+async function renderCard(userId = USER, sport: "golf" | "jokgu" | "badminton" = "golf") {
   return render(
     <ThemeProvider>
       <SetupCard clubId={CLUB} clubName="위시티 굿샷" userId={userId} sport={sport} />
@@ -104,6 +104,13 @@ describe("SCR-101a 새 클럽 시작 카드 (T-007b ③)", () => {
     mockStatus.mockResolvedValue(status({ place: true }));
     await renderCard(USER, "golf");
     expect(await screen.findByText("월례회는 1년치를 한 번에")).toBeTruthy();
+  });
+
+  it("배드민턴은 일정 부제에 월례회 문구를 쓰지 않는다", async () => {
+    mockStatus.mockResolvedValue(status({ place: true }));
+    await renderCard(USER, "badminton");
+    expect(await screen.findByText("정기 모임을 잡아 보세요")).toBeTruthy();
+    expect(screen.queryByText("월례회는 1년치를 한 번에")).toBeNull();
   });
 
   it("네 단계를 다 하면 사라진다", async () => {

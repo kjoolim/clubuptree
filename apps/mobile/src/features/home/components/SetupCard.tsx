@@ -19,7 +19,7 @@ type Props = {
   clubId: string;
   clubName: string;
   userId: string;
-  sport: "golf" | "jokgu";
+  sport: "golf" | "jokgu" | "badminton";
 };
 
 const STEPS: SetupStep[] = ["club", "place", "event", "members"];

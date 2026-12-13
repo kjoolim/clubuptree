@@ -5,7 +5,7 @@ import { getSupabase } from '../../lib/supabase/client';
 const clubSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
-  sport: z.enum(['golf', 'jokgu']),
+  sport: z.enum(['golf', 'jokgu', 'badminton']),
   emblem_path: z.string().nullable().optional(),
   role: z.enum(['owner', 'admin', 'member']),
   level: z.number(),

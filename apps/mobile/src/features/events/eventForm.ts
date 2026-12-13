@@ -127,7 +127,7 @@ export function formFromEvent(ev: EditableEvent, timeZone: string): EventForm {
 /** 폼 → upsert_event 입력. 서버(0054 upsert_event)와 같은 규칙으로 먼저 검사한다. */
 export function buildEventInput(
   form: EventForm,
-  opts: { clubId: string; sport: 'golf' | 'jokgu'; timeZone: string; now: Date; id?: string },
+  opts: { clubId: string; sport: 'golf' | 'jokgu' | 'badminton'; timeZone: string; now: Date; id?: string },
 ): { ok: true; input: UpsertEventInput } | { ok: false; error: EventFormError } {
   const { timeZone } = opts;
   const title = form.title.trim();
@@ -220,7 +220,7 @@ export function withGolfVenue(
 /** 저장 후 다음 행동 (감사 2.2: 월례회 → 조편성) */
 export function nextActionAfterSave(
   kind: EventKind,
-  sport: 'golf' | 'jokgu',
+  sport: 'golf' | 'jokgu' | 'badminton',
 ): 'groups' | 'teams' | null {
   if (kind === 'social') return null;
   return sport === 'golf' ? 'groups' : 'teams';

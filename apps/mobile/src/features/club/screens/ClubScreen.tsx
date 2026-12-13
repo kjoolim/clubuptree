@@ -70,7 +70,13 @@ export function ClubScreen() {
   const go = (href: Href) => () => router.push(href);
   const soon = t("club.menu.soon");
   const meta = [
-    t(club.sport === "golf" ? "club.create.sportGolf" : "club.create.sportJokgu"),
+    t(
+      club.sport === "golf"
+        ? "club.create.sportGolf"
+        : club.sport === "badminton"
+          ? "club.create.sportBadminton"
+          : "club.create.sportJokgu",
+    ),
     summary ? t("club.menu.memberCount", { count: summary.memberCount }) : null,
     t(`me.clubs.role.${club.role}`),
   ]

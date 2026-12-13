@@ -15,7 +15,12 @@ import { listPlaces } from "../../places/api";
 import { activePlaces, defaultPlace } from "../../places/placeView";
 import { getGolfStartDefaults, type GolfStartDefaults } from "../api";
 import { useClubStore } from "../clubStore";
+import {
+  BadmintonFormatsSettings,
+  bmFormatsSummary,
+} from "../components/BadmintonFormatsSettings";
 import { GolfStartSettings } from "../components/GolfStartSettings";
+import { getBmSettings, type BmSettings } from "../gradesApi";
 import {
   getClubSettingsOverview,
   updateClubSettings,
@@ -44,6 +49,7 @@ type Extras = {
   seriesCount: number | null;
   awardCount: number | null;
   golf: GolfStartDefaults | null;
+  bm: BmSettings | null;
 };
 
 /** SCR-424 클럽 설정 — 목업 ClubSettings (T-007b ②): 고정 헤더 + 묶음별 줄 목록, 줄 오른쪽에 지금 값 */
@@ -57,11 +63,13 @@ export function ClubSettingsScreen() {
     seriesCount: null,
     awardCount: null,
     golf: null,
+    bm: null,
   });
   const [error, setError] = useState(false);
-  const [sheet, setSheet] = useState<ChoiceKey | "golfStart" | null>(null);
+  const [sheet, setSheet] = useState<ChoiceKey | "golfStart" | "bmFormats" | null>(null);
   const [busy, setBusy] = useState(false);
   const onGolfError = useCallback(() => setError(true), []);
+  const onBmError = useCallback(() => setError(true), []);
 
   useFocusEffect(
     useCallback(() => {
@@ -79,6 +87,10 @@ export function ClubSettingsScreen() {
             if (next.club.sport === "golf")
               void getGolfStartDefaults(activeClubId)
                 .then(keep((golf: GolfStartDefaults) => setExtras((e) => ({ ...e, golf }))))
+                .catch(() => undefined);
+            if (next.club.sport === "badminton")
+              void getBmSettings(activeClubId)
+                .then(keep((bm: BmSettings) => setExtras((e) => ({ ...e, bm }))))
                 .catch(() => undefined);
           }),
         )
@@ -131,6 +143,9 @@ export function ClubSettingsScreen() {
 
   const s = overview?.settings;
   const isGolf = overview?.club.sport === "golf";
+  const isBadminton = overview?.club.sport === "badminton";
+  const golf = extras.golf;
+  const bm = extras.bm;
   const optionLabel = (key: ChoiceKey, value: unknown) =>
     t(`club.settings.values.${key}.${String(value)}`);
   const choiceRow = (key: ChoiceKey, last = false) => (
@@ -143,7 +158,11 @@ export function ClubSettingsScreen() {
   );
   const soon = t("club.menu.soon");
   const go = (href: Href) => () => router.push(href);
-  const golf = extras.golf;
+  const sportLabel = isGolf
+    ? t("club.create.sportGolf")
+    : isBadminton
+      ? t("club.create.sportBadminton")
+      : t("club.create.sportJokgu");
 
   return (
     <ScrollScreen
@@ -163,12 +182,7 @@ export function ClubSettingsScreen() {
           title={t("club.settings.sportRegion")}
           value={
             overview
-              ? [
-                  t(isGolf ? "club.create.sportGolf" : "club.create.sportJokgu"),
-                  overview.club.region,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
+              ? [sportLabel, overview.club.region].filter(Boolean).join(" · ")
               : undefined
           }
           onPress={go("/club/info")}
@@ -241,6 +255,32 @@ export function ClubSettingsScreen() {
       <MenuSection title={t("club.settings.groups.games")}>
         {isGolf ? (
           <MenuRow title={t("club.settings.handicap")} onPress={go("/club/handicap-policy")} />
+        ) : isBadminton ? (
+          <>
+            <MenuRow
+              title={t("club.settings.bmFormats.title")}
+              value={
+                bm
+                  ? bmFormatsSummary(
+                      bm.bm_formats,
+                      t("club.settings.bmFormats.empty"),
+                      (first, more) =>
+                        t("club.settings.bmFormats.summary", { first, more }),
+                    )
+                  : undefined
+              }
+              onPress={() => setSheet("bmFormats")}
+            />
+            <MenuRow
+              title={t("club.settings.bmGrades")}
+              value={
+                bm
+                  ? t("club.settings.bmGradesValue", { count: bm.bm_grades.length })
+                  : undefined
+              }
+              onPress={go("/club/grades")}
+            />
+          </>
         ) : (
           <>
             <MenuRow
@@ -330,6 +370,21 @@ export function ClubSettingsScreen() {
             clubId={activeClubId}
             onError={onGolfError}
             onChange={(next) => setExtras((e) => ({ ...e, golf: next }))}
+          />
+        </BottomSheet>
+      ) : null}
+
+      {isBadminton && activeClubId ? (
+        <BottomSheet
+          visible={sheet === "bmFormats"}
+          title={t("club.settings.bmFormats.title")}
+          closeLabel={t("club.settings.close")}
+          onClose={() => setSheet(null)}
+        >
+          <BadmintonFormatsSettings
+            clubId={activeClubId}
+            onError={onBmError}
+            onChange={(next) => setExtras((e) => ({ ...e, bm: next }))}
           />
         </BottomSheet>
       ) : null}

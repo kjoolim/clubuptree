@@ -22,6 +22,7 @@ import {
   type ClubInfoPatch,
   type UpdateClubError,
 } from "../infoApi";
+import type { SportCode } from "../sport";
 
 type Draft = Pick<ClubInfo, "name" | "sport" | "theme_color"> & { region: string; intro: string };
 
@@ -261,11 +262,12 @@ export function ClubInfoScreen() {
             <Text style={label}>{t("club.info.sport")}</Text>
             <SegmentedControl
               options={[
-                { value: "golf", label: t("club.create.sportGolf") },
                 { value: "jokgu", label: t("club.create.sportJokgu") },
+                { value: "golf", label: t("club.create.sportGolf") },
+                { value: "badminton", label: t("club.create.sportBadminton") },
               ]}
               value={draft.sport}
-              onChange={(v) => edit({ sport: v as Draft["sport"] })}
+              onChange={(v) => edit({ sport: v as SportCode })}
               accessibilityLabel={t("club.info.sport")}
               disabled={!editable || sportLocked}
             />
