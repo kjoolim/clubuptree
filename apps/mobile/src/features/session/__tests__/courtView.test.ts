@@ -4,6 +4,7 @@ import {
   formatDisplay,
   formatElapsed,
   latestScoreEdit,
+  isOlderGameUpdatedAt,
   scorePointsTotal,
   withBumpedScore,
 } from '../courtView';
@@ -38,6 +39,17 @@ describe('courtView', () => {
     expect(withBumpedScore([{ t1: 0, t2: 0 }], 1, -1)).toEqual([{ t1: 0, t2: 0 }]);
     expect(currentSetScores([])).toEqual({ t1: 0, t2: 0 });
     expect(scorePointsTotal([{ t1: 2, t2: 1 }])).toBe(3);
+  });
+
+  it('더 이전 updated_at 재조회는 낡은 점수로 본다', () => {
+    expect(isOlderGameUpdatedAt('2026-12-13T09:12:00.000Z', '2026-12-13T09:12:01.000Z')).toBe(true);
+    expect(isOlderGameUpdatedAt('2026-12-13T09:12:01.000Z', '2026-12-13T09:12:00.000Z')).toBe(
+      false,
+    );
+    expect(isOlderGameUpdatedAt('2026-12-13T09:12:00.000Z', '2026-12-13T09:12:00.000Z')).toBe(
+      false,
+    );
+    expect(isOlderGameUpdatedAt(null, '2026-12-13T09:12:00.000Z')).toBe(false);
   });
 
   it('최근 점수 변경 이력을 고른다', () => {
