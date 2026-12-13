@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { useTheme } from './theme';
-import { fontFamily } from './tokens';
+import { fontFamily, tabularNums } from './tokens';
 
 type Props = {
   label: string;
@@ -14,6 +14,7 @@ type Props = {
   accessibilityLabel?: string;
 };
 
+/** 아바타 + 브라스(accent) 링 + 레벨 pill — 성장·영예에만 accent (리프레시 T-210) */
 export function LevelAvatar({
   label,
   level,
@@ -25,6 +26,7 @@ export function LevelAvatar({
   const theme = useTheme();
   const size = variant === 'lg' ? theme.size.avatarMd + theme.space[4] : theme.size.avatarMd;
   const ring = size + theme.space[2];
+  const ringWidth = variant === 'lg' ? 3 : 2;
 
   return (
     <View
@@ -38,9 +40,10 @@ export function LevelAvatar({
           width: ring,
           height: ring,
           borderRadius: theme.radius.pill,
-          borderWidth: variant === 'lg' ? theme.space[1] : 2,
+          borderWidth: ringWidth,
           borderColor: theme.colors.accent,
-          opacity: 0.35 + progress * 0.65,
+          // progress는 링 불투명도로 남기되, 최소 대비는 유지
+          opacity: 0.55 + progress * 0.45,
         }}
       />
       <View
@@ -69,9 +72,18 @@ export function LevelAvatar({
           paddingHorizontal: theme.space[1],
           borderRadius: theme.radius.pill,
           backgroundColor: theme.colors.accent,
+          borderWidth: 1.5,
+          borderColor: theme.colors.bg,
         }}
       >
-        <Text style={{ ...theme.text.tabLabel, fontFamily: fontFamily.bold, color: theme.colors.onAccent }}>
+        <Text
+          style={{
+            ...theme.text.tabLabel,
+            fontFamily: fontFamily.bold,
+            color: theme.colors.onAccent,
+            ...tabularNums,
+          }}
+        >
           {badgeLabel ?? level}
         </Text>
       </View>

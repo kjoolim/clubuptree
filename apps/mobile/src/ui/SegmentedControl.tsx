@@ -21,8 +21,8 @@ export function SegmentedControl({ options, value, onChange, accessibilityLabel,
       accessibilityLabel={accessibilityLabel}
       style={{
         flexDirection: 'row',
-        padding: theme.space[1],
-        borderRadius: theme.radius.pill,
+        padding: theme.space[1] / 2 + 1,
+        borderRadius: theme.radius.sm + theme.space[1],
         backgroundColor: theme.colors.surfaceAlt,
         opacity: disabled ? 0.45 : 1,
       }}
@@ -43,8 +43,9 @@ export function SegmentedControl({ options, value, onChange, accessibilityLabel,
               minHeight: theme.size.touchMin - theme.space[2],
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: theme.radius.pill,
+              borderRadius: theme.radius.sm + 2,
               backgroundColor: selected ? theme.colors.surface : 'transparent',
+              ...(selected ? theme.shadow.card : null),
             }}
           >
             <Text

@@ -22,7 +22,7 @@ export function renderOgCard({ eyebrow, title, subtitle, footer }: OgCardProps) 
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 64,
-          background: "#f6f8f6",
+          background: "#f7f5f0",
           color: "#16211c",
           fontFamily: "sans-serif",
         }}
@@ -33,14 +33,14 @@ export function renderOgCard({ eyebrow, title, subtitle, footer }: OgCardProps) 
               width: 48,
               height: 48,
               borderRadius: 12,
-              background: "#1e7a4c",
+              background: "#1f5c45",
               display: "flex",
             }}
           />
           <span>ClubUpTree</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", fontSize: 26, color: "#56645d", fontWeight: 600 }}>{eyebrow}</div>
+          <div style={{ display: "flex", fontSize: 26, color: "#5f675f", fontWeight: 600 }}>{eyebrow}</div>
           <div
             style={{
               display: "flex",
@@ -54,10 +54,10 @@ export function renderOgCard({ eyebrow, title, subtitle, footer }: OgCardProps) 
             {title}
           </div>
           {subtitle ? (
-            <div style={{ display: "flex", fontSize: 28, color: "#56645d", maxWidth: 900 }}>{subtitle}</div>
+            <div style={{ display: "flex", fontSize: 28, color: "#5f675f", maxWidth: 900 }}>{subtitle}</div>
           ) : null}
         </div>
-        <div style={{ display: "flex", fontSize: 24, color: "#17663f", fontWeight: 700 }}>
+        <div style={{ display: "flex", fontSize: 24, color: "#1f5c45", fontWeight: 700 }}>
           {footer ?? "기록이 쌓이는 동호회"}
         </div>
       </div>

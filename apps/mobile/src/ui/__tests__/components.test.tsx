@@ -13,13 +13,14 @@ import {
   LevelAvatar,
   ListRow,
   ProgressBar,
+  SectionLabel,
   SegmentedControl,
   Skeleton,
   TabBar,
   Toggle,
 } from '../index';
 import { ThemeProvider } from '../theme';
-import { colors } from '../tokens';
+import { colors, radius } from '../tokens';
 
 function wrap(ui: React.ReactElement, mode: 'light' | 'dark' = 'light') {
   return (
@@ -111,5 +112,58 @@ describe('UI 기본 컴포넌트', () => {
     );
     expect(getByRole('button', { name: '이의제기' })).toHaveStyle({ borderWidth: 1 });
     expect(getByText('이의제기')).toHaveStyle({ color: colors.light.danger });
+  });
+
+  it('리프레시 Card는 헤어라인·card 반경, emphasized는 float·lg (T-210)', async () => {
+    const { getByLabelText } = await render(
+      wrap(
+        <View>
+          <Card accessibilityLabel="일반 카드">
+            <Text>a</Text>
+          </Card>
+          <Card emphasized accessibilityLabel="주인공 카드">
+            <Text>b</Text>
+          </Card>
+        </View>,
+      ),
+    );
+    expect(getByLabelText('일반 카드')).toHaveStyle({
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.light.line,
+    });
+    expect(getByLabelText('주인공 카드')).toHaveStyle({
+      borderRadius: radius.lg,
+    });
+  });
+
+  it('SectionLabel은 12px 자간 라벨이다 (T-210)', async () => {
+    const { getByRole, getByText } = await render(wrap(<SectionLabel>NEXT ROUND</SectionLabel>));
+    expect(getByRole('header', { name: 'NEXT ROUND' })).toBeTruthy();
+    expect(getByText('NEXT ROUND')).toHaveStyle({
+      fontSize: 12,
+      letterSpacing: 1.68,
+      color: colors.light.inkMuted,
+    });
+  });
+
+  it('inverse 버튼은 아이보리 면 + brand 글자 (리프레시 홈 참석)', async () => {
+    const { getByRole, getByText } = await render(
+      wrap(<Button label="참석" variant="inverse" />),
+    );
+    expect(getByRole('button', { name: '참석' })).toHaveStyle({
+      backgroundColor: colors.light.bg,
+    });
+    expect(getByText('참석')).toHaveStyle({ color: colors.light.brandText });
+  });
+
+  it('ListRow 구분선은 lineSoft다', async () => {
+    const { getByRole } = await render(
+      wrap(<ListRow title="일정" subtitle="토요일" value="참석" onPress={() => undefined} />),
+    );
+    expect(getByRole('button', { name: /일정/ })).toHaveStyle({
+      borderBottomColor: colors.light.lineSoft,
+      minHeight: 52,
+    });
   });
 });

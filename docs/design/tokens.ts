@@ -10,6 +10,8 @@ const light = {
   ink: "#16211c",
   inkMuted: "#5f675f",
   line: "#e6e1d6",
+  /** 카드 안 행 구분 (line보다 옅음) — refresh README §6 */
+  lineSoft: "#efebe2",
   lineStrong: "#7a8079",
   brand: "#1f5c45",
   onBrand: "#ffffff",
@@ -31,6 +33,7 @@ const dark = {
   ink: "#eef3f0",
   inkMuted: "#a3b1a9",
   line: "#2c3832",
+  lineSoft: "#24302a",
   lineStrong: "#66766d",
   brand: "#4cc38a",
   onBrand: "#0f1512",
@@ -77,6 +80,8 @@ export const size = {
 export const radius = {
   sm: 8,
   md: 14,
+  /** 일반 카드 (리프레시). 주인공 카드는 lg */
+  card: 18,
   lg: 24,
   pill: 999,
 } as const;
@@ -98,7 +103,17 @@ export const text = {
   caption: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   /** 하단 탭 라벨 전용 (IMPLEMENTATION_GUIDE §4.2) */
   tabLabel: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 16 },
+  /** 섹션 라벨 (리프레시): 12px · 자간 0.14em */
+  sectionLabel: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 1.68,
+  },
 } as const;
+
+/** 점수·순위·참석 수 등 고정폭 숫자 (Pretendard tabular-nums) */
+export const tabularNums = { fontVariant: ["tabular-nums"] as const };
 
 /** RN shadow props (웹은 boxShadow 문자열로도 쓸 수 있음) */
 export const shadow = {
@@ -120,11 +135,12 @@ export const shadow = {
   },
   float: {
     light: {
+      // 리프레시: 주인공 카드 1개에만 약한 float
       shadowColor: "#16211c",
-      shadowOpacity: 0.16,
-      shadowRadius: 24,
+      shadowOpacity: 0.12,
+      shadowRadius: 20,
       shadowOffset: { width: 0, height: 8 },
-      elevation: 8,
+      elevation: 6,
     },
     dark: {
       shadowColor: "#000000",

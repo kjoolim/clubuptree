@@ -16,7 +16,7 @@ export default function OgImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: 72,
-          background: "#f6f8f6",
+          background: "#f7f5f0",
           color: "#16211c",
           fontFamily: "sans-serif",
         }}
@@ -36,7 +36,7 @@ export default function OgImage() {
               width: 56,
               height: 56,
               borderRadius: 14,
-              background: "#1e7a4c",
+              background: "#1f5c45",
               display: "flex",
             }}
           />
@@ -54,7 +54,7 @@ export default function OgImage() {
         >
           <span>단톡방 대신,</span>
           <span>
-            기록이 쌓이는 <span style={{ color: "#1e7a4c" }}>동호회</span>
+            기록이 쌓이는 <span style={{ color: "#1f5c45" }}>동호회</span>
           </span>
         </div>
         <div
@@ -62,7 +62,7 @@ export default function OgImage() {
             display: "flex",
             marginTop: 28,
             fontSize: 28,
-            color: "#56645d",
+            color: "#5f675f",
             maxWidth: 820,
           }}
         >

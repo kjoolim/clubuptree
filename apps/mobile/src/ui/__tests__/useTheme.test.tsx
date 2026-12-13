@@ -33,8 +33,10 @@ describe("useTheme", () => {
       expect(result.current.scheme).toBe("light");
     });
     expect(result.current.mode).toBe("light");
-    expect(result.current.colors.brand).toBe("#1e7a4c");
-    expect(result.current.colors.bg).toBe("#f6f8f6");
+    expect(result.current.colors.brand).toBe("#1f5c45");
+    expect(result.current.colors.bg).toBe("#f7f5f0");
+    expect(result.current.colors.lineSoft).toBe("#efebe2");
+    expect(result.current.radius.card).toBe(18);
   });
 
   it("라이트 고정 중 setMode('dark')를 호출해도 scheme은 light", async () => {
@@ -46,7 +48,7 @@ describe("useTheme", () => {
       expect(result.current.mode).toBe("dark");
       expect(result.current.scheme).toBe("light");
     });
-    expect(result.current.colors.brand).toBe("#1e7a4c");
+    expect(result.current.colors.brand).toBe("#1f5c45");
   });
 
   it("lockLightTheme=false면 다크 팔레트를 쓸 수 있다 (재개용)", async () => {
@@ -77,6 +79,6 @@ describe("useTheme", () => {
     await waitFor(() => {
       expect(result.current.scheme).toBe("light");
     });
-    expect(result.current.colors.bg).toBe("#f6f8f6");
+    expect(result.current.colors.bg).toBe("#f7f5f0");
   });
 });

@@ -14,9 +14,12 @@ describe("gen-tokens-css", () => {
     const css = generateTokensCss(source);
     assert.match(css, /--color-brand:\s*#1f5c45;/);
     assert.match(css, /--color-bg:\s*#f7f5f0;/);
+    assert.match(css, /--color-line-soft:\s*#efebe2;/);
     assert.match(css, /--space-4:\s*16px;/);
     assert.match(css, /--radius-md:\s*14px;/);
+    assert.match(css, /--radius-card:\s*18px;/);
     assert.match(css, /--text-body-size:\s*17px;/);
+    assert.match(css, /--text-section-label-size:\s*12px;/);
     assert.match(css, /GENERATED from docs\/design\/tokens\.ts/);
     assert.match(css, /color-scheme:\s*light;/);
     assert.doesNotMatch(css, /prefers-color-scheme:\s*dark/);

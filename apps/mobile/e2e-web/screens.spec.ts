@@ -13,6 +13,16 @@ const repoRoot = resolve(__dirname, "../../..");
 const outDir = join(repoRoot, "artifacts/screens");
 const compareDir = join(outDir, "compare");
 const mockupDir = join(repoRoot, "docs/design/mockups/png");
+const refreshMockupDir = join(repoRoot, "docs/design/mockups/refresh/png");
+
+function resolveMockupFile(name?: string) {
+  if (!name) return undefined;
+  const refresh = join(refreshMockupDir, `${name}.png`);
+  if (existsSync(refresh)) return { path: refresh, label: `refresh/${name}` };
+  const legacy = join(mockupDir, `${name}.png`);
+  if (existsSync(legacy)) return { path: legacy, label: name };
+  return undefined;
+}
 
 const EVENT = {
   golfRegular: "e0000000-0000-4000-8000-000000000001",
@@ -146,28 +156,27 @@ function dataUrl(file: string) {
 }
 
 async function compose(page: Page, shot: Shot, capture: string) {
-  const mockup = shot.mockup ? join(mockupDir, `${shot.mockup}.png`) : undefined;
-  const left =
-    mockup && existsSync(mockup)
-      ? `<img src="${dataUrl(mockup)}" />`
-      : `<div class="empty">목업 없음</div>`;
+  const mockup = resolveMockupFile(shot.mockup);
+  const left = mockup
+    ? `<img src="${dataUrl(mockup.path)}" />`
+    : `<div class="empty">목업 없음</div>`;
   const right = `<img src="${dataUrl(capture)}" />${
     shot.missing ? `<div class="badge">미구현 · ${shot.missing}</div>` : ""
   }`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
-    body{margin:0;background:#eaf2ec;font-family:sans-serif;color:#16211c}
+    body{margin:0;background:#f7f5f0;font-family:sans-serif;color:#16211c}
     h1{font-size:18px;margin:12px 16px}
     .row{display:flex;gap:16px;padding:0 16px 16px}
     .col{width:390px}
-    .col p{margin:0 0 6px;font-size:14px;color:#56645d}
-    .frame{position:relative;width:390px;height:844px;background:#fff;overflow:hidden;border:1px solid #d5ddd8}
+    .col p{margin:0 0 6px;font-size:14px;color:#5f675f}
+    .frame{position:relative;width:390px;height:844px;background:#fff;overflow:hidden;border:1px solid #e6e1d6}
     .frame img{width:390px;display:block}
-    .empty{height:100%;display:flex;align-items:center;justify-content:center;color:#7e8e85}
-    .badge{position:absolute;top:8px;right:8px;background:#c62828;color:#fff;padding:4px 8px;border-radius:8px;font-size:13px}
+    .empty{height:100%;display:flex;align-items:center;justify-content:center;color:#7a8079}
+    .badge{position:absolute;top:8px;right:8px;background:#b4372a;color:#fff;padding:4px 8px;border-radius:8px;font-size:13px}
   </style></head><body>
     <h1>${shot.scr} ${shot.title} · ${shot.path}</h1>
     <div class="row">
-      <div class="col"><p>목업 ${shot.mockup ?? ""}</p><div class="frame">${left}</div></div>
+      <div class="col"><p>목업 ${mockup?.label ?? shot.mockup ?? ""}</p><div class="frame">${left}</div></div>
       <div class="col"><p>구현</p><div class="frame">${right}</div></div>
     </div></body></html>`;
   const sheet = await page.context().newPage();

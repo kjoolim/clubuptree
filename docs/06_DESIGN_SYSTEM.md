@@ -19,12 +19,12 @@
 ## 2. 토큰 (요약 — 값은 tokens.ts)
 | 그룹 | 토큰 |
 |---|---|
-| 색 (16) | bg, surface, surfaceAlt, ink, inkMuted, line, lineStrong, brand, onBrand, brandSoft, brandText, accent, onAccent, success, warning, danger |
-| 글자 (8) | score 48/52, display 30/38, title 22/30, heading 19/26, body 17/26, bodyStrong 17/26, label 16/22, caption 14/20 |
+| 색 (17) | bg, surface, surfaceAlt, ink, inkMuted, line, lineSoft, lineStrong, brand, onBrand, brandSoft, brandText, accent, onAccent, success, warning, danger (+ warningSoft·onWarningSoft) |
+| 글자 (10) | score 48/52, display 30/38, title 22/30, heading 19/26, body 17/26, bodyStrong 17/26, label 16/22, caption 14/20, tabLabel 13/16, sectionLabel 12/16(자간 0.14em) |
 | 간격 | 4, 8, 12, 16, 24, 32 |
 | 크기 | touchMin 48, buttonLg 56, avatarMd 40 |
-| 모서리 | sm 8, md 14, lg 24, pill 999 |
-| 그림자 | card(라이트만), float |
+| 모서리 | sm 8, md 14, card 18, lg 24, pill 999 |
+| 그림자 | card(라이트만), float(주인공 카드만, 약하게) |
 | 외부 로그인 (`partner`, 테마 무관 고정) | kakao: container #FEE500 · symbol #000000 · label 검정 85% · radius 12 (카카오 로그인 디자인 가이드) / google: container #FFFFFF · stroke #747775 · label #1F1F1F · pill, 컬러 G 로고 (Sign in with Google 브랜딩 가이드) |
 
 - 글꼴: **Pretendard** (OFL) — `expo-font`로 Regular/SemiBold/Bold 3종 번들
@@ -34,18 +34,19 @@
 
 | 컴포넌트 | 변형·상태 | 사용 화면 | 규칙 |
 |---|---|---|---|
-| `Button` | primary / secondary(테두리) / soft(brandSoft) / danger-text · default·pressed·disabled·loading · size md(48)·lg(56) | 전체 | 화면당 primary 1개 |
-| `SegmentedControl` | 2~3칸, pill | 랭킹 기간, 골프 스크린/필드, 편짜기 자동/수동/드래프트 | 선택 칸 surface + ink |
+| `Button` | primary / secondary(테두리) / soft(brandSoft) / inverse(아이보리+brand) / danger-text · default·pressed·disabled·loading · size md(48)·lg(56) | 전체 | 화면당 primary 1개 |
+| `SegmentedControl` | 2~3칸, surfaceAlt 바탕 | 랭킹 기간, 골프 스크린/필드, 편짜기 자동/수동/드래프트 | 선택 칸 surface + ink |
 | `Chip` | filter / selected / dashed(추가) | 규칙 필터, 동반자, 최근 코스 | 높이 36~40, 탭 영역은 48 확보 |
 | `Badge` | brand-soft(우리 클럽) / neutral(공식) / warning-soft(다르게 적용) / level(accent pill) | 규칙, 프로필 | |
-| `Card` | default / emphasized(shadow-card) / dashed(빈 슬롯) | 전체 | radius md, padding 16 |
-| `ListRow` | 아이콘·제목·보조·오른쪽 값·화살표 | 일정 정보, 최근 경기, 랭킹 | 최소 높이 52 |
+| `Card` | default(헤어라인·radius.card) / emphasized(약한 float·lg) / dashed(빈 슬롯) | 전체 | padding 16. 그림자는 주인공 1개만 |
+| `SectionLabel` | 12px · 자간 0.14em · muted/onBrand/strong | 홈·랭킹·일정 섹션 | 카드 제목 대신 |
+| `ListRow` | 아이콘·제목·보조·오른쪽 값·화살표 | 일정 정보, 최근 경기, 랭킹 | 최소 높이 52, 구분선 lineSoft |
 | `BottomActionBar` | 버튼 1~3개 + 위 안내 1줄 | 일정 상세, 경기 입력, 편짜기, 홈 편집 | shadow-float, 안전영역 포함 |
-| `TabBar` | 4탭, 배지 숫자 | 메인 | 선택 탭: 채운 아이콘 + brandText |
+| `TabBar` | 4탭, 배지 숫자 | 메인 | 선택: 채운 아이콘 + brand / 비선택: lineStrong |
 | `ScoreStepper` | −/숫자/+ (score 글자) | 족구 세트 점수 | 버튼 48×48 |
 | `NumberPad` | 3×4, 지움·홀별 | 골프 타수 | 키 높이 48 |
 | `ProgressBar` | brand / warning / danger | 참석 인원, 업로드, 저장 공간 | 높이 8, pill |
-| `LevelAvatar` | 아바타 + accent 진행 링 + 레벨 pill | 상단 바, 랭킹 내 순위 | |
+| `LevelAvatar` | 아바타 + 브라스(accent) 링 + 레벨 pill | 상단 바, 랭킹 내 순위 | accent는 성장·영예에만 |
 | `TeamCard` | 팀 기호·평균 점수·선수 칸(드래그·탭 배정) | 편짜기 | 드래그 + 탭 배정 동시 지원 |
 | `MatchCard` | pending(확인 요청) / waiting(내가 입력) / confirmed / disputed | 기록 탭 | 상태는 아이콘+문장 |
 | `Toggle` | on / off (off 트랙 lineStrong) | 홈 편집, 설정 | role=switch |

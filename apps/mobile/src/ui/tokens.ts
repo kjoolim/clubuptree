@@ -1,26 +1,30 @@
 // ClubUpTree design tokens — generated from the ClubUpTree design system tokens.json. Do not edit by hand.
 // apps/mobile/src/ui/tokens.ts
 // IMPLEMENTATION_GUIDE §4: warningSoft·tabLabel·shadow 추가 (T-007)
+// T-210: 아이보리 & 포레스트 light 교체 · lineSoft · radius.card · sectionLabel · tabularNums
 
 const light = {
-  bg: "#f6f8f6",
+  // 2026-12-13 디자인 리프레시(아이보리 & 포레스트) — docs/design/mockups/refresh/README.md
+  bg: "#f7f5f0",
   surface: "#ffffff",
-  surfaceAlt: "#eaf2ec",
+  surfaceAlt: "#f2eee5",
   ink: "#16211c",
-  inkMuted: "#56645d",
-  line: "#d5ddd8",
-  lineStrong: "#7e8e85",
-  brand: "#1e7a4c",
+  inkMuted: "#5f675f",
+  line: "#e6e1d6",
+  /** 카드 안 행 구분 (line보다 옅음) — refresh README §6 */
+  lineSoft: "#efebe2",
+  lineStrong: "#7a8079",
+  brand: "#1f5c45",
   onBrand: "#ffffff",
-  brandSoft: "#ddf0e4",
-  brandText: "#17663f",
-  accent: "#f2b01e",
-  onAccent: "#16211c",
-  success: "#2e7d32",
-  warning: "#a65400",
-  warningSoft: "#fff1d6",
-  onWarningSoft: "#7a4300",
-  danger: "#c62828",
+  brandSoft: "#e7f1ea",
+  brandText: "#1f5c45",
+  accent: "#87672c",
+  onAccent: "#ffffff",
+  success: "#1f7a55",
+  warning: "#9a3f1c",
+  warningSoft: "#f8eae2",
+  onWarningSoft: "#7a2f12",
+  danger: "#b4372a",
 } as const;
 
 const dark = {
@@ -30,6 +34,7 @@ const dark = {
   ink: "#eef3f0",
   inkMuted: "#a3b1a9",
   line: "#2c3832",
+  lineSoft: "#24302a",
   lineStrong: "#66766d",
   brand: "#4cc38a",
   onBrand: "#0f1512",
@@ -59,9 +64,10 @@ export const partner = {
 
 /**
  * 클럽 색 5종 — 목업 HomeEdit 스와치. 상단 바·커버 띠·엠블럼에만 쓴다 (IMPLEMENTATION_GUIDE {{clubColor}}, T-007c)
+ * green은 리프레시 brand와 맞춤
  */
 export const clubColors = [
-  { key: "green", hex: "#1e7a4c" },
+  { key: "green", hex: "#1f5c45" },
   { key: "blue", hex: "#1f5f8b" },
   { key: "purple", hex: "#7a3e9d" },
   { key: "orange", hex: "#b4472b" },
@@ -87,6 +93,8 @@ export const size = {
 export const radius = {
   sm: 8,
   md: 14,
+  /** 일반 카드 (리프레시). 주인공 카드는 lg */
+  card: 18,
   lg: 24,
   pill: 999,
 } as const;
@@ -108,7 +116,17 @@ export const text = {
   caption: { fontFamily: fontFamily.regular, fontSize: 14, lineHeight: 20 },
   /** 하단 탭 라벨 전용 (IMPLEMENTATION_GUIDE §4.2) */
   tabLabel: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 16 },
+  /** 섹션 라벨 (리프레시): 12px · 자간 0.14em */
+  sectionLabel: {
+    fontFamily: fontFamily.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 1.68,
+  },
 } as const;
+
+/** 점수·순위·참석 수 등 고정폭 숫자 (Pretendard tabular-nums) */
+export const tabularNums = { fontVariant: ["tabular-nums"] as const };
 
 /** RN shadow props (웹은 boxShadow 문자열로도 쓸 수 있음) */
 export const shadow = {
@@ -130,11 +148,12 @@ export const shadow = {
   },
   float: {
     light: {
+      // 리프레시: 주인공 카드 1개에만 약한 float
       shadowColor: "#16211c",
-      shadowOpacity: 0.16,
-      shadowRadius: 24,
+      shadowOpacity: 0.12,
+      shadowRadius: 20,
       shadowOffset: { width: 0, height: 8 },
-      elevation: 8,
+      elevation: 6,
     },
     dark: {
       shadowColor: "#000000",

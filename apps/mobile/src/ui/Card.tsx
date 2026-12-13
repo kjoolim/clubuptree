@@ -5,6 +5,7 @@ import { useTheme } from "./theme";
 
 type Props = {
   children: ReactNode;
+  /** 화면 주인공 카드 1개 — lg 반경 + 약한 float 그림자 (리프레시) */
   emphasized?: boolean;
   dashed?: boolean;
   accessibilityLabel?: string;
@@ -19,12 +20,13 @@ export function Card({ children, emphasized = false, dashed = false, accessibili
       accessibilityLabel={accessibilityLabel}
       style={{
         backgroundColor: theme.colors.surface,
-        borderRadius: theme.radius.md,
+        borderRadius: emphasized ? theme.radius.lg : theme.radius.card,
         padding: theme.space[4],
-        borderWidth: dashed ? 1 : 1,
+        borderWidth: 1,
         borderColor: theme.colors.line,
         borderStyle: dashed ? "dashed" : "solid",
-        ...(emphasized ? theme.shadow.card : null),
+        // 일반 카드는 헤어라인만. 그림자는 주인공(emphasized)에만 float
+        ...(emphasized ? theme.shadow.float : null),
       }}
     >
       {children}
