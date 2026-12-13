@@ -1,7 +1,7 @@
 -- T-070: 미디어 스키마 RLS·grant·plans 시드 (04 §10·§12 P1·P6·P7·P8)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(33);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -141,21 +141,21 @@ insert into public.media (
   id, club_id, album_id, uploader_id, kind, status, key_prefix, variants, sha256, total_bytes
 ) values
   (
-    'm1111111-1111-4111-8111-111111111111',
+    '11111111-1111-4111-8111-111111111101',
     (select club from tmp_g),
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     'b2222222-2222-4222-8222-222222222222',
     'image', 'ready', 'clubs/g/albums/a/m1/', '{"orig":{"bytes":10}}'::jsonb, 'hash-ready-1', 10
   ),
   (
-    'm2222222-2222-4222-8222-222222222222',
+    '22222222-2222-4222-8222-222222222201',
     (select club from tmp_g),
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     'b2222222-2222-4222-8222-222222222222',
     'image', 'reserved', 'clubs/g/albums/a/m2/', '{}'::jsonb, 'hash-res-1', 0
   ),
   (
-    'm3333333-3333-4333-8333-333333333333',
+    '33333333-3333-4333-8333-333333333301',
     (select club from tmp_j),
     null,
     'c3333333-3333-4333-8333-333333333333',
@@ -164,24 +164,24 @@ insert into public.media (
 
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select is(
-  (select count(*)::int from public.media where id = 'm1111111-1111-4111-8111-111111111111'),
+  (select count(*)::int from public.media where id = '11111111-1111-4111-8111-111111111101'),
   1,
   'P1: 회원은 ready 미디어를 읽는다'
 );
 select is(
-  (select count(*)::int from public.media where id = 'm2222222-2222-4222-8222-222222222222'),
+  (select count(*)::int from public.media where id = '22222222-2222-4222-8222-222222222201'),
   1,
   '업로더는 reserved 미디어를 읽는다'
 );
 select is(
-  (select count(*)::int from public.media where id = 'm3333333-3333-4333-8333-333333333333'),
+  (select count(*)::int from public.media where id = '33333333-3333-4333-8333-333333333301'),
   0,
   '다른 클럽 ready 미디어는 읽지 못한다'
 );
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select is(
-  (select count(*)::int from public.media where id = 'm2222222-2222-4222-8222-222222222222'),
+  (select count(*)::int from public.media where id = '22222222-2222-4222-8222-222222222201'),
   1,
   '운영진은 reserved 미디어를 읽는다'
 );
@@ -234,7 +234,7 @@ select test_as_user('b2222222-2222-4222-8222-222222222222');
 select lives_ok(
   $$insert into public.media_reports (media_id, reporter, reason)
     values (
-      'm1111111-1111-4111-8111-111111111111',
+      '11111111-1111-4111-8111-111111111101',
       'b2222222-2222-4222-8222-222222222222',
       '부적절한 사진'
     )$$,
@@ -250,7 +250,7 @@ select is(
 select throws_ok(
   $$insert into public.media_reports (media_id, reporter, reason)
     values (
-      'm1111111-1111-4111-8111-111111111111',
+      '11111111-1111-4111-8111-111111111101',
       'c3333333-3333-4333-8333-333333333333',
       '침입 신고'
     )$$,
@@ -261,7 +261,7 @@ select throws_ok(
 
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select is(
-  (select count(*)::int from public.media_reports where media_id = 'm1111111-1111-4111-8111-111111111111'),
+  (select count(*)::int from public.media_reports where media_id = '11111111-1111-4111-8111-111111111101'),
   1,
   'P7: 운영진은 media_reports를 읽는다'
 );
@@ -303,6 +303,39 @@ select ok(
   and not has_table_privilege('anon', 'public.media', 'SELECT')
   and not has_table_privilege('anon', 'public.plans', 'SELECT'),
   'anon에 미디어 테이블 권한 없음'
+);
+
+-- TC-DB-RS-04: 새 profiles FK 가 merge 목록에
+reset role;
+select ok(
+  exists (
+    select 1 from public.merge_member_reference_targets()
+    where table_name = 'media' and column_name = 'uploader_id'
+  )
+  and exists (
+    select 1 from public.merge_member_reference_targets()
+    where table_name = 'albums' and column_name = 'created_by'
+  )
+  and exists (
+    select 1 from public.merge_member_reference_targets()
+    where table_name = 'user_upload_daily' and column_name = 'user_id'
+  )
+  and exists (
+    select 1 from public.merge_member_reference_targets()
+    where table_name = 'media_reports' and column_name = 'reporter'
+  )
+  and exists (
+    select 1 from public.merge_member_reference_targets()
+    where table_name = 'upload_reservations' and column_name = 'user_id'
+  ),
+  'merge 목록에 미디어 profiles FK 5열'
+);
+select ok(
+  exists (
+    select 1 from public.merge_member_composite_key_targets()
+    where table_name = 'user_upload_daily' and column_name = 'user_id'
+  ),
+  '0029 가드: user_upload_daily composite'
 );
 
 select * from finish();
