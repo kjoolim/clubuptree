@@ -42,6 +42,12 @@ export type MediaUploadCompleteDeps = {
   updateLastAlertPct: (clubId: string, pct: number) => Promise<void>;
   storage: StorageProvider;
   nowMs: () => number;
+  /**
+   * 개발용 memory만: claimed variant 바이트로 ready (T-072).
+   * index는 shouldTrustClaimedUploadBytes(env)로만 주입 — 요청 body에 없음.
+   * handler도 storage.name==='memory'를 함께 요구(이중 가드).
+   */
+  trustClaimedBytes?: boolean;
 };
 
 function extFromVariants(variants: MediaRow['variants']): string {
@@ -107,7 +113,10 @@ export function createHandler(deps: MediaUploadCompleteDeps) {
     }
     if (failIds.length > 0) await deps.deleteMedia(failIds);
 
-    // 완료분: HEAD + 매직
+    // 완료분: HEAD + 매직. trust는 memory+명시 플래그일 때만(r2/minio는 항상 검증).
+    const trustClaimed =
+      deps.trustClaimedBytes === true && deps.storage.name === 'memory';
+
     for (const id of completedSet) {
       const row = byId.get(id)!;
       const ext = extFromVariants(row.variants);
@@ -124,50 +133,59 @@ export function createHandler(deps: MediaUploadCompleteDeps) {
       let ok = true;
       let rejectCode = 'UPLOAD_INCOMPLETE';
 
-      for (const variant of Object.keys(row.variants) as Array<'orig' | 'lg' | 'th'>) {
-        const key = mediaObjectKey({
-          clubId: row.club_id,
-          albumId,
-          mediaId: id,
-          variant,
-          ext,
-        });
-        const head = await deps.storage.headObject(key);
-        if (!head.exists) {
-          ok = false;
-          rejectCode = 'UPLOAD_INCOMPLETE';
-          break;
+      if (trustClaimed) {
+        for (const variant of Object.keys(row.variants) as Array<'orig' | 'lg' | 'th'>) {
+          actualVariants[variant] = {
+            bytes: row.variants[variant]?.bytes ?? 0,
+            mime,
+          };
         }
-        actualVariants[variant] = {
-          bytes: head.contentLength ?? row.variants[variant]?.bytes ?? 0,
-          mime,
-        };
-      }
+      } else {
+        for (const variant of Object.keys(row.variants) as Array<'orig' | 'lg' | 'th'>) {
+          const key = mediaObjectKey({
+            clubId: row.club_id,
+            albumId,
+            mediaId: id,
+            variant,
+            ext,
+          });
+          const head = await deps.storage.headObject(key);
+          if (!head.exists) {
+            ok = false;
+            rejectCode = 'UPLOAD_INCOMPLETE';
+            break;
+          }
+          actualVariants[variant] = {
+            bytes: head.contentLength ?? row.variants[variant]?.bytes ?? 0,
+            mime,
+          };
+        }
 
-      if (ok) {
-        // 대표 variant(lg 우선) 매직 바이트
-        const probeVariant = actualVariants.lg
-          ? 'lg'
-          : actualVariants.orig
-            ? 'orig'
-            : 'th';
-        const probeKey = mediaObjectKey({
-          clubId: row.club_id,
-          albumId,
-          mediaId: id,
-          variant: probeVariant,
-          ext,
-        });
-        try {
-          const range = await deps.storage.getObjectRange(probeKey, 0, 15);
-          const detected = detectMimeFromMagic(range.bytes);
-          if (!magicMatchesMime(mime, detected)) {
+        if (ok) {
+          // 대표 variant(lg 우선) 매직 바이트
+          const probeVariant = actualVariants.lg
+            ? 'lg'
+            : actualVariants.orig
+              ? 'orig'
+              : 'th';
+          const probeKey = mediaObjectKey({
+            clubId: row.club_id,
+            albumId,
+            mediaId: id,
+            variant: probeVariant,
+            ext,
+          });
+          try {
+            const range = await deps.storage.getObjectRange(probeKey, 0, 15);
+            const detected = detectMimeFromMagic(range.bytes);
+            if (!magicMatchesMime(mime, detected)) {
+              ok = false;
+              rejectCode = 'MAGIC_MISMATCH';
+            }
+          } catch {
             ok = false;
             rejectCode = 'MAGIC_MISMATCH';
           }
-        } catch {
-          ok = false;
-          rejectCode = 'MAGIC_MISMATCH';
         }
       }
 

@@ -101,6 +101,11 @@ export function createStorageProviderFromEnv(
       forcePathStyle: true,
     });
   }
+  // R2 시크릿이 없으면 개발용 memory로 부팅 (T-072). 프로덕션은 STORAGE_PROVIDER=r2 + R2_* 필수.
+  if (!env.get('R2_ENDPOINT') || !env.get('R2_BUCKET') || !env.get('R2_ACCESS_KEY_ID') ||
+    !env.get('R2_SECRET_ACCESS_KEY')) {
+    return createMemoryStorage();
+  }
   return createS3CompatibleProvider({
     name: 'r2',
     endpoint: required(env, 'R2_ENDPOINT'),

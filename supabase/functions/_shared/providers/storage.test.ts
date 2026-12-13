@@ -63,19 +63,15 @@ Deno.test('createStorageProviderFromEnv(memory)', () => {
   assertEquals(p.name, 'memory');
 });
 
-Deno.test('createStorageProviderFromEnv(r2)는 R2_* 이름 필요', () => {
+Deno.test('createStorageProviderFromEnv(r2) R2_* 없으면 memory 폴백 (T-072)', () => {
   const env = {
     get(k: string) {
       if (k === 'STORAGE_PROVIDER') return 'r2';
       return undefined;
     },
   };
-  try {
-    createStorageProviderFromEnv(env);
-    throw new Error('should throw');
-  } catch (e) {
-    assertStringIncludes(String(e), 'R2_ENDPOINT');
-  }
+  const p = createStorageProviderFromEnv(env);
+  assertEquals(p.name, 'memory');
 });
 
 Deno.test('createStorageProviderFromEnv(minio) path-style 설정', () => {

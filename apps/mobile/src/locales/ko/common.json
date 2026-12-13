@@ -809,7 +809,8 @@
     "dues_status": "회비 납부 현황",
     "dues_status_rate": "납부율 {{pct}}%",
     "dues_status_open": "회비 장부 보기",
-    "custom_text": "자유 텍스트"
+    "custom_text": "자유 텍스트",
+    "gallery_open": "앨범 보기"
   },
   "homeEdit": {
     "title": "클럽 홈 편집",
@@ -2825,6 +2826,73 @@
       "title": "우리 클럽 규칙",
       "subtitle": "공식·클럽 규칙을 찾아보세요",
       "open": "규칙 검색"
+    }
+  },
+  "album": {
+    "list": {
+      "title": "앨범",
+      "empty": "아직 앨범이 없어요. 첫 앨범을 만들어 보세요",
+      "create": "앨범 만들기",
+      "cancel": "취소",
+      "error": "앨범 목록을 불러오지 못했어요",
+      "newTitle": "앨범 이름",
+      "newPlaceholder": "예: 12월 정기 모임",
+      "rowA11y": "{{title}}, 사진 {{images}} · 영상 {{videos}}"
+    },
+    "detail": {
+      "titleFallback": "앨범",
+      "counts": "사진 {{photos}} · 영상 {{videos}}",
+      "empty": "아직 올린 사진이 없어요",
+      "firstUpload": "첫 사진 올리기",
+      "error": "앨범을 불러오지 못했어요"
+    },
+    "uploading": "사진 올리는 중 {{done}} / {{total}}",
+    "compressed": "압축 후 {{size}}",
+    "failed": "{{n}}장 실패 · 연결이 끊겼어요",
+    "retry": "다시 시도",
+    "uploadCta": "사진·영상 올리기",
+    "tileUploading": "올리는 중",
+    "viewer": {
+      "title": "사진",
+      "save": "저장",
+      "delete": "삭제",
+      "report": "신고",
+      "reportSoon": "신고는 곧 열려요",
+      "error": "사진을 불러오지 못했어요",
+      "noPreview": "미리보기를 아직 준비하지 못했어요",
+      "saveFailed": "저장하지 못했어요"
+    },
+    "a11y": {
+      "back": "뒤로",
+      "close": "닫기",
+      "photoTile": "사진",
+      "videoTile": "영상 {{duration}}"
+    }
+  },
+  "storage": {
+    "banner": "클럽 저장 공간 {{pct}}% 사용 중",
+    "bannerDetail": "{{used}} / {{quota}} · 운영진에게만 보여요",
+    "viewPlans": "플랜 보기"
+  },
+  "errors": {
+    "storage": {
+      "unauthenticated": "로그인이 필요해요",
+      "forbidden": "이 앨범에 올릴 권한이 없어요",
+      "notFound": "사진이나 앨범을 찾지 못했어요",
+      "validation": "올린 파일 정보를 확인해 주세요",
+      "quotaExceeded": "클럽 저장 공간이 가득 찼어요. 운영진에게 알렸어요",
+      "quotaExceededMember": "클럽 저장 공간이 가득 찼어요. 운영진에게 알렸어요",
+      "dailyLimit": "오늘 올릴 수 있는 양을 다 썼어요. 내일 다시 해 주세요",
+      "duplicate": "이미 올린 사진이에요",
+      "fileTooLarge": "파일이 너무 커서 올리지 못했어요",
+      "unsupportedType": "이 형식은 올릴 수 없어요. JPG·PNG로 해 주세요",
+      "magicMismatch": "파일 내용이 형식과 달라서 올리지 못했어요",
+      "uploadIncomplete": "업로드가 끝까지 가지 못했어요. 다시 시도해 주세요",
+      "reservationExpired": "업로드 시간이 지났어요. 다시 골라 주세요",
+      "network": "연결이 끊겼어요. 다시 시도해 주세요",
+      "internal": "올리는 중 문제가 생겼어요. 잠시 후 다시 해 주세요",
+      "pickCancelled": "사진 선택을 취소했어요",
+      "tooMany": "한 번에 30장까지 올릴 수 있어요"
     }
   }
 }
