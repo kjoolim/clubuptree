@@ -201,17 +201,36 @@ const golfEventSchema = z.object({
   tee_time: z.string().nullable(),
   round_kind: z.enum(['screen', 'field']).nullable(),
   course_name: z.string().nullable(),
-  place: z.object({ course_labels: z.array(z.string()).nullable() }).nullable().optional(),
+  place: z
+    .object({
+      course_labels: z.array(z.string()).nullable(),
+      golf_venue_id: z.string().uuid().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export async function getGolfEventInfo(eventId: string) {
   const { data, error } = await getSupabase()
     .from('events')
-    .select('tee_time, round_kind, course_name, place:club_places(course_labels)')
+    .select('tee_time, round_kind, course_name, place:club_places(course_labels, golf_venue_id)')
     .eq('id', eventId)
     .single();
   if (error) throw error;
-  return golfEventSchema.parse(data);
+  const parsed = golfEventSchema.parse(data);
+  const venueId = parsed.place?.golf_venue_id ?? null;
+  let courses: string[] = [];
+  if (venueId) {
+    const { data: rows, error: courseError } = await getSupabase()
+      .from('golf_venue_courses')
+      .select('name, sort, status')
+      .eq('venue_id', venueId)
+      .eq('status', 'active')
+      .order('sort');
+    if (courseError) throw courseError;
+    courses = z.array(z.object({ name: z.string() })).parse(rows ?? []).map((r) => r.name);
+  }
+  return { ...parsed, courses };
 }
 
 const golfSheetSchema = z.object({

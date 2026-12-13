@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { useTheme } from "../../../ui/theme";
 import { fontFamily } from "../../../ui/tokens";
+import { scorecardBlockTitle } from "../scorecardView";
 
 type Row = {
   userId: string;
@@ -16,13 +17,22 @@ type Props = {
   holePars: number[] | null;
   rows: Row[];
   onBump: (userId: string, index: number, delta: number) => void;
+  outCourse?: string | null;
+  inCourse?: string | null;
 };
 
 const STROKE_MIN = 1;
 const STROKE_MAX = 15;
 
 /** SCR-203: OUT/IN 스코어카드 입력 그리드 (행=나·동반자) */
-export function ScorecardInputGrid({ holes, holePars, rows, onBump }: Props) {
+export function ScorecardInputGrid({
+  holes,
+  holePars,
+  rows,
+  onBump,
+  outCourse,
+  inCourse,
+}: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const outCount = Math.min(9, holes);
@@ -53,7 +63,11 @@ export function ScorecardInputGrid({ holes, holePars, rows, onBump }: Props) {
           }}
         >
           <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>
-            {t(`match.scorecard.block.${b.label}`)}
+            {scorecardBlockTitle(
+              b.label,
+              b.label === "OUT" ? outCourse : inCourse,
+              t(`match.scorecard.block.${b.label}`),
+            )}
           </Text>
           {rows.map((row) => (
             <View key={`${b.label}-${row.userId}`} style={{ gap: theme.space[1] }}>

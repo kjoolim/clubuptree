@@ -331,27 +331,36 @@ export async function listGolfScores(matchId: string): Promise<GolfScoreRow[]> {
 
 const courseParsSchema = z.object({
   id: z.string().uuid(),
+  name: z.string().optional(),
   holes: z.number().int(),
   hole_pars: z.array(z.number().int()).nullable(),
 });
 
-/** 라운드에 연결된 코스의 hole_pars (없으면 null) */
+/** 라운드에 연결된 코스의 hole_pars·이름 (없으면 null) */
 export async function getCourseHolePars(
   frontId: string | null | undefined,
   backId: string | null | undefined,
-): Promise<{ front: number[] | null; back: number[] | null }> {
+): Promise<{
+  front: number[] | null;
+  back: number[] | null;
+  frontName: string | null;
+  backName: string | null;
+}> {
+  const empty = { front: null, back: null, frontName: null, backName: null };
   const ids = [frontId, backId].filter((x): x is string => !!x);
-  if (!ids.length) return { front: null, back: null };
+  if (!ids.length) return empty;
   const { data, error } = await getSupabase()
     .from('golf_venue_courses')
-    .select('id,holes,hole_pars')
+    .select('id,name,holes,hole_pars')
     .in('id', ids);
   if (error) throw error;
   const rows = z.array(courseParsSchema).parse(data ?? []);
-  const byId = Object.fromEntries(rows.map((r) => [r.id, r.hole_pars]));
+  const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
   return {
-    front: frontId ? (byId[frontId] ?? null) : null,
-    back: backId ? (byId[backId] ?? null) : null,
+    front: frontId ? (byId[frontId]?.hole_pars ?? null) : null,
+    back: backId ? (byId[backId]?.hole_pars ?? null) : null,
+    frontName: frontId ? (byId[frontId]?.name ?? null) : null,
+    backName: backId ? (byId[backId]?.name ?? null) : null,
   };
 }
 

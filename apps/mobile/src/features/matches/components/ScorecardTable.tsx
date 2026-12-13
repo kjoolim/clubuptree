@@ -7,6 +7,7 @@ import { fontFamily, tabularNums } from "../../../ui/tokens";
 import {
   cellLabel,
   playerScorecard,
+  scorecardBlockTitle,
   type ScorecardPlayer,
 } from "../scorecardView";
 import { ScoreMark } from "./ScoreMark";
@@ -15,6 +16,9 @@ type Props = {
   holes: 9 | 18;
   holePars: number[] | null;
   players: ScorecardPlayer[];
+  /** 전반·후반 코스 이름. 있으면 '레이크 OUT' 표기 (T-055x) */
+  outCourse?: string | null;
+  inCourse?: string | null;
 };
 
 const NAME_W = 54;
@@ -22,7 +26,7 @@ const SUM_W = 38;
 const ROW_H = 34;
 
 /** SCR-204: OUT·IN 세로 배치 스코어카드 (리프레시, 가로 스크롤 없음, 390 기준) */
-export function ScorecardTable({ holes, holePars, players }: Props) {
+export function ScorecardTable({ holes, holePars, players, outCourse, inCourse }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   if (!players.length) return null;
@@ -45,7 +49,11 @@ export function ScorecardTable({ holes, holePars, players }: Props) {
     label: "OUT" | "IN";
     holeIndexes: number[];
   }) {
-    const blockTitle = t(`match.scorecard.block.${label}`);
+    const blockTitle = scorecardBlockTitle(
+      label,
+      label === "OUT" ? outCourse : inCourse,
+      t(`match.scorecard.block.${label}`),
+    );
 
     return (
       <Card accessibilityLabel={blockTitle}>

@@ -56,6 +56,10 @@ export function MatchDetailScreen() {
   const [golfRound, setGolfRound] = useState<GolfRoundRow | null>(null);
   const [golfScores, setGolfScores] = useState<GolfScoreRow[]>([]);
   const [holePars, setHolePars] = useState<number[] | null>(null);
+  const [courseNames, setCourseNames] = useState<{ out: string | null; in: string | null }>({
+    out: null,
+    in: null,
+  });
   const [names, setNames] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const [showDispute, setShowDispute] = useState(false);
@@ -95,8 +99,10 @@ export function MatchDetailScreen() {
       setHolePars(
         resolveRoundHolePars((round.holes === 9 ? 9 : 18) as 9 | 18, pars.front, pars.back),
       );
+      setCourseNames({ out: pars.frontName ?? null, in: pars.backName ?? null });
     } else {
       setHolePars(null);
+      setCourseNames({ out: null, in: null });
     }
     setNames(Object.fromEntries(members.map((x) => [x.user_id, x.name])));
     const first = s[0];
@@ -518,6 +524,8 @@ export function MatchDetailScreen() {
               holes={(golfRound.holes === 9 ? 9 : 18) as 9 | 18}
               holePars={holePars}
               players={scorecardPlayers}
+              outCourse={courseNames.out}
+              inCourse={courseNames.in}
             />
           ) : null}
 
@@ -612,6 +620,8 @@ export function MatchDetailScreen() {
             <ScorecardTable
               holes={(golfRound.holes === 9 ? 9 : 18) as 9 | 18}
               holePars={holePars}
+              outCourse={courseNames.out}
+              inCourse={courseNames.in}
               players={golfScores
                 .filter((s) => (s.hole_scores?.length ?? 0) > 0)
                 .map((s) => ({

@@ -1,4 +1,5 @@
 import { formatDateLabel, formatTimeLabel, utcToZoned } from '../../lib/datetime';
+import { formatCourseNameDisplay } from '../teams/startCourse';
 
 /** SCR-102 참석자 격자: 6열 두 줄까지, 나머지는 "+n명 더 보기" (IMPLEMENTATION_GUIDE §5.2) */
 export const ATTENDEE_PREVIEW = 12;
@@ -52,7 +53,7 @@ export function placeDetailLine(input: {
   teeLabel: (time: string) => string;
 }): string | null {
   const parts: string[] = [];
-  if (input.courseName) parts.push(input.courseLabel(input.courseName));
+  if (input.courseName) parts.push(input.courseLabel(formatCourseNameDisplay(input.courseName)));
   if (input.teeTime) {
     const time = formatTimeLabel(utcToZoned(input.teeTime, input.tz).time, input.locale);
     parts.push(input.teeLabel(time));

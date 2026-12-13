@@ -8,6 +8,8 @@ import {
   type ScorecardBlock,
 } from "@clubuptree/core";
 
+import { formatStartCourse, type CourseHalf } from "../teams/startCourse";
+
 /** SCR-204 스코어카드 표시 모델 (FR-B10·B14) */
 
 export type ScorecardPlayer = {
@@ -62,6 +64,16 @@ export function summaryLine(
   if (!holeScores.length) return null;
   if (!holePars) return null;
   return summarizeHoleScores(holeScores, holePars);
+}
+
+/** 스코어카드 블록 제목: 코스 있으면 '레이크 OUT', 없으면 '전반 (OUT)' */
+export function scorecardBlockTitle(
+  half: CourseHalf,
+  courseName: string | null | undefined,
+  fallback: string,
+): string {
+  const name = courseName?.trim();
+  return name ? formatStartCourse(name, half) : fallback;
 }
 
 /** 화면 셀 표시는 숫자만. 마크는 도형(색+모양)으로 구분 (refresh/Scorecard) */
