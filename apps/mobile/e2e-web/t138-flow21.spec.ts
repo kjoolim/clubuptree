@@ -185,7 +185,7 @@ test('FLOW-21 체크인8·매칭2·코트·수정 권한', async ({ page }) => {
   await signIn(page, demoEmail(1));
   await pickClub(page, clubName);
   await navigateInApp(page, `/session/${sessionId}`);
-  await expect(page.getByText('코트')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('heading', { name: /코트/ })).toBeVisible({ timeout: 20000 });
   await expect(page.getByText('호출 중').first()).toBeVisible({ timeout: 15000 });
   await page.waitForLoadState('networkidle');
   await captureWithMockup(page, {
