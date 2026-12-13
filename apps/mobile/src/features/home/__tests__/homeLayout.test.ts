@@ -21,6 +21,16 @@ describe("orderHomeBlocks (FR-E03)", () => {
     ).toEqual(["pinned_notice"]);
   });
 
+  it("rules_shortcut을 켠 순서를 지킨다 (T-061)", () => {
+    expect(
+      orderHomeBlocks([
+        { key: "next_event", enabled: true, ord: 1, config: {} },
+        { key: "rules_shortcut", enabled: true, ord: 2, config: {} },
+        { key: "ranking_top", enabled: true, ord: 3, config: {} },
+      ]),
+    ).toEqual(["next_event", "rules_shortcut", "ranking_top3"]);
+  });
+
   it("비정상이면 기본 순서", () => {
     expect(orderHomeBlocks(null)).toEqual(DEFAULT_HOME_BLOCKS);
     expect(orderHomeBlocks([])).toEqual(DEFAULT_HOME_BLOCKS);

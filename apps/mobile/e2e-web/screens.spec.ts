@@ -61,7 +61,13 @@ const JOKGU: Shot[] = [
     ready: /편성에서 불러왔어요/,
   },
   { scr: "SCR-205", title: "편짜기", path: `/event/${EVENT.jokguNext}/teams`, mockup: "Teams" },
-  { scr: "SCR-411", title: "규칙 검색", path: "/rules", mockup: "Rules", missing: "T-061 (M6)" },
+  {
+    scr: "SCR-411",
+    title: "규칙 검색",
+    path: "/rules?q=%EC%98%A4%EB%B9%84",
+    mockup: "Rules",
+    ready: /오비|OB|다르게 적용|공식/,
+  },
   { scr: "SCR-420", title: "앨범·업로드", path: "/album", mockup: "Album", missing: "T-072 (M7)" },
   {
     scr: "SCR-106",

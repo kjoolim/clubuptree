@@ -195,6 +195,24 @@ from generate_series(1, 12) n;
 update public.club_settings set operation_mode = 'invite', team_making_policy = 'admins_and_facilitators'
 where club_id = (select golf from demo_club);
 
+-- T-061 규칙 검색 캡처·E2E: 골프 클럽 로컬 규칙 (공식 Rule 18.2와 연결).
+-- 수정자는 기존 데모 회원 박총무(demo_uid 2). display_name은 다른 E2E(박총무)가 쓰므로 바꾸지 않는다.
+insert into public.local_rules (
+  club_id, title, body, scope, related_article_id, updated_by, updated_at, is_active
+)
+select
+  (select golf from demo_club),
+  'OB 나면 특설티에서 4타째',
+  '월례회·필드 라운드에서 OB가 나면 다음 티샷은 해당 홀 특설티에서 4타째로 칩니다. 스크린은 기기 설정을 따릅니다.',
+  array['field', 'tournament']::text[],
+  a.id,
+  pg_temp.demo_uid(2),
+  timestamptz '2025-11-03 10:00:00+09',
+  true
+from public.rule_articles a
+where a.ref_code = 'Rule 18.2'
+limit 1;
+
 -- ── 골프 임기·직책 (T-120, SCR-433·433a): 고문(일반 회원 권한) 추가, 지금 임기 운영진 4명, 지난 임기 1개 ──
 insert into public.club_titles (club_id, name, role, is_owner, sort_order)
 values ((select golf from demo_club), '고문', 'member', false, 3);
