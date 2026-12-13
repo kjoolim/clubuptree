@@ -29,7 +29,7 @@ const info: ClubInfo = {
   sport: "golf",
   region: "화성시",
   intro: "매달 셋째 주 토요일",
-  theme_color: "#1e7a4c",
+  theme_color: "#1f5c45", // clubColors.green (T-210 리프레시 brand)
 };
 
 function setRole(role: "owner" | "member") {
