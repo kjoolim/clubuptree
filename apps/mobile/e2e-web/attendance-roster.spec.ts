@@ -111,7 +111,7 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
     await navigateInApp(page, `/event/${eventId}/groups`);
     await expect(page.getByText("출석 7명")).toBeVisible({ timeout: 15_000 });
     // 7명·한 조 4명 → 기본 2조
-    await expect(page.getByLabel("2조", { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByLabel("2조", { exact: true }).first()).toBeVisible({ timeout: 10_000 });
 
     await Promise.all([
       page.waitForResponse((r) => r.url().includes("/functions/v1/groups-balance") && r.ok()),
