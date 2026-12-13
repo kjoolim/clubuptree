@@ -133,9 +133,9 @@ from tmp_g;
 
 insert into public.event_rsvps (event_id, user_id, status, responded_at)
 values
-  ('e1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-111111111111', 'yes',
+  ('e1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-111111111111', 'going',
    (select w_start + interval '3 hours' from tmp_bounds)),
-  ('e1111111-1111-4111-8111-111111111111', 'b2222222-2222-4222-8222-222222222222', 'yes',
+  ('e1111111-1111-4111-8111-111111111111', 'b2222222-2222-4222-8222-222222222222', 'going',
    (select w_start + interval '4 hours' from tmp_bounds));
 
 insert into public.notices (id, club_id, title, body, created_by, created_at)
