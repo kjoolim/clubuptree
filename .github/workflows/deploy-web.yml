@@ -1,5 +1,6 @@
 # Build once in GHA → vercel deploy --prebuilt
-# PR → preview, main → production (*.vercel.app; no custom domain yet)
+# main → production (*.vercel.app; no custom domain yet). PR 미리보기 배포는 끔(2026-12-13: Vercel 무료 하루 100회 한도).
+# 미리보기가 필요하면 Actions → Run workflow(workflow_dispatch)로 그 브랜치만 수동 배포.
 #
 # Required secrets (skip with notice if any missing):
 #   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
@@ -13,7 +14,7 @@
 name: Deploy web (Vercel)
 
 on:
-  pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
 
