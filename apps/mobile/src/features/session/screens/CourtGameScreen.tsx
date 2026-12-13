@@ -376,22 +376,46 @@ export function CourtGameScreen() {
         ? t('session.court.headerCalled', { court: courtMeta.court })
         : t('session.court.headerFinished', { court: courtMeta.court });
 
-  const teamLine = (ids: string[]) =>
-    ids
-      .map((uid) => {
+  const teamNames = (ids: string[]) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
+      {ids.map((uid, i) => {
         const name = fullPlayerName(uid, snap.names, meId, t('session.board.me'));
         const g = snap.grades[uid];
-        return g ? `${name}${g}` : name;
-      })
-      .join(` ${t('session.board.nameSep')} `);
+        const mine = uid === meId;
+        return (
+          <View key={uid} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+            {i > 0 ? (
+              <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+                {t('session.board.nameSep')}
+              </Text>
+            ) : null}
+            <Text
+              style={{
+                ...theme.text.body,
+                color: theme.colors.ink,
+                fontWeight: mine ? '700' : undefined,
+              }}
+            >
+              {name}
+            </Text>
+            {g ? (
+              <Text style={{ ...theme.text.caption, color: theme.colors.brandText, fontWeight: '700' }}>
+                {g}
+              </Text>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
 
   const scoreRow = (side: 1 | 2, mark: string, label: string, ids: string[]) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, gap: theme.space[1] }}>
         <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
           {mark} {label}
         </Text>
-        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>{teamLine(ids)}</Text>
+        {teamNames(ids)}
       </View>
       <Pressable
         accessibilityRole="button"
@@ -485,7 +509,7 @@ export function CourtGameScreen() {
                 {t('session.court.format')}
               </Text>
               <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
-                {formatDisplay(game.format)}
+                {formatDisplay(game.format, (cap) => t('session.court.deuceCap', { n: cap }))}
               </Text>
             </View>
             {(game.status === 'called' || game.status === 'playing') && editGate.ok ? (
@@ -502,7 +526,9 @@ export function CourtGameScreen() {
           <Banner
             tone="warning"
             message={t('session.court.pendingFormat', {
-              format: formatDisplay(game.pending_format),
+              format: formatDisplay(game.pending_format, (cap) =>
+                t('session.court.deuceCap', { n: cap }),
+              ),
             })}
           />
         ) : null}
@@ -518,7 +544,7 @@ export function CourtGameScreen() {
         ) : null}
 
         <Card>
-          <View style={{ gap: theme.space[3] }}>
+          <View style={{ gap: theme.space[4] }}>
             {scoreRow(1, '●', t('session.court.team1'), game.team1)}
             <View style={{ height: 1, backgroundColor: theme.colors.line }} />
             {scoreRow(2, '▲', t('session.court.team2'), game.team2)}
@@ -602,7 +628,7 @@ export function CourtGameScreen() {
               }}
             >
               <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
-                {formatDisplay(f)}
+                {formatDisplay(f, (cap) => t('session.court.deuceCap', { n: cap }))}
               </Text>
             </Pressable>
           ))}

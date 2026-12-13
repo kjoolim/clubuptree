@@ -2163,7 +2163,8 @@
       "lockReasonHint": "게임판이 닫혀 운영진만 고칠 수 있어요. 사유를 남겨 주세요.",
       "lockReasonLabel": "수정 사유",
       "lockReasonPlaceholder": "예: 점수 입력 실",
-      "lockReasonSubmit": "수정 저장"
+      "lockReasonSubmit": "수정 저장",
+      "deuceCap": "듀스 {{n}}"
     }
   }
 }

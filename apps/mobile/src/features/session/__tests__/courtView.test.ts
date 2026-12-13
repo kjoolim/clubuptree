@@ -17,8 +17,12 @@ const fmt: SessionFormat = {
 };
 
 describe('courtView', () => {
-  it('formatDisplay는 라벨만 돌린다', () => {
+  it('formatDisplay는 듀스 cap을 라벨에 붙인다(중복 없으면)', () => {
     expect(formatDisplay(fmt)).toBe('25점 1게임');
+    expect(formatDisplay(fmt, (n) => `듀스 ${n}`)).toBe('25점 1게임 · 듀스 30');
+    expect(formatDisplay({ ...fmt, label: '25점 1게임 · 듀스 30' }, (n) => `듀스 ${n}`)).toBe(
+      '25점 1게임 · 듀스 30',
+    );
   });
 
   it('경과 시간을 m:ss로 만든다', () => {

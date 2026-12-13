@@ -1,7 +1,13 @@
 import type { SessionFormat, SessionGame, SessionGameEdit, ScorePair } from './api';
 
-/** 목업·T-133: 경기 방식은 라벨만 (중복 메타 금지) */
-export function formatDisplay(format: SessionFormat): string {
+/**
+ * 코트 화면 목업: "25점 1게임 · 듀스 30".
+ * 라벨에 이미 듀스가 있으면 그대로, 없고 deuce_cap만 있으면 붙인다(T-133 중복 메타 방지).
+ */
+export function formatDisplay(format: SessionFormat, deuceLabel?: (cap: number) => string): string {
+  const cap = format.deuce_cap;
+  if (cap == null || /듀스|deuce/i.test(format.label)) return format.label;
+  if (deuceLabel) return `${format.label} · ${deuceLabel(cap)}`;
   return format.label;
 }
 

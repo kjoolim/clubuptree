@@ -177,7 +177,7 @@ describe('CourtGameScreen SCR-611', () => {
 
   it('목업 영역: 방식·점수·안내·게임 끝 버튼이 보인다', async () => {
     render(wrap(<CourtGameScreen />));
-    await waitFor(() => expect(screen.getByText('25점 1게임')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/25점 1게임/)).toBeTruthy());
     expect(screen.getByLabelText('1팀 점수 더하기')).toBeTruthy();
     expect(screen.getByLabelText('2팀 점수 더하기')).toBeTruthy();
     expect(screen.getByText(/점수는 4명 화면/)).toBeTruthy();

@@ -2163,7 +2163,8 @@
       "lockReasonHint": "The board is locked. Only admins can edit — leave a reason.",
       "lockReasonLabel": "Reason",
       "lockReasonPlaceholder": "e.g. score typo",
-      "lockReasonSubmit": "Save edit"
+      "lockReasonSubmit": "Save edit",
+      "deuceCap": "deuce {{n}}"
     }
   }
 }
