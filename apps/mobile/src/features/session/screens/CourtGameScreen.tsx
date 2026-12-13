@@ -124,13 +124,7 @@ export function CourtGameScreen() {
   const scores = localScores ?? game?.scores ?? [];
   const cur = currentSetScores(scores);
 
-  const myPlayerState = useMemo(() => {
-    if (!game || !meId) return 'absent' as const;
-    const part = game.team1.includes(meId) || game.team2.includes(meId);
-    if (!part) return 'absent' as const;
-    if (snap?.session.status !== 'open') return 'out' as const;
-    return 'in' as const;
-  }, [game, meId, snap?.session.status]);
+  const myPlayerState = snap?.myPlayerState ?? 'absent';
 
   const editGate = snap
     ? canEditScores({
@@ -144,6 +138,9 @@ export function CourtGameScreen() {
         myPlayerState,
       })
     : { ok: false, lockedAdminOnly: false };
+
+  const scoreEditable =
+    editGate.ok && (game?.status === 'playing' || game?.status === 'finished');
 
   const courtMeta = useMemo(() => {
     if (!snap || !game) return null;
@@ -205,7 +202,7 @@ export function CourtGameScreen() {
   }
 
   function bump(side: 1 | 2, delta: number) {
-    if (!editGate.ok || game?.status !== 'playing') return;
+    if (!scoreEditable) return;
     if (editGate.lockedAdminOnly) {
       setLocalScores(withBumpedScore(scores, side, delta));
       setReasonOpen(true);
@@ -420,7 +417,7 @@ export function CourtGameScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t(side === 1 ? 'session.court.scoreMinus1' : 'session.court.scoreMinus2')}
-        disabled={!editGate.ok || game.status !== 'playing' || busy}
+        disabled={!scoreEditable || busy}
         onPress={() => bump(side, -1)}
         style={{
           minWidth: theme.size.touchMin,
@@ -451,7 +448,7 @@ export function CourtGameScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t(side === 1 ? 'session.court.scorePlus1' : 'session.court.scorePlus2')}
-        disabled={!editGate.ok || game.status !== 'playing' || busy}
+        disabled={!scoreEditable || busy}
         onPress={() => bump(side, 1)}
         style={{
           minWidth: theme.size.touchMin,
