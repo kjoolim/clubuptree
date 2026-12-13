@@ -22,6 +22,10 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SITE_URL: baseURL,
       NEXT_PUBLIC_APP_URL: "https://app.example.test",
+      // 로그인 게이트 UI만 검증 (실제 인증 호출은 E2E에서 안 함, T-083)
+      NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.example",
+      NEXT_PUBLIC_AUTH_PROVIDERS: "kakao,email",
     },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

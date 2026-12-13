@@ -17,7 +17,9 @@
     "matchTitle": "Shared match — ClubUpTree",
     "matchDescription": "Preview a shared match result, then open it in the app.",
     "bylawTitle": "Shared bylaw — ClubUpTree",
-    "bylawDescription": "Open a shared bylaw article in the app."
+    "bylawDescription": "Open a shared bylaw article in the app.",
+    "accountDeleteTitle": "Delete account — ClubUpTree",
+    "accountDeleteDescription": "Sign in and request ClubUpTree account deletion without reinstalling the app."
   },
   "landingInvite": {
     "kakaoBanner": "Push alerts don’t work inside KakaoTalk",
@@ -185,7 +187,46 @@
     "terms": "Terms",
     "privacy": "Privacy",
     "support": "Support",
+    "accountDelete": "Delete account",
     "operator": "[Operator info — name & contact]"
+  },
+  "accountDelete": {
+    "h1": "Delete account",
+    "lead": "You can request account deletion here after signing in—no need to reinstall the app.",
+    "loading": "Loading…",
+    "unavailable": "Account deletion isn’t available right now. Please try again later.",
+    "loginLead": "Sign in first to request deletion.",
+    "loginError": "Couldn’t sign in. Please try again",
+    "kakaoCancelled": "Kakao sign-in was cancelled",
+    "loadError": "Couldn’t load account status. Please try again",
+    "providerKakao": "Continue with Kakao",
+    "providerGoogle": "Continue with Google",
+    "providerApple": "Continue with Apple",
+    "providerEmail": "Email code",
+    "emailLabel": "Email",
+    "emailSend": "Send code",
+    "otpLabel": "Code",
+    "otpVerify": "Verify",
+    "signedInAs": "Signed in as",
+    "logout": "Sign out",
+    "deleteBody": "You'll be signed out now, and others will see you as a withdrawn member. Sign in again within 7 days to cancel.",
+    "deleteConfirm": "Delete account",
+    "deleteReasonLabel": "Reason (optional)",
+    "deleteOwnerBlocked": "You're still an owner of a club. Transfer ownership to another member first.",
+    "deleteSoloTitle": "Also delete clubs where you're the only member?",
+    "deleteSoloBody": "After 7 days those clubs are deleted too. Cancel sooner and they stay.",
+    "deleteSoloConfirm": "Delete clubs and account",
+    "deletePendingBanner": "Account deletion is scheduled",
+    "deleteError": "Couldn't send the deletion request. Please try again",
+    "cancelBody": "Cancel before the 7-day window ends to restore your nickname and club memberships.",
+    "cancelInviteNote": "You'll need to create invite links again.",
+    "cancelConfirm": "Cancel deletion",
+    "cancelScheduled": "Scheduled for",
+    "cancelDone": "Deletion cancelled",
+    "cancelError": "Couldn't cancel. Please try again",
+    "doneTitle": "Deletion requested",
+    "doneBody": "You're signed out. Sign in the same way within 7 days to cancel.",
+    "backHome": "Back to home"
   },
   "policy": {
     "version": "Version {{version}}",
@@ -241,6 +282,6 @@
     "q5": "Where do I download the app?",
     "a5": "For now it's a web app via link—no store install. Add to Home Screen for an icon.",
     "q6": "How do I delete my account?",
-    "a6": "Use Account in the app (Me → Account), or the website account-deletion page (same request, T-083)."
+    "a6": "Use Account in the app (Me → Account), or the website account-deletion page (/account/delete)—same request."
   }
 }

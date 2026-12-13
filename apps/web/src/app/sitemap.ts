@@ -3,7 +3,7 @@ import { localePath, siteConfig } from "@/lib/site";
 
 /** 감사 §4.5 sitemap.xml */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = ["/", "/terms", "/privacy", "/support"] as const;
+  const pages = ["/", "/terms", "/privacy", "/support", "/account/delete"] as const;
   const locales = ["ko", "en"] as const;
   const now = new Date("2026-12-01T00:00:00.000Z");
 

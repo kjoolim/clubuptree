@@ -20,6 +20,7 @@ export function SiteFooter({ locale, messages }: Props) {
           {f.privacy}
         </Link>
         <Link href={localePath(locale, "/support")}>{f.support}</Link>
+        <Link href={localePath(locale, "/account/delete")}>{f.accountDelete}</Link>
         <span className={styles.footerOperator}>{f.operator}</span>
       </div>
     </footer>
