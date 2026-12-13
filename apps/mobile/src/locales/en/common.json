@@ -818,7 +818,9 @@
       "cancelledBanner": "This event was cancelled",
       "cancelledReason": "This event was cancelled · {{reason}}",
       "cancelledDone": "Event cancelled",
-      "cancelledMany": "Cancelled {{count}} events"
+      "cancelledMany": "Cancelled {{count}} events",
+      "sessionCreate": "Open play board",
+      "sessionOpen": "Play board"
     },
     "attendance": {
       "title": "Attendance",
@@ -2045,6 +2047,88 @@
   "account": {
     "export": {
       "rateLimited": "You already downloaded three times today. Try again tomorrow."
+    }
+  },
+  "session": {
+    "open": {
+      "title": "Open play board",
+      "back": "Back",
+      "loadError": "Couldn’t load the event",
+      "retry": "Try again",
+      "courts": "Courts",
+      "courtsLess": "Fewer courts",
+      "courtsMore": "More courts",
+      "courtsValue": "{{count}} courts",
+      "courtName": "{{no}}",
+      "format": "Game format",
+      "formatMeta": "{{points}} pts · {{games}} game(s)",
+      "submit": "Open board",
+      "forbidden": "Only admins can open a board",
+      "conflict": "A board is already open",
+      "error": "Couldn’t open the board"
+    },
+    "board": {
+      "title": "Play board",
+      "header": "Board · {{title}}",
+      "back": "Back",
+      "bigScreen": "Big screen",
+      "loadError": "Couldn’t load the board",
+      "retry": "Try again",
+      "error": "Something went wrong",
+      "forbidden": "You don’t have access",
+      "enqueueError": "Couldn’t join the queue",
+      "closed": "This board is closed",
+      "me": "Me",
+      "statusIn": "Checked in · {{games}} games {{wins}} wins today",
+      "statusResting": "Resting · {{games}} games {{wins}} wins today",
+      "statusOut": "Checked out",
+      "statusAbsent": "Not checked in yet",
+      "statusWait": "Next up · wait #{{rank}}",
+      "statusCalled": "You’re called · head to the court",
+      "statusIdle": "Queue up for your next game",
+      "rest": "Rest",
+      "resume": "Play again",
+      "myNextWait": "My next game · wait #{{rank}}",
+      "myNextNow": "My next game · now",
+      "openCourt": "Open court",
+      "courts": "Courts",
+      "courtsMeta": "{{count}} · {{format}}",
+      "courtLabel": "Court {{label}}",
+      "courtCalling": "Court {{label}} · calling",
+      "calling": "Calling",
+      "blocked": "Blocked",
+      "minutes": "{{n}} min",
+      "calledAgo": "Called {{n}} min ago",
+      "courtEmpty": "Empty",
+      "vs": "vs",
+      "dash": "—",
+      "nameSep": "·",
+      "clearCourt": "Clear court",
+      "waiting": "Waiting",
+      "waitingMeta": "{{games}} games · {{solo}} solos",
+      "waitingEmpty": "No games waiting",
+      "leaveQueue": "Leave queue",
+      "checkIn": "Check in",
+      "checkOut": "Check out",
+      "enqueue": "Queue (solo · pair · four)",
+      "enqueueTitle": "How do you want to queue?",
+      "enqueueClose": "Close",
+      "close": "Close board",
+      "sourceAuto": "Auto",
+      "sourcePair": "Pair",
+      "sourceFour": "Four",
+      "sourceManual": "Manual",
+      "mode": {
+        "solo": "Solo",
+        "pair": "With a partner",
+        "four": "Group of four"
+      },
+      "statusWaitEta": "Waiting for game #{{rank}} · ~{{min}} min"
+    },
+    "court": {
+      "placeholderTitle": "Court game",
+      "placeholderBody": "The court screen arrives in the next update",
+      "placeholderHint": "Scoring and check-out will be available soon"
     }
   }
 }
