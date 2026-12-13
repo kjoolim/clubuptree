@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -20,7 +20,25 @@ export function LoginScreen() {
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { signInWithOAuth, requestEmailOtp, verifyEmailOtp, authProviders } = useAuth();
+  const {
+    ready,
+    session,
+    needsProfileSetup,
+    signInWithOAuth,
+    requestEmailOtp,
+    verifyEmailOtp,
+    consumeReturnTo,
+    authProviders,
+  } = useAuth();
+
+  // Google OAuth·이메일 OTP 후 /login에 세션이 잡히면 진입 분기(index)로
+  if (ready && session) {
+    return (
+      <Redirect
+        href={(needsProfileSetup ? "/setup-profile" : consumeReturnTo("/")) as Href}
+      />
+    );
+  }
   // '이미 가입된 이메일'(SCR-012b)에서 이메일 인증번호로 로그인하러 오면 이메일을 채워 둔다
   const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
@@ -65,7 +83,11 @@ export function LoginScreen() {
     setBusy(true);
     try {
       const result = await verifyEmailOtp(email, otp);
-      if (!result.ok) setErrorKey(result.messageKey);
+      if (!result.ok) {
+        setErrorKey(result.messageKey);
+        return;
+      }
+      // 세션은 onAuthStateChange로 잡히고, 위 Redirect가 진입 화면으로 보낸다
     } finally {
       setBusy(false);
     }

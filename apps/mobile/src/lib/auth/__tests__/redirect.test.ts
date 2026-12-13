@@ -21,12 +21,12 @@ describe('TC-APP-AUTH-03 returnTo', () => {
 
   it('로그인 후 복귀 경로를 저장하고 한 번만 꺼낸다', () => {
     rememberReturnTo('/invite/ABC123');
-    expect(consumeReturnTo('/start')).toBe('/invite/ABC123');
-    expect(consumeReturnTo('/start')).toBe('/start');
+    expect(consumeReturnTo('/')).toBe('/invite/ABC123');
+    expect(consumeReturnTo('/')).toBe('/');
   });
 
   it('로그인·온보딩 경로는 저장하지 않는다', () => {
     rememberReturnTo('/login');
-    expect(consumeReturnTo('/start')).toBe('/start');
+    expect(consumeReturnTo('/')).toBe('/');
   });
 });

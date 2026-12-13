@@ -58,8 +58,9 @@ export function KakaoCallbackScreen() {
 
   useEffect(() => {
     if (!signedIn || !session || !profile) return;
+    // 클럽 유무·마지막 클럽은 ActiveClubBootstrap + index가 본다 (SCR-001)
     router.replace(
-      (needsProfileSetup ? '/setup-profile' : consumeReturnTo('/start')) as Href,
+      (needsProfileSetup ? '/setup-profile' : consumeReturnTo('/')) as Href,
     );
   }, [signedIn, session, profile, needsProfileSetup, consumeReturnTo, router]);
 
