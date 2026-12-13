@@ -1049,6 +1049,7 @@ create table play_sessions (               -- 게임판 = 일정 1개당 0..1
   rules       jsonb not null,              -- 열 때 bm_rules 스냅샷(+수정)
   display_token text unique,               -- 큰 화면 보기 전용 토큰(닫히면 null)
   kiosk_enabled boolean not null default false,
+  state_version bigint not null default 0, -- Edge 매칭 경합용(apply_session_dispatch)
   opened_by   uuid not null references profiles,
   opened_at   timestamptz not null default now(),
   auto_close_at timestamptz,
@@ -1064,6 +1065,7 @@ create table session_players (             -- 체크인 상태
   checked_out_at timestamptz,
   checked_in_by uuid references profiles,  -- 대리 체크인
   games_played int not null default 0,     -- 서버 갱신
+  consecutive_games int not null default 0, -- 쉬기/체크아웃 시 0 (FR-I06 연속 제한)
   primary key (session_id, user_id)
 );
 
@@ -1091,6 +1093,8 @@ create table session_games (
   winner      smallint check (winner in (1,2)),
   source      text not null check (source in ('auto','pair','four','manual')),
   called_at   timestamptz, started_at timestamptz, finished_at timestamptz,
+  pending_format jsonb,                    -- 첫 점수 후 방식 변경 대기(상대 1명 확인, FR-I09)
+  pending_format_by uuid references profiles,
   updated_by  uuid references profiles,
   updated_at  timestamptz not null default now()
 );
@@ -1108,14 +1112,15 @@ create table session_game_edits (          -- 점수·방식 변경 이력 (FR-I
 ```
 
 - **쓰기는 RPC 전용**(모든 테이블). 회원 읽기: 같은 클럽 회원은 열린 게임판 전체 조회. 큰 화면은 Edge `session-display`가 `display_token`으로 읽기 전용 스냅샷 제공(이름은 표시 이름만)
-- RPC: `open_session`, `close_session`, `check_in(session, user?)`(대리는 운영진·키오스크), `check_out`, `set_resting`, `enqueue(mode, user_ids, game_type)`, `leave_queue`, `court_start(game, format?)`, `update_score(game, scores)`, `court_finish(game, scores)`, `clear_court`(운영진·키오스크·다음 순서), `admin_reorder`, `admin_swap_player`, `admin_block_court`, `admin_revert`, `edit_locked_game(reason)`
+- RPC: `open_session`, `close_session`, `check_in(session, user?)`(대리는 운영진·키오스크), `check_out`, `set_resting`, `enqueue(mode, user_ids, game_type)`, `leave_queue`, `court_start(game, format?)`, `update_score(game, scores, format?)`, `confirm_format_change(game)`, `court_finish(game, scores)`, `clear_court`(운영진·키오스크·다음 순서), `admin_reorder`, `admin_swap_player`, `admin_block_court`, `admin_revert`, `edit_locked_game(reason)`
 - **매칭은 core 한 곳, 배정·잠금은 DB 한 곳** (AGENTS 2-3: 매칭 공식을 SQL에 다시 쓰지 않는다)
-  - Edge `session-dispatch`: 게임판 상태(큐·선수·이력·규칙)를 읽어 core `badminton/matchmaking.ts`(시드 고정)로 게임 후보를 만들고 → RPC `apply_session_dispatch(session_id, games jsonb, state_version)`를 호출한다
-  - `apply_session_dispatch`(service role 전용, advisory lock): `state_version`이 달라졌거나 선수가 이미 다른 게임에 있으면 그 후보는 버린다(경합 안전) → 게임 생성 → 빈 코트 배정 → 호출 푸시 enqueue. 코트 배정·시간 초과 처리는 SQL이 한다(계산 공식이 아니라 상태 전이)
-  - 트리거: 앱이 enqueue·court_finish·clear_court·check_out 성공 후 `session-dispatch` 호출, pg_cron 30초 `tick_play_sessions`가 시간 초과 처리 후 대기 큐가 남은 세션만 `net.http_post`로 `session-dispatch` 호출(Vault URL·bearer, push-dispatch와 같은 방식)
-- 수정 권한: 게임판 open && 요청자가 그 게임 참여자 && session_players.state <> 'out' → 허용. 아니면 운영진만, 잠금 후엔 reason 필수
-- 실력 점수: `close_session` 때 finished 게임을 started_at 순으로 Elo 반영(족구 `apply_match_rating` 재사용, metric `bm_doubles`). 잠금 후 수정은 해당 세션 이후 재계산
-- 병합 대상: 사용자 참조 열 모두 `merge_member_reference_targets()`에, `user_ids`/`team1`/`team2` 배열은 별도 처리(배열 원소 치환) + 가드 테스트
+  - Edge `session-dispatch`: 게임판 상태(큐·선수·이력·규칙·`state_version`)를 읽어 core `badminton/matchmaking.ts`(시드 고정)로 게임 후보를 만들고 → RPC `apply_session_dispatch(session_id, games jsonb, state_version)`를 호출한다
+  - `apply_session_dispatch`(service role 전용, advisory lock): `state_version`이 달라졌거나 선수가 이미 다른 게임에 있으면 그 후보는 버린다(경합 안전) → 게임 생성 → 빈 코트 배정 → 호출 알림(`bm.called`). 코트 배정·시간 초과 처리는 SQL이 한다(계산 공식이 아니라 상태 전이)
+  - 트리거: 앱이 enqueue·court_finish·clear_court·check_out 성공 후 `session-dispatch` 호출(실패해도 쓰기 RPC는 이미 성공 — 흐름 비차단), pg_cron 30초 `tick_play_sessions`가 시간 초과 처리 후 대기 큐가 남은 세션만 `net.http_post`로 `session-dispatch` 호출(Vault URL·bearer, push-dispatch와 같은 방식)
+- Realtime: private 채널 `session:{id}:board`(클럽 회원 select·insert) + `play_sessions`/`session_players`/`session_queue`/`session_games` postgres_changes
+- 수정 권한: 게임판 open && 요청자가 그 게임 참여자 && session_players.state <> 'out' → 허용. 아니면 운영진만, 잠금 후엔 reason 필수. 첫 점수 후 방식 변경은 `pending_format` + 상대 1명 `confirm_format_change`
+- 실력 점수: `close_session` 때 잠금·토큰 만료. finished 게임 Elo 일괄(`bm_doubles`)은 T-137
+- 병합 대상: 사용자 참조 열 모두 `merge_member_reference_targets()`에, `user_ids`/`team1`/`team2` 배열은 `merge_member_array_targets()` + `_bm_uuid_array_replace` (TC-DB-BM-09)
 
 ## 7. 규칙(룰북)
 
@@ -1448,6 +1453,7 @@ create table analytics_events (
 | **P11 명부·개인 항목** | roster_links, member_private, member_fixed_handicaps | 운영진 읽기·쓰기, member_private·member_fixed_handicaps는 본인 읽기 허용. roster_links는 운영진만 |
 | **P12 임기·인수인계** | club_terms, term_officers, club_titles, handovers | 회원 읽기(club_terms, term_officers = 역대 운영진, club_titles), handovers는 **현재** 운영진만(지난 인수인계 전부 포함, 이전 운영진은 인수 후 읽기 불가). 쓰기는 RPC 전용(`start_handover`, `accept_handover`, `upsert_club_title` 등) |
 | **P13 핸디·시상·찬조** | handicap_policies, handicap_snapshots, award_types, award_grants, sponsorships, saved_group_constraints | 회원 읽기(sponsorships는 `visibility='members'` 행 + 본인 찬조만, handicap_snapshots는 본인 행 + 운영진 전체), 쓰기는 운영진(award_grants는 RPC `confirm_awards` 전용) |
+| **P14 배드민턴 게임판** | play_sessions, session_players, session_queue, session_games, session_game_edits | 클럽 회원 읽기(`is_club_member`). 쓰기는 RPC 전용(테이블 grant는 SELECT만) |
 | **P10 댓글** | comments, comment_reports | 읽기: 클럽 회원(`status='visible'` 행 + 본인 행, 운영진은 전체). `hidden_reason`은 운영진만(뷰 `comments_public`으로 노출). 쓰기 정책 없음 → RPC 전용. comment_reports 읽기: 운영진 + 본인 |
 | **P8 공식 데이터** | rule_sources, rule_articles, rule_synonyms, local_rule_templates, badges, titles, plans, xp_rules, level_thresholds | `select using (true)` (로그인 사용자), 쓰기 없음 |
 
