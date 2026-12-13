@@ -1,6 +1,6 @@
 -- T-053: 레벨업 축하 1회 · 내 프로필 (FR-C01, SCR-502·504)
 -- club_members.celebrated_level, get_my_growth, ack_level_celebration
--- migration 0089 (main 0088+1)
+-- migration 0090 (main 0089+1, T-060 rules 다음)
 
 -- ══════════════════════════════════════════════════════════════
 -- 1. 축하를 본 레벨 (기존 회원은 지금 레벨까지 본 것으로 채운다)
