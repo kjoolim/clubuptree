@@ -186,6 +186,15 @@ export function JokguInputScreen() {
         <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
           {t('match.jokgu.rulesSheet.hint')}
         </Text>
+        <ListRow
+          title={t('rules.search.openSearch')}
+          onPress={() => {
+            setRulesOpen(false);
+            router.push('/rules' as Href);
+          }}
+          accessibilityLabel={t('rules.search.openSearch')}
+          last
+        />
       </BottomSheet>
     </>
   );

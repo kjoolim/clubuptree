@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** home_layouts.blocks 키 — DB는 ranking_top, 화면·문서는 ranking_top3 */
-export type HomeBlockKey = "next_event" | "pinned_notice" | "ranking_top3";
+export type HomeBlockKey = "next_event" | "pinned_notice" | "ranking_top3" | "rules_shortcut";
 
 const blockSchema = z.object({
   key: z.string(),
@@ -14,10 +14,11 @@ export const DEFAULT_HOME_BLOCKS: HomeBlockKey[] = [
   "next_event",
   "pinned_notice",
   "ranking_top3",
+  "rules_shortcut",
 ];
 
 function normalizeKey(key: string): HomeBlockKey | null {
-  if (key === "next_event" || key === "pinned_notice") return key;
+  if (key === "next_event" || key === "pinned_notice" || key === "rules_shortcut") return key;
   if (key === "ranking_top" || key === "ranking_top3") return "ranking_top3";
   return null;
 }

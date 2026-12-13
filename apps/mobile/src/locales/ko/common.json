@@ -736,7 +736,8 @@
   "homeBlock": {
     "pinned_notice": "고정 공지",
     "ranking_top3": "랭킹 Top 3",
-    "ranking_top3_empty": "경기를 기록하면 랭킹이 생겨요"
+    "ranking_top3_empty": "경기를 기록하면 랭킹이 생겨요",
+    "rules_shortcut": "우리 클럽 규칙"
   },
   "notices": {
     "list": {
@@ -2398,6 +2399,81 @@
       "kioskStart": "{{label}} 코트 시작",
       "kioskFinish": "{{label}} 코트 끝내기",
       "kioskError": "처리를 끝내지 못했어요. 다시 해 주세요"
+    }
+  },
+  "rules": {
+    "synonymHint": "'{{q}}'를 {{canonical}}로 찾았어요",
+    "synonymHintLead": "'{{q}}'를 ",
+    "synonymHintTrail": "로 찾았어요",
+    "openOriginal": "공식 원문 보기 ↗",
+    "badge": {
+      "local": "우리 클럽",
+      "official": "공식",
+      "overrides": "공식 규칙과 다르게 적용"
+    },
+    "filter": {
+      "all": "전체 {{count}}",
+      "local": "우리 클럽 {{count}}",
+      "official": "공식 {{count}}"
+    },
+    "canonical": {
+      "OB": "OB(아웃 오브 바운즈)",
+      "페널티 구역": "페널티 구역",
+      "더블파": "더블파",
+      "OK": "OK(컨시드)",
+      "멀리건": "멀리건",
+      "언플레이어블": "언플레이어블",
+      "분실구": "분실구",
+      "잠정구": "잠정구",
+      "서브": "서브"
+    },
+    "source": {
+      "golfEdition": "R&A·USGA 골프 규칙 {{edition}}",
+      "jokguEdition": "대한민국족구협회 {{edition}}"
+    },
+    "scope": {
+      "all": "전체",
+      "screen": "스크린",
+      "field": "필드",
+      "tournament": "월례회",
+      "regular": "정기전"
+    },
+    "search": {
+      "title": "규칙",
+      "back": "뒤로",
+      "fieldLabel": "규칙 검색",
+      "clear": "지우기",
+      "placeholder": "규칙 검색",
+      "popular": "자주 찾는 규칙",
+      "recent": "최근 검색",
+      "loading": "규칙 찾는 중",
+      "empty": "다른 말로 찾아보세요",
+      "addLocal": "로컬 규칙 추가",
+      "addLocalSoon": "로컬 규칙 추가는 곧 열려요",
+      "tryAgain": "검색어 지우기",
+      "error": "규칙을 찾지 못했어요. 잠시 뒤 다시 해 주세요",
+      "needClub": "클럽을 먼저 골라 주세요",
+      "bylawsSoon": "우리 클럽 회칙 보기 · 준비 중",
+      "openSearch": "규칙 검색 열기"
+    },
+    "detail": {
+      "title": "규칙 상세",
+      "back": "뒤로",
+      "loading": "규칙 불러오는 중",
+      "error": "규칙을 불러오지 못했어요",
+      "missing": "이 규칙을 찾을 수 없어요",
+      "summary": "쉬운 요약",
+      "ref": "조항",
+      "edition": "규칙 버전",
+      "relatedOfficial": "관련 공식 규칙",
+      "relatedLocal": "우리 클럽에서 다르게 쓰는 규칙",
+      "scopeLine": "적용: {{scope}} · 수정 {{updated}} {{who}}",
+      "unknownEditor": "운영진"
+    },
+    "home": {
+      "title": "우리 클럽 규칙",
+      "subtitle": "공식·클럽 규칙을 찾아보세요",
+      "open": "규칙 검색"
     }
   }
 }

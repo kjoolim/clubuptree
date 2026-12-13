@@ -760,6 +760,15 @@ export function GolfInputScreen() {
           />
           <ListRow title={t("match.golf.mulligan")} subtitle={t("match.golf.mulliganHint")} />
           <ListRow title={t("match.golf.rulesSheet.range")} subtitle={t("match.golf.grossRange")} />
+          <ListRow
+            title={t("rules.search.openSearch")}
+            onPress={() => {
+              setSheet(null);
+              router.push("/rules" as Href);
+            }}
+            accessibilityLabel={t("rules.search.openSearch")}
+            last
+          />
         </View>
       </BottomSheet>
 

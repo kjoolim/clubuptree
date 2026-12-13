@@ -736,7 +736,8 @@
   "homeBlock": {
     "pinned_notice": "Pinned notices",
     "ranking_top3": "Top 3",
-    "ranking_top3_empty": "Record matches to build a ranking"
+    "ranking_top3_empty": "Record matches to build a ranking",
+    "rules_shortcut": "Club rules"
   },
   "notices": {
     "list": {
@@ -2398,6 +2399,81 @@
       "kioskStart": "Start court {{label}}",
       "kioskFinish": "Finish court {{label}}",
       "kioskError": "Couldn't finish that. Please try again"
+    }
+  },
+  "rules": {
+    "synonymHint": "Found '{{q}}' as {{canonical}}",
+    "synonymHintLead": "Found '{{q}}' as ",
+    "synonymHintTrail": "",
+    "openOriginal": "Open official text ↗",
+    "badge": {
+      "local": "Our club",
+      "official": "Official",
+      "overrides": "Differs from official rules"
+    },
+    "filter": {
+      "all": "All {{count}}",
+      "local": "Our club {{count}}",
+      "official": "Official {{count}}"
+    },
+    "canonical": {
+      "OB": "OB (out of bounds)",
+      "페널티 구역": "penalty area",
+      "더블파": "double par",
+      "OK": "OK (concede)",
+      "멀리건": "mulligan",
+      "언플레이어블": "unplayable",
+      "분실구": "lost ball",
+      "잠정구": "provisional ball",
+      "서브": "serve"
+    },
+    "source": {
+      "golfEdition": "R&A·USGA Rules of Golf {{edition}}",
+      "jokguEdition": "Korea Jokgu Association {{edition}}"
+    },
+    "scope": {
+      "all": "All",
+      "screen": "Screen",
+      "field": "Field",
+      "tournament": "Monthly",
+      "regular": "Regular"
+    },
+    "search": {
+      "title": "Rules",
+      "back": "Back",
+      "fieldLabel": "Search rules",
+      "clear": "Clear",
+      "placeholder": "Search rules",
+      "popular": "Popular rules",
+      "recent": "Recent",
+      "loading": "Searching rules",
+      "empty": "Try another word",
+      "addLocal": "Add a club rule",
+      "addLocalSoon": "Adding club rules is coming soon",
+      "tryAgain": "Clear search",
+      "error": "Couldn’t search rules. Try again soon",
+      "needClub": "Pick a club first",
+      "bylawsSoon": "Club bylaws · Coming soon",
+      "openSearch": "Open rule search"
+    },
+    "detail": {
+      "title": "Rule detail",
+      "back": "Back",
+      "loading": "Loading rule",
+      "error": "Couldn’t load this rule",
+      "missing": "This rule wasn’t found",
+      "summary": "Summary",
+      "ref": "Article",
+      "edition": "Edition",
+      "relatedOfficial": "Related official rule",
+      "relatedLocal": "How our club applies it",
+      "scopeLine": "Applies: {{scope}} · Updated {{updated}} {{who}}",
+      "unknownEditor": "an admin"
+    },
+    "home": {
+      "title": "Club rules",
+      "subtitle": "Search official and club rules",
+      "open": "Search rules"
     }
   }
 }

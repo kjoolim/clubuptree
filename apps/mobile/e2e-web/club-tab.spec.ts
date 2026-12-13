@@ -35,9 +35,9 @@ test("SCR-401 클럽 탭은 클럽 카드·모임 타일·운영·나 묶음 순
   await expect(page.getByText(/^골프 · 회원 \d+명 · 운영자$/)).toBeVisible();
   await expect(page.getByRole("button", { name: "회원 초대하기" })).toBeVisible();
   const tiles = page.getByRole("group", { name: "모임" });
-  for (const tile of ["일정", "공지", "회원", "시상 기록", "내 회비"])
+  for (const tile of ["일정", "공지", "회원", "시상 기록", "내 회비", "규칙"])
     await expect(tiles.getByRole("button", { name: tile, exact: true })).toBeEnabled();
-  for (const tile of ["앨범", "규칙", "회칙"])
+  for (const tile of ["앨범", "회칙"])
     await expect(tiles.getByRole("button", { name: `${tile}, 준비 중` })).toBeDisabled();
   await expect(page.getByRole("heading", { name: "운영 · 운영진만 보여요" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^회원 관리 · 가입 승인/ })).toBeVisible();

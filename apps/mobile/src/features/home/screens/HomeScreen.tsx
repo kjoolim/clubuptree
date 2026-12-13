@@ -18,6 +18,7 @@ import { getHomeBlockOrder } from "../api";
 import { MyStatsCards } from "../components/MyStatsCards";
 import { NextEventCard } from "../components/NextEventCard";
 import { PinnedNoticeCard } from "../components/PinnedNoticeCard";
+import { RulesShortcutCard } from "../components/RulesShortcutCard";
 import { SetupCard } from "../components/SetupCard";
 import { DEFAULT_HOME_BLOCKS, type HomeBlockKey } from "../homeLayout";
 
@@ -141,6 +142,9 @@ export function HomeScreen() {
           ))}
         </View>
       );
+    }
+    if (key === "rules_shortcut") {
+      return <RulesShortcutCard />;
     }
     return (
       <Card accessibilityLabel={t("homeBlock.ranking_top3")}>
