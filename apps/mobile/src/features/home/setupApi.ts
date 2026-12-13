@@ -5,9 +5,14 @@ import { getSupabase } from "../../lib/supabase/client";
 
 export type SetupStep = "club" | "place" | "event" | "members";
 
-export type ClubSetupStatus = { steps: Record<SetupStep, boolean>; memberCount: number };
+export type ClubSetupStatus = {
+  steps: Record<SetupStep, boolean>;
+  memberCount: number;
+  operationMode: "invite" | "roster";
+};
 
 const countSchema = z.number().int().nonnegative();
+const modeSchema = z.enum(["invite", "roster"]);
 
 /**
  * SCR-101a 새 클럽 시작 카드: 완료 판단은 서버 데이터만 쓴다 (T-007b ③).
@@ -15,7 +20,7 @@ const countSchema = z.number().int().nonnegative();
  */
 export async function getClubSetupStatus(clubId: string): Promise<ClubSetupStatus> {
   const supabase = getSupabase();
-  const [places, events, members] = await Promise.all([
+  const [places, events, members, settings] = await Promise.all([
     supabase
       .from("club_places")
       .select("id", { count: "exact", head: true })
@@ -27,8 +32,9 @@ export async function getClubSetupStatus(clubId: string): Promise<ClubSetupStatu
       .select("user_id", { count: "exact", head: true })
       .eq("club_id", clubId)
       .eq("status", "active"),
+    supabase.from("club_settings").select("operation_mode").eq("club_id", clubId).single(),
   ]);
-  for (const res of [places, events, members]) if (res.error) throw res.error;
+  for (const res of [places, events, members, settings]) if (res.error) throw res.error;
   const memberCount = countSchema.parse(members.count ?? 0);
   return {
     steps: {
@@ -38,6 +44,7 @@ export async function getClubSetupStatus(clubId: string): Promise<ClubSetupStatu
       members: memberCount >= 2,
     },
     memberCount,
+    operationMode: modeSchema.parse(settings.data?.operation_mode ?? "invite"),
   };
 }
 

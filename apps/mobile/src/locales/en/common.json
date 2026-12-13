@@ -162,7 +162,8 @@
     },
     "switch": {
       "title": "Switch club",
-      "pick": "Select {{name}}"
+      "pick": "Select {{name}}",
+      "create": "Create a new club"
     },
     "settings": {
       "title": "Club settings",
@@ -1618,11 +1619,13 @@
         },
         "event": {
           "title": "Create the first event",
-          "hint": "Set up a whole year of monthly meetups at once"
+          "hintGolf": "Set up a whole year of monthly meetups at once",
+          "hintJokgu": "Schedule a regular meetup"
         },
         "members": {
           "title": "Invite members · add a roster",
-          "hint": "Send a link on KakaoTalk"
+          "hint": "Send a link on KakaoTalk",
+          "hintRoster": "Add members to the roster"
         }
       }
     }
@@ -1644,7 +1647,7 @@
       "profile": "Club profile",
       "profileA11y": "{{name}} club profile, {{role}}",
       "role": {
-        "owner": "Admin",
+        "owner": "Owner",
         "admin": "Admin",
         "member": "Member"
       },

@@ -170,6 +170,40 @@ describe("SCR-301 RankScreen (목업 Ranking)", () => {
     );
   });
 
+  it("골프 기본 탭은 기록이 더 많은 쪽(필드)으로 연다", async () => {
+    mockBoard.mockImplementation((_club: string, opts?: { metric?: string }) => {
+      if (opts?.metric === "handicap_field") {
+        return Promise.resolve([
+          row(ME, {
+            rank: 1,
+            user: { id: ME, nickname: "민수" },
+            value: 10.2,
+            games: 12,
+            delta_30d: -0.5,
+          }),
+        ]);
+      }
+      return Promise.resolve([
+        row(ME, {
+          rank: 1,
+          user: { id: ME, nickname: "민수" },
+          value: 14.1,
+          games: 2,
+          delta_30d: 0.1,
+        }),
+      ]);
+    });
+    await renderScreen("golf");
+    expect(await screen.findByText("골프 랭킹")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "필드", selected: true })).toBeTruthy();
+    await waitFor(() =>
+      expect(mockBoard).toHaveBeenCalledWith(
+        CLUB,
+        expect.objectContaining({ metric: "handicap_field" }),
+      ),
+    );
+  });
+
   it("시즌이 없으면 전체 기간, 랭킹이 없으면 빈 상태", async () => {
     mockSeasons.mockResolvedValue([]);
     mockBoard.mockResolvedValue([]);
