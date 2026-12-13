@@ -263,7 +263,10 @@ describe('월례회·장소 기본값 (SCR-403)', () => {
   });
 
   it('이미 반복을 고른 뒤에는 월례회로 바꿔도 반복을 덮지 않는다', () => {
-    const weekly = { ...emptyForm(NOW, TZ), repeat: { ...emptyRepeat, freq: 'weekly' as const, byDay: [6] } };
+    const weekly = {
+      ...emptyForm(NOW, TZ),
+      repeat: { ...emptyRepeat, freq: 'weekly' as const, byDay: [6 as const] },
+    };
     expect(withKind(weekly, 'tournament').repeat.freq).toBe('weekly');
   });
 
