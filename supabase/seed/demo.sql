@@ -494,4 +494,9 @@ select public.submit_jokgu_match(jsonb_build_object(
 ));
 select pg_temp.demo_reset();
 
+-- T-053 / SCR-504: 시드에서 쌓인 XP로 레벨이 올라도 축하 모달이 캡처·E2E를 가리지 않게 확인 처리
+update public.club_members
+set celebrated_level = level
+where celebrated_level <> level;
+
 commit;

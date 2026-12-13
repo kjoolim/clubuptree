@@ -38,6 +38,8 @@ export function LevelUpGate() {
     queryKey: growthQueryKey(user?.id),
     queryFn: getMyGrowth,
     enabled: Boolean(session && user?.id),
+    // 실패 시 무한 재시도하면 screens의 networkidle이 끝나지 않는다
+    retry: false,
   });
 
   const current = useMemo(
