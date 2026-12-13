@@ -219,6 +219,7 @@ export function ClubSettingsScreen() {
           value={overview?.club.name}
           onPress={go("/club/info")}
         />
+        <MenuRow title={t("club.settings.editHome")} onPress={go("/club/edit-home")} />
         <MenuRow
           title={t("club.settings.sportRegion")}
           value={

@@ -235,6 +235,7 @@
       "series": "Repeating events · yearly plan",
       "close": "Close",
       "nameEmblem": "Name · emblem · intro",
+      "editHome": "Edit club home",
       "sportRegion": "Sport · region",
       "termTitles": "Terms · titles",
       "requireRealName": "Real names only",
@@ -795,10 +796,57 @@
     }
   },
   "homeBlock": {
+    "next_event": "Next event",
     "pinned_notice": "Pinned notices",
-    "ranking_top3": "Top 3",
+    "ranking_top3": "Season Top 3",
     "ranking_top3_empty": "Record matches to build a ranking",
-    "rules_shortcut": "Club rules"
+    "activity_feed": "Activity feed",
+    "hall_of_fame": "Hall of fame",
+    "gallery": "Photo gallery",
+    "gallery_empty": "No photos yet",
+    "gallery_upload": "Upload first photo",
+    "rules_shortcut": "Rules shortcut",
+    "dues_status": "Dues status",
+    "dues_status_rate": "{{pct}}% paid",
+    "dues_status_open": "Open dues ledger",
+    "custom_text": "Custom text"
+  },
+  "homeEdit": {
+    "title": "Edit club home",
+    "cancel": "Cancel",
+    "revert": "Undo",
+    "revertDisabled": "Nothing to undo",
+    "color": "Club color",
+    "colorCustom": "Custom",
+    "colorSwatch": {
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple",
+      "orange": "Orange",
+      "ink": "Ink",
+      "custom": "Custom"
+    },
+    "intro": "Meeting · intro",
+    "introPlaceholder": "Saturdays afternoon · Wish City park",
+    "blocks": "Home blocks",
+    "blocksHint": "Move up or down to reorder",
+    "note": {
+      "next_event": " · keep near top",
+      "dues_status": " · admins only"
+    },
+    "toggle": "Show {{name}}",
+    "moveLabel": "Reorder {{name}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "customPlaceholder": "Text members will see (max 500)",
+    "preview": "Preview",
+    "publish": "Publish to members",
+    "adminOnly": "Only admins can edit the home",
+    "loading": "Loading",
+    "loadError": "Could not load home editor",
+    "saveError": "Could not save",
+    "publishError": "Could not publish",
+    "revertError": "Could not undo"
   },
   "notices": {
     "list": {
@@ -1966,6 +2014,15 @@
     }
   },
   "home": {
+    "edit": "Edit",
+    "previewBanner": "Preview before publish. Tap to return to the member view",
+    "previewDone": "End preview",
+    "cover": {
+      "label": "{{name}} club cover",
+      "founded": "Since {{year}}",
+      "members": "{{count}} members",
+      "level": "Club Lv.{{level}}"
+    },
     "nextEvent": {
       "label": "Next event",
       "section": "NEXT ROUND",

@@ -184,9 +184,11 @@
 ### 2.7 클럽 홈·성장
 | 함수 | 인자 | 반환 | FR |
 |---|---|---|---|
-| `save_home_layout_draft` | club_id, blocks, template?, expected_version? | layout_id | E02 |
-| `publish_home_layout` | layout_id | void | E04 |
-| `revert_home_layout` | club_id | void | E04 |
+| `get_home_layout` | club_id | {published, draft?, can_revert, is_admin} — 회원은 published만, 운영진은 draft·되돌리기 가능 여부 | E02, E04 |
+| `save_home_layout_draft` | club_id, blocks, template?, expected_version?(draft uuid) | layout_id | E02 |
+| `publish_home_layout` | layout_id | void — 직전 published는 archived 1건만 유지 | E04 |
+| `revert_home_layout` | club_id | void — archived 1건을 published로, 1단계만 | E04 |
+| `normalize_home_blocks` | blocks | blocks — ranking_top3→ranking_top, 9키 채움, custom_text≤500 | E02 |
 | `set_featured_badges` | club_id, badge_ids[≤3] | void | C02 |
 | `equip_title` | club_id, title_id | void | C03 |
 | `get_my_growth` | – | 본인 활성 클럽 [{club_id, name, sport, level, xp, celebrated_level, pending, xp_floor, xp_next, badges[], records{attendance, games, wins}}]. pending = level > celebrated_level (SCR-504) | C01, C02 |

@@ -235,6 +235,7 @@
       "series": "반복 일정·연간 일정표",
       "close": "닫기",
       "nameEmblem": "이름·엠블럼·소개",
+      "editHome": "클럽 홈 편집",
       "sportRegion": "종목·지역",
       "termTitles": "임기·직책",
       "titleCount": "직책 {{count}}개",
@@ -795,10 +796,57 @@
     }
   },
   "homeBlock": {
+    "next_event": "다음 일정",
     "pinned_notice": "고정 공지",
-    "ranking_top3": "랭킹 Top 3",
+    "ranking_top3": "이번 시즌 Top 3",
     "ranking_top3_empty": "경기를 기록하면 랭킹이 생겨요",
-    "rules_shortcut": "우리 클럽 규칙"
+    "activity_feed": "활동 피드",
+    "hall_of_fame": "명예의 전당",
+    "gallery": "사진 갤러리",
+    "gallery_empty": "아직 올린 사진이 없어요",
+    "gallery_upload": "첫 사진 올리기",
+    "rules_shortcut": "규칙 바로가기",
+    "dues_status": "회비 납부 현황",
+    "dues_status_rate": "납부율 {{pct}}%",
+    "dues_status_open": "회비 장부 보기",
+    "custom_text": "자유 텍스트"
+  },
+  "homeEdit": {
+    "title": "클럽 홈 편집",
+    "cancel": "취소",
+    "revert": "되돌리기",
+    "revertDisabled": "되돌릴 이전이 없어요",
+    "color": "클럽 색",
+    "colorCustom": "직접",
+    "colorSwatch": {
+      "green": "초록",
+      "blue": "파랑",
+      "purple": "보라",
+      "orange": "주황",
+      "ink": "먹색",
+      "custom": "직접"
+    },
+    "intro": "정기모임 · 소개",
+    "introPlaceholder": "매주 토요일 오후 · 위시티 체육공원",
+    "blocks": "홈에 보일 블록",
+    "blocksHint": "위·아래로 순서 변경",
+    "note": {
+      "next_event": " · 맨 위 고정 권장",
+      "dues_status": " · 운영진만"
+    },
+    "toggle": "{{name}} 표시",
+    "moveLabel": "{{name}} 순서 바꾸기",
+    "moveUp": "{{name}} 위로",
+    "moveDown": "{{name}} 아래로",
+    "customPlaceholder": "회원에게 보일 글을 적어 주세요 (최대 500자)",
+    "preview": "미리보기",
+    "publish": "회원에게 게시",
+    "adminOnly": "운영진만 홈을 편집할 수 있어요",
+    "loading": "불러오는 중",
+    "loadError": "홈 편집 정보를 불러오지 못했어요",
+    "saveError": "저장하지 못했어요",
+    "publishError": "게시하지 못했어요",
+    "revertError": "되돌리지 못했어요"
   },
   "notices": {
     "list": {
@@ -1966,6 +2014,15 @@
     }
   },
   "home": {
+    "edit": "편집",
+    "previewBanner": "게시 전 미리보기예요. 눌러서 회원 화면으로 돌아가요",
+    "previewDone": "미리보기 끝내기",
+    "cover": {
+      "label": "{{name}} 클럽 커버",
+      "founded": "창단 {{year}}",
+      "members": "회원 {{count}}명",
+      "level": "클럽 Lv.{{level}}"
+    },
     "nextEvent": {
       "label": "다음 일정",
       "section": "NEXT ROUND",

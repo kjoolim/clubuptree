@@ -33,11 +33,23 @@ jest.mock("../../rank/api", () => ({
 
 jest.mock("../api", () => ({
   getHomeBlockOrder: (...args: unknown[]) => mockBlockOrder(...args),
+  getClubCoverInfo: () =>
+    Promise.resolve({
+      name: "위시티 족구",
+      theme_color: "#1f5c45",
+      intro: null,
+      founded_on: null,
+      club_level: 1,
+      memberCount: 10,
+    }),
+  getPublishedCustomText: () => Promise.resolve(null),
 }));
 
 jest.mock("../components/NextEventCard", () => ({ NextEventCard: () => null }));
 jest.mock("../components/SetupCard", () => ({ SetupCard: () => null }));
 jest.mock("../components/MyStatsCards", () => ({ MyStatsCards: () => null }));
+jest.mock("../components/GalleryCard", () => ({ GalleryCard: () => null }));
+jest.mock("../components/DuesStatusCard", () => ({ DuesStatusCard: () => null }));
 
 async function renderHome() {
   await render(
@@ -74,7 +86,7 @@ describe("SCR-101 홈 pinned_notice 블록 (02_IA §5)", () => {
   it("고정 공지가 없으면 블록째 숨긴다", async () => {
     mockPinned.mockResolvedValue([]);
     await renderHome();
-    expect(await screen.findByRole("header", { name: "랭킹 Top 3" })).toBeTruthy();
+    expect(await screen.findByRole("header", { name: "이번 시즌 Top 3" })).toBeTruthy();
     expect(mockPinned).toHaveBeenCalledWith(CLUB);
     expect(screen.queryByRole("header", { name: "고정 공지" })).toBeNull();
     expect(screen.queryByText("고정된 공지가 없어요")).toBeNull();
@@ -84,7 +96,7 @@ describe("SCR-101 홈 pinned_notice 블록 (02_IA §5)", () => {
   it("불러오지 못해도 빈 블록을 남기지 않는다", async () => {
     mockPinned.mockRejectedValue(new Error("x"));
     await renderHome();
-    await screen.findByRole("header", { name: "랭킹 Top 3" });
+    await screen.findByRole("header", { name: "이번 시즌 Top 3" });
     expect(screen.queryByRole("header", { name: "고정 공지" })).toBeNull();
   });
 
@@ -92,8 +104,8 @@ describe("SCR-101 홈 pinned_notice 블록 (02_IA §5)", () => {
     mockBlockOrder.mockResolvedValue(["ranking_top3", "next_event", "pinned_notice"]);
     mockPinned.mockResolvedValue([{ id: "n1", title: "공지 제목", read_count: 1 }]);
     await renderHome();
-    await screen.findByRole("header", { name: "랭킹 Top 3" });
+    await screen.findByRole("header", { name: "이번 시즌 Top 3" });
     const headers = screen.getAllByRole("header").map((n) => n.props.accessibilityLabel ?? n.props.children);
-    expect(headers.indexOf("랭킹 Top 3")).toBeLessThan(headers.indexOf("고정 공지"));
+    expect(headers.indexOf("이번 시즌 Top 3")).toBeLessThan(headers.indexOf("고정 공지"));
   });
 });
