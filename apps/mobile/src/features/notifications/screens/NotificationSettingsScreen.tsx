@@ -36,6 +36,7 @@ const TOGGLE_KEYS = [
   'bm.recall',
   'bm.overtime',
   'bm.edited',
+  'level.up',
 ] as const;
 
 export function NotificationSettingsScreen() {

@@ -5,6 +5,7 @@ const TITLE: Record<string, string> = {
   'notif.bm.recall.title': '{{court_no}}번 코트, 아직이에요',
   'notif.bm.overtime.title': '경기가 길어진 것 같아요',
   'notif.bm.edited.title': '점수가 바뀌었어요',
+  'notif.level.up.title': '레벨 {{level}} 달성',
 };
 
 const BODY: Record<string, string> = {
@@ -12,6 +13,7 @@ const BODY: Record<string, string> = {
   'notif.bm.recall.body': '곧 다음 순서로 넘어가요. 서둘러 와 주세요',
   'notif.bm.overtime.body': '끝났으면 코트에서 끝을 눌러 주세요',
   'notif.bm.edited.body': '같이 친 경기가 수정됐어요. 확인해 주세요',
+  'notif.level.up.body': '활동으로 레벨이 올랐어요',
 };
 
 function fill(template: string, params: Record<string, unknown>): string {

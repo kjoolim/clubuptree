@@ -79,4 +79,10 @@ describe('SCR-508 알림 켜기 진입점', () => {
     expect(getByRole('switch', { name: 'notifications.keys.bm.overtime' })).toBeTruthy();
     expect(getByRole('switch', { name: 'notifications.keys.bm.edited' })).toBeTruthy();
   });
+
+  it('레벨업 알림 토글을 보여준다 (T-050)', async () => {
+    mockGetBrowserContext.mockReturnValue({ kakaoInApp: false, ios: false, standalone: true });
+    const { getByRole } = await renderScreen();
+    expect(getByRole('switch', { name: 'notifications.keys.level.up' })).toBeTruthy();
+  });
 });

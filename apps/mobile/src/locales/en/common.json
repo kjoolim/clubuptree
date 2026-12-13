@@ -655,7 +655,8 @@
       "bm.called": "Court call",
       "bm.recall": "Court reminder",
       "bm.overtime": "Game overtime",
-      "bm.edited": "Score edited"
+      "bm.edited": "Score edited",
+      "level.up": "Level up"
     }
   },
   "notif": {
@@ -675,6 +676,12 @@
       "edited": {
         "title": "Score was updated",
         "body": "A game you played was edited. Take a look"
+      }
+    },
+    "level": {
+      "up": {
+        "title": "Reached level {{level}}",
+        "body": "Your activity raised your level"
       }
     }
   },
