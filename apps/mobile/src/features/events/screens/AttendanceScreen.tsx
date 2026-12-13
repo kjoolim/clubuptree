@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
 
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { ListRow } from '../../../ui/ListRow';
@@ -10,20 +11,25 @@ import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
-import { confirmAttendance, issueAttendanceQr } from '../attendanceApi';
+import {
+  confirmAttendance,
+  issueAttendanceQr,
+  listAttendanceCandidates,
+  type AttendanceCandidate,
+} from '../attendanceApi';
 import { AttendanceQrCode } from '../components/AttendanceQrCode';
 import { getEventDetail } from '../rsvpApi';
 
 type Mode = 'roster' | 'qr';
 
-/** SCR-404 출석 체크 — 명단 / QR 이미지 (T-022·T-022a, FR-A09, FLOW-03) */
+/** SCR-404 출석 체크 — 명단(명부 포함)·QR (FR-A09·A21, FLOW-03) */
 export function AttendanceScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [mode, setMode] = useState<Mode>('roster');
   const [title, setTitle] = useState('');
-  const [going, setGoing] = useState<{ user_id: string; name: string }[]>([]);
+  const [candidates, setCandidates] = useState<AttendanceCandidate[]>([]);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [qrToken, setQrToken] = useState<string | null>(null);
   const [qrExpires, setQrExpires] = useState<string | null>(null);
@@ -33,10 +39,17 @@ export function AttendanceScreen() {
 
   const reload = useCallback(async () => {
     if (!id) return;
-    const detail = await getEventDetail(id);
+    const [detail, rows] = await Promise.all([
+      getEventDetail(id),
+      listAttendanceCandidates(id),
+    ]);
     setTitle(detail.event.title);
-    setGoing(detail.going);
-    setChecked(Object.fromEntries(detail.going.map((g) => [g.user_id, true])));
+    setCandidates(rows);
+    setChecked(
+      Object.fromEntries(
+        rows.map((c) => [c.user_id, c.rsvp_going || c.already_attended]),
+      ),
+    );
   }, [id]);
 
   useEffect(() => {
@@ -78,6 +91,7 @@ export function AttendanceScreen() {
     try {
       const result = await confirmAttendance(id, selectedIds);
       setDone(t('events.attendance.confirmed', { attended: result.attended, noShows: result.no_shows }));
+      await reload();
     } catch {
       setError(true);
     } finally {
@@ -107,7 +121,7 @@ export function AttendanceScreen() {
       {mode === 'roster' ? (
         <FlatList
           contentContainerStyle={{ paddingHorizontal: theme.space[4], paddingBottom: 120, gap: theme.space[2] }}
-          data={going}
+          data={candidates}
           keyExtractor={(item) => item.user_id}
           ListEmptyComponent={
             <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
@@ -123,8 +137,18 @@ export function AttendanceScreen() {
                 gap: theme.space[3],
               }}
             >
-              <View style={{ flex: 1 }}>
-                <ListRow title={item.name} />
+              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
+                <View style={{ flex: 1 }}>
+                  <ListRow
+                    title={item.name}
+                    accessibilityLabel={
+                      item.is_placeholder
+                        ? `${item.name}, ${t('roster.badge')}`
+                        : item.name
+                    }
+                  />
+                </View>
+                {item.is_placeholder ? <Badge label={t('roster.badge')} /> : null}
               </View>
               <Toggle
                 value={!!checked[item.user_id]}

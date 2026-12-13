@@ -1,4 +1,9 @@
-import { checkInQr, confirmAttendance, issueAttendanceQr } from '../attendanceApi';
+import {
+  checkInQr,
+  confirmAttendance,
+  issueAttendanceQr,
+  listAttendanceCandidates,
+} from '../attendanceApi';
 
 const mockRpc = jest.fn();
 
@@ -9,6 +14,33 @@ jest.mock('../../../lib/supabase/client', () => ({
 describe('attendanceApi', () => {
   beforeEach(() => {
     mockRpc.mockReset();
+  });
+
+  it('listAttendanceCandidates maps RPC rows', async () => {
+    mockRpc.mockResolvedValue({
+      data: [
+        {
+          user_id: 'd4444444-4444-4444-8444-444444444444',
+          name: '권명부',
+          is_placeholder: true,
+          rsvp_going: false,
+          already_attended: false,
+        },
+      ],
+      error: null,
+    });
+    await expect(listAttendanceCandidates('e1111111-1111-4111-8111-111111111111')).resolves.toEqual([
+      {
+        user_id: 'd4444444-4444-4444-8444-444444444444',
+        name: '권명부',
+        is_placeholder: true,
+        rsvp_going: false,
+        already_attended: false,
+      },
+    ]);
+    expect(mockRpc).toHaveBeenCalledWith('list_attendance_candidates', {
+      p_event_id: 'e1111111-1111-4111-8111-111111111111',
+    });
   });
 
   it('confirmAttendance maps RPC result', async () => {

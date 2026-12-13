@@ -826,7 +826,7 @@
       "title": "출석 체크",
       "roster": "명단",
       "qr": "QR 표시",
-      "empty": "참석 응답자가 없어요",
+      "empty": "출석할 회원이 없어요",
       "toggle": "{{name}} 출석",
       "confirm": "출석 확정",
       "confirmed": "출석 {{attended}}명 · 노쇼 {{noShows}}명",

@@ -7,6 +7,7 @@ import { AttendanceScreen } from '../screens/AttendanceScreen';
 const mockGet = jest.fn();
 const mockConfirm = jest.fn();
 const mockIssue = jest.fn();
+const mockCandidates = jest.fn();
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'e1111111-1111-4111-8111-111111111111' }),
@@ -26,6 +27,7 @@ jest.mock('../rsvpApi', () => ({
 jest.mock('../attendanceApi', () => ({
   confirmAttendance: (...args: unknown[]) => mockConfirm(...args),
   issueAttendanceQr: (...args: unknown[]) => mockIssue(...args),
+  listAttendanceCandidates: (...args: unknown[]) => mockCandidates(...args),
 }));
 
 jest.mock('react-native-qrcode-svg', () => {
@@ -59,6 +61,7 @@ describe('AttendanceScreen', () => {
     mockGet.mockReset();
     mockConfirm.mockReset();
     mockIssue.mockReset();
+    mockCandidates.mockReset();
     mockGet.mockResolvedValue({
       event: {
         id: 'e1111111-1111-4111-8111-111111111111',
@@ -69,13 +72,26 @@ describe('AttendanceScreen', () => {
         kind: 'regular',
       },
       my_rsvp: null,
-      going: [
-        { user_id: 'b2222222-2222-4222-8222-222222222222', name: '민수' },
-        { user_id: 'c3333333-3333-4333-8333-333333333333', name: '지영' },
-      ],
-      going_count: 2,
+      going: [{ user_id: 'b2222222-2222-4222-8222-222222222222', name: '민수' }],
+      going_count: 1,
       waitlist_count: 0,
     });
+    mockCandidates.mockResolvedValue([
+      {
+        user_id: 'b2222222-2222-4222-8222-222222222222',
+        name: '민수',
+        is_placeholder: false,
+        rsvp_going: true,
+        already_attended: false,
+      },
+      {
+        user_id: 'd4444444-4444-4444-8444-444444444444',
+        name: '권명부',
+        is_placeholder: true,
+        rsvp_going: false,
+        already_attended: false,
+      },
+    ]);
     mockConfirm.mockResolvedValue({ attended: 1, no_shows: 1 });
     mockIssue.mockResolvedValue({
       token: 'e1111111-1111-4111-8111-111111111111.1734000000.abcdef',
@@ -83,17 +99,43 @@ describe('AttendanceScreen', () => {
     });
   });
 
-  it('참석 응답자를 기본 체크한 뒤 확정한다', async () => {
+  it('참석 응답자는 기본 체크하고 명부 회원도 보여 준다 (FR-A21)', async () => {
     await render(wrap(<AttendanceScreen />));
     await waitFor(() => expect(screen.getByText('토요 정모')).toBeTruthy());
+    expect(screen.getByText('민수')).toBeTruthy();
+    expect(screen.getByText('권명부')).toBeTruthy();
+    expect(screen.getByLabelText('roster.badge')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('events.attendance.confirm'));
     });
     await waitFor(() =>
       expect(mockConfirm).toHaveBeenCalledWith('e1111111-1111-4111-8111-111111111111', [
         'b2222222-2222-4222-8222-222222222222',
-        'c3333333-3333-4333-8333-333333333333',
       ]),
+    );
+  }, 15000);
+
+  it('명부 회원을 켜서 출석 확정할 수 있다', async () => {
+    await render(wrap(<AttendanceScreen />));
+    await waitFor(() => expect(screen.getByText('권명부')).toBeTruthy());
+    await act(async () => {
+      fireEvent(
+        screen.getByLabelText('events.attendance.toggle:{"name":"권명부"}'),
+        'valueChange',
+        true,
+      );
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('events.attendance.confirm'));
+    });
+    await waitFor(() =>
+      expect(mockConfirm).toHaveBeenCalledWith(
+        'e1111111-1111-4111-8111-111111111111',
+        expect.arrayContaining([
+          'b2222222-2222-4222-8222-222222222222',
+          'd4444444-4444-4444-8444-444444444444',
+        ]),
+      ),
     );
   }, 15000);
 

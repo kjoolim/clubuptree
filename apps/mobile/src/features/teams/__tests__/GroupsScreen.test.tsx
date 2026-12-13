@@ -55,6 +55,13 @@ jest.mock('../api', () => ({
   canMakeTeams: (...args: unknown[]) => mockCanMake(...args),
   getGolfEventInfo: () => mockGolfInfo(),
   loadGolfGroupsSheet: (...args: unknown[]) => mockSheet(...args),
+  listEventPlayers: async () => {
+    const detail = await mockGetEventDetail();
+    return (detail.going as { user_id: string; name: string }[]).map((g) => ({
+      ...g,
+      is_placeholder: false,
+    }));
+  },
   listGroupHandicaps: () =>
     Promise.resolve(
       [12, 18, null, 8, 20, 15].map((h, i) => ({

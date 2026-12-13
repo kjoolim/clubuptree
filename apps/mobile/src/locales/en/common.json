@@ -826,7 +826,7 @@
       "title": "Attendance",
       "roster": "Roster",
       "qr": "Show QR",
-      "empty": "No one has RSVP’d going",
+      "empty": "No members to check in",
       "toggle": "Mark {{name}} present",
       "confirm": "Confirm attendance",
       "confirmed": "{{attended}} present · {{noShows}} no-shows",
