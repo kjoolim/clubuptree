@@ -1,10 +1,20 @@
 /**
  * 배드민턴 자동 매칭 (FR-I06 · T-131).
  * 큐(solo/pair/four) → 게임. 순수 함수 — 외부 의존 없음. 시드 고정.
- * 서버 `dispatch_session`과 같은 결정 규칙을 쓴다(04_DATA_MODEL §6-3).
+ * Edge session-dispatch → apply_session_dispatch와 같은 결정 규칙(04_DATA_MODEL §6-3).
  */
 
-import { createRng } from '../teams/balance.js';
+// Edge _shared로 그대로 복사되므로 상대 import 없이 둔다 (groupHandicaps.ts와 동일).
+/** 결정적 PRNG (mulberry32) — balance.ts createRng와 동일 구현 */
+function createRng(seed: number): () => number {
+  let t = seed >>> 0;
+  return () => {
+    t += 0x6d2b79f5;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 export type BmGameType = 'any' | 'md' | 'wd' | 'xd';
 export type BmQueueMode = 'solo' | 'pair' | 'four';
