@@ -1109,7 +1109,10 @@ create table session_game_edits (          -- 점수·방식 변경 이력 (FR-I
 
 - **쓰기는 RPC 전용**(모든 테이블). 회원 읽기: 같은 클럽 회원은 열린 게임판 전체 조회. 큰 화면은 Edge `session-display`가 `display_token`으로 읽기 전용 스냅샷 제공(이름은 표시 이름만)
 - RPC: `open_session`, `close_session`, `check_in(session, user?)`(대리는 운영진·키오스크), `check_out`, `set_resting`, `enqueue(mode, user_ids, game_type)`, `leave_queue`, `court_start(game, format?)`, `update_score(game, scores)`, `court_finish(game, scores)`, `clear_court`(운영진·키오스크·다음 순서), `admin_reorder`, `admin_swap_player`, `admin_block_court`, `admin_revert`, `edit_locked_game(reason)`
-- **매칭·배정은 서버 한 곳**에서: `dispatch_session(session_id)`(advisory lock) — 큐에서 게임 만들기(core `badminton/matchmaking.ts`와 같은 결정 규칙, 시드 고정) → 빈 코트에 배정·호출 푸시. 트리거: enqueue·court_finish·clear_court·check_out, 그리고 pg_cron 30초(호출 시간 초과·게임 시간 초과 처리)
+- **매칭은 core 한 곳, 배정·잠금은 DB 한 곳** (AGENTS 2-3: 매칭 공식을 SQL에 다시 쓰지 않는다)
+  - Edge `session-dispatch`: 게임판 상태(큐·선수·이력·규칙)를 읽어 core `badminton/matchmaking.ts`(시드 고정)로 게임 후보를 만들고 → RPC `apply_session_dispatch(session_id, games jsonb, state_version)`를 호출한다
+  - `apply_session_dispatch`(service role 전용, advisory lock): `state_version`이 달라졌거나 선수가 이미 다른 게임에 있으면 그 후보는 버린다(경합 안전) → 게임 생성 → 빈 코트 배정 → 호출 푸시 enqueue. 코트 배정·시간 초과 처리는 SQL이 한다(계산 공식이 아니라 상태 전이)
+  - 트리거: 앱이 enqueue·court_finish·clear_court·check_out 성공 후 `session-dispatch` 호출, pg_cron 30초 `tick_play_sessions`가 시간 초과 처리 후 대기 큐가 남은 세션만 `net.http_post`로 `session-dispatch` 호출(Vault URL·bearer, push-dispatch와 같은 방식)
 - 수정 권한: 게임판 open && 요청자가 그 게임 참여자 && session_players.state <> 'out' → 허용. 아니면 운영진만, 잠금 후엔 reason 필수
 - 실력 점수: `close_session` 때 finished 게임을 started_at 순으로 Elo 반영(족구 `apply_match_rating` 재사용, metric `bm_doubles`). 잠금 후 수정은 해당 세션 이후 재계산
 - 병합 대상: 사용자 참조 열 모두 `merge_member_reference_targets()`에, `user_ids`/`team1`/`team2` 배열은 별도 처리(배열 원소 치환) + 가드 테스트
