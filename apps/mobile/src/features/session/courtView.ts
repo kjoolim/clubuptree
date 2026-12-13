@@ -26,11 +26,7 @@ export function currentSetScores(scores: ScorePair[]): ScorePair {
   return scores[scores.length - 1] ?? { t1: 0, t2: 0 };
 }
 
-export function withBumpedScore(
-  scores: ScorePair[],
-  side: 1 | 2,
-  delta: number,
-): ScorePair[] {
+export function withBumpedScore(scores: ScorePair[], side: 1 | 2, delta: number): ScorePair[] {
   const cur = currentSetScores(scores);
   const next: ScorePair = {
     t1: Math.max(0, cur.t1 + (side === 1 ? delta : 0)),
@@ -43,6 +39,21 @@ export function withBumpedScore(
 /** 낙관적 점수 vs 서버 점수 비교용 (세트 점수 합) */
 export function scorePointsTotal(scores: ScorePair[]): number {
   return scores.reduce((sum, s) => sum + s.t1 + s.t2, 0);
+}
+
+/**
+ * 늦게 도착한 재조회인지. updated_at이 이미 적용한 게임보다 과거면 true.
+ * 둘 중 하나가 없으면 과거로 보지 않는다 (FLOW-21: 옛 점수가 새 점수를 덮지 않게).
+ */
+export function isOlderGameUpdatedAt(
+  incoming: string | null | undefined,
+  current: string | null | undefined,
+): boolean {
+  if (!incoming || !current) return false;
+  const nextMs = Date.parse(incoming);
+  const prevMs = Date.parse(current);
+  if (Number.isNaN(nextMs) || Number.isNaN(prevMs)) return false;
+  return nextMs < prevMs;
 }
 
 type ScoreEditSummary = {

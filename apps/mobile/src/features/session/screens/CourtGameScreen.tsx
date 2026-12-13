@@ -36,9 +36,9 @@ import {
   currentSetScores,
   formatDisplay,
   formatElapsed,
+  isOlderGameUpdatedAt,
   latestScoreEdit,
   relativeAgoSec,
-  scorePointsTotal,
   withBumpedScore,
 } from '../courtView';
 import {
@@ -73,8 +73,17 @@ export function CourtGameScreen() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const sub = useRef<{ close: () => void } | null>(null);
   const scoreDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** persistScore 진행 중 realtime reload가 낙관적 점수를 지우지 않게 */
+  /** 디바운스·전송이 끝나기 전에 realtime reload가 낙관적 점수를 지우지 않게 */
   const scoreWritesInFlight = useRef(0);
+  /** bump마다 증가. 늦게 끝난 저장·재조회가 더 최신 점수를 덮지 않게 */
+  const scoreRev = useRef(0);
+  const ackedRev = useRef(0);
+  const pendingScores = useRef<ScorePair[] | null>(null);
+  const pendingFormat = useRef<SessionFormat | null | undefined>(undefined);
+  const writeChain = useRef(Promise.resolve());
+  /** 이미 화면에 반영한 session_games.updated_at. 더 이전 재조회는 버린다 */
+  const latestGameAt = useRef<string | null>(null);
+  const hasSnap = useRef(false);
 
   const clubRole = useClubStore((s) => {
     const clubId = snap?.session.club_id ?? s.activeClubId;
@@ -82,24 +91,33 @@ export function CourtGameScreen() {
   });
   const isAdmin = clubRole === 'owner' || clubRole === 'admin';
 
+  /** 단일 스레드에서 비교 후 갱신. 더 이전 updated_at이면 false */
+  const adoptGame = useCallback((updatedAt: string | null | undefined) => {
+    if (isOlderGameUpdatedAt(updatedAt, latestGameAt.current)) return false;
+    if (updatedAt && !Number.isNaN(Date.parse(updatedAt))) latestGameAt.current = updatedAt;
+    return true;
+  }, []);
+
   const reload = useCallback(async () => {
     if (!gameId) return;
     setLoadError(false);
     try {
       const next = await loadGame(gameId);
+      // 코트 시작·다른 코트 저장의 늦은 재조회가 이미 올린 점수를 지우지 않는다 (FLOW-21)
+      if (!adoptGame(next.game.updated_at)) return;
+      hasSnap.current = true;
       setSnap(next);
-      // 디바운스·전송 중이면 낙관적 점수를 realtime reload가 지우지 않는다 (FLOW-21 flake)
       setLocalScores((prev) => {
         if (prev == null) return null;
         if (scoreDebounce.current || scoreWritesInFlight.current > 0) return prev;
-        const server = next.game.scores ?? [];
-        if (scorePointsTotal(prev) > scorePointsTotal(server)) return prev;
+        if (scoreRev.current !== ackedRev.current) return prev;
         return null;
       });
     } catch {
-      setLoadError(true);
+      // 이미 점수판이 있으면 배경 재조회 실패로 화면을 내리지 않는다
+      if (!hasSnap.current) setLoadError(true);
     }
-  }, [gameId]);
+  }, [adoptGame, gameId]);
 
   useEffect(() => {
     void reload();
@@ -149,8 +167,7 @@ export function CourtGameScreen() {
       })
     : { ok: false, lockedAdminOnly: false };
 
-  const scoreEditable =
-    editGate.ok && (game?.status === 'playing' || game?.status === 'finished');
+  const scoreEditable = editGate.ok && (game?.status === 'playing' || game?.status === 'finished');
 
   const courtMeta = useMemo(() => {
     if (!snap || !game) return null;
@@ -170,11 +187,29 @@ export function CourtGameScreen() {
     }
   }
 
-  async function persistScore(nextScores: ScorePair[], format?: SessionFormat | null) {
+  function queuePersist(rev: number) {
+    scoreWritesInFlight.current += 1;
+    writeChain.current = writeChain.current
+      .catch(() => undefined)
+      .then(async () => {
+        try {
+          if (rev !== scoreRev.current) return;
+          const nextScores = pendingScores.current;
+          if (!nextScores) return;
+          await sendScores(nextScores, rev);
+        } finally {
+          scoreWritesInFlight.current = Math.max(0, scoreWritesInFlight.current - 1);
+        }
+      });
+  }
+
+  async function sendScores(nextScores: ScorePair[], rev: number) {
     if (!gameId || !id) return;
-    setLocalScores(nextScores);
+    if (rev !== scoreRev.current) return;
+    if (ackedRev.current === rev && pendingScores.current == null) return;
     setErrorKey(null);
 
+    const format = pendingFormat.current;
     const payload: UpdateScorePayload = {
       game_id: gameId,
       session_id: id,
@@ -183,56 +218,83 @@ export function CourtGameScreen() {
     };
     const key = newUuid();
     await clearPendingScoresForGame();
+    if (rev !== scoreRev.current) return;
     await enqueue({
       id: key,
       idempotencyKey: key,
       type: OUTBOX_SESSION_UPDATE_SCORE,
       payload,
     });
+    if (rev !== scoreRev.current) return;
 
     if (!isOnline) {
       setQueued(true);
       return;
     }
-    scoreWritesInFlight.current += 1;
     try {
       await updateScore(gameId, nextScores, format);
       await outbox.remove(key);
+      if (rev !== scoreRev.current) return;
+      pendingFormat.current = undefined;
       setQueued(false);
       const fresh = await loadGame(gameId);
+      if (rev !== scoreRev.current) return;
+      // 이 저장보다 새로운 재조회가 이미 있으면 낙관적 점수를 유지한다
+      if (!adoptGame(fresh.game.updated_at)) return;
+      hasSnap.current = true;
+      ackedRev.current = rev;
+      pendingScores.current = null;
       setSnap(fresh);
-      setLocalScores((prev) => {
-        if (scoreDebounce.current) return prev;
-        if (prev && scorePointsTotal(prev) > scorePointsTotal(nextScores)) return prev;
-        return null;
-      });
+      setLocalScores(null);
     } catch (e) {
       const name = e instanceof Error ? e.name : '';
       if (name === 'FORBIDDEN' || name === 'INVALID_STATE' || name === 'VALIDATION_FAILED') {
         await outbox.remove(key);
+        if (rev !== scoreRev.current) return;
+        pendingScores.current = null;
+        pendingFormat.current = undefined;
+        ackedRev.current = rev;
         setLocalScores(null);
         setErrorKey(name === 'FORBIDDEN' ? 'session.court.forbidden' : 'session.court.error');
-      } else {
+      } else if (rev === scoreRev.current) {
         setQueued(true);
       }
-    } finally {
-      scoreWritesInFlight.current = Math.max(0, scoreWritesInFlight.current - 1);
     }
+  }
+
+  function scheduleScorePersist() {
+    if (scoreDebounce.current) clearTimeout(scoreDebounce.current);
+    const rev = scoreRev.current;
+    scoreDebounce.current = setTimeout(() => {
+      scoreDebounce.current = null;
+      queuePersist(rev);
+    }, 280);
+  }
+
+  async function flushPendingScores() {
+    if (scoreDebounce.current) {
+      clearTimeout(scoreDebounce.current);
+      scoreDebounce.current = null;
+      if (scoreRev.current !== ackedRev.current && pendingScores.current) {
+        queuePersist(scoreRev.current);
+      }
+    }
+    await writeChain.current;
   }
 
   function bump(side: 1 | 2, delta: number) {
     if (!scoreEditable) return;
+    // 렌더에 묶인 scores가 아니라 마지막으로 누른 점수를 기준으로 올린다
+    const base = pendingScores.current ?? localScores ?? game?.scores ?? [];
+    const next = withBumpedScore(base, side, delta);
+    pendingScores.current = next;
+    setLocalScores(next);
     if (editGate.lockedAdminOnly) {
-      setLocalScores(withBumpedScore(scores, side, delta));
       setReasonOpen(true);
       return;
     }
-    const next = withBumpedScore(scores, side, delta);
-    setLocalScores(next);
-    if (scoreDebounce.current) clearTimeout(scoreDebounce.current);
-    scoreDebounce.current = setTimeout(() => {
-      void persistScore(next);
-    }, 280);
+    scoreRev.current += 1;
+    scheduleScorePersist();
   }
 
   async function onStart() {
@@ -278,7 +340,13 @@ export function CourtGameScreen() {
     if (!gameId || !id || busy) return;
     setBusy(true);
     setErrorKey(null);
-    const finalScores = scores.length > 0 ? scores : [{ t1: 0, t2: 0 }];
+    // 디바운스가 남긴 점수가 코트 아웃 뒤의 늦은 update_score에 덮이지 않게 먼저 보낸다
+    const finalScores = pendingScores.current ?? (scores.length > 0 ? scores : [{ t1: 0, t2: 0 }]);
+    try {
+      await flushPendingScores();
+    } catch {
+      // 점수 저장 실패여도 화면의 점수로 끝내기를 시도한다
+    }
     const payload: CourtFinishPayload = {
       game_id: gameId,
       session_id: id,
@@ -325,7 +393,17 @@ export function CourtGameScreen() {
       return;
     }
     if (game.status === 'playing') {
-      await persistScore(scores.length ? scores : [{ t1: 0, t2: 0 }], fmt);
+      const base = pendingScores.current ?? localScores ?? game.scores ?? [];
+      const next = base.length ? base : [{ t1: 0, t2: 0 }];
+      pendingScores.current = next;
+      pendingFormat.current = fmt;
+      scoreRev.current += 1;
+      setLocalScores(next);
+      if (scoreDebounce.current) {
+        clearTimeout(scoreDebounce.current);
+        scoreDebounce.current = null;
+      }
+      queuePersist(scoreRev.current);
     }
   }
 
@@ -415,7 +493,9 @@ export function CourtGameScreen() {
               {name}
             </Text>
             {g ? (
-              <Text style={{ ...theme.text.caption, color: theme.colors.brandText, fontWeight: '700' }}>
+              <Text
+                style={{ ...theme.text.caption, color: theme.colors.brandText, fontWeight: '700' }}
+              >
                 {g}
               </Text>
             ) : null}
@@ -435,7 +515,9 @@ export function CourtGameScreen() {
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t(side === 1 ? 'session.court.scoreMinus1' : 'session.court.scoreMinus2')}
+        accessibilityLabel={t(
+          side === 1 ? 'session.court.scoreMinus1' : 'session.court.scoreMinus2',
+        )}
         disabled={!scoreEditable || busy}
         onPress={() => bump(side, -1)}
         style={{
@@ -519,7 +601,9 @@ export function CourtGameScreen() {
         {queued ? <Banner tone="info" message={t('session.court.queued')} /> : null}
 
         <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          >
             <View style={{ flex: 1, paddingRight: theme.space[2] }}>
               <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
                 {t('session.court.format')}

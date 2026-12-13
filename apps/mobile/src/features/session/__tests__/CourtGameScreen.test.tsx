@@ -197,4 +197,132 @@ describe('CourtGameScreen SCR-611', () => {
     const scores = mockUpdateScore.mock.calls[0]?.[1] as { t1: number; t2: number }[];
     expect(scores?.[0]).toEqual({ t1: 16, t2: 20 });
   });
+
+  function snapScored(scores: { t1: number; t2: number }[], updatedAt: string) {
+    const base = playingSnap();
+    return {
+      ...base,
+      game: { ...base.game, scores, updated_at: updatedAt, status: 'playing' as const },
+    };
+  }
+
+  function delay(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  it('재조회와 거절된 이전 저장이 그 사이 올린 점수를 지우지 않는다', async () => {
+    let serverScores: { t1: number; t2: number }[] = [];
+    let serverUpdated = '2026-12-13T09:12:00.000Z';
+    let loadsAtNew = 0;
+    mockLoadGame.mockImplementation(async () => {
+      if (serverUpdated === '2026-12-13T09:13:00.000Z') loadsAtNew += 1;
+      return snapScored(
+        serverScores.map((s) => ({ ...s })),
+        serverUpdated,
+      );
+    });
+    let onChange: () => void = () => {};
+    mockSubscribe.mockImplementation((_id: string, cb: () => void) => {
+      onChange = cb;
+      return { close: jest.fn() };
+    });
+    let rejectFirst: (err: Error) => void = () => {};
+    let calls = 0;
+    mockUpdateScore.mockImplementation(() => {
+      calls += 1;
+      if (calls === 1) {
+        return new Promise<void>((_resolve, reject) => {
+          rejectFirst = reject;
+        });
+      }
+      serverScores = [{ t1: 2, t2: 0 }];
+      serverUpdated = '2026-12-13T09:13:00.000Z';
+      return Promise.resolve();
+    });
+
+    await render(wrap(<CourtGameScreen />));
+    await screen.findByLabelText('1팀 점수 더하기');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('1팀 점수 더하기'));
+    });
+    await screen.findByLabelText('1팀 1점');
+    await act(async () => {
+      await delay(400);
+    });
+    expect(calls).toBe(1);
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('1팀 점수 더하기'));
+    });
+    expect(screen.getByLabelText('1팀 2점')).toBeTruthy();
+
+    serverScores = [];
+    serverUpdated = '2026-12-13T09:12:00.000Z';
+    await act(async () => {
+      onChange();
+      await delay(30);
+    });
+    expect(screen.getByLabelText('1팀 2점')).toBeTruthy();
+
+    const rejected = Object.assign(new Error('INVALID_STATE'), { name: 'INVALID_STATE' });
+    await act(async () => {
+      rejectFirst(rejected);
+      await delay(30);
+    });
+    expect(screen.getByLabelText('1팀 2점')).toBeTruthy();
+    expect(screen.queryByText('요청을 처리하지 못했어요')).toBeNull();
+
+    await waitFor(() => expect(calls).toBe(2));
+    await waitFor(() => expect(loadsAtNew).toBeGreaterThan(0));
+    serverScores = [{ t1: 1, t2: 0 }];
+    serverUpdated = '2026-12-13T09:12:30.000Z';
+    await act(async () => {
+      onChange();
+      await delay(30);
+    });
+    expect(screen.getByLabelText('1팀 2점')).toBeTruthy();
+  });
+
+  it('이미 반영한 점수보다 이전 재조회는 점수판을 내리지 않는다', async () => {
+    let serverScores: { t1: number; t2: number }[] = [];
+    let serverUpdated = '2026-12-13T09:12:00.000Z';
+    let loadsAtNew = 0;
+    mockLoadGame.mockImplementation(async () => {
+      if (serverUpdated === '2026-12-13T09:13:00.000Z') loadsAtNew += 1;
+      return snapScored(
+        serverScores.map((s) => ({ ...s })),
+        serverUpdated,
+      );
+    });
+    let onChange: () => void = () => {};
+    mockSubscribe.mockImplementation((_id: string, cb: () => void) => {
+      onChange = cb;
+      return { close: jest.fn() };
+    });
+    mockUpdateScore.mockImplementation(
+      async (_id: unknown, scores: { t1: number; t2: number }[]) => {
+        serverScores = scores.map((s) => ({ ...s }));
+        serverUpdated = '2026-12-13T09:13:00.000Z';
+      },
+    );
+
+    await render(wrap(<CourtGameScreen />));
+    await screen.findByLabelText('1팀 점수 더하기');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('1팀 점수 더하기'));
+      fireEvent.press(screen.getByLabelText('1팀 점수 더하기'));
+    });
+    expect(screen.getByLabelText('1팀 2점')).toBeTruthy();
+    await waitFor(() => expect(mockUpdateScore).toHaveBeenCalled());
+    await waitFor(() => expect(loadsAtNew).toBeGreaterThan(0));
+    await screen.findByLabelText('1팀 2점');
+
+    serverScores = [{ t1: 1, t2: 0 }];
+    serverUpdated = '2026-12-13T09:12:30.000Z';
+    await act(async () => {
+      onChange();
+      await delay(30);
+    });
+    expect(screen.getByLabelText('1팀 2점')).toBeTruthy();
+  });
 });
