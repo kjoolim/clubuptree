@@ -188,18 +188,21 @@ select throws_ok(
   $$insert into public.bylaw_votes (club_id, proposal_version_id, closes_at)
     values ((select club from tmp_g), (select version from tmp_v2), '2026-07-01T00:00:00+00')$$,
   '42501',
+  'permission denied for table bylaw_votes',
   '클라이언트는 투표를 직접 넣지 못한다'
 );
 select throws_ok(
   $$insert into public.bylaw_ballots (vote_id, user_id, choice)
     values ((select vote from tmp_vote), 'b2222222-2222-4222-8222-222222222222', 'yes')$$,
   '42501',
+  'permission denied for table bylaw_ballots',
   '클라이언트는 표를 직접 넣지 못한다'
 );
 select throws_ok(
   $$insert into public.bylaw_consents (club_id, user_id, version_id)
     values ((select club from tmp_g), 'b2222222-2222-4222-8222-222222222222', (select version from tmp_v2))$$,
   '42501',
+  'permission denied for table bylaw_consents',
   '클라이언트는 동의를 직접 넣지 못한다'
 );
 
@@ -337,6 +340,7 @@ select is(
 );
 
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 select throws_ok(
   $$select public.open_bylaw_vote(
     (select version from tmp_v2),

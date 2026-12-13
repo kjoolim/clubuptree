@@ -972,6 +972,41 @@ as $$
     ('bylaw_consents', 'user_id')
 $$;
 
+create or replace function public.merge_member_composite_key_targets()
+returns table(table_name text, column_name text)
+language sql
+immutable
+set search_path = public
+as $$
+  values
+    ('club_members', 'user_id'),
+    ('term_officers', 'user_id'),
+    ('member_private', 'user_id'),
+    ('event_facilitators', 'user_id'),
+    ('event_rsvps', 'user_id'),
+    ('attendance', 'user_id'),
+    ('no_shows', 'user_id'),
+    ('notice_reads', 'user_id'),
+    ('notification_prefs', 'user_id'),
+    ('dues_payments', 'user_id'),
+    ('profiles', 'merged_into'),
+    ('team_slots', 'user_id'),
+    ('match_participants', 'user_id'),
+    ('match_confirmations', 'user_id'),
+    ('player_ratings', 'user_id'),
+    ('golf_scores', 'user_id'),
+    ('member_fixed_handicaps', 'user_id'),
+    ('handicap_snapshots', 'user_id'),
+    ('account_deletions', 'user_id'),
+    ('member_grades', 'user_id'),
+    ('session_players', 'user_id'),
+    ('xp_events', 'user_id'),
+    ('user_badges', 'user_id'),
+    ('local_rule_acks', 'user_id'),
+    ('bylaw_ballots', 'user_id'),
+    ('bylaw_consents', 'user_id')
+$$;
+
 
 create or replace function public.merge_member_references(
   p_from uuid,
@@ -1208,6 +1243,7 @@ $$;
 
 
 revoke execute on function public.merge_member_reference_targets() from public, anon, authenticated;
+revoke execute on function public.merge_member_composite_key_targets() from public, anon, authenticated;
 revoke execute on function public.merge_member_references(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.merge_member_references(uuid, uuid) to service_role;
 
