@@ -79,10 +79,12 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
     await expect(page.getByText("명부 출석 조편성")).toBeVisible();
 
     // 명부 배지·이름 표시 (참석 응답 없어도 목록에 있음)
-    for (const name of seven.map((r) => r.name)) {
-      await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+    // getByLabel('명부')는 숨은 클럽 메뉴 "명부 회원 · 계정 연결"과 겹치므로 행 a11y·exact 텍스트로 본다
+    for (const row of seven) {
+      await expect(page.getByText(row.name, { exact: true }).first()).toBeVisible();
+      await expect(page.getByLabel(`${row.name}, 명부`)).toBeVisible();
     }
-    await expect(page.getByLabel("명부").first()).toBeVisible();
+    await expect(page.getByText("명부", { exact: true }).first()).toBeVisible();
 
     await page.waitForLoadState("networkidle");
     await captureWithMockup(page, {
