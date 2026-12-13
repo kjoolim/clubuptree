@@ -21,6 +21,7 @@ const mockSubscribe = jest.fn();
 const mockNotify = jest.fn();
 const mockClose = jest.fn();
 const mockMembers = jest.fn();
+const mockGetEventDetail = jest.fn();
 
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
@@ -28,24 +29,27 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("../../events/rsvpApi", () => ({
-  getEventDetail: () =>
-    Promise.resolve({
-      event: {
-        id: "e2222222-2222-4222-8222-222222222222",
-        club_id: "c2222222-2222-4222-8222-222222222222",
-        title: "목요 정기전",
-        starts_at: "2026-12-17T10:00:00.000Z",
-        kind: "regular",
-      },
-      my_rsvp: { status: "going" },
-      going: ["김운영", "박정훈", "이성민", "정태영", "한지호"].map((name, i) => ({
-        user_id: `a0000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
-        name,
-      })),
-      going_count: 5,
-      waitlist_count: 0,
-    }),
+  getEventDetail: (...args: unknown[]) => mockGetEventDetail(...args),
 }));
+
+function jokguDetail(goingNames: string[]) {
+  return {
+    event: {
+      id: "e2222222-2222-4222-8222-222222222222",
+      club_id: CLUB,
+      title: "목요 정기전",
+      starts_at: "2026-12-17T10:00:00.000Z",
+      kind: "regular",
+    },
+    my_rsvp: { status: "going" },
+    going: goingNames.map((name, i) => ({
+      user_id: `a0000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+      name,
+    })),
+    going_count: goingNames.length,
+    waitlist_count: 0,
+  };
+}
 
 jest.mock("../api", () => ({
   canMakeTeams: (...args: unknown[]) => mockCanMake(...args),
@@ -129,6 +133,7 @@ describe("SCR-205 TeamsScreen (T-033a)", () => {
       activeClubId: CLUB,
       clubs: [{ id: CLUB, name: "위시티 족구", sport: "jokgu", role: "owner", level: 1 }],
     });
+    mockGetEventDetail.mockResolvedValue(jokguDetail(NAMES));
     mockCanMake.mockResolvedValue(true);
     mockMembers.mockResolvedValue(
       NAMES.map((name, i) => ({
@@ -151,6 +156,14 @@ describe("SCR-205 TeamsScreen (T-033a)", () => {
     mockSave.mockResolvedValue({ sheet_id: SHEET, version: 4 });
     mockFinalize.mockResolvedValue(undefined);
     mockShareText.mockResolvedValue("copied");
+  });
+
+  it("참석 0명이면 균형 좋음을 숨긴다", async () => {
+    mockGetEventDetail.mockResolvedValue(jokguDetail([]));
+    mockSheet.mockResolvedValue(sheet("editing", []));
+    await renderScreen();
+    expect(await screen.findByText("목요 정기전 · 출석 0명")).toBeTruthy();
+    expect(screen.queryByText(/균형 좋음/)).toBeNull();
   });
 
   it("목업 순서: 제목·일정·출석, 방식, 안내(4인제·2팀), 팀 카드(평균·인원), 안 정한 회원", async () => {

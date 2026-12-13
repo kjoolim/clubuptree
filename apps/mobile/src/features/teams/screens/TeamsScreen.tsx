@@ -398,12 +398,15 @@ export function TeamsScreen() {
   const selectedTeam = selected ? (assignment[selected] ?? null) : null;
   const selectedName = players.find((p) => p.user_id === selected)?.name ?? "";
   const canFinalize = editable && !busy && unassigned.length === 0 && players.length >= 2;
+  // 참석 0명이면 "균형 좋음"을 숨긴다 (실사용 점검)
   const status =
-    unassigned.length > 0
-      ? { text: t("teams.status.unassigned", { count: unassigned.length }), tone: "muted" as const }
-      : spread >= SPREAD_WARN
-        ? { text: t("teams.balance.warn", { n: spread }), tone: "warning" as const }
-        : { text: t("teams.balance.good", { n: spread }), tone: "success" as const };
+    players.length === 0
+      ? undefined
+      : unassigned.length > 0
+        ? { text: t("teams.status.unassigned", { count: unassigned.length }), tone: "muted" as const }
+        : spread >= SPREAD_WARN
+          ? { text: t("teams.balance.warn", { n: spread }), tone: "warning" as const }
+          : { text: t("teams.balance.good", { n: spread }), tone: "success" as const };
 
   const finalizedCard = finalized ? (
     <Card emphasized accessibilityLabel={t("teams.finalized")}>
