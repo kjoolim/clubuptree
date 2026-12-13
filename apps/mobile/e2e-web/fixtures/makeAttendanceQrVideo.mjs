@@ -3,6 +3,7 @@
  * 출석 QR PNG → Chromium fake-video용 Y4M 생성 (ffmpeg 없이).
  * 사용: node e2e-web/fixtures/makeAttendanceQrVideo.mjs <payload> <out.y4m>
  */
+import { Buffer } from "node:buffer";
 import { createWriteStream, mkdirSync, readFileSync, unlinkSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { createRequire } from "node:module";
