@@ -2,6 +2,7 @@ import {
   addDays,
   addMinutesSameDay,
   formatDateLabel,
+  formatDateTimeLabel,
   formatTimeLabel,
   isDate,
   utcToZoned,
@@ -52,5 +53,11 @@ describe('datetime', () => {
     expect(formatTimeLabel('18:30', 'ko')).toBe('오후 6:30');
     expect(formatDateLabel('2026-12-19', 'en')).toBe('Sat, Dec 19');
     expect(formatTimeLabel('', 'ko')).toBe('');
+  });
+
+  it('표시: "12월 20일 (일) 오전 7:30"', () => {
+    expect(formatDateTimeLabel('2026-12-19T22:30:00.000Z', 'Asia/Seoul', 'ko')).toBe(
+      '12월 20일 (일) 오전 7:30',
+    );
   });
 });

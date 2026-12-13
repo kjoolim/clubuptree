@@ -289,6 +289,42 @@ export async function getMatch(matchId: string): Promise<MatchRow> {
   return matchRowSchema.parse(data);
 }
 
+const golfRoundSchema = z.object({
+  round_kind: z.enum(['screen', 'field']),
+  course_name: z.string(),
+  holes: z.number().int(),
+  par: z.number().int(),
+});
+
+const golfScoreSchema = z.object({
+  user_id: z.string().uuid(),
+  gross: z.number().int(),
+});
+
+export type GolfRoundRow = z.infer<typeof golfRoundSchema>;
+export type GolfScoreRow = z.infer<typeof golfScoreSchema>;
+
+/** SCR-204 골프: 코스·홀·파 (FR-B10) */
+export async function getGolfRound(matchId: string): Promise<GolfRoundRow | null> {
+  const { data, error } = await getSupabase()
+    .from('golf_rounds')
+    .select('round_kind,course_name,holes,par')
+    .eq('match_id', matchId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return golfRoundSchema.parse(data);
+}
+
+export async function listGolfScores(matchId: string): Promise<GolfScoreRow[]> {
+  const { data, error } = await getSupabase()
+    .from('golf_scores')
+    .select('user_id,gross')
+    .eq('match_id', matchId);
+  if (error) throw error;
+  return z.array(golfScoreSchema).parse(data ?? []);
+}
+
 export async function listMatchParticipants(matchId: string): Promise<MatchParticipant[]> {
   const { data, error } = await getSupabase()
     .from('match_participants')
