@@ -149,7 +149,8 @@ insert into allow_list(sig) values
   ('get_bm_grade_leaderboard(p_club_id uuid, p_grade text, p_limit integer, p_offset integer)'),
   ('edit_golf_scores(p_match_id uuid, p_scores jsonb, p_reason text)'),
   ('set_featured_badges(p_club_id uuid, p_badge_ids uuid[])'),
-  ('equip_title(p_club_id uuid, p_title_id uuid)');
+  ('equip_title(p_club_id uuid, p_title_id uuid)'),
+  ('search_rules(p_club uuid, p_query text, p_sport sport_code)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
