@@ -16,6 +16,8 @@ import {
   confirmMatch,
   disputeMatch,
   editConfirmedMatch,
+  editGolfScores,
+  getCourseHolePars,
   getGolfRound,
   getMatch,
   getOpenDispute,
@@ -29,7 +31,9 @@ import {
   type MatchParticipant,
   type MatchRow,
 } from '../api';
+import { ScorecardTable } from '../components/ScorecardTable';
 import { golfKindLabel, golfRoundTitle, golfScoreLines } from '../matchDetailView';
+import { resolveRoundHolePars } from '../scorecardView';
 
 export function MatchDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -42,10 +46,11 @@ export function MatchDetailScreen() {
   const [sets, setSets] = useState<JokguSet[]>([]);
   const [golfRound, setGolfRound] = useState<GolfRoundRow | null>(null);
   const [golfScores, setGolfScores] = useState<GolfScoreRow[]>([]);
+  const [holePars, setHolePars] = useState<number[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const [showDispute, setShowDispute] = useState(false);
-  const [mode, setMode] = useState<'none' | 'edit' | 'void'>('none');
+  const [mode, setMode] = useState<'none' | 'edit' | 'void' | 'scorecard'>('none');
   const [set1, setSet1] = useState('');
   const [set2, setSet2] = useState('');
   const [error, setError] = useState(false);
@@ -76,6 +81,14 @@ export function MatchDetailScreen() {
     setOpenDisputeId(d?.id ?? null);
     setGolfRound(round);
     setGolfScores(scores);
+    if (round) {
+      const pars = await getCourseHolePars(round.front_course_id, round.back_course_id);
+      setHolePars(
+        resolveRoundHolePars((round.holes === 9 ? 9 : 18) as 9 | 18, pars.front, pars.back),
+      );
+    } else {
+      setHolePars(null);
+    }
     setNames(Object.fromEntries(members.map((x) => [x.user_id, x.name])));
     const first = s[0];
     const second = s[1];
@@ -113,6 +126,13 @@ export function MatchDetailScreen() {
     golfRound != null
       ? golfScoreLines(golfScores, { me: user?.id, names, par: golfRound.par, t: tr })
       : [];
+  const hasHoleScores = golfScores.some((s) => (s.hole_scores?.length ?? 0) > 0);
+  const canEditScorecard =
+    isGolf &&
+    match != null &&
+    ((match.status === 'pending' &&
+      (match.entered_by === user?.id || parts.some((p) => p.user_id === user?.id))) ||
+      (match.status === 'confirmed' && isAdmin));
 
   function parseSet(raw: string): { s1: number; s2: number } | null {
     const m = raw.trim().match(/^(\d+)\s*[-:]\s*(\d+)$/);
@@ -187,6 +207,36 @@ export function MatchDetailScreen() {
     }
   }
 
+  async function onSaveScorecard() {
+    if (!id || !golfRound) return;
+    if (match?.status === 'confirmed' && !reason.trim()) {
+      setError(true);
+      return;
+    }
+    const payload = golfScores.map((s) => ({
+      user_id: s.user_id,
+      gross: s.gross,
+      ...(s.hole_scores?.length ? { hole_scores: s.hole_scores } : {}),
+      ...(s.mulligans_used != null ? { mulligans_used: s.mulligans_used } : {}),
+    }));
+    setBusy(true);
+    setError(false);
+    try {
+      await editGolfScores(
+        id,
+        payload,
+        match?.status === 'confirmed' ? reason.trim() : null,
+      );
+      setMode('none');
+      setReason('');
+      await reload();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const statusLabel =
     match?.status === 'pending'
       ? t('record.waitingNoAuto')
@@ -211,6 +261,19 @@ export function MatchDetailScreen() {
         actions={[
           { label: t('match.detail.edit'), onPress: () => setMode('edit'), variant: 'secondary' },
           { label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' },
+        ]}
+      />
+    ) : isGolf && mode === 'none' && !showDispute && canEditScorecard ? (
+      <BottomActionBar
+        actions={[
+          {
+            label: t('match.detail.editScorecard'),
+            onPress: () => setMode('scorecard'),
+            variant: 'secondary',
+          },
+          ...(isAdmin && match?.status === 'confirmed'
+            ? [{ label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' as const }]
+            : []),
         ]}
       />
     ) : isAdmin && match?.status === 'confirmed' && mode === 'none' && !showDispute && isGolf ? (
@@ -284,6 +347,22 @@ export function MatchDetailScreen() {
               </Text>
             ))}
           </View>
+          {hasHoleScores && golfRound ? (
+            <ScorecardTable
+              holes={(golfRound.holes === 9 ? 9 : 18) as 9 | 18}
+              holePars={holePars}
+              players={golfScores
+                .filter((s) => (s.hole_scores?.length ?? 0) > 0)
+                .map((s) => ({
+                  userId: s.user_id,
+                  name:
+                    s.user_id === user?.id
+                      ? t('record.me')
+                      : (names[s.user_id] ?? t('record.unknownMember')),
+                  holeScores: s.hole_scores!,
+                }))}
+            />
+          ) : null}
         </View>
       ) : (
         <View style={{ gap: theme.space[2] }}>
@@ -351,34 +430,55 @@ export function MatchDetailScreen() {
               />
             </>
           ) : null}
-          <TextInput
-            accessibilityLabel={
-              mode === 'void'
-                ? t('match.detail.voidReason')
-                : mode === 'edit'
-                  ? t('match.detail.editReason')
-                  : t('match.detail.reason')
-            }
-            value={reason}
-            onChangeText={setReason}
-            placeholder={
-              mode === 'void'
-                ? t('match.detail.voidReason')
-                : mode === 'edit'
-                  ? t('match.detail.editReason')
-                  : t('match.detail.reason')
-            }
-            placeholderTextColor={theme.colors.inkMuted}
-            style={{
-              minHeight: theme.size.touchMin,
-              borderWidth: 1,
-              borderColor: theme.colors.lineStrong,
-              borderRadius: theme.radius.sm,
-              paddingHorizontal: theme.space[3],
-              fontFamily: fontFamily.regular,
-              color: theme.colors.ink,
-            }}
-          />
+          {mode === 'scorecard' && hasHoleScores && golfRound ? (
+            <ScorecardTable
+              holes={(golfRound.holes === 9 ? 9 : 18) as 9 | 18}
+              holePars={holePars}
+              players={golfScores
+                .filter((s) => (s.hole_scores?.length ?? 0) > 0)
+                .map((s) => ({
+                  userId: s.user_id,
+                  name:
+                    s.user_id === user?.id
+                      ? t('record.me')
+                      : (names[s.user_id] ?? t('record.unknownMember')),
+                  holeScores: s.hole_scores!,
+                }))}
+            />
+          ) : null}
+          {mode === 'void' ||
+          mode === 'edit' ||
+          showDispute ||
+          (mode === 'scorecard' && match?.status === 'confirmed') ? (
+            <TextInput
+              accessibilityLabel={
+                mode === 'void'
+                  ? t('match.detail.voidReason')
+                  : mode === 'scorecard' || mode === 'edit'
+                    ? t('match.detail.editReason')
+                    : t('match.detail.reason')
+              }
+              value={reason}
+              onChangeText={setReason}
+              placeholder={
+                mode === 'void'
+                  ? t('match.detail.voidReason')
+                  : mode === 'scorecard' || mode === 'edit'
+                    ? t('match.detail.editReason')
+                    : t('match.detail.reason')
+              }
+              placeholderTextColor={theme.colors.inkMuted}
+              style={{
+                minHeight: theme.size.touchMin,
+                borderWidth: 1,
+                borderColor: theme.colors.lineStrong,
+                borderRadius: theme.radius.sm,
+                paddingHorizontal: theme.space[3],
+                fontFamily: fontFamily.regular,
+                color: theme.colors.ink,
+              }}
+            />
+          ) : null}
           <BottomActionBar
             actions={
               mode === 'edit'
@@ -386,15 +486,24 @@ export function MatchDetailScreen() {
                     { label: t('match.detail.saveEdit'), onPress: () => void onSaveEdit(), variant: 'primary' },
                     { label: t('match.detail.cancel'), onPress: () => setMode('none'), variant: 'secondary' },
                   ]
-                : mode === 'void'
+                : mode === 'scorecard'
                   ? [
-                      { label: t('match.detail.confirmVoid'), onPress: () => void onVoid(), variant: 'primary' },
+                      {
+                        label: t('match.detail.saveScorecard'),
+                        onPress: () => void onSaveScorecard(),
+                        variant: 'primary',
+                      },
                       { label: t('match.detail.cancel'), onPress: () => setMode('none'), variant: 'secondary' },
                     ]
-                  : [
-                      { label: t('match.detail.submitDispute'), onPress: () => void onDispute(), variant: 'primary' },
-                      { label: t('match.detail.cancel'), onPress: () => setShowDispute(false), variant: 'secondary' },
-                    ]
+                  : mode === 'void'
+                    ? [
+                        { label: t('match.detail.confirmVoid'), onPress: () => void onVoid(), variant: 'primary' },
+                        { label: t('match.detail.cancel'), onPress: () => setMode('none'), variant: 'secondary' },
+                      ]
+                    : [
+                        { label: t('match.detail.submitDispute'), onPress: () => void onDispute(), variant: 'primary' },
+                        { label: t('match.detail.cancel'), onPress: () => setShowDispute(false), variant: 'secondary' },
+                      ]
             }
           />
         </View>

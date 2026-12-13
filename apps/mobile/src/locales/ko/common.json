@@ -1184,6 +1184,7 @@
       "addCompanion": "+ 추가",
       "soloHint": "동반자 없이도 저장할 수 있어요",
       "companionScoresHint": "동반자를 누르면 그 사람 타수를 넣어요",
+      "companionScoresToggle": "동반자 타수도 입력",
       "myScore": "내 타수",
       "vsPar": "{{sign}}{{n}}",
       "evenPar": "이븐",
@@ -1257,7 +1258,21 @@
       "saveEdit": "수정 저장",
       "confirmVoid": "무효 처리",
       "set1": "1세트 점수 (팀1-팀2)",
-      "set2": "2세트 점수 (팀1-팀2)"
+      "set2": "2세트 점수 (팀1-팀2)",
+      "editScorecard": "스코어카드 수정",
+      "saveScorecard": "스코어카드 저장"
+    },
+    "scorecard": {
+      "hole": "홀",
+      "par": "파",
+      "parShort": "파 {{n}}",
+      "tot": "합계",
+      "block": {
+        "OUT": "전반 (OUT)",
+        "IN": "후반 (IN)"
+      },
+      "cellA11y": "{{name}} {{hole}}홀 {{mark}}",
+      "summary": "버디 {{birdies}} · 파 {{pars}} · 보기 {{bogeys}}"
     },
     "dispute": {
       "title": "이의제기 판정",
@@ -2038,6 +2053,9 @@
     "rowPar": "코스 {{n}} 파",
     "rowRemove": "코스 {{n}} 지우기",
     "addRow": "+ 코스 추가",
+    "holeParsToggle": "홀별 파 입력",
+    "holeParLabel": "{{n}}홀",
+    "holeParChip": "{{n}}홀 파 {{par}}",
     "total": "합계 {{n}}홀",
     "match": " · 공공데이터 홀 수와 같아요 ✓",
     "mismatch": " · 공공데이터는 {{n}}홀이에요. 맞는지 한 번 더 봐 주세요",

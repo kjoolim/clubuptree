@@ -294,11 +294,15 @@ const golfRoundSchema = z.object({
   course_name: z.string(),
   holes: z.number().int(),
   par: z.number().int(),
+  front_course_id: z.string().uuid().nullable().optional(),
+  back_course_id: z.string().uuid().nullable().optional(),
 });
 
 const golfScoreSchema = z.object({
   user_id: z.string().uuid(),
   gross: z.number().int(),
+  hole_scores: z.array(z.number().int()).nullable().optional(),
+  mulligans_used: z.number().int().optional(),
 });
 
 export type GolfRoundRow = z.infer<typeof golfRoundSchema>;
@@ -308,7 +312,7 @@ export type GolfScoreRow = z.infer<typeof golfScoreSchema>;
 export async function getGolfRound(matchId: string): Promise<GolfRoundRow | null> {
   const { data, error } = await getSupabase()
     .from('golf_rounds')
-    .select('round_kind,course_name,holes,par')
+    .select('round_kind,course_name,holes,par,front_course_id,back_course_id')
     .eq('match_id', matchId)
     .maybeSingle();
   if (error) throw error;
@@ -319,10 +323,54 @@ export async function getGolfRound(matchId: string): Promise<GolfRoundRow | null
 export async function listGolfScores(matchId: string): Promise<GolfScoreRow[]> {
   const { data, error } = await getSupabase()
     .from('golf_scores')
-    .select('user_id,gross')
+    .select('user_id,gross,hole_scores,mulligans_used')
     .eq('match_id', matchId);
   if (error) throw error;
   return z.array(golfScoreSchema).parse(data ?? []);
+}
+
+const courseParsSchema = z.object({
+  id: z.string().uuid(),
+  holes: z.number().int(),
+  hole_pars: z.array(z.number().int()).nullable(),
+});
+
+/** 라운드에 연결된 코스의 hole_pars (없으면 null) */
+export async function getCourseHolePars(
+  frontId: string | null | undefined,
+  backId: string | null | undefined,
+): Promise<{ front: number[] | null; back: number[] | null }> {
+  const ids = [frontId, backId].filter((x): x is string => !!x);
+  if (!ids.length) return { front: null, back: null };
+  const { data, error } = await getSupabase()
+    .from('golf_venue_courses')
+    .select('id,holes,hole_pars')
+    .in('id', ids);
+  if (error) throw error;
+  const rows = z.array(courseParsSchema).parse(data ?? []);
+  const byId = Object.fromEntries(rows.map((r) => [r.id, r.hole_pars]));
+  return {
+    front: frontId ? (byId[frontId] ?? null) : null,
+    back: backId ? (byId[backId] ?? null) : null,
+  };
+}
+
+export async function editGolfScores(
+  matchId: string,
+  scores: {
+    user_id: string;
+    gross: number;
+    hole_scores?: number[] | null;
+    mulligans_used?: number;
+  }[],
+  reason?: string | null,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('edit_golf_scores', {
+    p_match_id: matchId,
+    p_scores: scores,
+    p_reason: reason ?? null,
+  });
+  if (error) throw error;
 }
 
 export async function listMatchParticipants(matchId: string): Promise<MatchParticipant[]> {

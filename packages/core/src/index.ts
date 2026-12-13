@@ -152,6 +152,23 @@ export {
 } from './golf/courseEntry.js';
 export type { CourseEntry, CourseEntryError, HoleCheck } from './golf/courseEntry.js';
 export {
+  buildScorecard,
+  combineHolePars,
+  defaultHoleStroke,
+  holeMark,
+  holeMarkGlyph,
+  summarizeHoleScores,
+  validateHolePars,
+  validateHoleScores,
+} from './golf/scorecard.js';
+export type {
+  HoleCell,
+  HoleMark,
+  HoleScoreSummary,
+  Scorecard,
+  ScorecardBlock,
+} from './golf/scorecard.js';
+export {
   gradeIndexOf,
   matchBadmintonGames,
   partitionsOfFour,
