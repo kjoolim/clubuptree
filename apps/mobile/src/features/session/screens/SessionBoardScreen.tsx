@@ -34,6 +34,7 @@ import {
   findMyNextGame,
   myStatus,
   sourceLabelKey,
+  teamFullLabels,
   teamPairLabel,
   waitingSummary,
 } from '../boardView';
@@ -162,17 +163,20 @@ export function SessionBoardScreen() {
   const vs = t('session.board.vs');
 
   const statusTitle =
-    status.state === 'in'
-      ? t('session.board.statusIn', { games: status.gamesPlayed })
-      : status.state === 'resting'
-        ? t('session.board.statusResting', { games: status.gamesPlayed })
-        : status.state === 'out'
-          ? t('session.board.statusOut')
-          : t('session.board.statusAbsent');
+    status.state === 'in' || status.state === 'resting'
+      ? t(status.state === 'resting' ? 'session.board.statusResting' : 'session.board.statusIn', {
+          games: status.gamesPlayed,
+          wins: status.wins,
+        })
+      : status.state === 'out'
+        ? t('session.board.statusOut')
+        : t('session.board.statusAbsent');
 
   const statusSub =
     status.waitRank != null
-      ? t('session.board.statusWait', { rank: status.waitRank })
+      ? status.etaMin != null
+        ? t('session.board.statusWaitEta', { rank: status.waitRank, min: status.etaMin })
+        : t('session.board.statusWait', { rank: status.waitRank })
       : next?.waitRank === 0
         ? t('session.board.statusCalled')
         : t('session.board.statusIdle');
@@ -256,23 +260,56 @@ export function SessionBoardScreen() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   marginTop: theme.space[2],
+                  gap: theme.space[2],
                 }}
               >
-                <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
-                  {teamPairLabel(next.game.team1, board.names, board.grades, meId, meLabel, nameSep)}
-                </Text>
-                <Text
+                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+                  {teamFullLabels(next.game.team1, board.names, board.grades, meId!, meLabel).map((p, i) => (
+                    <View key={`t1-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                      {i > 0 ? (
+                        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>{nameSep}</Text>
+                      ) : null}
+                      <Text
+                        style={{
+                          ...(p.name === meLabel ? theme.text.bodyStrong : theme.text.body),
+                          color: theme.colors.ink,
+                        }}
+                      >
+                        {p.name}
+                      </Text>
+                      {p.grade ? (
+                        <Text style={{ ...theme.text.caption, color: theme.colors.brandText, fontWeight: '700' }}>
+                          {p.grade}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
+                <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{vs}</Text>
+                <View
                   style={{
-                    ...theme.text.caption,
-                    color: theme.colors.inkMuted,
-                    marginHorizontal: theme.space[2],
+                    flex: 1,
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    gap: 4,
                   }}
                 >
-                  {vs}
-                </Text>
-                <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1, textAlign: 'right' }}>
-                  {teamPairLabel(next.game.team2, board.names, board.grades, meId, meLabel, nameSep)}
-                </Text>
+                  {teamFullLabels(next.game.team2, board.names, board.grades, meId!, meLabel).map((p, i) => (
+                    <View key={`t2-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                      {i > 0 ? (
+                        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>{nameSep}</Text>
+                      ) : null}
+                      <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{p.name}</Text>
+                      {p.grade ? (
+                        <Text style={{ ...theme.text.caption, color: theme.colors.brandText, fontWeight: '700' }}>
+                          {p.grade}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
               </View>
               <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted, marginTop: theme.space[2] }}>
                 {t(sourceLabelKey(next.game.source))}

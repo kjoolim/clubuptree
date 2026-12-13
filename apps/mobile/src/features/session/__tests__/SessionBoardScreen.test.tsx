@@ -92,6 +92,7 @@ describe('SessionBoardScreen SCR-610', () => {
       players: [],
       queue: [],
       games: [],
+      finished: [],
       eventTitle: '목요 정기 운동',
       grades: {},
       names: {},

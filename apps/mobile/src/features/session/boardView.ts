@@ -23,9 +23,28 @@ export type WaitingRow = {
 export type MyStatus = {
   state: SessionPlayer['state'] | 'absent';
   gamesPlayed: number;
+  wins: number;
   /** 내 다음 대기 순위 (1부터), 없으면 null */
   waitRank: number | null;
+  /** 예상 대기 분(대기 순위×대략 게임당 4분). 대기 없으면 null */
+  etaMin: number | null;
 };
+
+/** 끝난 게임에서 내 승수 (FR-I12 오늘 승패 표시용) */
+export function countMyWins(finished: SessionGame[], meId: string): number {
+  let n = 0;
+  for (const g of finished) {
+    if (g.winner === 1 && g.team1.includes(meId)) n += 1;
+    else if (g.winner === 2 && g.team2.includes(meId)) n += 1;
+  }
+  return n;
+}
+
+/** 대기 n번째 ≈ n×4분 (목업 "약 8분") */
+export function estimateWaitMin(waitRank: number | null): number | null {
+  if (waitRank == null || waitRank <= 0) return null;
+  return waitRank * 4;
+}
 
 export function shortName(full: string, meId: string, userId: string, meLabel: string): string {
   if (userId === meId) return meLabel;
@@ -34,6 +53,7 @@ export function shortName(full: string, meId: string, userId: string, meLabel: s
   return t.length <= 2 ? t : t.slice(0, 1);
 }
 
+/** 코트·대기 목록용 짧은 이름+급수 (목업: 김·한) */
 export function playerLabel(
   userId: string,
   names: Record<string, string>,
@@ -46,6 +66,18 @@ export function playerLabel(
   return g ? `${name}${g}` : name;
 }
 
+/** 내 다음 게임용 전체 이름 (목업: 나 C · 이민정 C) */
+export function fullPlayerName(
+  userId: string,
+  names: Record<string, string>,
+  meId: string,
+  meLabel: string,
+): string {
+  if (userId === meId) return meLabel;
+  const t = (names[userId] ?? '').trim();
+  return t || '·';
+}
+
 export function teamPairLabel(
   ids: string[],
   names: Record<string, string>,
@@ -55,6 +87,19 @@ export function teamPairLabel(
   nameSep = '·',
 ): string {
   return ids.map((id) => playerLabel(id, names, grades, meId, meLabel)).join(nameSep);
+}
+
+export function teamFullLabels(
+  ids: string[],
+  names: Record<string, string>,
+  grades: Record<string, string>,
+  meId: string,
+  meLabel: string,
+): { name: string; grade: string | null }[] {
+  return ids.map((id) => ({
+    name: fullPlayerName(id, names, meId, meLabel),
+    grade: grades[id] ?? null,
+  }));
 }
 
 export function sourceLabelKey(source: SessionGame['source'] | SessionQueueEntry['mode']): string {
@@ -137,15 +182,25 @@ export function findMyNextGame(
 }
 
 export function myStatus(board: BoardSnapshot, meId: string): MyStatus {
+  const wins = countMyWins(board.finished, meId);
   const p = board.players.find((x) => x.user_id === meId);
   if (!p || p.state === 'out') {
-    return { state: p?.state === 'out' ? 'out' : 'absent', gamesPlayed: p?.games_played ?? 0, waitRank: null };
+    return {
+      state: p?.state === 'out' ? 'out' : 'absent',
+      gamesPlayed: p?.games_played ?? 0,
+      wins,
+      waitRank: null,
+      etaMin: null,
+    };
   }
   const next = findMyNextGame(board, meId);
+  const waitRank = next && next.waitRank > 0 ? next.waitRank : null;
   return {
     state: p.state,
     gamesPlayed: p.games_played,
-    waitRank: next && next.waitRank > 0 ? next.waitRank : null,
+    wins,
+    waitRank,
+    etaMin: estimateWaitMin(waitRank),
   };
 }
 

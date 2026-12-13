@@ -16,7 +16,9 @@ import { ProgressBar } from '../../../ui/ProgressBar';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
+import { getClubSport } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
+import type { SportCode } from '../../club/sport';
 import { useAppOutbox } from '../../sync/appOutbox';
 import { getOpenSessionForEvent } from '../../session/api';
 import { canMakeTeams } from '../../teams/api';
@@ -49,11 +51,8 @@ export function EventDetailScreen() {
   const { isOnline } = useOnline();
   const { enqueue, outbox, flush } = useAppOutbox();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const club = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId));
-  const isAdmin = club?.role === 'owner' || club?.role === 'admin';
-  const sport = club?.sport;
-  const tz = deviceTimeZone();
-  const locale = i18n?.language ?? 'ko';
+  const clubs = useClubStore((s) => s.clubs);
+  const activeClubId = useClubStore((s) => s.activeClubId);
   const [canPair, setCanPair] = useState(false);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState(false);
@@ -63,20 +62,37 @@ export function EventDetailScreen() {
   const [queued, setQueued] = useState(false);
   /** 배드민턴 열린 게임판 (SCR-610·612, T-133) */
   const [sessionId, setSessionId] = useState<string | null>(null);
+  /** 일정 클럽 종목(스토어 레이스 대비 DB 조회) */
+  const [eventSport, setEventSport] = useState<SportCode | null>(null);
   // FR-A32 일정 취소 (SCR-403a 취소 범위)
   const [cancelAsk, setCancelAsk] = useState(false);
   const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
 
+  // 일정의 club_id 기준(활성 클럽과 어긋나도 게임판 링크가 보이게)
+  const club =
+    (detail ? clubs.find((c) => c.id === detail.event.club_id) : undefined) ??
+    clubs.find((c) => c.id === activeClubId);
+  const isAdmin = club?.role === 'owner' || club?.role === 'admin';
+  const sport = eventSport ?? club?.sport;
+  const tz = deviceTimeZone();
+  const locale = i18n?.language ?? 'ko';
+
   const reload = useCallback(async () => {
     if (!id) return;
-    setDetail(await getEventDetail(id));
-    if (sport === 'badminton') {
+    const next = await getEventDetail(id);
+    setDetail(next);
+    const fromStore = useClubStore
+      .getState()
+      .clubs.find((c) => c.id === next.event.club_id)?.sport;
+    const resolved = fromStore ?? (await getClubSport(next.event.club_id));
+    setEventSport(resolved);
+    if (resolved === 'badminton') {
       const open = await getOpenSessionForEvent(id);
       setSessionId(open?.id ?? null);
     } else {
       setSessionId(null);
     }
-  }, [id, sport]);
+  }, [id]);
 
   useEffect(() => {
     void reload().catch(() => setError(true));

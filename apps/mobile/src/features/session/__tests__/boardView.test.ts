@@ -3,8 +3,10 @@ import {
   buildWaitingRows,
   defaultCourts,
   findMyNextGame,
+  fullPlayerName,
   myStatus,
   shortName,
+  teamFullLabels,
   teamPairLabel,
 } from '../boardView';
 import type { BoardSnapshot } from '../api';
@@ -54,6 +56,7 @@ function board(partial: Partial<BoardSnapshot> = {}): BoardSnapshot {
     ],
     queue: [],
     games: [],
+    finished: [],
     eventTitle: '목요 정기 운동',
     grades: { [ME]: 'C', [U2]: 'C', [U3]: 'B', [U4]: 'C' },
     names: { [ME]: '김나', [U2]: '이민정', [U3]: '박준호', [U4]: '최유리' },
@@ -89,8 +92,40 @@ describe('boardView', () => {
     };
     const b = board({ games: [g] });
     expect(findMyNextGame(b, ME)?.waitRank).toBe(1);
-    expect(myStatus(b, ME)).toEqual({ state: 'in', gamesPlayed: 3, waitRank: 1 });
+    expect(myStatus(b, ME)).toEqual({
+      state: 'in',
+      gamesPlayed: 3,
+      wins: 0,
+      waitRank: 1,
+      etaMin: 4,
+    });
     expect(buildWaitingRows(b, ME)[0]?.mine).toBe(true);
+  });
+
+  it('끝난 게임 승수와 전체 이름을 만든다', () => {
+    const finished = {
+      id: 'g0000000-0000-4000-8000-000000000099',
+      session_id: 's0000000-0000-4000-8000-000000000001',
+      seq: 0,
+      status: 'finished' as const,
+      court_no: 1,
+      team1: [ME, U2],
+      team2: [U3, U4],
+      format: board().session.default_format,
+      scores: [{ t1: 21, t2: 19 }],
+      winner: 1 as const,
+      source: 'auto' as const,
+      called_at: null,
+      started_at: null,
+      finished_at: '2026-12-13T01:00:00.000Z',
+    };
+    const b = board({ finished: [finished] });
+    expect(myStatus(b, ME).wins).toBe(1);
+    expect(fullPlayerName(U2, b.names, ME, '나')).toBe('이민정');
+    expect(teamFullLabels([ME, U2], b.names, b.grades, ME, '나')).toEqual([
+      { name: '나', grade: 'C' },
+      { name: '이민정', grade: 'C' },
+    ]);
   });
 
   it('playing 코트는 점수를 보여 준다', () => {

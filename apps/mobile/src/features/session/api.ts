@@ -76,6 +76,7 @@ const gameSchema = z.object({
   team2: z.array(z.string().uuid()),
   format: formatSchema,
   scores: z.array(scoreSchema),
+  winner: z.union([z.literal(1), z.literal(2)]).nullable().optional(),
   source: z.enum(['auto', 'pair', 'four', 'manual']),
   called_at: z.string().nullable(),
   started_at: z.string().nullable(),
@@ -93,7 +94,10 @@ export type BoardSnapshot = {
   session: PlaySession;
   players: SessionPlayer[];
   queue: SessionQueueEntry[];
+  /** 코트·대기용 진행 중 게임 */
   games: SessionGame[];
+  /** 오늘 승패 집계용 종료 게임 (FR-I12) */
+  finished: SessionGame[];
   eventTitle: string | null;
   grades: Record<string, string>;
   names: Record<string, string>;
@@ -157,7 +161,9 @@ export async function loadBoard(sessionId: string): Promise<BoardSnapshot> {
   if (sessErr) throw sessErr;
   const session = sessionSchema.parse(sess);
 
-  const [{ data: players }, { data: queue }, { data: games }] = await Promise.all([
+  const gameCols =
+    'id,session_id,seq,status,court_no,team1,team2,format,scores,winner,source,called_at,started_at,finished_at';
+  const [{ data: players }, { data: queue }, { data: games }, { data: finished }] = await Promise.all([
     sb
       .from('session_players')
       .select('session_id,user_id,state,games_played,consecutive_games,checked_in_at')
@@ -170,17 +176,22 @@ export async function loadBoard(sessionId: string): Promise<BoardSnapshot> {
       .order('created_at', { ascending: true }),
     sb
       .from('session_games')
-      .select(
-        'id,session_id,seq,status,court_no,team1,team2,format,scores,source,called_at,started_at,finished_at',
-      )
+      .select(gameCols)
       .eq('session_id', sessionId)
       .in('status', ['queued', 'called', 'playing'])
+      .order('seq', { ascending: true }),
+    sb
+      .from('session_games')
+      .select(gameCols)
+      .eq('session_id', sessionId)
+      .eq('status', 'finished')
       .order('seq', { ascending: true }),
   ]);
 
   const playerRows = z.array(playerSchema).parse(players ?? []);
   const queueRows = z.array(queueSchema).parse(queue ?? []);
   const gameRows = z.array(gameSchema).parse(games ?? []);
+  const finishedRows = z.array(gameSchema).parse(finished ?? []);
 
   let eventTitle: string | null = null;
   if (session.event_id) {
@@ -209,6 +220,7 @@ export async function loadBoard(sessionId: string): Promise<BoardSnapshot> {
     players: playerRows,
     queue: queueRows,
     games: gameRows,
+    finished: finishedRows,
     eventTitle,
     grades,
     names,

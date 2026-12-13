@@ -39,6 +39,18 @@ export async function listMyClubs() {
   return z.array(clubSchema).parse(data ?? []);
 }
 
+/** 일정 상세 등 — 스토어에 없을 때 클럽 종목만 조회 (T-133) */
+export async function getClubSport(clubId: string): Promise<'golf' | 'jokgu' | 'badminton' | null> {
+  const { data, error } = await getSupabase()
+    .from('clubs')
+    .select('sport')
+    .eq('id', clubId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return z.enum(['golf', 'jokgu', 'badminton']).parse(data.sport);
+}
+
 export async function listClubMembers(clubId: string) {
   const supabase = getSupabase();
   const { data, error } = await supabase.rpc('list_club_members', { p_club_id: clubId });

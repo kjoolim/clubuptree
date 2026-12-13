@@ -2079,8 +2079,8 @@
       "enqueueError": "Couldn’t join the queue",
       "closed": "This board is closed",
       "me": "Me",
-      "statusIn": "Checked in · {{games}} games today",
-      "statusResting": "Resting · {{games}} games today",
+      "statusIn": "Checked in · {{games}} games {{wins}} wins today",
+      "statusResting": "Resting · {{games}} games {{wins}} wins today",
       "statusOut": "Checked out",
       "statusAbsent": "Not checked in yet",
       "statusWait": "Next up · wait #{{rank}}",
@@ -2122,7 +2122,8 @@
         "solo": "Solo",
         "pair": "With a partner",
         "four": "Group of four"
-      }
+      },
+      "statusWaitEta": "Waiting for game #{{rank}} · ~{{min}} min"
     },
     "court": {
       "placeholderTitle": "Court game",

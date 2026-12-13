@@ -192,12 +192,7 @@ export function OpenSessionScreen() {
                     backgroundColor: selected ? theme.colors.brandSoft : theme.colors.surface,
                   }}
                 >
-                  <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
-                    {f.label}
-                    <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                      {` · ${t('session.open.formatMeta', { points: f.points, games: f.games_to_win })}`}
-                    </Text>
-                  </Text>
+                  <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>{f.label}</Text>
                 </Pressable>
               );
             })}
