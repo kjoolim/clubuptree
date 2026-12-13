@@ -164,6 +164,14 @@
     "switch": {
       "title": "Switch club",
       "selectTitle": "Choose a club",
+      "entryTitle": "Which club will you open?",
+      "greeting": {
+        "morning": "Good morning, {{name}}",
+        "afternoon": "Good afternoon, {{name}}",
+        "evening": "Good evening, {{name}}"
+      },
+      "greetingFallback": "there",
+      "emblem": "{{name}} emblem",
       "pick": "Select {{name}}",
       "create": "Create a new club",
       "meta": "{{sport}} · {{role}}",
@@ -171,7 +179,7 @@
       "noNextEvent": "No upcoming events",
       "badgeUnanswered": "{{count}} unanswered",
       "badgeJoin": "{{count}} join requests",
-      "lastUsed": "Last used",
+      "lastUsed": "Recent",
       "empty": "You're not in any clubs yet",
       "error": "Couldn't load your clubs",
       "retry": "Try again"

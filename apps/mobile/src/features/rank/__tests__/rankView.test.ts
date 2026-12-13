@@ -30,15 +30,15 @@ describe("rankView (SCR-301, 목업 Ranking)", () => {
     expect(formatScore(12.345, "handicap_screen", "ko")).toBe("12.3");
   });
 
-  it("변동: ▲ 좋아짐은 success, ▼은 muted, 0은 –", () => {
+  it("변동: ▲ 좋아짐은 success, ▼은 warning, 0은 – (리프레시 T-212)", () => {
     expect(formatDelta(8.06, "elo", "ko")).toEqual({ text: "▲ 8.1", tone: "success" });
-    expect(formatDelta(-3.2, "elo", "ko")).toEqual({ text: "▼ 3.2", tone: "muted" });
+    expect(formatDelta(-3.2, "elo", "ko")).toEqual({ text: "▼ 3.2", tone: "warning" });
     expect(formatDelta(0.01, "elo", "ko")).toEqual({ text: "–", tone: "muted" });
   });
 
   it("핸디캡은 내려가면 좋아진 것", () => {
     expect(formatDelta(-1.5, "handicap_field", "ko")).toEqual({ text: "▼ 1.5", tone: "success" });
-    expect(formatDelta(0.7, "handicap_field", "ko")).toEqual({ text: "▲ 0.7", tone: "muted" });
+    expect(formatDelta(0.7, "handicap_field", "ko")).toEqual({ text: "▲ 0.7", tone: "warning" });
   });
 
   it("보조 줄: 경기 수, 배치 중이면 채운 수/기준", () => {

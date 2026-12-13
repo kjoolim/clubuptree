@@ -44,6 +44,7 @@ describe('UI 기본 컴포넌트', () => {
           <Chip label="필터" selected />
           <Badge label="우리 클럽" variant="brand-soft" />
           <Badge label="공식 규칙과 다르게 적용" variant="warning-soft" />
+          <Badge label="가입 신청 2" variant="accent-soft" />
           <SegmentedControl
             options={[
               { value: 'a', label: '자동' },
@@ -84,6 +85,7 @@ describe('UI 기본 컴포넌트', () => {
       selected: true,
     });
     expect(getByLabelText('우리 클럽')).toBeTruthy();
+    expect(getByLabelText('가입 신청 2')).toBeTruthy();
     expect(getByRole('tab', { name: '자동' }).props.accessibilityState).toMatchObject({
       selected: true,
     });

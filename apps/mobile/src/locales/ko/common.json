@@ -164,6 +164,14 @@
     "switch": {
       "title": "클럽 전환",
       "selectTitle": "클럽 선택",
+      "entryTitle": "어느 클럽으로 갈까요?",
+      "greeting": {
+        "morning": "{{name}}님, 좋은 아침이에요",
+        "afternoon": "{{name}}님, 좋은 오후예요",
+        "evening": "{{name}}님, 좋은 저녁이에요"
+      },
+      "greetingFallback": "회원",
+      "emblem": "{{name}} 엠블럼",
       "pick": "{{name}} 선택",
       "create": "새 클럽 만들기",
       "meta": "{{sport}} · {{role}}",
@@ -171,7 +179,7 @@
       "noNextEvent": "다가오는 일정이 없어요",
       "badgeUnanswered": "미응답 일정 {{count}}",
       "badgeJoin": "가입 신청 {{count}}",
-      "lastUsed": "마지막에 쓴 클럽",
+      "lastUsed": "최근",
       "empty": "아직 가입한 클럽이 없어요",
       "error": "클럽 목록을 불러오지 못했어요",
       "retry": "다시 시도"

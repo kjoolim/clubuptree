@@ -22,11 +22,13 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("../../../lib/auth/AuthContext", () => ({
-  useAuth: () => ({ user: { id: USER } }),
+  useAuth: () => ({ user: { id: USER }, profile: { nickname: "민수" } }),
 }));
 
 jest.mock("../clubSwitchApi", () => ({
   listClubSwitchCards: () => mockList(),
+  defaultEmblemColor: (sport: string) =>
+    sport === "golf" ? "#1f5c45" : sport === "jokgu" ? "#1f5f8b" : "#b4472b",
 }));
 
 jest.mock("../selectActiveClub", () => ({
@@ -100,7 +102,7 @@ describe("클럽 선택/전환 화면 (SCR-005a)", () => {
     expect(screen.getByRole("button", { name: "뒤로" })).toBeTruthy();
     expect(screen.getByText("골프 · 운영자")).toBeTruthy();
     expect(screen.getByText("족구 · 회원")).toBeTruthy();
-    expect(screen.getByText("마지막에 쓴 클럽")).toBeTruthy();
+    expect(screen.getByText("최근")).toBeTruthy();
     expect(screen.getByText("미응답 일정 1")).toBeTruthy();
     expect(screen.getByText("가입 신청 2")).toBeTruthy();
     expect(screen.getByRole("button", { name: "새 클럽 만들기" })).toBeTruthy();
@@ -111,6 +113,7 @@ describe("클럽 선택/전환 화면 (SCR-005a)", () => {
     await renderScreen();
     expect(await screen.findByRole("header", { name: "클럽 선택" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "뒤로" })).toBeNull();
+    expect(screen.getByText("어느 클럽으로 갈까요?")).toBeTruthy();
   });
 
   it("클럽을 고르면 저장하고 홈으로 간다", async () => {

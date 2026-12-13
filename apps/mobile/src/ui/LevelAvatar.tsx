@@ -9,6 +9,8 @@ type Props = {
   progress?: number;
   /** lg: 목업 Ranking 내 순위 카드 */
   size?: 'md' | 'lg';
+  /** onInk: 내 순위 ink 카드 위 (리프레시 T-212) */
+  tone?: 'default' | 'onInk';
   /** 배지 글자. 기본은 레벨 숫자 (목업 Ranking 카드는 "Lv.12") */
   badgeLabel?: string;
   accessibilityLabel?: string;
@@ -20,6 +22,7 @@ export function LevelAvatar({
   level,
   progress = 0.5,
   size: variant = 'md',
+  tone = 'default',
   badgeLabel,
   accessibilityLabel,
 }: Props) {
@@ -27,6 +30,7 @@ export function LevelAvatar({
   const size = variant === 'lg' ? theme.size.avatarMd + theme.space[4] : theme.size.avatarMd;
   const ring = size + theme.space[2];
   const ringWidth = variant === 'lg' ? 3 : 2;
+  const onInk = tone === 'onInk';
 
   return (
     <View
@@ -51,7 +55,7 @@ export function LevelAvatar({
           width: size,
           height: size,
           borderRadius: theme.radius.pill,
-          backgroundColor: theme.colors.brandSoft,
+          backgroundColor: onInk ? theme.colors.brand : theme.colors.brandSoft,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -59,7 +63,7 @@ export function LevelAvatar({
         <Text
           style={{
             ...(variant === 'lg' ? theme.text.bodyStrong : theme.text.caption),
-            color: theme.colors.brandText,
+            color: onInk ? theme.colors.onBrand : theme.colors.brandText,
           }}
         >
           {label}
@@ -73,7 +77,7 @@ export function LevelAvatar({
           borderRadius: theme.radius.pill,
           backgroundColor: theme.colors.accent,
           borderWidth: 1.5,
-          borderColor: theme.colors.bg,
+          borderColor: onInk ? theme.colors.ink : theme.colors.bg,
         }}
       >
         <Text
