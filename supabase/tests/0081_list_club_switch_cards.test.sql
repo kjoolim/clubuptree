@@ -130,6 +130,7 @@ select is(
 );
 
 reset role;
+select set_config('request.jwt.claim.sub', '', true);
 select throws_ok(
   $$select public.list_club_switch_cards()$$,
   'P0001',
