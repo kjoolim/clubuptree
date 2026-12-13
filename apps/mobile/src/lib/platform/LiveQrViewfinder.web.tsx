@@ -126,7 +126,8 @@ export function LiveQrViewfinder({
         autoPlay
         muted
         playsInline
-        aria-label={accessibilityLabel}
+        // 접근성 라벨은 바깥 View에만 — video와 중복되면 Playwright strict mode 위반
+        aria-hidden
         style={{
           width: '100%',
           height: frameHeight,
@@ -135,7 +136,7 @@ export function LiveQrViewfinder({
           display: 'block',
         }}
       />
-      <canvas ref={canvasRef} style={{ display: 'none' }} width={1} height={1} />
+      <canvas ref={canvasRef} aria-hidden style={{ display: 'none' }} width={1} height={1} />
     </View>
   );
 }

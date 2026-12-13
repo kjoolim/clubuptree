@@ -62,6 +62,6 @@ test("뷰파인더가 QR URL을 읽어 출석한다", async ({ page }) => {
   await navigateInApp(page, "/scan");
 
   await expect(page.getByRole("heading", { name: "QR 출석" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByLabel("출석 QR 카메라")).toBeVisible();
+  await expect(page.getByRole("img", { name: "출석 QR 카메라" })).toBeVisible();
   await expect(page.getByText("출석 완료")).toBeVisible({ timeout: 45_000 });
 });

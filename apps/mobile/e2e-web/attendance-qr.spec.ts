@@ -19,7 +19,7 @@ test("홈·일정 상세에서 QR로 출석 → 스캔 화면", async ({ page })
   await expect(page.getByRole("button", { name: "QR로 출석" })).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "QR로 출석" }).click();
   await expect(page.getByRole("heading", { name: "QR 출석" })).toBeVisible();
-  await expect(page.getByLabel("출석 QR 카메라")).toBeVisible();
+  await expect(page.getByRole("img", { name: "출석 QR 카메라" })).toBeVisible();
   await expect(page.getByRole("button", { name: "사진에서 읽기" })).toBeVisible();
   await expect(page.getByLabel("출석 코드")).toBeVisible();
 
