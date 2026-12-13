@@ -5,6 +5,8 @@
 // 미인증 이메일이 다른 계정과 겹치면 id_token 대신 409 EMAIL_LINK_REQUIRED를 준다.
 import { z } from 'https://esm.sh/zod@3.24.1';
 
+import { corsHeaders, corsPreflightResponse, jsonResponse } from '../_shared/cors.ts';
+
 export const KAKAO_AUTH_BASE = 'https://kauth.kakao.com';
 export const KAKAO_API_BASE = 'https://kapi.kakao.com';
 // account_email은 비즈 앱 + '카카오계정(이메일)' 필수 동의가 켜져 있어야 한다(⚠️ 사용자 작업, 03 §5.1).
@@ -75,17 +77,11 @@ export function kakaoEmailVerified(account: z.infer<typeof kakaoUserSchema>['kak
   return Boolean(account?.email && account.is_email_valid === true && account.is_email_verified === true);
 }
 
-export const corsHeaders: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+
+export { corsHeaders };
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+  return jsonResponse(status, body);
 }
 
 function fail(
@@ -146,7 +142,7 @@ export function buildAuthorizeUrl(
 
 export function createHandler(deps: KakaoOidcDeps) {
   return async (req: Request): Promise<Response> => {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+    if (req.method === 'OPTIONS') return corsPreflightResponse();
     if (req.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED');
 
     const config = deps.config();

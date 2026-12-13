@@ -1,5 +1,6 @@
-import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 
+import { gateBrowserPost } from '../_shared/cors.ts';
 import {
   balanceTeams,
   ConstraintConflictError,
@@ -69,4 +70,22 @@ Deno.test('groups-balance: 실제 핸디(배치 중은 평균)로 4인 3조 균�
 Deno.test('groups-balance: 조 수·인원이 맞지 않으면 groupsFit false (VALIDATION_FAILED)', () => {
   assertEquals(groupsFit(13, 3, 4), false);
   assertEquals(groupsFit(40, 10, 4), true);
+});
+
+Deno.test('POST 외 메서드는 METHOD_NOT_ALLOWED, OPTIONS는 CORS 응답', async () => {
+  // handler.ts가 쓰는 gateBrowserPost(supabase-js 타입체크를 피하려 직접 검증)
+  const get = gateBrowserPost(new Request('http://localhost/groups-balance'));
+  assert(get);
+  assertEquals(get.status, 405);
+  assertEquals((await get.json()).error, 'METHOD_NOT_ALLOWED');
+  assertEquals(get.headers.get('Access-Control-Allow-Origin'), '*');
+  assert(get.headers.get('Access-Control-Allow-Headers')?.includes('apikey'));
+
+  const preflight = gateBrowserPost(
+    new Request('http://localhost/groups-balance', { method: 'OPTIONS' }),
+  );
+  assert(preflight);
+  assertEquals(preflight.status, 204);
+  assert(preflight.headers.get('Access-Control-Allow-Headers')?.includes('apikey'));
+  assertEquals(preflight.headers.get('Access-Control-Allow-Origin'), '*');
 });
