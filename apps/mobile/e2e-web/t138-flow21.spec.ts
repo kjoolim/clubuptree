@@ -185,8 +185,11 @@ test('FLOW-21 체크인8·매칭2·코트·수정 권한', async ({ page }) => {
   await signIn(page, demoEmail(1));
   await pickClub(page, clubName);
   await navigateInApp(page, `/session/${sessionId}`);
-  await expect(page.getByRole('heading', { name: /코트/ })).toBeVisible({ timeout: 20000 });
-  await expect(page.getByText('호출 중').first()).toBeVisible({ timeout: 15000 });
+  // 섹션 제목 "코트"는 Text(heading 아님). 호출 중 카드는 accessibilityLabel "{{label}} 코트 · 호출 중"
+  await expect(page.getByRole('button', { name: '체크인' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole('button', { name: /코트 · 호출 중/ })).toHaveCount(2, {
+    timeout: 15000,
+  });
   await page.waitForLoadState('networkidle');
   await captureWithMockup(page, {
     name: 'FLOW-21-board',
