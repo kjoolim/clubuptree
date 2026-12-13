@@ -108,9 +108,10 @@ export function MatchDetailScreen() {
   const wins1 = sets.filter((s) => s.side1 > s.side2).length;
   const wins2 = sets.filter((s) => s.side2 > s.side1).length;
   const playedLabel = match ? formatDateTimeLabel(match.played_at, tz, locale) : '';
+  const tr = (key: string, opts?: Record<string, unknown>) => t(key, opts ?? {});
   const golfLines =
     golfRound != null
-      ? golfScoreLines(golfScores, { me: user?.id, names, par: golfRound.par, t })
+      ? golfScoreLines(golfScores, { me: user?.id, names, par: golfRound.par, t: tr })
       : [];
 
   function parseSet(raw: string): { s1: number; s2: number } | null {
@@ -250,13 +251,13 @@ export function MatchDetailScreen() {
           {golfRound ? (
             <>
               <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>
-                {golfKindLabel(golfRound.round_kind, t)}
+                {golfKindLabel(golfRound.round_kind, tr)}
               </Text>
               <Text
                 accessibilityRole="header"
                 style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}
               >
-                {golfRoundTitle(golfRound, t)}
+                {golfRoundTitle(golfRound, tr)}
               </Text>
             </>
           ) : (
