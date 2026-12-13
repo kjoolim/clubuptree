@@ -30,7 +30,7 @@ const constraintSchema = z.discriminatedUnion('type', [
 const bodySchema = z.object({
   event_id: z.string().uuid(),
   player_ids: z.array(z.string().uuid()).min(2),
-  group_count: z.number().int().min(2).max(MAX_GROUPS).optional(),
+  group_count: z.number().int().min(1).max(MAX_GROUPS).optional(),
   group_size: z.number().int().min(2).max(4).optional().default(4),
   constraints: z.array(constraintSchema).optional().default([]),
   seed: z.number().int().optional(),

@@ -134,7 +134,7 @@ export function GroupsScreen() {
   const [captains, setCaptains] = useState<Record<number, string>>({});
   const [selected, setSelected] = useState<string | null>(null);
   const [groupSize, setGroupSize] = useState(MAX_GROUP_SIZE);
-  const [teamCount, setTeamCount] = useState(MIN_GROUPS);
+  const [teamCount, setTeamCount] = useState(1);
   const [meta, setMeta] = useState<GroupMeta[]>([]);
   const [firstTee, setFirstTee] = useState('');
   const [interval, setIntervalMin] = useState<number>(GOLF_START_DEFAULTS.teeIntervalMin);
@@ -549,13 +549,18 @@ export function GroupsScreen() {
   const sectionTitle = { ...theme.text.label, color: theme.colors.ink };
   const canFinalize = !busy && unassigned.length === 0 && oversized.length === 0 && players.length >= MIN_GROUPS;
   const hint =
-    unassigned.length > 0
-      ? t('groups.hintUnassigned', { count: unassigned.length })
-      : oversized.length > 0
-        ? t('groups.hintOversized', { groups: oversized.map((n) => t('groups.groupLabel', { n })).join(', '), size: groupSize })
-        : spread >= 3
-          ? t('groups.balance.warn', { n: spread })
-          : t('groups.balance.good', { n: spread });
+    players.length === 0
+      ? undefined
+      : unassigned.length > 0
+        ? t('groups.hintUnassigned', { count: unassigned.length })
+        : oversized.length > 0
+          ? t('groups.hintOversized', {
+              groups: oversized.map((n) => t('groups.groupLabel', { n })).join(', '),
+              size: groupSize,
+            })
+          : spread >= 3
+            ? t('groups.balance.warn', { n: spread })
+            : t('groups.balance.good', { n: spread });
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -629,7 +634,7 @@ export function GroupsScreen() {
               label="−"
               variant="secondary"
               accessibilityLabel={t('groups.countLess')}
-              disabled={teamCount <= MIN_GROUPS}
+              disabled={teamCount <= 1}
               onPress={() => applyCount(teamCount - 1)}
             />
             <Text
@@ -642,11 +647,11 @@ export function GroupsScreen() {
               label="+"
               variant="secondary"
               accessibilityLabel={t('groups.countMore')}
-              disabled={teamCount >= Math.min(MAX_GROUPS, players.length)}
+              disabled={teamCount >= Math.min(MAX_GROUPS, Math.max(1, players.length))}
               onPress={() => applyCount(teamCount + 1)}
             />
           </View>
-          {!groupsFit(players.length, teamCount, groupSize) ? (
+          {players.length > 0 && !groupsFit(players.length, teamCount, groupSize) ? (
             <Text style={{ ...theme.text.caption, color: theme.colors.warning }}>
               {t('groups.sizeMismatch')}
             </Text>
