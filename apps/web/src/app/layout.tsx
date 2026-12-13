@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
   applicationName: siteConfig.name,
   // 파일럿 라이트 고정 (06_DESIGN_SYSTEM §5)
-  themeColor: "#f6f8f6",
+  themeColor: "#f7f5f0",
   other: {
     "color-scheme": "light",
   },

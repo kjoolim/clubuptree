@@ -7,6 +7,7 @@
   --color-ink: #16211c;
   --color-ink-muted: #5f675f;
   --color-line: #e6e1d6;
+  --color-line-soft: #efebe2;
   --color-line-strong: #7a8079;
   --color-brand: #1f5c45;
   --color-on-brand: #ffffff;
@@ -31,6 +32,7 @@
   --size-tab-bar: 64px;
   --radius-sm: 8px;
   --radius-md: 14px;
+  --radius-card: 18px;
   --radius-lg: 24px;
   --radius-pill: 999px;
   --text-score-size: 48px;
@@ -51,6 +53,8 @@
   --text-caption-line: 20px;
   --text-tab-label-size: 13px;
   --text-tab-label-line: 16px;
+  --text-section-label-size: 12px;
+  --text-section-label-line: 16px;
   --font-sans: "Pretendard", "Noto Sans KR", system-ui, sans-serif;
   --shadow-card: 0 1px 3px rgba(22, 33, 28, 0.06);
   --shadow-float: 0 24px 48px rgba(22, 33, 28, 0.18);
@@ -65,6 +69,7 @@
   --color-ink: #eef3f0;
   --color-ink-muted: #a3b1a9;
   --color-line: #2c3832;
+  --color-line-soft: #24302a;
   --color-line-strong: #66766d;
   --color-brand: #4cc38a;
   --color-on-brand: #0f1512;

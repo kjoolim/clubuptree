@@ -80,7 +80,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: bundleId,
       adaptiveIcon: {
-        backgroundColor: "#f6f8f6",
+        backgroundColor: "#f7f5f0",
         foregroundImage: "./assets/images/android-icon-foreground.png",
         backgroundImage: "./assets/images/android-icon-background.png",
         monochromeImage: "./assets/images/android-icon-monochrome.png",
@@ -95,8 +95,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       shortName: "클럽업트리",
       description:
         "단톡방 대신 기록이 쌓이는 동호회. 골프·족구 일정, 조편성, 경기 기록, 랭킹, 회비를 한곳에서.",
-      themeColor: "#f6f8f6",
-      backgroundColor: "#f6f8f6",
+      themeColor: "#f7f5f0",
+      backgroundColor: "#f7f5f0",
     },
     plugins: [
       "expo-router",
@@ -107,7 +107,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         {
           image: "./assets/images/splash-icon.png",
           resizeMode: "contain",
-          backgroundColor: "#f6f8f6",
+          backgroundColor: "#f7f5f0",
         },
       ],
       [
