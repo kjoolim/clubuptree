@@ -36,9 +36,9 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
 
   await context.setOffline(false);
   await page.waitForFunction(() => navigator.onLine === true);
-  // 연결 후 flush·다시 불러오기로 대기 안내가 사라진다.
-  // 성공 토스트는 잠깐만 보이므로, 동기화 판정은 대기 문구 소멸 + 불참 선택 유지로 한다.
+  // 연결 후 flush·다시 불러오기로 대기 안내가 사라진다
   await expect(page.getByText("연결되면 응답을 보낼게요")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText("불참으로 응답했어요")).toBeVisible({ timeout: 15_000 });
   await expect(notGoing).toHaveAttribute("aria-pressed", "true");
 
   await page.getByRole("link", { name: "화요 스크린 라운드 일정 보기" }).click();
