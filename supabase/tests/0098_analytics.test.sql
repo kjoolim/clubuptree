@@ -1,7 +1,7 @@
 -- T-091: analytics_events P6 · 주간 KPI 집계 · 운영진 전용 조회 (PRD §9)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
