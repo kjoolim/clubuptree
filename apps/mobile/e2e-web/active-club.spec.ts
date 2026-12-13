@@ -36,7 +36,8 @@ test("새로고침하면 클럽 선택으로 오고, 마지막 클럽 표시 뒤
   await page.reload();
   // 새로고침은 JS 세션이 새로 열려 ClubEntryGate가 선택 화면으로 보낸다 (SCR-005a)
   await page.waitForURL("**/club/switch**", { timeout: 30_000 });
-  await expect(page.getByText("마지막에 쓴 클럽")).toBeVisible({ timeout: 15_000 });
+  // 리프레시 T-212: 마지막 클럽 배지 문구는 "최근"
+  await expect(page.getByText("최근")).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole("button", { name: new RegExp(JOKGU_CLUB) }).first().click();
   await page.waitForURL("**/home");

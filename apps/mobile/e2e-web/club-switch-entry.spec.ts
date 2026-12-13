@@ -26,7 +26,7 @@ test("클럽 2개면 시작 시 선택 화면이 나오고 고르면 홈으로 �
   await captureWithMockup(page, {
     name: "SCR-005a",
     title: "SCR-005a 클럽 선택 (시작 분기)",
-    mockup: "ClubMenu",
+    mockup: "ClubSelect",
   });
 
   await page.getByRole("button", { name: new RegExp(JOKGU_CLUB) }).first().click();

@@ -7,15 +7,17 @@ import { fontFamily } from "./tokens";
 export type RankListRow = {
   key: string;
   rank?: string;
-  /** 1위만 강조색 (IMPLEMENTATION_GUIDE §5.4) */
+  /** 1위만 강조색 (IMPLEMENTATION_GUIDE §5.4 · refresh) */
   highlight?: boolean;
+  /** 내 행 — brandSoft 면 (리프레시 T-212) */
+  mine?: boolean;
   /** 이름 첫 글자 동그라미. 없으면 그리지 않는다 */
   initial?: string;
   name: string;
   meta?: string;
   value?: string;
-  /** 점수 아래 변동 (목업 Ranking "▲ 8.1"). success는 좋아진 쪽, muted는 그 밖(빨강 금지) */
-  change?: { text: string; tone: "success" | "muted" };
+  /** 점수 아래 변동. success=좋아짐, warning=나빠짐, muted=변동 없음 */
+  change?: { text: string; tone: "success" | "warning" | "muted" };
   accessibilityLabel: string;
   /** 있으면 줄 전체가 버튼 */
   onPress?: () => void;
@@ -50,7 +52,7 @@ export function RankList({ rows, accessibilityLabel, header, embedded = false }:
               borderWidth: 1,
               borderColor: theme.colors.line,
               paddingHorizontal: theme.space[4],
-              paddingTop: header ? theme.space[4] : 0,
+              paddingTop: header ? theme.space[4] : theme.space[1],
               paddingBottom: theme.space[1],
             }
       }
@@ -58,14 +60,25 @@ export function RankList({ rows, accessibilityLabel, header, embedded = false }:
       {header ? <View style={{ marginBottom: theme.space[1] }}>{header}</View> : null}
       {rows.map((row, i) => {
         const style = {
-          flexDirection: "row",
-          alignItems: "center",
+          flexDirection: "row" as const,
+          alignItems: "center" as const,
           gap: theme.space[3],
           minHeight: theme.size.touchMin + theme.space[3],
           paddingVertical: theme.space[2],
-          borderTopWidth: i === 0 ? 0 : 1,
+          paddingHorizontal: theme.space[2],
+          marginHorizontal: -theme.space[2],
+          borderRadius: theme.radius.md - 2,
+          backgroundColor: row.mine ? theme.colors.brandSoft : "transparent",
+          // 내 행은 brandSoft 면이라 구분선을 생략 (refresh Ranking)
+          borderTopWidth: i === 0 || row.mine || rows[i - 1]?.mine ? 0 : 1,
           borderTopColor: theme.colors.lineSoft,
-        } as const;
+        };
+        const changeColor =
+          row.change?.tone === "success"
+            ? theme.colors.success
+            : row.change?.tone === "warning"
+              ? theme.colors.warning
+              : theme.colors.lineStrong;
         const body = (
           <>
             {hasRank ? (
@@ -76,8 +89,8 @@ export function RankList({ rows, accessibilityLabel, header, embedded = false }:
                   width: theme.space[6] + theme.space[1],
                   textAlign: "center",
                   fontVariant: ["tabular-nums"],
-                  // 리프레시: 1위만 브라스(accent)
-                  color: row.highlight ? theme.colors.accent : theme.colors.ink,
+                  // 리프레시: 1위만 브라스(accent), 나머지는 inkMuted
+                  color: row.highlight ? theme.colors.accent : theme.colors.inkMuted,
                 }}
               >
                 {row.rank ?? "–"}
@@ -133,11 +146,9 @@ export function RankList({ rows, accessibilityLabel, header, embedded = false }:
                   <Text
                     style={{
                       ...theme.text.caption,
+                      fontFamily: fontFamily.semibold,
                       fontVariant: ["tabular-nums"],
-                      color:
-                        row.change.tone === "success"
-                          ? theme.colors.success
-                          : theme.colors.inkMuted,
+                      color: changeColor,
                     }}
                   >
                     {row.change.text}

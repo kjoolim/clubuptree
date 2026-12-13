@@ -8,9 +8,10 @@ import { Banner } from "../../../ui/Banner";
 import { EmptyState } from "../../../ui/EmptyState";
 import { LevelAvatar } from "../../../ui/LevelAvatar";
 import { RankList } from "../../../ui/RankList";
+import { SectionLabel } from "../../../ui/SectionLabel";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { useTheme } from "../../../ui/theme";
-import { fontFamily } from "../../../ui/tokens";
+import { fontFamily, tabularNums } from "../../../ui/tokens";
 import { useClubStore } from "../../club/clubStore";
 import {
   getLeaderboard,
@@ -166,6 +167,13 @@ export function RankScreen() {
         ]
           .filter(Boolean)
           .join(" · ");
+    // 리프레시 T-212: 내 순위는 ink 면 + 아이보리 글자 + 브라스 링 (랭킹만)
+    const detailColor =
+      !mine.provisional && delta.tone === "success"
+        ? theme.colors.success
+        : !mine.provisional && delta.tone === "warning"
+          ? theme.colors.warning
+          : theme.colors.lineStrong;
     return (
       <Pressable
         accessibilityRole="button"
@@ -175,27 +183,28 @@ export function RankScreen() {
           flexDirection: "row",
           alignItems: "center",
           gap: theme.space[4],
-          padding: theme.space[4],
-          backgroundColor: theme.colors.surface,
-          borderRadius: theme.radius.md,
-          ...theme.shadow.card,
+          padding: theme.space[4] + 2,
+          backgroundColor: theme.colors.ink,
+          borderRadius: theme.radius.lg - 4,
         }}
       >
         <LevelAvatar
           size="lg"
+          tone="onInk"
           label={initial}
           level={club?.level ?? 1}
           badgeLabel={t("rank.levelBadge", { level: club?.level ?? 1 })}
         />
         <View style={{ flex: 1, gap: theme.space[1] }}>
-          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+          <Text style={{ ...theme.text.caption, color: theme.colors.lineStrong }}>
             {t("rank.my")}
           </Text>
           <Text
             style={{
               ...(mine.provisional ? theme.text.bodyStrong : theme.text.title),
-              fontVariant: ["tabular-nums"],
-              color: mine.provisional ? theme.colors.ink : theme.colors.brandText,
+              fontFamily: fontFamily.bold,
+              ...tabularNums,
+              color: theme.colors.bg,
             }}
           >
             {headline}
@@ -204,10 +213,7 @@ export function RankScreen() {
             style={{
               ...theme.text.caption,
               fontFamily: fontFamily.semibold,
-              color:
-                !mine.provisional && delta.tone === "success"
-                  ? theme.colors.success
-                  : theme.colors.inkMuted,
+              color: detailColor,
             }}
           >
             {detail}
@@ -226,7 +232,18 @@ export function RankScreen() {
           paddingBottom: theme.space[8],
         }}
       >
-        <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+        {activeSeason ? (
+          <SectionLabel tone="strong">{activeSeason.name}</SectionLabel>
+        ) : null}
+        <Text
+          accessibilityRole="header"
+          style={{
+            ...theme.text.title,
+            fontFamily: fontFamily.bold,
+            color: theme.colors.ink,
+            marginTop: activeSeason ? -theme.space[1] : 0,
+          }}
+        >
           {t("rank.title", {
             sport: isGolf
               ? t("rank.sport.golf")
@@ -255,8 +272,8 @@ export function RankScreen() {
               setHandicapKind(v as "screen" | "field");
             }}
             options={[
-              { value: "screen", label: t("rank.handicapKind.screen") },
               { value: "field", label: t("rank.handicapKind.field") },
+              { value: "screen", label: t("rank.handicapKind.screen") },
             ]}
           />
         ) : null}
@@ -276,6 +293,7 @@ export function RankScreen() {
                 key: r.user.id,
                 rank,
                 highlight: rank === "1",
+                mine: isMe,
                 initial: (r.user.nickname ?? "?").slice(0, 1),
                 name,
                 meta,

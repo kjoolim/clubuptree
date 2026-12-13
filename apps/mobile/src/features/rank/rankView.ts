@@ -1,11 +1,11 @@
-// SCR-301 랭킹 표시 규칙 (목업 Ranking, IMPLEMENTATION_GUIDE §5.4):
-// 점수는 천 단위 구분, 변동 ▲는 좋아진 쪽이면 success·아니면 inkMuted(빨강 금지), 0이면 "–".
+// SCR-301 랭킹 표시 규칙 (목업 Ranking, IMPLEMENTATION_GUIDE §5.4 · refresh T-212):
+// 점수는 천 단위 구분, 변동 ▲▼는 좋아진 쪽 success·나빠진 쪽 warning, 0이면 "–".
 
 import type { LeaderboardMetric, LeaderboardRow } from "./api";
 
 type Translate = (key: string, opts?: Record<string, unknown>) => string;
 
-export type DeltaTone = "success" | "muted";
+export type DeltaTone = "success" | "warning" | "muted";
 
 /** 족구 Elo·배드민턴 bm_doubles — 높을수록 좋음, 잠정 10경기 (04 §5 / FR-I12) */
 export function isEloLike(metric: LeaderboardMetric) {
@@ -38,7 +38,10 @@ export function formatDelta(
     maximumFractionDigits: 1,
   }).format(Math.abs(rounded));
   const better = isEloLike(metric) ? rounded > 0 : rounded < 0;
-  return { text: `${rounded > 0 ? "▲" : "▼"} ${abs}`, tone: better ? "success" : "muted" };
+  return {
+    text: `${rounded > 0 ? "▲" : "▼"} ${abs}`,
+    tone: better ? "success" : "warning",
+  };
 }
 
 export function provisionalLine(row: LeaderboardRow, metric: LeaderboardMetric, t: Translate) {
