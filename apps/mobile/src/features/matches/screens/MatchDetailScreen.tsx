@@ -4,27 +4,35 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
+import { deviceTimeZone, formatDateTimeLabel } from '../../../lib/datetime';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
+import { listClubMembers } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
 import {
   confirmMatch,
   disputeMatch,
   editConfirmedMatch,
+  getGolfRound,
   getMatch,
   getOpenDispute,
+  listGolfScores,
   listJokguSets,
   listMatchParticipants,
   voidMatch,
+  type GolfRoundRow,
+  type GolfScoreRow,
   type JokguSet,
   type MatchParticipant,
   type MatchRow,
 } from '../api';
+import { golfKindLabel, golfRoundTitle, golfScoreLines } from '../matchDetailView';
 
 export function MatchDetailScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -32,6 +40,9 @@ export function MatchDetailScreen() {
   const [match, setMatch] = useState<MatchRow | null>(null);
   const [parts, setParts] = useState<MatchParticipant[]>([]);
   const [sets, setSets] = useState<JokguSet[]>([]);
+  const [golfRound, setGolfRound] = useState<GolfRoundRow | null>(null);
+  const [golfScores, setGolfScores] = useState<GolfScoreRow[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
   const [reason, setReason] = useState('');
   const [showDispute, setShowDispute] = useState(false);
   const [mode, setMode] = useState<'none' | 'edit' | 'void'>('none');
@@ -43,19 +54,29 @@ export function MatchDetailScreen() {
 
   const club = clubs.find((c) => c.id === match?.club_id);
   const isAdmin = club?.role === 'owner' || club?.role === 'admin';
+  const isGolf = match?.sport === 'golf';
+  const locale = i18n.language ?? 'ko';
+  const tz = deviceTimeZone();
 
   const reload = useCallback(async () => {
     if (!id) return;
-    const [m, p, s, d] = await Promise.all([
-      getMatch(id),
+    const m = await getMatch(id);
+    const golf = m.sport === 'golf';
+    const [p, s, d, round, scores, members] = await Promise.all([
       listMatchParticipants(id),
-      listJokguSets(id),
+      golf ? Promise.resolve([] as JokguSet[]) : listJokguSets(id),
       getOpenDispute(id),
+      golf ? getGolfRound(id) : Promise.resolve(null),
+      golf ? listGolfScores(id) : Promise.resolve([] as GolfScoreRow[]),
+      listClubMembers(m.club_id),
     ]);
     setMatch(m);
     setParts(p);
     setSets(s);
     setOpenDisputeId(d?.id ?? null);
+    setGolfRound(round);
+    setGolfScores(scores);
+    setNames(Object.fromEntries(members.map((x) => [x.user_id, x.name])));
     const first = s[0];
     const second = s[1];
     if (first && second) {
@@ -86,6 +107,11 @@ export function MatchDetailScreen() {
   const side2 = parts.filter((p) => p.side === 2);
   const wins1 = sets.filter((s) => s.side1 > s.side2).length;
   const wins2 = sets.filter((s) => s.side2 > s.side1).length;
+  const playedLabel = match ? formatDateTimeLabel(match.played_at, tz, locale) : '';
+  const golfLines =
+    golfRound != null
+      ? golfScoreLines(golfScores, { me: user?.id, names, par: golfRound.par, t })
+      : [];
 
   function parseSet(raw: string): { s1: number; s2: number } | null {
     const m = raw.trim().match(/^(\d+)\s*[-:]\s*(\d+)$/);
@@ -160,159 +186,218 @@ export function MatchDetailScreen() {
     }
   }
 
+  const statusLabel =
+    match?.status === 'pending'
+      ? t('record.waitingNoAuto')
+      : match?.status === 'confirmed'
+        ? t('record.confirmed')
+        : match?.status === 'disputed'
+          ? t('record.disputed')
+          : match?.status === 'void'
+            ? t('match.dispute.voided')
+            : (match?.status ?? '');
+
+  const footer =
+    canConfirm && !showDispute && mode === 'none' ? (
+      <BottomActionBar
+        actions={[
+          { label: t('record.confirm'), onPress: () => void onConfirm(), variant: 'primary' },
+          { label: t('record.dispute'), onPress: () => setShowDispute(true), variant: 'danger-text' },
+        ]}
+      />
+    ) : isAdmin && match?.status === 'confirmed' && mode === 'none' && !showDispute && !isGolf ? (
+      <BottomActionBar
+        actions={[
+          { label: t('match.detail.edit'), onPress: () => setMode('edit'), variant: 'secondary' },
+          { label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' },
+        ]}
+      />
+    ) : isAdmin && match?.status === 'confirmed' && mode === 'none' && !showDispute && isGolf ? (
+      <BottomActionBar
+        actions={[{ label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' }]}
+      />
+    ) : null;
+
   if (!match) {
     return (
-      <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.space[4] }}>
+      <ScrollScreen title={t('match.detail.title')} backLabel={t('match.detail.back')} fallbackHref="/record">
         {error ? <Banner tone="danger" message={t('match.detail.error')} /> : null}
-      </View>
+      </ScrollScreen>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <View style={{ flex: 1, padding: theme.space[4], gap: theme.space[3] }}>
-        <Text
-          accessibilityRole="header"
-          style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}
-        >
-          {t('match.detail.title')}
-        </Text>
-        {error ? <Banner tone="danger" message={t('match.detail.error')} /> : null}
-        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-          {new Date(match.played_at).toLocaleString()}
-        </Text>
-        <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
-          {t('match.detail.score', { a: wins1, b: wins2 })}
-        </Text>
-        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-          {t('match.detail.side', { n: 1, count: side1.length })} ·{' '}
-          {t('match.detail.side', { n: 2, count: side2.length })}
-        </Text>
-        <View style={{ gap: theme.space[1] }}>
-          {sets.map((s) => (
-            <Text key={s.set_no} style={{ fontFamily: fontFamily.regular, color: theme.colors.ink }}>
-              {t('match.detail.setRow', { n: s.set_no, s1: s.side1, s2: s.side2 })}
+    <ScrollScreen
+      title={t('match.detail.title')}
+      backLabel={t('match.detail.back')}
+      fallbackHref="/record"
+      footer={
+        <>
+          {footer}
+          {busy ? (
+            <Text style={{ textAlign: 'center', color: theme.colors.inkMuted, padding: theme.space[2] }}>
+              …
             </Text>
-          ))}
+          ) : null}
+        </>
+      }
+    >
+      {error ? <Banner tone="danger" message={t('match.detail.error')} /> : null}
+      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{playedLabel}</Text>
+
+      {isGolf ? (
+        <View style={{ gap: theme.space[2] }}>
+          {golfRound ? (
+            <>
+              <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>
+                {golfKindLabel(golfRound.round_kind, t)}
+              </Text>
+              <Text
+                accessibilityRole="header"
+                style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}
+              >
+                {golfRoundTitle(golfRound, t)}
+              </Text>
+            </>
+          ) : (
+            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+              {t('record.golfRow')}
+            </Text>
+          )}
+          <View style={{ gap: theme.space[1] }}>
+            {golfLines.map((line) => (
+              <Text
+                key={line.userId}
+                accessibilityLabel={t('match.detail.golfScoreLabel', {
+                  name: line.name,
+                  gross: line.gross,
+                  vsPar: line.vsPar,
+                })}
+                style={{ fontFamily: fontFamily.regular, color: theme.colors.ink }}
+              >
+                {t('match.detail.golfScore', {
+                  name: line.name,
+                  gross: line.gross,
+                  vsPar: line.vsPar,
+                })}
+              </Text>
+            ))}
+          </View>
         </View>
-        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-          {match.status === 'pending'
-            ? t('record.waitingNoAuto')
-            : match.status === 'confirmed'
-              ? t('record.confirmed')
-              : match.status === 'disputed'
-                ? t('record.disputed')
-                : match.status === 'void'
-                  ? t('match.dispute.voided')
-                  : match.status}
-        </Text>
-        {match.status === 'disputed' && openDisputeId ? (
-          <Pressable onPress={() => router.push(`/match/${id}/dispute` as Href)}>
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
-              {t('match.detail.openDispute')}
-            </Text>
-          </Pressable>
-        ) : null}
-        {showDispute || mode !== 'none' ? (
-          <View style={{ gap: theme.space[2] }}>
-            {mode === 'edit' ? (
-              <>
-                <TextInput
-                  accessibilityLabel={t('match.detail.set1')}
-                  value={set1}
-                  onChangeText={setSet1}
-                  placeholder={t('match.detail.set1')}
-                  placeholderTextColor={theme.colors.inkMuted}
-                  style={{
-                    minHeight: theme.size.touchMin,
-                    borderWidth: 1,
-                    borderColor: theme.colors.lineStrong,
-                    borderRadius: theme.radius.sm,
-                    paddingHorizontal: theme.space[3],
-                    fontFamily: fontFamily.regular,
-                    color: theme.colors.ink,
-                  }}
-                />
-                <TextInput
-                  accessibilityLabel={t('match.detail.set2')}
-                  value={set2}
-                  onChangeText={setSet2}
-                  placeholder={t('match.detail.set2')}
-                  placeholderTextColor={theme.colors.inkMuted}
-                  style={{
-                    minHeight: theme.size.touchMin,
-                    borderWidth: 1,
-                    borderColor: theme.colors.lineStrong,
-                    borderRadius: theme.radius.sm,
-                    paddingHorizontal: theme.space[3],
-                    fontFamily: fontFamily.regular,
-                    color: theme.colors.ink,
-                  }}
-                />
-              </>
-            ) : null}
-            <TextInput
-              accessibilityLabel={
-                mode === 'void' ? t('match.detail.voidReason') : mode === 'edit' ? t('match.detail.editReason') : t('match.detail.reason')
-              }
-              value={reason}
-              onChangeText={setReason}
-              placeholder={
-                mode === 'void' ? t('match.detail.voidReason') : mode === 'edit' ? t('match.detail.editReason') : t('match.detail.reason')
-              }
-              placeholderTextColor={theme.colors.inkMuted}
-              style={{
-                minHeight: theme.size.touchMin,
-                borderWidth: 1,
-                borderColor: theme.colors.lineStrong,
-                borderRadius: theme.radius.sm,
-                paddingHorizontal: theme.space[3],
-                fontFamily: fontFamily.regular,
-                color: theme.colors.ink,
-              }}
-            />
-            <BottomActionBar
-              actions={
-                mode === 'edit'
+      ) : (
+        <View style={{ gap: theme.space[2] }}>
+          <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+            {t('match.detail.score', { a: wins1, b: wins2 })}
+          </Text>
+          <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+            {t('match.detail.side', { n: 1, count: side1.length })} ·{' '}
+            {t('match.detail.side', { n: 2, count: side2.length })}
+          </Text>
+          <View style={{ gap: theme.space[1] }}>
+            {sets.map((s) => (
+              <Text key={s.set_no} style={{ fontFamily: fontFamily.regular, color: theme.colors.ink }}>
+                {t('match.detail.setRow', { n: s.set_no, s1: s.side1, s2: s.side2 })}
+              </Text>
+            ))}
+          </View>
+        </View>
+      )}
+
+      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{statusLabel}</Text>
+      {match.status === 'disputed' && openDisputeId ? (
+        <Pressable onPress={() => router.push(`/match/${id}/dispute` as Href)}>
+          <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
+            {t('match.detail.openDispute')}
+          </Text>
+        </Pressable>
+      ) : null}
+
+      {showDispute || mode !== 'none' ? (
+        <View style={{ gap: theme.space[2] }}>
+          {mode === 'edit' ? (
+            <>
+              <TextInput
+                accessibilityLabel={t('match.detail.set1')}
+                value={set1}
+                onChangeText={setSet1}
+                placeholder={t('match.detail.set1')}
+                placeholderTextColor={theme.colors.inkMuted}
+                style={{
+                  minHeight: theme.size.touchMin,
+                  borderWidth: 1,
+                  borderColor: theme.colors.lineStrong,
+                  borderRadius: theme.radius.sm,
+                  paddingHorizontal: theme.space[3],
+                  fontFamily: fontFamily.regular,
+                  color: theme.colors.ink,
+                }}
+              />
+              <TextInput
+                accessibilityLabel={t('match.detail.set2')}
+                value={set2}
+                onChangeText={setSet2}
+                placeholder={t('match.detail.set2')}
+                placeholderTextColor={theme.colors.inkMuted}
+                style={{
+                  minHeight: theme.size.touchMin,
+                  borderWidth: 1,
+                  borderColor: theme.colors.lineStrong,
+                  borderRadius: theme.radius.sm,
+                  paddingHorizontal: theme.space[3],
+                  fontFamily: fontFamily.regular,
+                  color: theme.colors.ink,
+                }}
+              />
+            </>
+          ) : null}
+          <TextInput
+            accessibilityLabel={
+              mode === 'void'
+                ? t('match.detail.voidReason')
+                : mode === 'edit'
+                  ? t('match.detail.editReason')
+                  : t('match.detail.reason')
+            }
+            value={reason}
+            onChangeText={setReason}
+            placeholder={
+              mode === 'void'
+                ? t('match.detail.voidReason')
+                : mode === 'edit'
+                  ? t('match.detail.editReason')
+                  : t('match.detail.reason')
+            }
+            placeholderTextColor={theme.colors.inkMuted}
+            style={{
+              minHeight: theme.size.touchMin,
+              borderWidth: 1,
+              borderColor: theme.colors.lineStrong,
+              borderRadius: theme.radius.sm,
+              paddingHorizontal: theme.space[3],
+              fontFamily: fontFamily.regular,
+              color: theme.colors.ink,
+            }}
+          />
+          <BottomActionBar
+            actions={
+              mode === 'edit'
+                ? [
+                    { label: t('match.detail.saveEdit'), onPress: () => void onSaveEdit(), variant: 'primary' },
+                    { label: t('match.detail.cancel'), onPress: () => setMode('none'), variant: 'secondary' },
+                  ]
+                : mode === 'void'
                   ? [
-                      { label: t('match.detail.saveEdit'), onPress: () => void onSaveEdit(), variant: 'primary' },
+                      { label: t('match.detail.confirmVoid'), onPress: () => void onVoid(), variant: 'primary' },
                       { label: t('match.detail.cancel'), onPress: () => setMode('none'), variant: 'secondary' },
                     ]
-                  : mode === 'void'
-                    ? [
-                        { label: t('match.detail.confirmVoid'), onPress: () => void onVoid(), variant: 'primary' },
-                        { label: t('match.detail.cancel'), onPress: () => setMode('none'), variant: 'secondary' },
-                      ]
-                    : [
-                        { label: t('match.detail.submitDispute'), onPress: () => void onDispute(), variant: 'primary' },
-                        { label: t('match.detail.cancel'), onPress: () => setShowDispute(false), variant: 'secondary' },
-                      ]
-              }
-            />
-          </View>
-        ) : null}
-      </View>
-      {canConfirm && !showDispute && mode === 'none' ? (
-        <BottomActionBar
-          actions={[
-            { label: t('record.confirm'), onPress: () => void onConfirm(), variant: 'primary' },
-            { label: t('record.dispute'), onPress: () => setShowDispute(true), variant: 'danger-text' },
-          ]}
-        />
+                  : [
+                      { label: t('match.detail.submitDispute'), onPress: () => void onDispute(), variant: 'primary' },
+                      { label: t('match.detail.cancel'), onPress: () => setShowDispute(false), variant: 'secondary' },
+                    ]
+            }
+          />
+        </View>
       ) : null}
-      {isAdmin && match.status === 'confirmed' && mode === 'none' && !showDispute ? (
-        <BottomActionBar
-          actions={[
-            { label: t('match.detail.edit'), onPress: () => setMode('edit'), variant: 'secondary' },
-            { label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' },
-          ]}
-        />
-      ) : null}
-      {busy ? (
-        <Text style={{ textAlign: 'center', color: theme.colors.inkMuted, padding: theme.space[2] }}>
-          …
-        </Text>
-      ) : null}
-    </View>
+    </ScrollScreen>
   );
 }
