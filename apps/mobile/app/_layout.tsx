@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
+import { AccountDeletionGate } from '../src/features/account/AccountDeletionGate';
 import { AccountLinkGate } from '../src/features/account/AccountLinkGate';
 import { ActiveClubBootstrap } from '../src/features/club/ActiveClubBootstrap';
 import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
@@ -68,6 +69,7 @@ function RootNavigator() {
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <KakaoInAppBanner />
       <AccountLinkGate />
+      <AccountDeletionGate />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -81,6 +83,8 @@ function RootNavigator() {
         <Stack.Screen name="account-link" />
         <Stack.Screen name="setup-profile" />
         <Stack.Screen name="start" />
+        <Stack.Screen name="settings/account/index" />
+        <Stack.Screen name="settings/account/cancel" />
         <Stack.Screen name="club/new" />
         <Stack.Screen name="club/invites" />
         <Stack.Screen name="club/switch" />

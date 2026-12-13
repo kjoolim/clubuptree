@@ -482,11 +482,15 @@
   // verify would 401 before the handler. roster-add keeps default verify_jwt.
   // kakao-oidc runs before sign-in (no user JWT); it only builds the Kakao authorize URL
   // and swaps a one-time code for an id_token.
+  // account-delete-worker is cron-only with ACCOUNT_DELETE_WORKER_SECRET (T-090).
   "functions": {
     "push-dispatch": {
       "verify_jwt": false
     },
     "kakao-oidc": {
+      "verify_jwt": false
+    },
+    "account-delete-worker": {
       "verify_jwt": false
     }
   },

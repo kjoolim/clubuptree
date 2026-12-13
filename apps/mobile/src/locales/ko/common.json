@@ -1678,7 +1678,30 @@
       "delete": "계정 삭제",
       "deleteSoonTitle": "계정 삭제",
       "deleteSoonBody": "계정 삭제는 준비 중이에요. 급하면 클럽 운영진에게 알려 주세요",
-      "close": "닫기"
+      "close": "닫기",
+      "export": "내 데이터 내려받기",
+      "exportHint": "프로필·클럽·경기·출석·회비·시상 기록을 JSON으로 받아요. 사진은 들어가지 않아요.",
+      "exportDone": "파일을 준비했어요",
+      "exportOpen": "내려받기",
+      "exportRateLimited": "오늘은 이미 세 번 받았어요. 내일 다시 해 주세요",
+      "exportError": "내려받지 못했어요. 다시 시도해 주세요",
+      "deleteTitle": "계정을 삭제할까요?",
+      "deleteBody": "지금 바로 로그아웃되고, 다른 사람에게는 '탈퇴한 회원'으로 보여요. 7일 안에 다시 로그인하면 취소할 수 있어요.",
+      "deleteConfirm": "계정 삭제",
+      "deleteReasonLabel": "이유 (선택)",
+      "deleteOwnerBlocked": "운영을 맡은 클럽이 있어요. 먼저 운영을 다른 회원에게 넘겨 주세요.",
+      "deleteSoloTitle": "혼자인 클럽도 함께 지울까요?",
+      "deleteSoloBody": "회원이 한 명뿐인 클럽은 기록과 함께 삭제돼요.",
+      "deleteSoloConfirm": "클럽도 지우고 삭제",
+      "deletePendingBanner": "계정 삭제가 예약되어 있어요",
+      "deleteError": "삭제 요청을 보내지 못했어요. 다시 시도해 주세요",
+      "cancelTitle": "계정 삭제를 취소할까요?",
+      "cancelBody": "7일 유예가 끝나기 전에 취소하면 닉네임과 클럽 멤버십이 돌아와요.",
+      "cancelConfirm": "삭제 취소",
+      "cancelScheduled": "삭제 예정일",
+      "cancelDone": "삭제를 취소했어요",
+      "cancelError": "취소하지 못했어요. 다시 시도해 주세요",
+      "screenTitle": "계정"
     },
     "footer": {
       "version": "클럽업트리 v{{version}} ({{env}})",
@@ -1973,6 +1996,14 @@
       "hint": "직접 추가한 골프장은 운영팀이 확인하기 전까지 '확인 전'으로 보여요.",
       "submit": "추가하기",
       "findExisting": "검색에서 찾기"
+    }
+  },
+  "member": {
+    "withdrawn": "탈퇴한 회원"
+  },
+  "account": {
+    "export": {
+      "rateLimited": "오늘은 이미 세 번 받았어요. 내일 다시 해 주세요"
     }
   }
 }

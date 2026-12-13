@@ -67,7 +67,7 @@ begin new.updated_at = now(); return new; end $$;
 
 ```sql
 create table profiles (
-  id            uuid primary key references auth.users on delete cascade,
+  id            uuid primary key,                     -- 가입 시 auth.users.id와 같음. T-090 이후 auth FK 없음(tombstone)
   nickname      text not null check (char_length(nickname) between 1 and 20),
   avatar_path   text,
   locale        text not null default 'ko',          -- 'ko' | 'en'
@@ -76,11 +76,27 @@ create table profiles (
   is_placeholder boolean not null default false,      -- 명부 회원(FR-A21): 로그인 수단 없는 자리 계정. 서버(service role)가 auth 사용자를 만들어 연결
   placeholder_club_id uuid,                           -- 명부 회원을 만든 클럽
   merged_into   uuid references profiles,             -- 계정 연결(병합) 후 실제 계정 id
-  deleted_at    timestamptz,                          -- 탈퇴 시 익명화
+  deleted_at    timestamptz,                          -- 계정 삭제 완료 시 (T-090). 표시는 "탈퇴한 회원"
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
 -- 이메일은 profiles에 복사하지 않는다. 본인만 auth.users·세션에서 읽는다(FR-A34, 03 §5.1a).
+-- 계정 삭제(T-090): profiles 행은 경기·출석 FK를 위해 남기고, auth.users는 워커가 삭제한다.
+-- profiles.id → auth.users FK는 0077에서 제거(tombstone 프로필).
+
+-- 계정 삭제 요청·7일 유예 (NFR-04, FR-A00 ⑤). 쓰기는 RPC만, RLS는 본인 SELECT.
+create table account_deletions (
+  user_id       uuid primary key references profiles,
+  requested_at  timestamptz not null,
+  scheduled_at  timestamptz not null,                 -- requested_at + 7일
+  cancelled_at  timestamptz,
+  completed_at  timestamptz,
+  reason        text,
+  snapshot      jsonb not null default '{}',          -- 취소 복원용(닉네임·멤버십)
+  delete_solo_clubs boolean not null default false,
+  last_error    text,
+  attempt_count int not null default 0
+);
 
 -- 카카오가 알려 준 이메일 인증 여부 (T-010d, FR-A34). GoTrue가 카카오 이메일을 항상 인증됨으로 저장해서 따로 둔다.
 -- service role(`kakao-oidc`)만 쓰고 읽는다. 클라이언트 grant 없음, `account_status()`로만 결과가 보인다.

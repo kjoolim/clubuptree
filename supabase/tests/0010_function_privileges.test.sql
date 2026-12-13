@@ -117,7 +117,13 @@ insert into allow_list(sig) values
   ('add_golf_courses(p_venue_id uuid, p_courses jsonb)'),
   ('add_golf_venue(p_venue jsonb)'),
   ('suggest_golf_course_change(p_venue_id uuid, p_kind text, p_payload jsonb)'),
-  ('is_club_sport_locked(p_club_id uuid)');
+  ('is_club_sport_locked(p_club_id uuid)'),
+  ('app_now()'),
+  ('withdrawn_member_label()'),
+  ('request_account_deletion(p_reason text, p_delete_solo_clubs boolean)'),
+  ('cancel_account_deletion()'),
+  ('get_account_deletion_status()'),
+  ('build_account_export(p_user uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

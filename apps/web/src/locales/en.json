@@ -216,7 +216,7 @@
     "s2Title": "2. Why we use it",
     "s2Body": "Identify members, run club ops and alerts, and support users. Email is only for account identity, duplicate prevention, and recovery—and only you can see it. Admins and other members cannot.",
     "s3Title": "3. Retention and deletion",
-    "s3Body": "After an account deletion request is processed, personal data is deleted or de-identified. Match history may remain anonymized in club stats. Legal retention periods still apply.",
+    "s3Body": "When you request deletion, you are signed out immediately and others see you as a withdrawn member. You can cancel by signing in again within 7 days. After 7 days we remove login methods and personal identifiers (push, notifications); match, attendance, and dues records may remain anonymized for club stats. Photos you uploaded are deleted (permanent after a 30-day trash period). Legal retention periods still apply.",
     "s4Title": "4. Processors and sharing",
     "s4Body": "We may use cloud, auth, and error-tracking processors as needed. Confirmed processors will be listed here.",
     "s5Title": "5. Your rights",
@@ -241,6 +241,6 @@
     "q5": "Where do I download the app?",
     "a5": "For now it's a web app via link—no store install. Add to Home Screen for an icon.",
     "q6": "How do I delete my account?",
-    "a6": "In-app Settings → Account, or the website account-deletion page (coming soon)."
+    "a6": "Use Account in the app (Me → Account), or the website account-deletion page (same request, T-083)."
   }
 }
