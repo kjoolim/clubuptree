@@ -5,21 +5,17 @@ import {
   fetchAlbumsByIds,
   fetchMediaByIds,
   getCallerFromAuth,
-  rpcIsClubAdmin,
-  rpcIsClubMember,
+  isClubAdminByUserId,
+  isClubMemberByUserId,
 } from '../_shared/media/supabaseAdapters.ts';
 import { createHandler } from './handler.ts';
 
 const admin = adminClient();
-const authRef = { current: null as string | null };
 
 const handler = createHandler({
-  getCaller: async (authorization) => {
-    authRef.current = authorization;
-    return getCallerFromAuth(authorization);
-  },
-  isClubMember: (_userId, clubId) => rpcIsClubMember(authRef.current, clubId),
-  isClubAdmin: (_userId, clubId) => rpcIsClubAdmin(authRef.current, clubId),
+  getCaller: getCallerFromAuth,
+  isClubMember: (userId, clubId) => isClubMemberByUserId(admin, userId, clubId),
+  isClubAdmin: (userId, clubId) => isClubAdminByUserId(admin, userId, clubId),
   getMediaByIds: (ids) => fetchMediaByIds(admin, ids),
   getAlbumsByIds: (ids) => fetchAlbumsByIds(admin, ids),
   storage: createStorageProviderFromEnv(),

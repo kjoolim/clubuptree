@@ -5,25 +5,22 @@ import {
   fetchAlbum,
   findDuplicates,
   getCallerFromAuth,
+  isClubAdminByUserId,
+  isClubMemberByUserId,
   lockStorage,
   planLimitsFromQuota,
-  rpcIsClubAdmin,
-  rpcIsClubMember,
   utcDayFromMs,
 } from '../_shared/media/supabaseAdapters.ts';
 import type { StorageSnapshot } from '../_shared/media/types.ts';
 import { createHandler } from './handler.ts';
 
 const admin = adminClient();
-const authRef = { current: null as string | null };
 
 const handler = createHandler({
-  getCaller: async (authorization) => {
-    authRef.current = authorization;
-    return getCallerFromAuth(authorization);
-  },
-  isClubMember: (_userId, clubId) => rpcIsClubMember(authRef.current, clubId),
-  isClubAdmin: (_userId, clubId) => rpcIsClubAdmin(authRef.current, clubId),
+  getCaller: getCallerFromAuth,
+  // userId는 getCaller(해당 요청 JWT) 결과만 신뢰 — 전역 auth 상태 없음
+  isClubMember: (userId, clubId) => isClubMemberByUserId(admin, userId, clubId),
+  isClubAdmin: (userId, clubId) => isClubAdminByUserId(admin, userId, clubId),
   getAlbum: (albumId) => fetchAlbum(admin, albumId),
   findDuplicateSha256: (clubId, hashes) => findDuplicates(admin, clubId, hashes),
   getDailyUsage: async (clubId, userId, day) => {

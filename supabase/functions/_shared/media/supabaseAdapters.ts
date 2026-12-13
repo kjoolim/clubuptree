@@ -37,22 +37,39 @@ export async function getCallerFromAuth(authorization: string | null): Promise<s
   return data.user.id;
 }
 
-export async function rpcIsClubMember(
-  authorization: string | null,
+/**
+ * 동시 요청 안전: getUser로 얻은 userId만 신뢰하고 service role로 club_members 조회.
+ * (요청별 Authorization을 모듈 전역에 저장하지 않는다.)
+ */
+export async function isClubMemberByUserId(
+  admin: SupabaseClient,
+  userId: string,
   clubId: string,
 ): Promise<boolean> {
-  const user = userClientFromAuth(authorization!);
-  const { data, error } = await user.rpc('is_club_member', { p_club: clubId });
-  return !error && Boolean(data);
+  const { data, error } = await admin
+    .from('club_members')
+    .select('user_id')
+    .eq('club_id', clubId)
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .maybeSingle();
+  return !error && data != null;
 }
 
-export async function rpcIsClubAdmin(
-  authorization: string | null,
+export async function isClubAdminByUserId(
+  admin: SupabaseClient,
+  userId: string,
   clubId: string,
 ): Promise<boolean> {
-  const user = userClientFromAuth(authorization!);
-  const { data, error } = await user.rpc('is_club_admin', { p_club: clubId });
-  return !error && Boolean(data);
+  const { data, error } = await admin
+    .from('club_members')
+    .select('role')
+    .eq('club_id', clubId)
+    .eq('user_id', userId)
+    .eq('status', 'active')
+    .in('role', ['owner', 'admin'])
+    .maybeSingle();
+  return !error && data != null;
 }
 
 export async function fetchAlbum(admin: SupabaseClient, albumId: string): Promise<AlbumRow | null> {

@@ -3,20 +3,16 @@ import {
   adminClient,
   fetchMediaByIds,
   getCallerFromAuth,
-  rpcIsClubAdmin,
+  isClubAdminByUserId,
 } from '../_shared/media/supabaseAdapters.ts';
 import type { StorageSnapshot } from '../_shared/media/types.ts';
 import { createHandler } from './handler.ts';
 
 const admin = adminClient();
-const authRef = { current: null as string | null };
 
 const handler = createHandler({
-  getCaller: async (authorization) => {
-    authRef.current = authorization;
-    return getCallerFromAuth(authorization);
-  },
-  isClubAdmin: (_userId, clubId) => rpcIsClubAdmin(authRef.current, clubId),
+  getCaller: getCallerFromAuth,
+  isClubAdmin: (userId, clubId) => isClubAdminByUserId(admin, userId, clubId),
   getMediaByIds: (ids) => fetchMediaByIds(admin, ids),
   softDeleteMedia: async (ids, deletedAt) => {
     await admin

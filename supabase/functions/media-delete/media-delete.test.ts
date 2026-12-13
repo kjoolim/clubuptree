@@ -110,3 +110,64 @@ Deno.test('delete UNAUTHENTICATED', async () => {
   const res = await handler(post({ media_ids: [MID] }));
   assertEquals(res.status, 401);
 });
+
+Deno.test('동시 요청: 작성자·타인 Authorization 교차해도 각각 올바른 결과', async () => {
+  const OWNER = USER;
+  const STRANGER = OTHER;
+  let snap: StorageSnapshot = {
+    used_bytes: 5000,
+    reserved_bytes: 0,
+    quota_bytes: 10_000,
+    file_count: 3,
+    last_alert_pct: 0,
+  };
+  const softDeleted: string[] = [];
+  const handler = createHandler({
+    getCaller: async (authorization) => {
+      await new Promise((r) => setTimeout(r, 5));
+      if (authorization === 'Bearer owner') return OWNER;
+      if (authorization === 'Bearer stranger') return STRANGER;
+      return null;
+    },
+    isClubAdmin: async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      // 둘 다 비운영진 — 작성자만 삭제 가능
+      return false;
+    },
+    getMediaByIds: async () => [row({ uploader_id: OWNER })],
+    softDeleteMedia: async (ids) => {
+      softDeleted.push(...ids);
+    },
+    deductUsage: async ({ bytes, files }) => {
+      snap = {
+        ...snap,
+        used_bytes: Math.max(0, snap.used_bytes - bytes),
+        file_count: Math.max(0, snap.file_count - files),
+      };
+      return snap;
+    },
+    nowMs: () => Date.parse('2026-06-01T00:00:00.000Z'),
+  });
+
+  const body = { media_ids: [MID] };
+  const [ownerRes, strangerRes] = await Promise.all([
+    handler(
+      new Request('http://localhost/media-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+        body: JSON.stringify(body),
+      }),
+    ),
+    handler(
+      new Request('http://localhost/media-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer stranger' },
+        body: JSON.stringify(body),
+      }),
+    ),
+  ]);
+  assertEquals(ownerRes.status, 200);
+  assertEquals((await ownerRes.json()).deleted, [MID]);
+  assertEquals(strangerRes.status, 403);
+  assertEquals((await strangerRes.json()).error.code, 'FORBIDDEN');
+});

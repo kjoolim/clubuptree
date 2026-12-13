@@ -205,3 +205,56 @@ Deno.test('멱등키 재요청 시 같은 응답', async () => {
   assertEquals(res.status, 200);
   assertEquals(await res.json(), cached);
 });
+
+Deno.test('동시 요청: 회원·비회원 Authorization 교차해도 각각 올바른 결과', async () => {
+  const MEMBER = USER;
+  const OUTSIDER = '99999999-9999-4999-8999-999999999999';
+  const members = new Set([MEMBER]);
+  let snap = baseStorage();
+  const storage = createMemoryStorage();
+  const handler = createHandler({
+    getCaller: async (authorization) => {
+      await new Promise((r) => setTimeout(r, 5));
+      if (authorization === 'Bearer member') return MEMBER;
+      if (authorization === 'Bearer outsider') return OUTSIDER;
+      return null;
+    },
+    isClubMember: async (userId) => {
+      await new Promise((r) => setTimeout(r, 20));
+      return members.has(userId);
+    },
+    isClubAdmin: async () => false,
+    getAlbum: async () => ({ id: ALBUM, club_id: CLUB, visibility: 'members' }),
+    findDuplicateSha256: async () => [],
+    getDailyUsage: async () => ({ bytes: 0, files: 0 }),
+    lockAndReadStorage: async () => snap,
+    getPlanLimits: async () => ({
+      code: 'free',
+      max_video_sec: 60,
+      max_video_bytes: 200 * 1024 * 1024,
+      original_quality: false,
+    }),
+    createReservation: async () => '44444444-4444-4444-8444-444444444444',
+    insertMediaReserved: async () => undefined,
+    bumpReserved: async (_c, bytes) => {
+      snap = { ...snap, reserved_bytes: snap.reserved_bytes + bytes };
+      return snap;
+    },
+    upsertDaily: async () => undefined,
+    getIdempotent: async () => null,
+    saveIdempotent: async () => undefined,
+    storage,
+    nowMs: () => Date.parse('2026-06-01T00:00:00.000Z'),
+    newId: () => crypto.randomUUID(),
+    utcDay: () => '2026-06-01',
+  });
+
+  const body = { club_id: CLUB, album_id: ALBUM, files: [goodFile] };
+  const [memberRes, outsiderRes] = await Promise.all([
+    handler(post(body, { Authorization: 'Bearer member' })),
+    handler(post(body, { Authorization: 'Bearer outsider' })),
+  ]);
+  assertEquals(memberRes.status, 200);
+  assertEquals(outsiderRes.status, 403);
+  assertEquals((await outsiderRes.json()).error.code, 'FORBIDDEN');
+});

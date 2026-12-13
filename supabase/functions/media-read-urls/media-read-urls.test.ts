@@ -91,3 +91,51 @@ Deno.test('read-urls UNAUTHENTICATED', async () => {
   const res = await handler(post({ media_ids: [MID1], variant: 'th' }));
   assertEquals(res.status, 401);
 });
+
+Deno.test('동시 요청: 회원·비회원 Authorization 교차해도 각각 올바른 결과', async () => {
+  const MEMBER = USER;
+  const OUTSIDER = '99999999-9999-4999-8999-999999999999';
+  const members = new Set([MEMBER]);
+  const handler = createHandler({
+    getCaller: async (authorization) => {
+      await new Promise((r) => setTimeout(r, 5));
+      if (authorization === 'Bearer member') return MEMBER;
+      if (authorization === 'Bearer outsider') return OUTSIDER;
+      return null;
+    },
+    isClubMember: async (userId) => {
+      await new Promise((r) => setTimeout(r, 20));
+      return members.has(userId);
+    },
+    isClubAdmin: async () => false,
+    getMediaByIds: async () => [row(MID1, ALBUM_M)],
+    getAlbumsByIds: async () => [{ id: ALBUM_M, club_id: CLUB, visibility: 'members' }],
+    storage: createMemoryStorage(),
+    nowMs: () => Date.parse('2026-06-01T00:00:00.000Z'),
+  });
+
+  const body = { media_ids: [MID1], variant: 'th' as const };
+  const [memberRes, outsiderRes] = await Promise.all([
+    handler(
+      new Request('http://localhost/media-read-urls', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer member' },
+        body: JSON.stringify(body),
+      }),
+    ),
+    handler(
+      new Request('http://localhost/media-read-urls', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer outsider' },
+        body: JSON.stringify(body),
+      }),
+    ),
+  ]);
+  assertEquals(memberRes.status, 200);
+  const memberBody = await memberRes.json();
+  assertEquals(typeof memberBody.urls[MID1].url, 'string');
+  assertEquals(outsiderRes.status, 200);
+  const outsiderBody = await outsiderRes.json();
+  // 비회원은 클럽 미디어 URL 없음 (항목 제외)
+  assertEquals(outsiderBody.urls[MID1], undefined);
+});
