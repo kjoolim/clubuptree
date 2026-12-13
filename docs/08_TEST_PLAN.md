@@ -487,6 +487,7 @@
 | TC-DB-DEL-03 | 유예 취소 | pending 중 cancel | 닉네임·멤버십 복원, status=none |
 | TC-DB-DEL-04 | 워커 멱등 | finalize 두 번 + deleteUser | 경기·회비 합계 불변, completed 한 번 |
 | TC-DB-DEL-05 | 내보내기 한도 | build_account_export 4회/일 | 4회째 `RATE_LIMITED` |
+| TC-DB-DEL-06 | 혼자 클럽 | delete_solo_clubs 요청 → 취소 / 7일 뒤 finalize | 요청 직후 클럽 유지·멤버십 left, 취소 시 복원, finalize 시 클럽 삭제 |
 | TC-E2E-09 | FLOW-16 안내 | 카톡 인앱 브라우저 User-Agent로 진입 → 외부 브라우저 안내 / iPhone Safari → 홈 화면 추가 안내 / Android Chrome → 설치 버튼 | 첫 참석 응답 직후 1회, [다음에] 후 30일 미노출 |
 
 ### 7.1 웹앱 전용 (1차)
