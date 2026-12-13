@@ -489,6 +489,7 @@
 | TC-DB-DEL-05 | 내보내기 한도 | build_account_export 4회/일 | 4회째 `RATE_LIMITED` |
 | TC-DB-DEL-06 | 혼자 클럽 | delete_solo_clubs 요청 → 취소 / 7일 뒤 finalize | 요청 직후 클럽 유지·멤버십 left, 취소 시 복원, finalize 시 클럽 삭제 |
 | TC-E2E-09 | FLOW-16 안내 | 카톡 인앱 브라우저 User-Agent로 진입 → 외부 브라우저 안내 / iPhone Safari → 홈 화면 추가 안내 / Android Chrome → 설치 버튼 | 첫 참석 응답 직후 1회, [다음에] 후 30일 미노출 |
+| TC-E2E-21 | FLOW-21 배드민턴 게임판 | 체크인 8명 → session-dispatch 자동 매칭 2게임 → 코트 인·점수·아웃 → 체크아웃 전 수정 허용 / 후 거부 / 닫힘 후 운영진 사유 수정 | `e2e-web/t138-flow21.spec.ts`, 캡처 FLOW-21-board·court (라이트) |
 
 ### 7.1 웹앱 전용 (1차)
 | ID | 항목 | 기준 |

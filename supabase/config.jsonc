@@ -491,6 +491,10 @@
     "session-dispatch": {
       "verify_jwt": false
     },
+    // session-display: display_token만으로 공개 스냅샷(로그인 불필요, FR-I11). gateway JWT 검증은 게스트를 막음.
+    "session-display": {
+      "verify_jwt": false
+    },
     "kakao-oidc": {
       "verify_jwt": false
     },

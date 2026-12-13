@@ -120,6 +120,7 @@ function playingSnap() {
       updated_by: ME,
       updated_at: '2026-12-13T09:12:00.000Z',
     },
+    myPlayerState: 'in' as const,
     edits: [
       {
         id: 1,

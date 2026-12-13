@@ -24,6 +24,7 @@ export function OpenSessionScreen() {
   const [formats, setFormats] = useState<BmFormat[]>([]);
   const [formatId, setFormatId] = useState<string | null>(null);
   const [courtCount, setCourtCount] = useState(4);
+  const [kioskEnabled, setKioskEnabled] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -62,6 +63,7 @@ export function OpenSessionScreen() {
         event_id: eventId,
         courts: defaultCourts(courtCount, (no) => t('session.open.courtName', { no })),
         default_format: fmt,
+        kiosk_enabled: kioskEnabled,
       });
       router.replace(`/session/${id}` as Href);
     } catch (e) {
@@ -197,6 +199,35 @@ export function OpenSessionScreen() {
               );
             })}
           </View>
+        </Card>
+
+        <Card>
+          <Text style={{ ...theme.text.label, color: theme.colors.inkMuted }}>
+            {t('session.open.kiosk')}
+          </Text>
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted, marginTop: theme.space[1] }}>
+            {t('session.open.kioskHint')}
+          </Text>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: kioskEnabled }}
+            accessibilityLabel={kioskEnabled ? t('session.open.kioskOff') : t('session.open.kioskOn')}
+            onPress={() => setKioskEnabled((v) => !v)}
+            style={{
+              minHeight: theme.size.touchMin,
+              marginTop: theme.space[3],
+              paddingHorizontal: theme.space[3],
+              justifyContent: 'center',
+              borderRadius: theme.radius.md,
+              borderWidth: 1,
+              borderColor: kioskEnabled ? theme.colors.brand : theme.colors.line,
+              backgroundColor: kioskEnabled ? theme.colors.brandSoft : theme.colors.surface,
+            }}
+          >
+            <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
+              {kioskEnabled ? t('session.open.kioskOff') : t('session.open.kioskOn')}
+            </Text>
+          </Pressable>
         </Card>
       </ScrollView>
       <BottomActionBar

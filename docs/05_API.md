@@ -12,7 +12,7 @@
 ## 1. 공통 규약
 
 ### 1.1 인증
-- 모든 RPC·Edge Function은 `Authorization: Bearer <supabase access token>` 필요 (예외: `guest-rsvp`, `billing-webhook`, `kakao-oidc`)
+- 모든 RPC·Edge Function은 `Authorization: Bearer <supabase access token>` 필요 (예외: `guest-rsvp`, `billing-webhook`, `kakao-oidc`, `session-display`)
 - Edge Function은 토큰으로 사용자 클라이언트를 만들고, 권한 판정은 DB 함수(`is_club_admin` 등)를 호출해 RLS와 같은 기준을 쓴다
 
 ### 1.2 멱등성
@@ -310,6 +310,12 @@
 요청 `{ "session_id": "uuid", "seed"? }`. 인증: 클럽 회원 JWT **또는** cron용 Bearer(`SESSION_DISPATCH_SECRET` / Vault `session_dispatch_bearer`).
 게임판 상태·큐·선수·급수·성별·이력을 읽어 core `matchBadmintonGames`(시드 고정)로 후보를 만들고 `apply_session_dispatch`를 호출한다. `state_version` 불일치·선수 중복이면 후보를 버리고 200 `{ discarded: true }` (경합 안전). 매칭 공식은 SQL에 두지 않는다.
 앱은 enqueue·court_finish·clear_court·check_out **성공 후** 호출한다. Edge 5xx여도 앞선 RPC는 이미 성공이므로 화면 흐름을 막지 않는다(다음 cron/재시도로 배정).
+
+### 3.5c `POST /session-display` (인증 없음, FR-I11, SCR-613)
+요청 `{ "token": "<display_token>" }`. `verify_jwt = false`. 서비스 롤로 `play_sessions.display_token`을 조회해 **읽기 전용** 스냅샷을 반환한다(표시 이름·점수·대기 요약만).
+- 200: `{ session_id, club_name, event_title, format_label, checked_in, kiosk_enabled, overtime_min, check_in_path, courts[], next[], solo_waiting, check_in_list[] }`
+- 닫힘·토큰 null·없는 토큰 → 410 `GONE` (`message_key` `session.display.gone`)
+- 키오스크 쓰기(체크인·코트 시작/끝)는 Edge가 하지 않는다. 입구 태블릿은 회원 JWT로 기존 RPC(`check_in`·`court_start`·`court_finish`)를 호출한다(`kiosk_enabled`일 때 대리·코트 액션 허용).
 
 ### 3.6 `POST /push-dispatch` (내부, pg_cron 1분)
 - 미발송 `notifications` 중 `scheduled_at <= now()` 조회 → 사용자 설정·방해금지 반영 → `group_key` 묶음 → Expo Push 전송(100개 단위) → `sent_at` 기록, 실패 토큰 삭제

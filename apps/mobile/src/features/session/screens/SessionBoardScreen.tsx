@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
+import { getSiteUrl } from '../../../lib/env';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { BottomSheet } from '../../../ui/BottomSheet';
@@ -219,7 +220,20 @@ export function SessionBoardScreen() {
         }}
         trailing={
           board.session.display_token
-            ? { label: t('session.board.bigScreen'), onPress: () => undefined }
+            ? {
+                label: t('session.board.bigScreen'),
+                onPress: () => {
+                  const token = board.session.display_token;
+                  if (!token) return;
+                  const path = `/display/${token}`;
+                  // FR-I11: 웹에서는 새 탭(프로젝터), 네이티브는 같은 스택
+                  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+                    window.open(`${getSiteUrl()}${path}`, '_blank', 'noopener,noreferrer');
+                    return;
+                  }
+                  router.push(path as Href);
+                },
+              }
             : undefined
         }
       />

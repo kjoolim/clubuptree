@@ -553,10 +553,13 @@ create table golf_scores (
   match_id  uuid references matches on delete cascade,
   user_id   uuid references profiles,
   gross     int not null check (gross between 18 and 200),
-  hole_scores int[],                      -- 선택 (FR-B14)
+  hole_scores int[],                      -- 선택 (FR-B10·B14). null=총타수만. 있으면 길이=golf_rounds.holes, 각 원소 1~15, sum=gross (RPC 검증)
   mulligans_used int not null default 0,
   primary key (match_id, user_id)
 );
+-- 스코어카드 표시(SCR-204): core가 OUT(1~9)·IN(10~18)·TOT·파 대비·마크(버디↓○ / 이글↓◎ / 파·보기□ / 더블↑■)를 계산.
+-- 홀별 파: 연결된 front/back course의 hole_pars를 이어 붙이거나(18홀 OUT+IN), 없으면 파 미상(표시만 생략, 기본 입력값 4).
+-- 수정: 확정 전 입력자·동반자 / 확정 후 운영진+사유. 변경은 audit_logs.
 
 create table match_confirmations (
   match_id   uuid references matches on delete cascade,
@@ -982,6 +985,7 @@ create table golf_venue_courses (
   name       text not null check (char_length(name) between 1 and 20),  -- '레이크', '전체 18홀'
   holes      int not null check (holes in (9,18)),
   par        int not null check (par between 27 and 80),
+  hole_pars  int[],                     -- 선택 (T-048a / FR-B10). null=파 미상. 있으면 길이=holes, 원소∈{3,4,5}, sum(hole_pars)=par
   sort       int not null default 0,
   status     text not null default 'active' check (status in ('active','archived')),  -- 삭제 대신 보관
   verified   boolean not null default false,
@@ -989,6 +993,7 @@ create table golf_venue_courses (
   created_at timestamptz not null default now(),
   unique (venue_id, name)
 );
+-- SCR-438b: 코스 등록·수정 제안에 "홀별 파 입력" 펼침(기본 4, 3·4·5 칩). add_golf_courses·suggest_golf_course_change payload에 hole_pars 선택.
 
 create table golf_course_suggestions (
   id          uuid primary key default gen_random_uuid(),

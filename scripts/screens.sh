@@ -66,6 +66,8 @@ npx playwright test e2e-web/t133-session-board.spec.ts
 npx playwright test e2e-web/t134-court.spec.ts
 # T-137 오늘 기록·bm_doubles 랭킹(SCR-610 닫힘 · SCR-301)
 npx playwright test e2e-web/t137-session-rating.spec.ts
+# T-138 FLOW-21 체크인8·매칭2·코트·수정 권한 (session-dispatch Edge)
+npx playwright test e2e-web/t138-flow21.spec.ts
 # 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
 npx playwright test e2e-web/club-info.spec.ts
 # SCR-005a 앱 시작 시 클럽 선택(2개 이상). 캡처 후 클럽만 고르고 데이터는 안 바꿈
