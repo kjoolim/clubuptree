@@ -9,6 +9,7 @@ import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { Chip } from '../../../ui/Chip';
 import { DateField } from '../../../ui/DateField';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { Skeleton } from '../../../ui/Skeleton';
 import { TimeField } from '../../../ui/TimeField';
@@ -41,6 +42,7 @@ import {
   formFromEvent,
   nextActionAfterSave,
   withGolfVenue,
+  withKind,
   withPlace,
   withStartTime,
   type DeadlinePreset,
@@ -328,14 +330,20 @@ export function EventEditorScreen() {
 
   const title = editId ? t('events.editor.editTitle') : t('events.editor.title');
 
+  function back() {
+    if (router.canGoBack()) router.back();
+    else router.replace(editId ? (`/event/${editId}` as Href) : ('/events' as Href));
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={title}
+        leading={{ kind: 'back', label: t('events.editor.back'), onPress: back }}
+      />
       <ScrollView
         contentContainerStyle={{ padding: theme.space[4], gap: theme.space[4], paddingBottom: theme.space[8] }}
       >
-        <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
-          {title}
-        </Text>
         {loadError ? <Banner tone="danger" message={t('events.editor.loadError')} /> : null}
         {saveError ? <Banner tone="danger" message={t('events.editor.error')} /> : null}
 
@@ -357,7 +365,7 @@ export function EventEditorScreen() {
                   { value: 'social', label: t('events.kind.social') },
                 ]}
                 value={form.kind}
-                onChange={(v) => set('kind', v as EventKind)}
+                onChange={(v) => setForm((f) => withKind(f, v as EventKind))}
               />
               <Text style={hintStyle}>{t(`events.editor.kindHint.${form.kind}`)}</Text>
             </View>

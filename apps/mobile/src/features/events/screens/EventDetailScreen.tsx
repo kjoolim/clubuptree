@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { deviceTimeZone, utcToZoned } from '../../../lib/datetime';
+import { deviceTimeZone, formatTimeLabel, utcToZoned } from '../../../lib/datetime';
 import { getSiteUrl, getWebSiteUrl } from '../../../lib/env';
 import { useOnline } from '../../../lib/platform';
 import { shareText } from '../../../lib/platform/shareImage';
@@ -362,6 +362,17 @@ export function EventDetailScreen() {
             ? infoRow('pin', ev.place_name, {
                 trailing: ev.place_url ? link(t('events.detail.map'), () => void Linking.openURL(ev.place_url!)) : null,
               })
+            : null}
+          {ev.course_name
+            ? infoRow('pin', t('events.detail.course', { name: ev.course_name }))
+            : null}
+          {ev.tee_time
+            ? infoRow(
+                'clock',
+                t('events.detail.teeOff', {
+                  time: formatTimeLabel(utcToZoned(ev.tee_time, tz).time, locale),
+                }),
+              )
             : null}
           {deadline
             ? infoRow(

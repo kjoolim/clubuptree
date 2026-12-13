@@ -64,8 +64,17 @@ describe('SCR-102 일정 상세 표시 규칙 (T-021a)', () => {
     expect(pairingAction({ sport: undefined, canPair: true, sheetStatus: 'final' })).toBeNull();
   });
 
-  it('응답 결과 문장: 응답 > 대기 순번 > 마감', () => {
-    expect(responseStatus('going', null, false)).toEqual({ key: 'events.detail.status.going', tone: 'success' });
+  it('응답 결과 문장: 응답(+XP) > 대기 순번 > 마감', () => {
+    expect(responseStatus('going', null, false)).toEqual({
+      key: 'events.detail.status.going',
+      params: { xp: 5 },
+      tone: 'success',
+    });
+    expect(responseStatus('not_going', null, false)).toEqual({
+      key: 'events.detail.status.not_going',
+      params: { xp: 5 },
+      tone: 'success',
+    });
     expect(responseStatus('waitlist', 3, false)).toEqual({
       key: 'events.detail.status.waitlist',
       params: { pos: 3 },

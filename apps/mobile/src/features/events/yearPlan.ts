@@ -185,12 +185,33 @@ export function rowPlace(row: PlanRow, t: Translate) {
   return row.place.name ?? t("events.plan.noPlace");
 }
 
+/** 시리즈 시작 연도 (dtstart_local) */
 export function planYear(plan: SeriesPlan) {
   return Number(plan.series.dtstart_local.slice(0, 4));
 }
 
+/**
+ * 시리즈 기간 연도 표시. 한 해면 '2030', 해를 넘기면 '2026~2027' (SCR-439a).
+ * until_date가 있으면 그 해, 없으면 마지막 회차(클럽 tz) 기준.
+ */
+export function planYearLabel(plan: SeriesPlan): string {
+  const start = planYear(plan);
+  let end = start;
+  if (plan.series.until_date) {
+    end = Number(plan.series.until_date.slice(0, 4));
+  } else if (plan.items.length > 0) {
+    const last = plan.items[plan.items.length - 1]!;
+    end = Number(utcToZoned(last.starts_at, plan.series.tz).date.slice(0, 4));
+  }
+  if (!Number.isFinite(end) || end < start) end = start;
+  return end === start ? String(start) : `${start}~${end}`;
+}
+
 export function planTitle(plan: SeriesPlan, t: Translate) {
-  const label = plan.series.season_label ?? `${planYear(plan)} ${plan.series.title}`;
+  const years = planYearLabel(plan);
+  const label = plan.series.season_label
+    ? plan.series.season_label.replace(/^\d{4}(?:~\d{4})?/, years)
+    : `${years} ${plan.series.title}`;
   return t("events.plan.title", { label });
 }
 

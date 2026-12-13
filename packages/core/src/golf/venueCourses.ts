@@ -24,12 +24,17 @@ export type CourseCombo = {
 
 export const COURSE_LABEL_MAX = 80;
 
-/** 처음 고른 상태: 18홀 코스면 그 하나, 9홀 코스면 앞의 두 개 */
+/**
+ * 처음 고른 상태: 18홀 코스면 그 하나, 9홀 둘이 있으면 전반·후반.
+ * 9홀 코스가 3개 이상(27홀 등)이면 비워 두고 전반·후반을 직접 고르게 한다 (SCR-438a).
+ */
 export function defaultCoursePick(courses: readonly VenueCourse[]): CoursePick {
   const first = courses[0];
   if (!first) return { front: null, back: null };
   if (first.holes === 18) return { front: first, back: null };
-  const second = courses.find((c) => c.id !== first.id && c.holes === 9) ?? null;
+  const nines = courses.filter((c) => c.holes === 9);
+  if (nines.length >= 3) return { front: null, back: null };
+  const second = nines.find((c) => c.id !== first.id) ?? null;
   return { front: first, back: second };
 }
 

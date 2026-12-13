@@ -8,6 +8,7 @@ import {
   planShareText,
   planSummary,
   planTitle,
+  planYearLabel,
   rowTime,
   withRowDraft,
   type PlanDraft,
@@ -166,12 +167,24 @@ describe("yearPlan (SCR-439a, FR-A33)", () => {
 
   it("제목은 시즌 이름, 없으면 해 + 제목. 요약은 규칙·기본 장소·횟수", () => {
     const p = plan();
+    expect(planYearLabel(p)).toBe("2030");
     expect(planTitle(p, t)).toBe('events.plan.title:{"label":"2030 굿샷 월례회"}');
     expect(planTitle({ ...p, series: { ...p.series, season_label: "2030 월례회" } }, t)).toBe(
       'events.plan.title:{"label":"2030 월례회"}',
     );
     expect(planSummary(p, t)).toContain('events.plan.basePlace:{"name":"솔빛CC"}');
     expect(planSummary(p, t)).toContain('events.plan.count:{"count":12}');
+  });
+
+  it("시리즈가 해를 넘기면 제목 연도는 2026~2027처럼 범위를 쓴다", () => {
+    const p = plan();
+    p.series.dtstart_local = "2026-12-20T07:30:00";
+    p.series.until_date = "2027-11-30";
+    expect(planYearLabel(p)).toBe("2026~2027");
+    expect(planTitle(p, t)).toBe('events.plan.title:{"label":"2026~2027 굿샷 월례회"}');
+    expect(
+      planTitle({ ...p, series: { ...p.series, season_label: "2026 월례회" } }, t),
+    ).toBe('events.plan.title:{"label":"2026~2027 월례회"}');
   });
 
   it("다음 해로 가져갈 장소: 따로 바꾼 달만, 쉬는 달은 빼고", () => {
