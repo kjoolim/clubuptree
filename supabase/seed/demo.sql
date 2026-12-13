@@ -195,9 +195,8 @@ from generate_series(1, 12) n;
 update public.club_settings set operation_mode = 'invite', team_making_policy = 'admins_and_facilitators'
 where club_id = (select golf from demo_club);
 
--- T-061 규칙 검색 캡처·E2E: 골프 클럽 로컬 규칙 (공식 Rule 18.2와 연결)
-update public.club_members set display_name = '총무'
-where club_id = (select golf from demo_club) and user_id = pg_temp.demo_uid(2);
+-- T-061 규칙 검색 캡처·E2E: 골프 클럽 로컬 규칙 (공식 Rule 18.2와 연결).
+-- 수정자는 기존 데모 회원 박총무(demo_uid 2). display_name은 다른 E2E(박총무)가 쓰므로 바꾸지 않는다.
 insert into public.local_rules (
   club_id, title, body, scope, related_article_id, updated_by, updated_at, is_active
 )
