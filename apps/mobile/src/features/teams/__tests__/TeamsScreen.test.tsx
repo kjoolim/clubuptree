@@ -54,6 +54,13 @@ function jokguDetail(goingNames: string[]) {
 jest.mock("../api", () => ({
   canMakeTeams: (...args: unknown[]) => mockCanMake(...args),
   loadTeamSheet: (...args: unknown[]) => mockSheet(...args),
+  listEventPlayers: async () => {
+    const detail = await mockGetEventDetail();
+    return (detail.going as { user_id: string; name: string }[]).map((g) => ({
+      ...g,
+      is_placeholder: false,
+    }));
+  },
   listTeamRatings: () =>
     Promise.resolve({
       "a0000000-0000-4000-8000-000000000001": { value: 1618, provisional: false },

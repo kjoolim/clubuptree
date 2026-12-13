@@ -54,6 +54,21 @@ export async function canMakeTeams(eventId: string): Promise<boolean> {
   return Boolean(data);
 }
 
+/** 편짜기·조편성 인원: 출석 확정 후면 출석자, 없으면 참석 응답자 (FR-A21·B15·B22) */
+const eventPlayerSchema = z.object({
+  user_id: z.string().uuid(),
+  name: z.string(),
+  is_placeholder: z.boolean().optional().default(false),
+});
+
+export type EventPlayer = z.infer<typeof eventPlayerSchema>;
+
+export async function listEventPlayers(eventId: string): Promise<EventPlayer[]> {
+  const { data, error } = await getSupabase().rpc('list_event_players', { p_event_id: eventId });
+  if (error) throw error;
+  return z.array(eventPlayerSchema).parse(data ?? []);
+}
+
 export type TeamSheetGroupInput = {
   group_no: number;
   /** UTC ISO. 비우면 null */

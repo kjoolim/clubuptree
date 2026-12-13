@@ -47,6 +47,8 @@ npx playwright test e2e-web/rank.spec.ts
 npx playwright test e2e-web/golf-input.spec.ts
 npx playwright test e2e-web/rsvp-realtime.spec.ts
 npx playwright test e2e-web/attendance-qr.spec.ts
+# FR-A21 명부 출석 → 골프 조편성 (명부 추가·새 일정 만들어 데이터를 바꾸므로 QR 뒤)
+npx playwright test e2e-web/attendance-roster.spec.ts
 npx playwright test e2e-web/account-email.spec.ts
 # 5주 뒤부터 반복 일정을 만들어 "다음 일정"을 바꿀 수 있으니 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/series.spec.ts

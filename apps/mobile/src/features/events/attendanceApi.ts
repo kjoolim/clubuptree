@@ -16,6 +16,25 @@ const checkInResult = z.object({
   ok: z.boolean(),
 });
 
+/** SCR-404 출석 후보 (FR-A21): 활성 회원 전체, 참석 응답자 먼저 */
+const candidateSchema = z.object({
+  user_id: z.string().uuid(),
+  name: z.string(),
+  is_placeholder: z.boolean(),
+  rsvp_going: z.boolean(),
+  already_attended: z.boolean(),
+});
+
+export type AttendanceCandidate = z.infer<typeof candidateSchema>;
+
+export async function listAttendanceCandidates(eventId: string) {
+  const { data, error } = await getSupabase().rpc('list_attendance_candidates', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+  return z.array(candidateSchema).parse(data ?? []);
+}
+
 export async function confirmAttendance(eventId: string, userIds: string[]) {
   const { data, error } = await getSupabase().rpc('confirm_attendance', {
     p_event_id: eventId,

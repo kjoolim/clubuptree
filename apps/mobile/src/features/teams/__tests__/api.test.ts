@@ -1,5 +1,6 @@
 import {
   invokeTeamsBalance,
+  listEventPlayers,
   listGroupHandicaps,
   listTeamRatings,
   loadGolfGroupsSheet,
@@ -11,6 +12,28 @@ import { __setSupabaseForTest } from '../../../lib/supabase/client';
 describe('teams api', () => {
   afterEach(() => {
     __setSupabaseForTest(null);
+  });
+
+  it('listEventPlayers maps RPC rows', async () => {
+    __setSupabaseForTest({
+      rpc: async () => ({
+        data: [
+          {
+            user_id: 'd4444444-4444-4444-8444-444444444444',
+            name: '권명부',
+            is_placeholder: true,
+          },
+        ],
+        error: null,
+      }),
+    } as never);
+    await expect(listEventPlayers('11111111-1111-4111-8111-111111111111')).resolves.toEqual([
+      {
+        user_id: 'd4444444-4444-4444-8444-444444444444',
+        name: '권명부',
+        is_placeholder: true,
+      },
+    ]);
   });
 
   it('saveTeamSheet CONFLICT_VERSION', async () => {

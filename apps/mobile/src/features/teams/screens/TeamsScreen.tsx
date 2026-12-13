@@ -25,6 +25,7 @@ import {
   canMakeTeams,
   finalizeTeamSheet,
   invokeTeamsBalance,
+  listEventPlayers,
   listTeamRatings,
   loadTeamSheet,
   saveTeamSheet,
@@ -96,10 +97,11 @@ export function TeamsScreen() {
   const reload = useCallback(async () => {
     if (!id) return;
     setLoadError(false);
-    const [detail, allowed, sheet] = await Promise.all([
+    const [detail, allowed, sheet, eventPlayers] = await Promise.all([
       getEventDetail(id),
       canMakeTeams(id),
       loadTeamSheet(id),
+      listEventPlayers(id),
     ]);
     const clubId = detail.event.club_id;
     const [ratings, rules, members] = await Promise.all([
@@ -107,7 +109,7 @@ export function TeamsScreen() {
       getJokguClubRules(clubId),
       allowed ? listClubMembers(clubId) : Promise.resolve([]),
     ]);
-    const players = buildTeamPlayers(detail.going, ratings);
+    const players = buildTeamPlayers(eventPlayers, ratings);
     setData({
       title: detail.event.title,
       date: utcToZoned(detail.event.starts_at, tz).date,

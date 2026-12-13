@@ -47,6 +47,7 @@ import {
   finalizeTeamSheet,
   getGolfEventInfo,
   invokeGroupsBalance,
+  listEventPlayers,
   listGroupHandicaps,
   listSavedGroupConstraints,
   loadGolfGroupsSheet,
@@ -151,11 +152,12 @@ export function GroupsScreen() {
   const reload = useCallback(async () => {
     if (!id) return;
     setLoadError(false);
-    const [detail, golf, allowed, sheet] = await Promise.all([
+    const [detail, golf, allowed, sheet, eventPlayers] = await Promise.all([
       getEventDetail(id),
       getGolfEventInfo(id),
       canMakeTeams(id),
       loadGolfGroupsSheet(id),
+      listEventPlayers(id),
     ]);
     const [handicaps, presets, clubDefaults] = allowed
       ? await Promise.all([
@@ -169,12 +171,12 @@ export function GroupsScreen() {
       courseLabels: courseLabelsFor(golf.place?.course_labels, clubDefaults.courseLabels),
     };
     const resolved = resolveGroupHandicaps(
-      detail.going.map((g) => {
+      eventPlayers.map((g) => {
         const h = handicaps.find((x) => x.user_id === g.user_id);
         return { id: g.user_id, value: h?.handicap ?? null, provisional: h?.provisional ?? true };
       }),
     );
-    const players: GroupPlayer[] = detail.going.map((g) => ({
+    const players: GroupPlayer[] = eventPlayers.map((g) => ({
       user_id: g.user_id,
       name: g.name,
       handicap: resolved.shown[g.user_id] ?? null,
