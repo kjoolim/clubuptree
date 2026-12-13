@@ -157,7 +157,13 @@ insert into allow_list(sig) values
   ('get_my_growth()'),
   ('ack_level_celebration(p_club_id uuid)'),
   ('upsert_local_rule(p_club uuid, p_rule jsonb)'),
-  ('ack_local_rules(p_club uuid)');
+  ('ack_local_rules(p_club uuid)'),
+  ('parse_bylaw_text(p_text text)'),
+  ('save_bylaw_draft(p_club_id uuid, p_articles jsonb, p_reason text)'),
+  ('activate_bylaw(p_version_id uuid)'),
+  ('get_club_bylaw(p_club_id uuid, p_version_id uuid)'),
+  ('list_bylaw_versions(p_club_id uuid)'),
+  ('search_bylaws(p_club_id uuid, p_query text)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
