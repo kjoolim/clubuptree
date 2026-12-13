@@ -52,7 +52,8 @@ test("시스템이 다크 모드여도 라이트 배경으로 고정된다 (파�
   await page.waitForURL("**/login");
   await expect(page.getByRole("button", { name: "카카오로 시작하기" })).toBeVisible();
 
-  expect(await screenBackground(page, "비밀번호 없이 바로 시작해요")).toBe("rgb(246, 248, 246)");
+  // T-210 리프레시 bg #f7f5f0
+  expect(await screenBackground(page, "비밀번호 없이 바로 시작해요")).toBe("rgb(247, 245, 240)");
   // color-scheme 메타·CSS가 라이트인지
   const colorScheme = await page.locator('meta[name="color-scheme"]').getAttribute("content");
   expect(colorScheme).toBe("light");
