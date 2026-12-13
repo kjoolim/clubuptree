@@ -13,6 +13,11 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'e1111111-1111-4111-8111-111111111111' }),
 }));
 
+jest.mock('../../../lib/env', () => ({
+  getSiteUrl: () => 'https://app.test',
+  getWebSiteUrl: () => null,
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, opts?: Record<string, unknown>) =>
@@ -150,7 +155,9 @@ describe('AttendanceScreen', () => {
     );
     expect(screen.getByLabelText('events.attendance.qrCode')).toBeTruthy();
     expect(
-      screen.getByLabelText('qr:e1111111-1111-4111-8111-111111111111.1734000000.abcdef'),
+      screen.getByLabelText(
+        'qr:https://app.test/a/e1111111-1111-4111-8111-111111111111.1734000000.abcdef',
+      ),
     ).toBeTruthy();
   }, 15000);
 });

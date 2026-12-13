@@ -47,6 +47,8 @@ npx playwright test e2e-web/rank.spec.ts
 npx playwright test e2e-web/golf-input.spec.ts
 npx playwright test e2e-web/rsvp-realtime.spec.ts
 npx playwright test e2e-web/attendance-qr.spec.ts
+# 가짜 카메라(Chromium --use-fake-device-for-media-stream)는 별도 브라우저 기동
+npx playwright test e2e-web/attendance-qr-camera.spec.ts
 npx playwright test e2e-web/account-email.spec.ts
 # 5주 뒤부터 반복 일정을 만들어 "다음 일정"을 바꿀 수 있으니 데이터 의존 E2E 뒤에 둔다
 npx playwright test e2e-web/series.spec.ts
