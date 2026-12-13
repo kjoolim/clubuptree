@@ -8,6 +8,8 @@ export type VenueCourse = {
   name: string;
   holes: number;
   par: number;
+  /** 선택. 없으면 파 미상 (T-048a) */
+  hole_pars?: number[] | null;
 };
 
 export type CoursePick = {

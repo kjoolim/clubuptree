@@ -1184,6 +1184,7 @@
       "addCompanion": "+ Add",
       "soloHint": "You can save without partners",
       "companionScoresHint": "Tap a partner to enter their score",
+      "companionScoresToggle": "Enter partners' scores too",
       "myScore": "My score",
       "vsPar": "{{sign}}{{n}}",
       "evenPar": "Even",
@@ -1257,7 +1258,21 @@
       "saveEdit": "Save edit",
       "confirmVoid": "Confirm void",
       "set1": "Set 1 (team1-team2)",
-      "set2": "Set 2 (team1-team2)"
+      "set2": "Set 2 (team1-team2)",
+      "editScorecard": "Edit scorecard",
+      "saveScorecard": "Save scorecard"
+    },
+    "scorecard": {
+      "hole": "Hole",
+      "par": "Par",
+      "parShort": "Par {{n}}",
+      "tot": "Total",
+      "block": {
+        "OUT": "Front (OUT)",
+        "IN": "Back (IN)"
+      },
+      "cellA11y": "{{name}} hole {{hole}} {{mark}}",
+      "summary": "Birdies {{birdies}} · pars {{pars}} · bogeys {{bogeys}}"
     },
     "dispute": {
       "title": "Resolve dispute",
@@ -2038,6 +2053,9 @@
     "rowPar": "Course {{n}} par",
     "rowRemove": "Remove course {{n}}",
     "addRow": "+ Add course",
+    "holeParsToggle": "Enter par by hole",
+    "holeParLabel": "Hole {{n}}",
+    "holeParChip": "Hole {{n}} par {{par}}",
     "total": "{{n}} holes in total",
     "match": " · Matches the public data ✓",
     "mismatch": " · Public data says {{n}} holes. Please double-check",

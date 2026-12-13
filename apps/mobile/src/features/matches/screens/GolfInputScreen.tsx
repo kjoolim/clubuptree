@@ -1,3 +1,4 @@
+import { combineHolePars, defaultHoleStroke } from "@clubuptree/core";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,8 +22,9 @@ import { useClubStore } from "../../club/clubStore";
 import { GolfVenueSheet } from "../../golfVenues/components/GolfVenueSheet";
 import { pickLabel, type GolfVenuePick } from "../../golfVenues/venueView";
 import { submitGolfRound } from "../api";
+import { ScorecardInputGrid, STROKE_MAX, STROKE_MIN } from "../components/ScorecardInputGrid";
 
-// SCR-203 골프 라운드 입력 (FR-B10, FLOW-05, 목업 GolfInput · IMPLEMENTATION_GUIDE 5.7)
+// SCR-203 골프 라운드 입력 (FR-B10, FLOW-05, 목업 GolfInput · IMPLEMENTATION_GUIDE 5.7 · T-048a)
 
 const MAX_COMPANIONS = 3;
 const MAX_RECENT_COURSES = 5;
@@ -81,6 +83,8 @@ export function GolfInputScreen() {
   const [activeScoreUser, setActiveScoreUser] = useState<string | null>(null);
   const [holeByUser, setHoleByUser] = useState<HoleMap>({});
   const [showHoles, setShowHoles] = useState(false);
+  const [companionScores, setCompanionScores] = useState(false);
+  const [holePars, setHolePars] = useState<number[] | null>(null);
   const [mulligan, setMulligan] = useState(false);
   const [sheet, setSheet] = useState<"rules" | "par" | "companions" | "venue" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -114,6 +118,7 @@ export function GolfInputScreen() {
     return (id: string) => map[id] ?? t("match.golf.unknownMember");
   }, [members, t]);
 
+  /** 저장·확인용 참가자(동반자 포함). 홀별 그리드 행은 companionScores ON일 때만 동반자 표시 */
   const scoreTargets = useMemo(
     () => (myId ? [myId, ...companions] : companions),
     [myId, companions],
@@ -169,32 +174,50 @@ export function GolfInputScreen() {
   function changeHoles(next: 9 | 18) {
     setHoles(next);
     setPar(defaultPar(next));
+    setHolePars(null);
+    setHoleByUser({});
     unlinkCourses();
   }
 
   function changePar(next: number) {
     setPar(next);
+    setHolePars(null);
     unlinkCourses();
   }
 
   function changeCourseName(next: string) {
     setCourseName(next);
     setVenueLink(null);
+    setHolePars(null);
   }
 
   function onVenuePick(pick: GolfVenuePick) {
     setCourseName(pickLabel(pick));
     setRoundKind(pick.venue.kind);
+    const nextHoles = pick.combo?.holes ?? holes;
     if (pick.combo) {
       setHoles(pick.combo.holes);
       setPar(pick.combo.par);
     }
+    const pars = combineHolePars(
+      pick.front?.hole_pars ?? null,
+      pick.back?.hole_pars ?? null,
+      (pick.combo?.holes ?? nextHoles) as 9 | 18,
+    );
+    setHolePars(pars);
+    setHoleByUser({});
     setVenueLink({
       venueId: pick.venue.id,
       frontId: pick.combo ? (pick.front?.id ?? null) : null,
       backId: pick.combo ? (pick.back?.id ?? null) : null,
     });
     setSheet(null);
+  }
+
+  function ensureHoleRow(userId: string, length: number): number[] {
+    const existing = holeByUser[userId];
+    if (existing?.length === length) return existing;
+    return Array.from({ length }, (_, i) => defaultHoleStroke(holePars?.[i] ?? null));
   }
 
   function toggleCompanion(id: string) {
@@ -231,19 +254,42 @@ export function GolfInputScreen() {
 
   function bumpHole(userId: string, index: number, delta: number) {
     setHoleByUser((prev) => {
-      const row = [...(prev[userId] ?? Array.from({ length: holes }, () => 0))];
-      row[index] = Math.max(0, (row[index] ?? 0) + delta);
+      const base = prev[userId] ?? ensureHoleRow(userId, holes);
+      const row = [...base];
+      row[index] = Math.min(STROKE_MAX, Math.max(STROKE_MIN, (row[index] ?? STROKE_MIN) + delta));
       return { ...prev, [userId]: row };
     });
   }
 
   useEffect(() => {
-    if (!showHoles || !activeScoreUser) return;
-    const row = holeByUser[activeScoreUser];
-    if (!row?.length) return;
-    const sum = row.reduce((a, b) => a + b, 0);
-    if (sum > 0) setGrossByUser((prev) => ({ ...prev, [activeScoreUser]: String(sum) }));
-  }, [holeByUser, showHoles, activeScoreUser]);
+    if (!showHoles) return;
+    setHoleByUser((prev) => {
+      const next = { ...prev };
+      const targets = companionScores && myId ? [myId, ...companions] : myId ? [myId] : [];
+      for (const uid of targets) {
+        if (!next[uid] || next[uid]!.length !== holes) {
+          next[uid] = Array.from({ length: holes }, (_, i) =>
+            defaultHoleStroke(holePars?.[i] ?? null),
+          );
+        }
+      }
+      return next;
+    });
+  }, [showHoles, holes, holePars, companionScores, companions, myId]);
+
+  useEffect(() => {
+    if (!showHoles) return;
+    const targets = companionScores && myId ? [myId, ...companions] : myId ? [myId] : [];
+    setGrossByUser((prev) => {
+      const next = { ...prev };
+      for (const uid of targets) {
+        const row = holeByUser[uid];
+        if (!row?.length) continue;
+        next[uid] = String(row.reduce((a, b) => a + b, 0));
+      }
+      return next;
+    });
+  }, [holeByUser, showHoles, companionScores, companions, myId]);
 
   async function persistRecent() {
     if (!clubId) return;
@@ -530,6 +576,34 @@ export function GolfInputScreen() {
         <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
           {companions.length === 0 ? t("match.golf.soloHint") : t("match.golf.companionScoresHint")}
         </Text>
+        {companions.length > 0 ? (
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: companionScores }}
+            accessibilityLabel={t("match.golf.companionScoresToggle")}
+            onPress={() => setCompanionScores((v) => !v)}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: theme.space[2],
+              minHeight: theme.size.touchMin,
+            }}
+          >
+            <View
+              style={{
+                width: 22,
+                height: 22,
+                borderRadius: theme.radius.sm,
+                borderWidth: 1.5,
+                borderColor: theme.colors.lineStrong,
+                backgroundColor: companionScores ? theme.colors.brand : theme.colors.surface,
+              }}
+            />
+            <Text style={{ ...theme.text.body, color: theme.colors.ink }}>
+              {t("match.golf.companionScoresToggle")}
+            </Text>
+          </Pressable>
+        ) : null}
 
         <View
           accessible
@@ -608,59 +682,17 @@ export function GolfInputScreen() {
           ))}
         </View>
 
-        {showHoles && activeScoreUser ? (
-          <View
-            style={{
-              gap: theme.space[1],
-              padding: theme.space[4],
-              borderRadius: theme.radius.lg,
-              backgroundColor: theme.colors.surface,
-            }}
-          >
-            <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
-              {t("match.golf.holeByHole")}
-            </Text>
-            {Array.from({ length: holes }, (_, i) => {
-              const hole = t("match.golf.hole", { n: i + 1 });
-              const value = holeByUser[activeScoreUser]?.[i] ?? 0;
-              return (
-                <View
-                  key={i}
-                  style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}
-                >
-                  <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
-                    {hole}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("match.golf.holeMinus", { hole })}
-                    onPress={() => bumpHole(activeScoreUser, i, -1)}
-                    style={stepButton}
-                  >
-                    <Text style={{ ...theme.text.title, color: theme.colors.brandText }}>−</Text>
-                  </Pressable>
-                  <Text
-                    style={{
-                      ...theme.text.label,
-                      minWidth: theme.space[8],
-                      textAlign: "center",
-                      color: theme.colors.ink,
-                    }}
-                  >
-                    {value}
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("match.golf.holePlus", { hole })}
-                    onPress={() => bumpHole(activeScoreUser, i, 1)}
-                    style={stepButton}
-                  >
-                    <Text style={{ ...theme.text.title, color: theme.colors.brandText }}>+</Text>
-                  </Pressable>
-                </View>
-              );
-            })}
-          </View>
+        {showHoles && myId ? (
+          <ScorecardInputGrid
+            holes={holes}
+            holePars={holePars}
+            rows={(companionScores ? [myId, ...companions] : [myId]).map((uid) => ({
+              userId: uid,
+              name: uid === myId ? t("match.golf.myScore") : memberName(uid),
+              scores: holeByUser[uid] ?? ensureHoleRow(uid, holes),
+            }))}
+            onBump={bumpHole}
+          />
         ) : null}
       </ScrollView>
 

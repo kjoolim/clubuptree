@@ -10,6 +10,7 @@ const courseSchema = z.object({
   holes: z.number().int(),
   par: z.number().int(),
   verified: z.boolean().optional(),
+  hole_pars: z.array(z.number().int()).nullable().optional(),
 });
 
 const venueSchema = z.object({
@@ -79,21 +80,38 @@ function contribError(error: { message?: string; details?: string | null }): Gol
   return new GolfContribFailed("failed");
 }
 
-export type NewCourse = { name: string; holes: number; par: number };
+export type NewCourse = {
+  name: string;
+  holes: number;
+  par: number;
+  hole_pars?: number[] | null;
+};
 
 /** 코스가 없는 골프장에 코스 등록 (운영진). 넣은 순서대로 새 코스를 돌려준다 */
 export async function addGolfCourses(
   venueId: string,
   courses: NewCourse[],
 ): Promise<GolfVenueCourse[]> {
-  const clean = courses.map((c) => ({ name: c.name.trim(), holes: c.holes, par: c.par }));
+  const clean = courses.map((c) => ({
+    name: c.name.trim(),
+    holes: c.holes,
+    par: c.par,
+    ...(c.hole_pars && c.hole_pars.length ? { hole_pars: c.hole_pars } : {}),
+  }));
   const { data, error } = await getSupabase().rpc("add_golf_courses", {
     p_venue_id: venueId,
     p_courses: clean,
   });
   if (error) throw contribError(error);
   const ids = z.array(z.string().uuid()).length(clean.length).parse(data);
-  return clean.map((c, i) => ({ id: ids[i]!, ...c, verified: false }));
+  return clean.map((c, i) => ({
+    id: ids[i]!,
+    name: c.name,
+    holes: c.holes,
+    par: c.par,
+    hole_pars: c.hole_pars ?? null,
+    verified: false,
+  }));
 }
 
 export type NewVenue = {
@@ -171,7 +189,15 @@ export async function suggestGolfCourseChange(
 
 const suggestionSchema = z.object({
   id: z.string().uuid(),
-  kind: z.enum(["add_course", "rename", "par", "archive", "venue_info", "close_venue"]),
+  kind: z.enum([
+    "add_course",
+    "rename",
+    "par",
+    "hole_pars",
+    "archive",
+    "venue_info",
+    "close_venue",
+  ]),
   status: z.enum(["pending", "approved", "rejected"]),
   created_at: z.string(),
 });
@@ -202,7 +228,7 @@ export async function getGolfVenue(id: string): Promise<GolfVenue | null> {
   const { data, error } = await getSupabase()
     .from("golf_venues")
     .select(
-      "id,name,kind,sido,sigungu,holes_total,ownership,verified,map_url,status,golf_venue_courses(id,name,holes,par,verified,status,sort)",
+      "id,name,kind,sido,sigungu,holes_total,ownership,verified,map_url,status,golf_venue_courses(id,name,holes,par,hole_pars,verified,status,sort)",
     )
     .eq("id", id)
     .maybeSingle();

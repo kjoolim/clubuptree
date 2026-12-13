@@ -36,10 +36,12 @@ jest.mock('../api', () => ({
   listJokguSets: (...a: unknown[]) => mockSets(...a),
   getGolfRound: (...a: unknown[]) => mockGolfRound(...a),
   listGolfScores: (...a: unknown[]) => mockGolfScores(...a),
+  getCourseHolePars: () => Promise.resolve({ front: null, back: null }),
   getOpenDispute: (...a: unknown[]) => mockDispute(...a),
   confirmMatch: jest.fn(),
   disputeMatch: jest.fn(),
   editConfirmedMatch: jest.fn(),
+  editGolfScores: jest.fn(),
   voidMatch: jest.fn(),
 }));
 

@@ -21,14 +21,18 @@ import { useTheme } from "../../../ui/theme";
 import { addGolfCourses, GolfContribFailed, type GolfContribError, type GolfVenue } from "../api";
 import { useInputStyle, VenueCard } from "./formParts";
 
-type Row = { name: string; holes: string; par: string };
+type Row = { name: string; holes: string; par: string; holePars: number[] | null; parsOpen: boolean };
 
 function toRow(e: CourseEntry): Row {
-  return { name: e.name, holes: String(e.holes), par: String(e.par) };
+  return { name: e.name, holes: String(e.holes), par: String(e.par), holePars: null, parsOpen: false };
 }
 
 function toEntry(r: Row): CourseEntry {
   return { name: r.name, holes: Number(r.holes), par: Number(r.par) };
+}
+
+function defaultPars(holes: number): number[] {
+  return Array.from({ length: holes }, () => 4);
 }
 
 type Props = {
@@ -73,7 +77,13 @@ export function CourseRegisterView({ venue, submitLabel, onBack, onDone }: Props
     setSaving(true);
     setError(null);
     try {
-      const courses = await addGolfCourses(venue.id, entries);
+      const courses = await addGolfCourses(
+        venue.id,
+        rows.map((r) => ({
+          ...toEntry(r),
+          ...(r.holePars ? { hole_pars: r.holePars } : {}),
+        })),
+      );
       onDone({ ...venue, courses });
     } catch (e) {
       setError(e instanceof GolfContribFailed ? e.kind : "failed");
@@ -178,6 +188,79 @@ export function CourseRegisterView({ venue, submitLabel, onBack, onDone }: Props
                     {t(`courseEdit.rowError.${err}`)}
                   </Text>
                 ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: r.parsOpen }}
+                  accessibilityLabel={t("courseEdit.holeParsToggle")}
+                  onPress={() =>
+                    setRows((rs) =>
+                      rs.map((x, j) => {
+                        if (j !== i) return x;
+                        const open = !x.parsOpen;
+                        const holesN = Number(x.holes) === 18 ? 18 : 9;
+                        return {
+                          ...x,
+                          parsOpen: open,
+                          holePars: open ? x.holePars ?? defaultPars(holesN) : x.holePars,
+                        };
+                      }),
+                    )
+                  }
+                  style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
+                >
+                  <Text style={{ ...theme.text.caption, color: theme.colors.brandText }}>
+                    {t("courseEdit.holeParsToggle")}
+                  </Text>
+                </Pressable>
+                {r.parsOpen && r.holePars
+                  ? r.holePars.map((hp, hi) => (
+                      <View
+                        key={hi}
+                        style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}
+                      >
+                        <Text style={{ flex: 1, ...theme.text.caption, color: theme.colors.ink }}>
+                          {t("courseEdit.holeParLabel", { n: hi + 1 })}
+                        </Text>
+                        {([3, 4, 5] as const).map((v) => (
+                          <Pressable
+                            key={v}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: hp === v }}
+                            accessibilityLabel={t("courseEdit.holeParChip", { n: hi + 1, par: v })}
+                            onPress={() =>
+                              setRows((rs) =>
+                                rs.map((x, j) => {
+                                  if (j !== i || !x.holePars) return x;
+                                  const next = [...x.holePars];
+                                  next[hi] = v;
+                                  const parSum = next.reduce((a, b) => a + b, 0);
+                                  return { ...x, holePars: next, par: String(parSum) };
+                                }),
+                              )
+                            }
+                            style={{
+                              minHeight: 40,
+                              minWidth: 40,
+                              alignItems: "center",
+                              justifyContent: "center",
+                              borderRadius: theme.radius.sm,
+                              backgroundColor:
+                                hp === v ? theme.colors.brandSoft : theme.colors.surfaceAlt,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                ...theme.text.label,
+                                color: hp === v ? theme.colors.brandText : theme.colors.ink,
+                              }}
+                            >
+                              {v}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ))
+                  : null}
               </View>
             );
           })}
@@ -186,7 +269,7 @@ export function CourseRegisterView({ venue, submitLabel, onBack, onDone }: Props
           <Button
             label={t("courseEdit.addRow")}
             variant="soft"
-            onPress={() => setRows((rs) => [...rs, { name: "", holes: "9", par: "36" }])}
+            onPress={() => setRows((rs) => [...rs, { name: "", holes: "9", par: "36", holePars: null, parsOpen: false }])}
           />
         ) : null}
 

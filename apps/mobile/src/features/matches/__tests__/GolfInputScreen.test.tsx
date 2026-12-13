@@ -198,10 +198,11 @@ describe("SCR-203 골프 라운드 입력 (목업 GolfInput)", () => {
   it("홀별을 펼쳐 홀마다 더하면 합계가 타수가 된다", async () => {
     await renderScreen();
     await press("홀별");
+    // 기본 타수=파 미상 시 4 → 18홀 72. 1홀 +2 · 2홀 +1 → 75 (+3)
     await press("1홀 1타 더하기");
     await press("1홀 1타 더하기");
     await press("2홀 1타 더하기");
-    expect(screen.getByRole("summary", { name: "내 타수, 3, -69" })).toBeTruthy();
+    expect(screen.getByRole("summary", { name: "내 타수, 75, +3" })).toBeTruthy();
   });
 
   it("TC-GV-07 골프장 고르기에서 레이크/밸리를 고르면 코스·18홀·파 72가 채워지고 코스 연결과 함께 저장한다", async () => {

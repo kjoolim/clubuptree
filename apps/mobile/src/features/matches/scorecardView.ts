@@ -1,0 +1,72 @@
+import {
+  buildScorecard,
+  combineHolePars,
+  holeMarkGlyph,
+  summarizeHoleScores,
+  type HoleMark,
+  type Scorecard,
+  type ScorecardBlock,
+} from "@clubuptree/core";
+
+/** SCR-204 스코어카드 표시 모델 (FR-B10·B14) */
+
+export type ScorecardPlayer = {
+  userId: string;
+  name: string;
+  holeScores: number[];
+};
+
+export type ScorecardMarkTone = "birdie" | "eagle" | "bogey" | "double" | "none";
+
+export function markTone(mark: HoleMark | null): ScorecardMarkTone {
+  switch (mark) {
+    case "eagle_or_better":
+      return "eagle";
+    case "birdie":
+      return "birdie";
+    case "bogey":
+      return "bogey";
+    case "double_or_worse":
+      return "double";
+    default:
+      return "none";
+  }
+}
+
+export function resolveRoundHolePars(
+  holes: 9 | 18,
+  frontPars: number[] | null | undefined,
+  backPars: number[] | null | undefined,
+): number[] | null {
+  return combineHolePars(frontPars, backPars, holes);
+}
+
+export function playerScorecard(
+  holeScores: number[],
+  holePars: number[] | null,
+): Scorecard {
+  return buildScorecard(holeScores, holePars);
+}
+
+export function blockTotals(block: ScorecardBlock): {
+  strokes: number;
+  vsPar: number | null;
+} {
+  return { strokes: block.strokes, vsPar: block.vsPar };
+}
+
+export function summaryLine(
+  holeScores: number[],
+  holePars: number[] | null,
+): { birdies: number; pars: number; bogeys: number } | null {
+  if (!holeScores.length) return null;
+  if (!holePars) return null;
+  return summarizeHoleScores(holeScores, holePars);
+}
+
+export function cellLabel(strokes: number, mark: HoleMark | null): string {
+  const g = holeMarkGlyph(mark);
+  return g ? `${g}${strokes}` : String(strokes);
+}
+
+export { holeMarkGlyph };
