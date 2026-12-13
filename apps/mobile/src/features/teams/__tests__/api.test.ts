@@ -1,4 +1,5 @@
 import {
+  getGolfEventInfo,
   invokeTeamsBalance,
   listEventPlayers,
   listGroupHandicaps,
@@ -197,5 +198,40 @@ describe('teams api', () => {
     expect(channel.send).toHaveBeenCalledWith({ type: 'broadcast', event: 'saved', payload: {} });
     sub.close();
     expect(removeChannel).toHaveBeenCalledWith(channel);
+  });
+
+  it('getGolfEventInfo는 골프장 등록 코스 이름을 붙인다', async () => {
+    const venueId = '9d000000-0000-4000-8000-000000000001';
+    const from = jest.fn((table: string) => {
+      if (table === 'events') {
+        const chain: Record<string, unknown> = {};
+        chain.select = () => chain;
+        chain.eq = () => chain;
+        chain.single = async () => ({
+          data: {
+            tee_time: '2026-12-19T22:12:00.000Z',
+            round_kind: 'field',
+            course_name: '솔빛레이크CC · 레이크/밸리',
+            place: { course_labels: ['레이크', '밸리'], golf_venue_id: venueId },
+          },
+          error: null,
+        });
+        return chain;
+      }
+      const chain: Record<string, unknown> = {};
+      chain.select = () => chain;
+      chain.eq = () => chain;
+      chain.order = async () => ({
+        data: [{ name: '레이크' }, { name: '밸리' }, { name: '마운틴' }],
+        error: null,
+      });
+      return chain;
+    });
+    __setSupabaseForTest({ from } as never);
+    await expect(getGolfEventInfo('e1111111-1111-4111-8111-111111111111')).resolves.toMatchObject({
+      course_name: '솔빛레이크CC · 레이크/밸리',
+      courses: ['레이크', '밸리', '마운틴'],
+    });
+    expect(from).toHaveBeenCalledWith('golf_venue_courses');
   });
 });

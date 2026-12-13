@@ -1,4 +1,10 @@
-import { cellDisplayStrokes, cellLabel, markTone, summaryLine } from '../scorecardView';
+import {
+  cellDisplayStrokes,
+  cellLabel,
+  markTone,
+  scorecardBlockTitle,
+  summaryLine,
+} from '../scorecardView';
 
 describe('SCR-204 scorecardView (T-213)', () => {
   it('마크 톤을 분류한다', () => {
@@ -15,6 +21,12 @@ describe('SCR-204 scorecardView (T-213)', () => {
     expect(cellLabel(5, 'bogey')).toBe('□5');
     expect(cellLabel(4, 'par')).toBe('4');
     expect(cellDisplayStrokes(7)).toBe('7');
+  });
+
+  it('블록 제목은 코스명이 있으면 레이크 OUT, 없으면 기존 전반 (OUT)을 유지한다', () => {
+    expect(scorecardBlockTitle('OUT', '레이크', '전반 (OUT)')).toBe('레이크 OUT');
+    expect(scorecardBlockTitle('IN', '마운틴', '후반 (IN)')).toBe('마운틴 IN');
+    expect(scorecardBlockTitle('OUT', null, '전반 (OUT)')).toBe('전반 (OUT)');
   });
 
   it('요약에 더블+를 포함한다', () => {

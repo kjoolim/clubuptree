@@ -91,6 +91,8 @@ export const size = {
   buttonLg: 56,
   avatarMd: 40,
   tabBar: 64,
+  /** 조편성 티타임 표 시간 칸 (HH:mm tabular-nums, T-055x) */
+  teeTimeCol: 84,
 } as const;
 
 export const radius = {

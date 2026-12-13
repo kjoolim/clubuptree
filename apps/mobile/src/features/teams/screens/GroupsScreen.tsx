@@ -12,16 +12,10 @@ import {
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
-import {
-  deviceTimeZone,
-  formatDateLabel,
-  formatTimeLabel,
-  utcToZoned,
-  zonedToUtc,
-} from '../../../lib/datetime';
+import { deviceTimeZone, formatDateLabel, utcToZoned, zonedToUtc } from '../../../lib/datetime';
 import { canRenderCardImage, type CardImage } from '../../../lib/platform/shareImage';
 import { ariaPressed } from '../../../ui/ariaPressed';
 import { Banner } from '../../../ui/Banner';
@@ -33,7 +27,6 @@ import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { Skeleton } from '../../../ui/Skeleton';
 import { Toggle } from '../../../ui/Toggle';
-import { TimeField } from '../../../ui/TimeField';
 import { useTheme } from '../../../ui/theme';
 import { getGolfStartDefaults, GOLF_START_DEFAULTS, type GolfStartDefaults } from '../../club/api';
 import { useClubStore } from '../../club/clubStore';
@@ -54,6 +47,7 @@ import {
   saveTeamSheet,
 } from '../api';
 import { GroupCard } from '../components/GroupCard';
+import { TeeTimesCard } from '../components/TeeTimesCard';
 import {
   averageSpread,
   buildGroupCardModel,
@@ -63,13 +57,12 @@ import {
   fillStarts,
   findMyGroup,
   groupAverages,
-  groupMetaLabel,
-  MAX_COURSE_LENGTH,
   resizeMeta,
   TEE_INTERVALS,
   type GroupMeta,
   type GroupPlayer,
 } from '../groupsForm';
+import { compactGroupMeta, courseNamesFor, startCoursePair } from '../startCourse';
 
 // FR-B13·B15: 골프 조편성은 자동·수동만 (드래프트는 족구 편짜기 FR-B25)
 type Mode = 'auto' | 'manual';
@@ -92,6 +85,8 @@ type Loaded = {
   sheet: GolfSheet | null;
   /** FR-B18 클럽 골프 출발 기본값 */
   startDefaults: GolfStartDefaults;
+  /** 골프장 등록 코스 이름 (없으면 빈 배열 → 자유 입력) */
+  venueCourses: string[];
 };
 
 function toWire(c: LocalConstraint): GroupConstraintWire {
@@ -126,7 +121,7 @@ export function GroupsScreen() {
   );
   const tz = deviceTimeZone();
   const locale = i18n?.language ?? 'ko';
-  const timeLabel = useCallback((hhmm: string) => formatTimeLabel(hhmm, locale), [locale]);
+  const timeLabel = useCallback((hhmm: string) => hhmm, []);
 
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -192,6 +187,7 @@ export function GroupsScreen() {
       presets,
       sheet,
       startDefaults,
+      venueCourses: golf.courses ?? [],
     });
     setFirstTee(local.time);
     setIntervalMin(startDefaults.teeIntervalMin);
@@ -272,10 +268,12 @@ export function GroupsScreen() {
     setMeta((prev) => prev.map((m, i) => (i === index ? { ...m, ...patch } : m)));
   }
 
+  const venueCourses = data?.venueCourses ?? [];
+  const courseNames = courseNamesFor(venueCourses, startDefaults.courseLabels);
+  const fillPair = startCoursePair(courseNames, startDefaults.courseLabels);
+
   function fillTees() {
-    setMeta(
-      fillStarts(firstTee, interval, teamCount, startMode, startDefaults.courseLabels),
-    );
+    setMeta(fillStarts(firstTee, interval, teamCount, startMode, fillPair));
   }
 
   function assignTo(teamNo: number | null) {
@@ -508,7 +506,7 @@ export function GroupsScreen() {
                 <GroupCard
                   row={myRow}
                   summary={t('groups.memberCount', { count: myRow.members.length })}
-                  metaLabel={groupMetaLabel(myRow.meta, timeLabel) || undefined}
+                  metaLabel={compactGroupMeta(myRow.meta.tee, myRow.meta.course) || undefined}
                   showHandicap={false}
                   myUserId={user?.id}
                 />
@@ -525,7 +523,7 @@ export function GroupsScreen() {
                     key={r.no}
                     row={r}
                     summary={t('groups.memberCount', { count: r.members.length })}
-                    metaLabel={groupMetaLabel(r.meta, timeLabel) || undefined}
+                    metaLabel={compactGroupMeta(r.meta.tee, r.meta.course) || undefined}
                     showHandicap={false}
                   />
                 ))}
@@ -537,17 +535,6 @@ export function GroupsScreen() {
     );
   }
 
-  const inputStyle = {
-    ...theme.text.body,
-    flex: 1,
-    minHeight: theme.size.touchMin,
-    borderWidth: 1,
-    borderColor: theme.colors.lineStrong,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.space[3],
-    backgroundColor: theme.colors.surface,
-    color: theme.colors.ink,
-  } as const;
   const sectionTitle = { ...theme.text.label, color: theme.colors.ink };
   const canFinalize = !busy && unassigned.length === 0 && oversized.length === 0 && players.length >= MIN_GROUPS;
   const hint =
@@ -688,40 +675,21 @@ export function GroupsScreen() {
           })}
         </View>
 
-        <View style={{ gap: theme.space[2] }}>
-          <Text style={sectionTitle}>{t('groups.tee.title')}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
-            <View style={{ flex: 1 }}>
-              <TimeField value={firstTee} onChange={setFirstTee} accessibilityLabel={t('groups.tee.first')} />
-            </View>
-            {intervalOptions.map((n) => (
-              <Chip
-                key={n}
-                label={t('groups.tee.interval', { n })}
-                accessibilityLabel={t('groups.tee.intervalLabel', { n })}
-                selected={interval === n}
-                onPress={() => setIntervalMin(n)}
-              />
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-            {(['single', 'double'] as const).map((m) => (
-              <Chip
-                key={m}
-                label={t(`groups.tee.start.${m}`, {
-                  out: startDefaults.courseLabels[0],
-                  in: startDefaults.courseLabels[1],
-                })}
-                selected={startMode === m}
-                onPress={() => setStartMode(m)}
-              />
-            ))}
-          </View>
-          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-            {t('groups.tee.startHint', { n: startDefaults.splitMinGroups })}
-          </Text>
-          <Button label={t('groups.tee.fill')} variant="soft" onPress={fillTees} />
-        </View>
+        <TeeTimesCard
+          firstTee={firstTee}
+          onFirstTee={setFirstTee}
+          interval={interval}
+          intervalOptions={intervalOptions}
+          onInterval={setIntervalMin}
+          startMode={startMode}
+          onStartMode={(m) => setStartMode(m)}
+          splitMinGroups={startDefaults.splitMinGroups}
+          fillPair={fillPair}
+          meta={meta}
+          onMeta={setGroupMeta}
+          courseNames={courseNames}
+          onFill={fillTees}
+        />
 
         <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('groups.hint')}</Text>
 
@@ -736,30 +704,10 @@ export function GroupsScreen() {
                   ? t('groups.memberCount', { count: row.members.length })
                   : t('groups.avg', { avg: Math.round(avg * 10) / 10, count: row.members.length })
               }
+              metaLabel={compactGroupMeta(row.meta.tee, row.meta.course) || undefined}
               showHandicap
               selectedId={selected}
               onPressMember={(uid) => setSelected((cur) => (cur === uid ? null : uid))}
-              editor={
-                <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
-                  <View style={{ flex: 1 }}>
-                    <TimeField
-                      value={row.meta.tee}
-                      onChange={(v) => setGroupMeta(i, { tee: v })}
-                      accessibilityLabel={t('groups.tee.groupTee', { n: row.no })}
-                      placeholder={t('groups.tee.placeholder')}
-                    />
-                  </View>
-                  <TextInput
-                    value={row.meta.course}
-                    onChangeText={(v) => setGroupMeta(i, { course: v })}
-                    accessibilityLabel={t('groups.tee.groupCourse', { n: row.no })}
-                    placeholder={t('groups.tee.coursePlaceholder')}
-                    placeholderTextColor={theme.colors.lineStrong}
-                    maxLength={MAX_COURSE_LENGTH}
-                    style={inputStyle}
-                  />
-                </View>
-              }
             />
           );
         })}

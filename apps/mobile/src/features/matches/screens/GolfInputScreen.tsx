@@ -42,7 +42,13 @@ type Member = { user_id: string; name: string };
 type GrossMap = Record<string, string>;
 type HoleMap = Record<string, number[]>;
 /** 고른 골프장·코스 (FR-B28 ③). 이름·홀·파를 손으로 바꾸면 코스 연결은 풀린다 */
-type VenueLink = { venueId: string; frontId: string | null; backId: string | null };
+type VenueLink = {
+  venueId: string;
+  frontId: string | null;
+  backId: string | null;
+  frontName: string | null;
+  backName: string | null;
+};
 
 function coursesKey(clubId: string) {
   return `golf:recent-courses:${clubId}`;
@@ -168,7 +174,9 @@ export function GolfInputScreen() {
   }
 
   function unlinkCourses() {
-    setVenueLink((v) => (v ? { venueId: v.venueId, frontId: null, backId: null } : v));
+    setVenueLink((v) =>
+      v ? { venueId: v.venueId, frontId: null, backId: null, frontName: null, backName: null } : v,
+    );
   }
 
   function changeHoles(next: 9 | 18) {
@@ -210,6 +218,8 @@ export function GolfInputScreen() {
       venueId: pick.venue.id,
       frontId: pick.combo ? (pick.front?.id ?? null) : null,
       backId: pick.combo ? (pick.back?.id ?? null) : null,
+      frontName: pick.combo ? (pick.front?.name ?? null) : null,
+      backName: pick.combo ? (pick.back?.name ?? null) : null,
     });
     setSheet(null);
   }
@@ -692,6 +702,8 @@ export function GolfInputScreen() {
               scores: holeByUser[uid] ?? ensureHoleRow(uid, holes),
             }))}
             onBump={bumpHole}
+            outCourse={venueLink?.frontName}
+            inCourse={venueLink?.backName}
           />
         ) : null}
       </ScrollView>

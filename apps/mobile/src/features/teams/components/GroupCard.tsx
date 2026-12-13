@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
@@ -10,14 +9,12 @@ type Props = {
   row: GroupRow;
   /** "평균 핸디 12.5 · 4명" 등 조 제목 옆 요약 */
   summary: string;
-  /** 티타임·코스 줄 (보기 전용) */
+  /** 티타임·코스 칩 (보기 전용, '07:30 · 레이크 OUT') */
   metaLabel?: string;
   showHandicap: boolean;
   myUserId?: string;
   selectedId?: string | null;
   onPressMember?: (userId: string) => void;
-  /** 편집 화면의 티타임·코스 입력 */
-  editor?: ReactNode;
 };
 
 /** 조 카드 — 조 번호·요약, 티타임·코스, 명단(조장 먼저). SCR-206 */
@@ -29,7 +26,6 @@ export function GroupCard({
   myUserId,
   selectedId,
   onPressMember,
-  editor,
 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -56,9 +52,26 @@ export function GroupCard({
         ) : null}
       </View>
       {metaLabel ? (
-        <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{metaLabel}</Text>
+        <View
+          accessibilityLabel={metaLabel}
+          style={{
+            alignSelf: 'flex-start',
+            flexShrink: 0,
+            backgroundColor: theme.colors.brandSoft,
+            borderRadius: theme.radius.pill,
+            paddingHorizontal: theme.space[3],
+            paddingVertical: theme.space[1],
+          }}
+        >
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="clip"
+            style={{ ...theme.text.caption, color: theme.colors.brandText }}
+          >
+            {metaLabel}
+          </Text>
+        </View>
       ) : null}
-      {editor}
       {row.members.length === 0 ? (
         <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{t('groups.emptyGroup')}</Text>
       ) : null}

@@ -225,6 +225,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
 
     await press('10분 간격');
     await press('조별 티타임 채우기');
+    expect(screen.getByLabelText('티타임 표')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('2조 시작 코스'), ' 10번 홀 ');
     await press('조편성 확정');
 
@@ -246,9 +247,9 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     await waitFor(() => expect(mockShareText).toHaveBeenCalled());
     const text = mockShareText.mock.calls[0][1] as string;
     expect(text).toContain('[위시티 자이 굿샷] 12월 정기 라운드 조편성');
-    expect(text).toContain('1조 · 오전 7:12 · OUT');
+    expect(text).toContain('1조 · 07:12 · OUT');
     expect(text).toContain('김운영(조장) 12');
-    expect(text).toContain('2조 · 오전 7:22 · 10번 홀');
+    expect(text).toContain('2조 · 07:22 · 10번 홀');
     expect(text).toContain('조 평균 핸디 차');
     await screen.findByText('글을 복사했어요. 단톡방에 붙여 넣으세요');
 
@@ -266,26 +267,35 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     await screen.findByText('미배정 6명');
     expect(mockStartDefaults).toHaveBeenCalledWith(CLUB);
     expect(screen.getByText('클럽 설정: 3조 이상이면 두 코스로 출발해요')).toBeTruthy();
-    // 2조: 기준 3조 미만 → 한 코스
-    expect(screen.getByRole('button', { name: '한 코스 (전부 동)', selected: true })).toBeTruthy();
+    // 2조: 기준 3조 미만 → 한 코스. 클럽 코스명 동/서는 '동 OUT'
+    expect(screen.getByRole('button', { name: '한 코스 (전부 동 OUT)', selected: true })).toBeTruthy();
 
     await press('한 조 2명');
     // 3조: 기준 3조 이상 → 두 코스, 클럽 티 간격 8분
-    expect(screen.getByRole('button', { name: '두 코스 (동/서 번갈아)', selected: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '두 코스 (동 OUT/서 IN 번갈아)', selected: true })).toBeTruthy();
     expect(screen.getByRole('button', { name: '8분 간격', selected: true })).toBeTruthy();
     await press('조별 티타임 채우기');
-    const course = (n: number) => screen.getByLabelText(`${n}조 시작 코스`).props.value;
-    expect([course(1), course(2), course(3)]).toEqual(['동', '서', '동']);
-    // 첫 티타임 칸 + 1조·2조 = 오전 7:12 세 번, 3조 = 오전 7:20
-    expect(screen.getAllByText('오전 7:12')).toHaveLength(3);
-    expect(screen.getAllByText('오전 7:20')).toHaveLength(1);
+    const courseName = (n: number) =>
+      screen.getByLabelText(`${n}조 시작 코스`).props.accessibilityValue?.text as string;
+    const halfSelected = (n: number) =>
+      screen.getByLabelText(`${n}조 OUT`).props.accessibilityState?.selected ? 'OUT' : 'IN';
+    expect([courseName(1), courseName(2), courseName(3)]).toEqual(['동', '서', '동']);
+    expect([halfSelected(1), halfSelected(2), halfSelected(3)]).toEqual(['OUT', 'IN', 'OUT']);
+    expect(screen.getByText('07:12 · 동 OUT')).toBeTruthy();
+    expect(screen.getByText('07:12 · 서 IN')).toBeTruthy();
+    expect(screen.getByText('07:20 · 동 OUT')).toBeTruthy();
+    // 첫 티타임은 로케일, 표는 HH:mm
+    expect(screen.getAllByText('오전 7:12')).toHaveLength(1);
+    expect(screen.getAllByText('07:12')).toHaveLength(2);
+    expect(screen.getAllByText('07:20')).toHaveLength(1);
 
-    await press('한 코스 (전부 동)');
+    await press('한 코스 (전부 동 OUT)');
     await press('조별 티타임 채우기');
-    expect([course(1), course(2), course(3)]).toEqual(['동', '동', '동']);
-    expect(screen.getAllByText('오전 7:12')).toHaveLength(2);
-    expect(screen.getAllByText('오전 7:20')).toHaveLength(1);
-    expect(screen.getAllByText('오전 7:28')).toHaveLength(1);
+    expect([courseName(1), courseName(2), courseName(3)]).toEqual(['동', '동', '동']);
+    expect([halfSelected(1), halfSelected(2), halfSelected(3)]).toEqual(['OUT', 'OUT', 'OUT']);
+    expect(screen.getAllByText('07:12')).toHaveLength(1);
+    expect(screen.getAllByText('07:20')).toHaveLength(1);
+    expect(screen.getAllByText('07:28')).toHaveLength(1);
   });
 
   it('TC-GV-09 일정 장소에 골프장 코스가 연결돼 있으면 OUT/IN 대신 코스 이름으로 출발한다', async () => {
@@ -294,10 +304,75 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     await renderScreen();
     await screen.findByText('미배정 6명');
     await press('한 조 2명');
-    expect(screen.getByRole('button', { name: '두 코스 (레이크/밸리 번갈아)', selected: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '두 코스 (레이크 OUT/밸리 IN 번갈아)', selected: true })).toBeTruthy();
     await press('조별 티타임 채우기');
-    const course = (n: number) => screen.getByLabelText(`${n}조 시작 코스`).props.value;
-    expect([course(1), course(2), course(3)]).toEqual(['레이크', '밸리', '레이크']);
+    const courseName = (n: number) =>
+      screen.getByLabelText(`${n}조 시작 코스`).props.accessibilityValue?.text as string;
+    const halfSelected = (n: number) =>
+      screen.getByLabelText(`${n}조 OUT`).props.accessibilityState?.selected ? 'OUT' : 'IN';
+    expect([courseName(1), courseName(2), courseName(3)]).toEqual(['레이크', '밸리', '레이크']);
+    expect([halfSelected(1), halfSelected(2), halfSelected(3)]).toEqual(['OUT', 'IN', 'OUT']);
+    expect(screen.getByText('07:12 · 레이크 OUT')).toBeTruthy();
+    expect(screen.getByText('07:12 · 밸리 IN')).toBeTruthy();
+  });
+
+  it('27홀 등록 코스는 이름+OUT/IN을 고르고 칩에 마운틴 IN을 보여준다', async () => {
+    mockGolfInfo.mockResolvedValue({
+      ...GOLF_INFO,
+      courses: ['레이크', '밸리', '마운틴'],
+      place: { course_labels: ['레이크', '밸리'] },
+    });
+    await renderScreen();
+    await screen.findByText('미배정 6명');
+    await press('한 조 2명');
+    await press('조별 티타임 채우기');
+    expect(screen.getByText('07:12 · 레이크 OUT')).toBeTruthy();
+    await press('3조 시작 코스');
+    await press('마운틴');
+    await press('3조 IN');
+    // 기본 간격 7분·한 코스: 07:12, 07:19, 07:26
+    expect(screen.getByText('07:26 · 마운틴 IN')).toBeTruthy();
+    const timeBox = screen.getByLabelText('1조 티타임');
+    expect(timeBox).toBeTruthy();
+    expect(screen.getByLabelText('티타임 표')).toBeTruthy();
+  });
+
+  it('등록 코스가 있으면 채운 시작 코스를 코스명 OUT 문자열로 저장한다', async () => {
+    mockStartDefaults.mockResolvedValue({
+      teeIntervalMin: 7,
+      splitMinGroups: 2,
+      courseLabels: ['OUT', 'IN'],
+    });
+    mockGolfInfo.mockResolvedValue({
+      ...GOLF_INFO,
+      courses: ['레이크', '밸리', '마운틴'],
+    });
+    mockBalance.mockResolvedValue({
+      seed: 1,
+      groups: [
+        { group_no: 1, player_ids: [u(1), u(2), u(3)], avg_handicap: 15, captain_id: u(1) },
+        { group_no: 2, player_ids: [u(4), u(5), u(6)], avg_handicap: 14.3, captain_id: null },
+      ],
+      spread: 0.7,
+      repeat_pairs: 0,
+      constraint_violations: 0,
+    });
+    await renderScreen();
+    await screen.findByText('미배정 6명');
+    await press('한 조 3명');
+    await fireEvent.press(screen.getByRole('tab', { name: '자동' }));
+    await screen.findByText('미배정 0명');
+    await press('조별 티타임 채우기');
+    expect(screen.getByText('07:12 · 레이크 OUT')).toBeTruthy();
+    expect(screen.getByText('07:12 · 밸리 IN')).toBeTruthy();
+    await press('조편성 확정');
+    await waitFor(() => expect(mockSave).toHaveBeenCalled());
+    expect(mockSave.mock.calls[0][0]).toMatchObject({
+      groups: [
+        { group_no: 1, tee_time: '2026-12-19T22:12:00.000Z', start_course: '레이크 OUT' },
+        { group_no: 2, tee_time: '2026-12-19T22:12:00.000Z', start_course: '밸리 IN' },
+      ],
+    });
   });
 
   it('미배정 회원이 있으면 확정할 수 없다', async () => {
@@ -317,7 +392,7 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     await renderScreen();
     await screen.findByRole('header', { name: '내 조' });
     expect(screen.getByLabelText('내 조, 2조')).toBeTruthy();
-    expect(screen.getByText('오전 7:20 · IN')).toBeTruthy();
+    expect(screen.getByText('07:20 · IN')).toBeTruthy();
     expect(screen.getByLabelText('최민지, 조장')).toBeTruthy();
     expect(screen.queryByText(/평균 핸디/)).toBeNull();
     expect(screen.queryByRole('button', { name: '조편성 확정' })).toBeNull();

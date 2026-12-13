@@ -53,6 +53,14 @@ describe('골프 조편성 계산 (T-043a, SCR-206)', () => {
     expect(fillStarts('', 7, 1, 'single', ['OUT', 'IN'])).toEqual([{ tee: '', course: 'OUT' }]);
   });
 
+  it('채우기 쌍이 코스명+구간이면 그대로 조에 넣는다', () => {
+    expect(fillStarts('07:30', 7, 3, 'double', ['레이크 OUT', '밸리 IN'])).toEqual([
+      { tee: '07:30', course: '레이크 OUT' },
+      { tee: '07:30', course: '밸리 IN' },
+      { tee: '07:37', course: '레이크 OUT' },
+    ]);
+  });
+
   it('두 코스 출발은 OUT/IN 번갈아 같은 시간대 (1조 OUT 7:00 · 2조 IN 7:00 · 3조 OUT 7:08)', () => {
     expect(fillStarts('07:00', 8, 4, 'double', ['OUT', 'IN'])).toEqual([
       { tee: '07:00', course: 'OUT' },

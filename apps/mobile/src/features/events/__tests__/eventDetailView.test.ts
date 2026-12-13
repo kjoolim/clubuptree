@@ -57,6 +57,16 @@ describe('SCR-102 일정 상세 표시 규칙 (T-021a)', () => {
     ).toBe('코스 솔빛CC · 티오프 오전 7:30');
     expect(
       placeDetailLine({
+        courseName: '솔빛레이크CC · 레이크/밸리',
+        teeTime: null,
+        tz: TZ,
+        locale: 'ko',
+        courseLabel: (name) => `코스 ${name}`,
+        teeLabel: (time) => `티오프 ${time}`,
+      }),
+    ).toBe('코스 솔빛레이크CC · 레이크 OUT · 밸리 IN');
+    expect(
+      placeDetailLine({
         courseName: null,
         teeTime: null,
         tz: TZ,
