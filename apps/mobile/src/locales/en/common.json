@@ -656,7 +656,8 @@
       "bm.recall": "Court reminder",
       "bm.overtime": "Game overtime",
       "bm.edited": "Score edited",
-      "level.up": "Level up"
+      "level.up": "Level up",
+      "badge.earned": "Badges"
     }
   },
   "notif": {
@@ -683,6 +684,45 @@
         "title": "Reached level {{level}}",
         "body": "Your activity raised your level"
       }
+    },
+    "badge": {
+      "earned": {
+        "title": "You earned a badge",
+        "body": "Pick featured badges in your collection"
+      }
+    }
+  },
+  "badges": {
+    "first_match": {
+      "name": "First match",
+      "desc": "You confirmed your first club match"
+    },
+    "attend_10": {
+      "name": "10 check-ins",
+      "desc": "You checked in 10 times"
+    },
+    "streak_4w": {
+      "name": "4-week streak",
+      "desc": "You checked in for 4 weeks in a row"
+    },
+    "life_best": {
+      "name": "Life best",
+      "desc": "You set a new golf low score"
+    },
+    "win_10_row": {
+      "name": "10-win streak",
+      "desc": "You won 10 jokgu matches in a row"
+    }
+  },
+  "honorTitle": {
+    "attendance_king": {
+      "name": "Attendance king"
+    },
+    "single_handicapper": {
+      "name": "Single handicaper"
+    },
+    "jokgu_ironwall": {
+      "name": "Jokgu iron wall"
     }
   },
   "homeBlock": {
@@ -1771,6 +1811,29 @@
       "saved": "Nickname updated",
       "saveError": "Couldn't save your nickname",
       "nicknameInvalid": "Use 1–20 characters"
+    },
+    "badges": {
+      "section": "Badges & titles",
+      "open": "Badge & title collection",
+      "openValue": "View",
+      "openA11y": "Open badge and title collection",
+      "title": "Badges & titles",
+      "featuredHint": "Tap a badge you earned to feature up to 3 on your profile",
+      "featured": "Featured",
+      "earned": "Earned",
+      "locked": "Locked",
+      "featuredMax": "You can feature up to 3 badges",
+      "featuredSaved": "Featured badges updated",
+      "titlesSection": "Titles",
+      "titlesHint": "Tap an unlocked title to show it next to your name",
+      "titleEquipped": "Equipped",
+      "titleReady": "Equip",
+      "titleLocked": "Locked",
+      "titleSaved": "Title updated",
+      "needClub": "Choose a club to view your collection",
+      "loadError": "Couldn't load badges",
+      "saveError": "Couldn't save. Please try again",
+      "retry": "Try again"
     },
     "clubs": {
       "title": "My clubs",

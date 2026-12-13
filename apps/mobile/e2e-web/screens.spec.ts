@@ -98,7 +98,14 @@ const GOLF: Shot[] = [
     mockup: "Places",
     ready: /자주 쓰는 장소/,
   },
-  { scr: "SCR-502", title: "내 정보", path: "/me", mockup: "Me", ready: /클럽 프로필/ },
+  { scr: "SCR-502", title: "내 정보", path: "/me", mockup: "Me", ready: /배지·칭호 도감/ },
+  {
+    scr: "SCR-503",
+    title: "배지·칭호 도감",
+    path: "/me/badges",
+    // 전용 목업 PNG 없음 → 합성본에 '목업 없음'
+    ready: /대표 배지/,
+  },
 ];
 
 const LOGIN: Shot = {

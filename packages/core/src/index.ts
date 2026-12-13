@@ -204,3 +204,21 @@ export type {
   XpRule,
   XpRuleKey,
 } from './gamification/xp.js';
+export {
+  DEFAULT_BADGES,
+  evaluateBadges,
+  isGolfLifeBest,
+  validateFeaturedBadgeIds,
+  winStreakReached,
+} from './gamification/badges.js';
+export type {
+  BadgeCode,
+  BadgeDef,
+  BadgeEvalInput,
+  BadgeEvalResult,
+  BadgeRuleJson,
+  BadgeSport,
+  FeedKind,
+} from './gamification/badges.js';
+export { DEFAULT_TITLES, isTitleUnlocked } from './gamification/titles.js';
+export type { TitleDef, TitleUnlock } from './gamification/titles.js';

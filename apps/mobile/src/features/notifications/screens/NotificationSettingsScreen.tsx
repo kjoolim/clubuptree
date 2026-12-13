@@ -37,6 +37,7 @@ const TOGGLE_KEYS = [
   'bm.overtime',
   'bm.edited',
   'level.up',
+  'badge.earned',
 ] as const;
 
 export function NotificationSettingsScreen() {

@@ -118,9 +118,10 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
     expect(await findByRole('button', { name: '위시티 자이 굿샷 클럽 프로필, 운영진' })).toBeTruthy();
     expect(getByRole('button', { name: '위시티 족구 클럽 프로필, 회원' })).toBeTruthy();
     expect(getByText('Lv.7')).toBeTruthy();
-    for (const name of ['내 클럽', '설정', '계정']) {
+    for (const name of ['배지·칭호', '내 클럽', '설정', '계정']) {
       expect(getByRole('header', { name })).toBeTruthy();
     }
+    expect(getByRole('button', { name: '배지·칭호 도감 열기' })).toBeTruthy();
     expect(getByRole('button', { name: '알림 설정' })).toBeTruthy();
     expect(getByRole('button', { name: '화면 모드, 시스템 설정 따름' })).toBeTruthy();
     expect(getByRole('button', { name: '글자 크기, 보통' })).toBeTruthy();
