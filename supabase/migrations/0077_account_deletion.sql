@@ -364,18 +364,21 @@ security definer
 set search_path = public, auth
 as $$
 begin
-  -- GoTrue 세션·리프레시 토큰 제거 (스키마 없으면 무시)
+  -- GoTrue 세션·리프레시 토큰 제거 (스키마/타입 차이면 무시)
+  -- refresh_tokens.user_id 는 varchar, sessions.user_id 는 uuid
   begin
-    delete from auth.refresh_tokens where user_id = p_user;
+    delete from auth.refresh_tokens where user_id = p_user::text;
   exception
     when undefined_table then null;
     when undefined_column then null;
+    when others then null;
   end;
   begin
     delete from auth.sessions where user_id = p_user;
   exception
     when undefined_table then null;
     when undefined_column then null;
+    when others then null;
   end;
 end;
 $$;
