@@ -45,6 +45,7 @@ alter table public.club_members
   foreign key (equipped_title_id) references public.titles (id);
 
 -- 공개 뷰에 장착 칭호 노출 (이름 옆 표시, FR-C03)
+-- CREATE OR REPLACE는 기존 열 이름·순서를 바꿀 수 없어 맨 뒤에만 추가한다.
 create or replace view public.club_members_public
 with (security_invoker = true)
 as
@@ -54,10 +55,10 @@ select
   role,
   status,
   level,
-  equipped_title_id,
   is_facilitator,
   display_name,
-  joined_at
+  joined_at,
+  equipped_title_id
 from public.club_members
 where status = 'active'
    or user_id = auth.uid();
