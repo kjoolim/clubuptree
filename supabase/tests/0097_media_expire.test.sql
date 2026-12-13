@@ -1,7 +1,7 @@
 -- T-071: 예약 만료 정리 (TC-DB-MD-02) + service_role 전용 + idempotency P6
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(12);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -140,6 +140,18 @@ select ok(
   not has_function_privilege('authenticated', 'public.media_deduct_usage(uuid,bigint,integer)', 'EXECUTE')
   and has_function_privilege('service_role', 'public.media_deduct_usage(uuid,bigint,integer)', 'EXECUTE'),
   'media_deduct_usage 는 service_role만'
+);
+
+select ok(
+  exists (
+    select 1 from public.merge_member_reference_targets()
+    where table_name = 'media_edge_idempotency' and column_name = 'user_id'
+  )
+  and exists (
+    select 1 from public.merge_member_composite_key_targets()
+    where table_name = 'media_edge_idempotency' and column_name = 'user_id'
+  ),
+  'TC-DB-RS-04: media_edge_idempotency.user_id 병합 목록'
 );
 
 select * from finish();
