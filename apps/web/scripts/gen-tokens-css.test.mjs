@@ -12,8 +12,8 @@ describe("gen-tokens-css", () => {
   it("tokens.ts에서 브랜드·간격 CSS 변수를 만든다", () => {
     const source = readFileSync(join(root, "docs/design/tokens.ts"), "utf8");
     const css = generateTokensCss(source);
-    assert.match(css, /--color-brand:\s*#1e7a4c;/);
-    assert.match(css, /--color-bg:\s*#f6f8f6;/);
+    assert.match(css, /--color-brand:\s*#1f5c45;/);
+    assert.match(css, /--color-bg:\s*#f7f5f0;/);
     assert.match(css, /--space-4:\s*16px;/);
     assert.match(css, /--radius-md:\s*14px;/);
     assert.match(css, /--text-body-size:\s*17px;/);

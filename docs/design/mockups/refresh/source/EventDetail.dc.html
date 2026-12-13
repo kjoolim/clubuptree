@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>일정 상세</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F5C45;text-decoration:none}a:hover{color:#15402F}
+.num{font-family:Inter,'Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F7F5F0;font-family:'Noto Sans KR',sans-serif;color:#16211C;display:flex;flex-direction:column;overflow:hidden">
+
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px">
+    <a href="Main.dc.html" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center" aria-label="뒤로">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16211C" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <button style="all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center" aria-label="카카오톡으로 공유">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16211C" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:0 20px 16px;display:flex;flex-direction:column;gap:16px">
+    <div>
+      <span style="font-size:11px;letter-spacing:.14em;font-weight:600;color:#9A7536">월례회 · 12회 중 1회</span>
+      <h1 style="margin:6px 0 0;font-size:28px;font-weight:800;letter-spacing:-.03em;line-height:1.2">12월 월례회</h1>
+    </div>
+
+    <section style="background:#fff;border:1px solid #E6E1D6;border-radius:18px" aria-label="일정 정보">
+      <div style="display:flex;gap:14px;padding:14px 16px;border-bottom:1px solid #EFEBE2;align-items:center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5F675F" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>
+        <span style="font-size:15px;font-weight:600">12월 20일 (일) <span class="num">07:30 – 13:00</span></span>
+      </div>
+      <div style="display:flex;gap:14px;padding:14px 16px;border-bottom:1px solid #EFEBE2;align-items:center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5F675F" stroke-width="1.7" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        <div style="flex:1;display:flex;flex-direction:column">
+          <span style="font-size:15px;font-weight:600">세종레이캐슬</span>
+          <span style="font-size:13px;color:#5F675F">레이크 → 캐슬 · 첫 티 <span class="num">07:30</span> · 4조</span>
+        </div>
+        <a href="#" style="font-size:13px;font-weight:600">지도</a>
+      </div>
+      <div style="display:flex;gap:14px;padding:14px 16px;align-items:center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B4532A" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span style="font-size:15px;font-weight:600;color:#9A3F1C">응답 마감 12월 19일 (토) 오후 6시</span>
+      </div>
+    </section>
+
+    <section style="background:#fff;border:1px solid #E6E1D6;border-radius:18px;padding:16px" aria-label="참석 현황">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <span style="font-size:15px;font-weight:700">참석 <span class="num" style="font-size:22px">12</span><span style="color:#7A8079;font-weight:500"> / 16명</span></span>
+        <span style="font-size:13px;color:#5F675F">미정 3 · 불참 5</span>
+      </div>
+      <div style="height:6px;border-radius:3px;background:#EFEBE2;margin:12px 0 14px;overflow:hidden" role="progressbar" aria-label="참석 12명, 정원 16명" aria-valuenow="12" aria-valuemax="16"><div style="width:75%;height:100%;background:#1F5C45;border-radius:3px"></div></div>
+      <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 6px">
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="12">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+            <span style="width:38px;height:38px;border-radius:50%;background:#EFEAE0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#3D4A42">{{p.i}}</span>
+            <span style="font-size:11px;color:#5F675F">{{p.n}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="background:#fff;border:1px solid #E6E1D6;border-radius:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))" aria-label="월례회 도구">
+      <a href="#" style="padding:14px 16px;border-right:1px solid #EFEBE2;border-bottom:1px solid #EFEBE2;color:#16211C;font-size:14px;font-weight:600">조편성 보기</a>
+      <a href="#" style="padding:14px 16px;border-bottom:1px solid #EFEBE2;color:#16211C;font-size:14px;font-weight:600">대회 핸디</a>
+      <a href="#" style="padding:14px 16px;border-right:1px solid #EFEBE2;color:#16211C;font-size:14px;font-weight:600">성적 입력</a>
+      <a href="#" style="padding:14px 16px;color:#16211C;font-size:14px;font-weight:600">시상</a>
+    </section>
+  </main>
+
+  <footer style="flex:none;background:#fff;border-top:1px solid #E6E1D6;padding:12px 16px 22px;display:flex;flex-direction:column;gap:10px">
+    <span style="font-size:13px;font-weight:600;color:#1F7A55;display:flex;align-items:center;gap:6px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F7A55" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>참석으로 응답했어요 · <span class="num" style="color:#9A7536">+5 XP</span></span>
+    <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px">
+      <button style="all:unset;cursor:pointer;text-align:center;height:52px;border-radius:14px;background:#1F5C45;color:#fff;font-weight:700;font-size:16px">참석</button>
+      <button style="all:unset;cursor:pointer;text-align:center;height:52px;border-radius:14px;border:1px solid #D7D1C4;font-weight:600;font-size:16px">불참</button>
+      <button style="all:unset;cursor:pointer;text-align:center;height:52px;border-radius:14px;border:1px solid #D7D1C4;font-weight:600;font-size:16px">미정</button>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const names = ['민수','성민','정훈','도윤','현우','지호','태영','준서','상철','영수','동현','재원'];
+return { people: names.map((n) => ({ n, i: n[0] })) };
+}
+}
+</script>
+</body>
+</html>

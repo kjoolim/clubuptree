@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>골프 경기 상세 스코어카드</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1F5C45;text-decoration:none}a:hover{color:#15402F}
+.num{font-family:Inter,'Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums}
+.cell{height:34px;display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;font-size:14px}
+</style>
+</helmet>
+<div style="width:390px;height:900px;box-sizing:border-box;background:#F7F5F0;font-family:'Noto Sans KR',sans-serif;color:#16211C;display:flex;flex-direction:column;overflow:hidden">
+
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px">
+    <a href="Main.dc.html" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center" aria-label="뒤로">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16211C" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <span style="font-size:16px;font-weight:700">경기 상세</span>
+    <button style="all:unset;cursor:pointer;height:44px;padding:0 12px;font-size:14px;font-weight:600;color:#1F5C45">수정</button>
+  </header>
+
+  <main style="flex:1;overflow:hidden;padding:4px 16px 16px;display:flex;flex-direction:column;gap:14px">
+    <section style="background:#fff;border:1px solid #E6E1D6;border-radius:20px;padding:18px" aria-label="라운드 요약">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;letter-spacing:.14em;font-weight:600;color:#7A8079">FIELD · 12월 20일 (일)</span>
+        <span style="font-size:12px;font-weight:600;color:#1F7A55;background:#E7F1EA;padding:3px 9px;border-radius:999px">확정</span>
+      </div>
+      <h1 style="margin:8px 0 2px;font-size:20px;font-weight:800;letter-spacing:-.02em">세종레이캐슬</h1>
+      <p style="margin:0;font-size:13px;color:#5F675F">레이크 → 캐슬 · 18홀 · 파 <span class="num">72</span></p>
+      <div style="display:flex;align-items:flex-end;gap:18px;margin-top:16px">
+        <div>
+          <span style="font-size:12px;color:#5F675F">나</span>
+          <div class="num" style="font-size:44px;font-weight:700;line-height:1;letter-spacing:-.02em">83<span style="font-size:18px;color:#5F675F;font-weight:600;margin-left:6px">+11</span></div>
+        </div>
+        <div style="display:flex;gap:14px;margin-bottom:4px;font-size:13px;color:#3D4A42">
+          <span>버디 <b class="num">1</b></span><span>파 <b class="num">7</b></span><span>보기 <b class="num">8</b></span><span>더블+ <b class="num">2</b></span>
+        </div>
+      </div>
+    </section>
+
+    <sc-for list="{{halves}}" as="h" hint-placeholder-count="2">
+      <section style="background:#fff;border:1px solid #E6E1D6;border-radius:18px;padding:10px 10px 6px" aria-label="{{h.label}} 스코어카드">
+        <div style="display:grid;grid-template-columns:54px repeat(9,minmax(0,1fr)) 38px;background:#F2EEE5;border-radius:10px">
+          <div class="cell" style="justify-content:flex-start;padding-left:8px;font-family:'Noto Sans KR';font-size:12px;font-weight:700;color:#3D4A42">{{h.label}}</div>
+          <sc-for list="{{h.holes}}" as="c" hint-placeholder-count="9"><div class="cell" style="font-size:12px;font-weight:600;color:#3D4A42">{{c}}</div></sc-for>
+          <div class="cell" style="font-size:11px;font-weight:700;color:#3D4A42">합</div>
+        </div>
+        <div style="display:grid;grid-template-columns:54px repeat(9,minmax(0,1fr)) 38px;border-bottom:1px solid #EFEBE2">
+          <div class="cell" style="justify-content:flex-start;padding-left:8px;font-family:'Noto Sans KR';font-size:12px;color:#7A8079">파</div>
+          <sc-for list="{{h.pars}}" as="c" hint-placeholder-count="9"><div class="cell" style="font-size:12px;color:#7A8079">{{c}}</div></sc-for>
+          <div class="cell" style="font-size:12px;color:#7A8079;font-weight:600">{{h.parSum}}</div>
+        </div>
+        <sc-for list="{{h.rows}}" as="r" hint-placeholder-count="3">
+          <div style="display:grid;grid-template-columns:54px repeat(9,minmax(0,1fr)) 38px;border-bottom:1px solid #F3F0E9">
+            <div class="cell" style="justify-content:flex-start;padding-left:8px;font-family:'Noto Sans KR';font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden">{{r.name}}</div>
+            <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="9">
+              <div class="cell"><span style="{{c.style}}" aria-label="{{c.label}}">{{c.v}}</span></div>
+            </sc-for>
+            <div class="cell" style="font-weight:700">{{r.sum}}</div>
+          </div>
+        </sc-for>
+      </section>
+    </sc-for>
+
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#5F675F;padding:0 4px" aria-label="기호 설명">
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:14px;border-radius:50%;border:1.5px solid #1F5C45;box-sizing:border-box"></span>버디</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:14px;border-radius:50%;border:1.5px solid #1F5C45;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #1F5C45;box-sizing:border-box"></span>이글</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:14px;border:1.5px solid #9A7536;box-sizing:border-box"></span>보기</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:14px;background:#5C4A2A"></span>더블 이상</span>
+    </div>
+
+    <section style="background:#fff;border:1px solid #E6E1D6;border-radius:18px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center" aria-label="합계">
+      <span style="font-size:14px;font-weight:700">합계</span>
+      <div style="display:flex;gap:16px;font-size:14px">
+        <span>나 <b class="num">83</b></span><span>박정훈 <b class="num">76</b></span><span>김도윤 <b class="num">87</b></span>
+      </div>
+    </section>
+
+    <button style="all:unset;cursor:pointer;text-align:center;height:50px;border-radius:14px;border:1px solid #D7D1C4;background:#fff;font-weight:700;font-size:15px;color:#1F5C45">스코어카드 수정</button>
+    <p style="margin:-6px 0 0;font-size:12px;color:#7A8079;text-align:center">확정 뒤 수정은 운영진만 · 사유와 함께 이력이 남아요</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const pars = [4,4,3,5,4,4,3,4,5, 4,5,3,4,4,4,3,5,4];
+const players = [
+{ name: '나', s: [5,4,2,7,5,4,4,5,5, 4,6,3,6,5,4,4,6,4] },
+{ name: '박정훈', s: [4,4,2,5,5,4,3,5,5, 5,5,3,4,5,4,3,6,4] },
+{ name: '김도윤', s: [5,5,4,6,5,4,3,5,6, 5,6,4,5,5,4,4,6,5] }
+];
+const mark = (v, p) => {
+const d = v - p;
+const base = 'width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;font-weight:600;';
+if (d <= -2) return { style: base + 'border-radius:50%;border:1.5px solid #1F5C45;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #1F5C45;color:#1F5C45', label: '이글' };
+if (d === -1) return { style: base + 'border-radius:50%;border:1.5px solid #1F5C45;color:#1F5C45', label: '버디' };
+if (d === 0) return { style: base, label: '파' };
+if (d === 1) return { style: base + 'border:1.5px solid #9A7536;color:#5C4A2A', label: '보기' };
+return { style: base + 'background:#5C4A2A;color:#fff', label: '더블 이상' };
+};
+const half = (from, label) => ({
+label,
+holes: Array.from({ length: 9 }, (_, i) => String(from + i + 1)),
+pars: pars.slice(from, from + 9).map(String),
+parSum: String(pars.slice(from, from + 9).reduce((a, b) => a + b, 0)),
+rows: players.map((p) => {
+const ss = p.s.slice(from, from + 9);
+return {
+name: p.name,
+sum: String(ss.reduce((a, b) => a + b, 0)),
+cells: ss.map((v, i) => { const m = mark(v, pars[from + i]); return { v: String(v), style: m.style, label: v + '타 ' + m.label }; })
+};
+})
+});
+return { halves: [half(0, 'OUT'), half(9, 'IN')] };
+}
+}
+</script>
+</body>
+</html>
