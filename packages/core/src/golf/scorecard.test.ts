@@ -12,7 +12,8 @@ import {
 } from "./scorecard.js";
 
 const PAR72 = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5] as const;
-const EVEN = PAR72.map((p) => p); // 파 온
+/** 파 온 스코어. 이후 이글·보기 등으로 고쳐 쓰므로 number[] */
+const EVEN: number[] = [...PAR72];
 
 describe("validateHoleScores", () => {
   it("없으면 허용", () => {

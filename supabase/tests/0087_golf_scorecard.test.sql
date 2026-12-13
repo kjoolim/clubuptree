@@ -1,7 +1,7 @@
 -- T-048a: hole_pars · hole_scores 검증 · edit_golf_scores 권한
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 select ok(public.golf_hole_pars_ok(9, 36, array[4,4,3,5,4,4,3,4,5]), 'hole_pars 합=par');
 select ok(not public.golf_hole_pars_ok(9, 36, array[4,4,3,5,4,4,3,4,4]), 'hole_pars 합 불일치');
