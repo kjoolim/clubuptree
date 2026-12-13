@@ -51,11 +51,15 @@ export function RankScreen() {
   const locale = i18n.language;
 
   const isGolf = club?.sport === "golf";
+  const isBadminton = club?.sport === "badminton";
+  // FR-I12: 배드민턴은 bm_doubles, 족구는 elo, 골프는 핸디
   const metric: LeaderboardMetric = isGolf
     ? handicapKind === "screen"
       ? "handicap_screen"
       : "handicap_field"
-    : "elo";
+    : isBadminton
+      ? "bm_doubles"
+      : "elo";
 
   const activeSeason = useMemo(
     () => seasons?.find((s) => !s.closed_at) ?? seasons?.[0] ?? null,

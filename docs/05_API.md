@@ -106,7 +106,9 @@
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
 | `open_session` | payload{event_id, courts, default_format?, rules?, kiosk_enabled?} | session_id | 운영진. 일정당 open 1개. format/rules 생략 시 클럽 bm_* 스냅샷. display_token 발급 | I03 |
-| `close_session` | session_id | void | 운영진. closed+locked, display_token null. Elo는 T-137 | I03 |
+| `close_session` | session_id | void | 운영진. closed+locked, display_token null. finished 게임 `bm_doubles` Elo 일괄 | I03·I12 |
+| `get_session_recap` | session_id | jsonb | 회원. 오늘 게임·승·실력 변동·자주 함께한 짝 | I12 |
+| `get_bm_grade_leaderboard` | club_id, grade?, limit?, offset? | jsonb | 회원. 급수 필터 가능한 `bm_doubles` 랭킹 | I12 |
 | `check_in` | session_id, user_id? | void | 본인 또는(운영진·키오스크) 대리. state=in | I04 |
 | `check_out` | session_id, user_id? | void | 대기열 제거·`state_version`++. 앱이 이어서 `session-dispatch` 호출(실패해도 RPC 성공) | I04 |
 | `set_resting` | session_id, resting bool | void | 본인. resting 시 대기열 제거·consecutive 0 | I04 |

@@ -271,6 +271,73 @@ export async function closeSession(sessionId: string): Promise<void> {
   if (error) throwRpc(error);
 }
 
+const sessionRecapSchema = z.object({
+  session_id: z.string().uuid(),
+  club_id: z.string().uuid(),
+  status: z.string(),
+  players: z.array(
+    z.object({
+      user_id: z.string().uuid(),
+      name: z.string(),
+      grade: z.string().nullable().optional(),
+      games: z.number().int(),
+      wins: z.number().int(),
+      rating: z.union([z.number(), z.string(), z.null()]).transform((v) => (v == null ? null : Number(v))),
+      delta: z.union([z.number(), z.string()]).transform((v) => Number(v)),
+    }),
+  ),
+  frequent_pairs: z.array(
+    z.object({
+      a_id: z.string().uuid(),
+      a_name: z.string(),
+      b_id: z.string().uuid(),
+      b_name: z.string(),
+      games: z.number().int(),
+      wins: z.number().int(),
+    }),
+  ),
+});
+
+export type SessionRecap = z.infer<typeof sessionRecapSchema>;
+
+/** FR-I12 오늘 기록·자주 함께한 짝 */
+export async function getSessionRecap(sessionId: string): Promise<SessionRecap> {
+  const { data, error } = await getSupabase().rpc('get_session_recap', {
+    p_session_id: sessionId,
+  });
+  if (error) throwRpc(error);
+  return sessionRecapSchema.parse(data);
+}
+
+const bmGradeRowSchema = z.object({
+  rank: z.number().nullable(),
+  user_id: z.string().uuid(),
+  name: z.string(),
+  grade: z.string().nullable().optional(),
+  value: z.union([z.number(), z.string()]).transform((v) => Number(v)),
+  games: z.number().int(),
+  wins: z.number().int(),
+  provisional: z.boolean(),
+  delta_30d: z.union([z.number(), z.string()]).transform((v) => Number(v)),
+});
+
+export type BmGradeLeaderboardRow = z.infer<typeof bmGradeRowSchema>;
+
+/** FR-I12 급수별 랭킹 */
+export async function getBmGradeLeaderboard(
+  clubId: string,
+  opts?: { grade?: string | null; limit?: number; offset?: number },
+): Promise<BmGradeLeaderboardRow[]> {
+  const { data, error } = await getSupabase().rpc('get_bm_grade_leaderboard', {
+    p_club_id: clubId,
+    p_grade: opts?.grade ?? null,
+    p_limit: opts?.limit ?? 50,
+    p_offset: opts?.offset ?? 0,
+  });
+  if (error) throwRpc(error);
+  return z.array(bmGradeRowSchema).parse(data ?? []);
+}
+
 export async function checkIn(sessionId: string, userId?: string): Promise<void> {
   const { error } = await getSupabase().rpc('check_in', {
     p_session_id: sessionId,

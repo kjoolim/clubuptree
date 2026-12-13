@@ -144,7 +144,9 @@ insert into allow_list(sig) values
   ('admin_block_court(p_session_id uuid, p_court_no integer, p_blocked boolean)'),
   ('admin_reorder(p_session_id uuid, p_game_ids uuid[])'),
   ('admin_swap_player(p_game_id uuid, p_from_user uuid, p_to_user uuid)'),
-  ('admin_revert(p_game_id uuid)');
+  ('admin_revert(p_game_id uuid)'),
+  ('get_session_recap(p_session_id uuid)'),
+  ('get_bm_grade_leaderboard(p_club_id uuid, p_grade text, p_limit integer, p_offset integer)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

@@ -21,12 +21,14 @@ import {
   clearCourt,
   closeSession,
   enqueue,
+  getSessionRecap,
   leaveQueue,
   loadBoard,
   setResting,
   subscribeBoardChannel,
   type BoardSnapshot,
   type QueueMode,
+  type SessionRecap,
 } from '../api';
 import {
   buildCourtTiles,
@@ -58,6 +60,8 @@ export function SessionBoardScreen() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [enqueueOpen, setEnqueueOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [recap, setRecap] = useState<SessionRecap | null>(null);
+  const [recapError, setRecapError] = useState(false);
   const sub = useRef<{ close: () => void } | null>(null);
 
   const reload = useCallback(async () => {
@@ -92,11 +96,34 @@ export function SessionBoardScreen() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (!board || board.session.status !== 'closed') {
+      setRecap(null);
+      setRecapError(false);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const snap = await getSessionRecap(board.session.id);
+        if (!cancelled) {
+          setRecap(snap);
+          setRecapError(false);
+        }
+      } catch {
+        if (!cancelled) setRecapError(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [board]);
+
   const status = useMemo(
     () =>
       board && meId
         ? myStatus(board, meId)
-        : { state: 'absent' as const, gamesPlayed: 0, waitRank: null },
+        : { state: 'absent' as const, gamesPlayed: 0, wins: 0, waitRank: null, etaMin: null },
     [board, meId],
   );
   const next = useMemo(() => (board && meId ? findMyNextGame(board, meId) : null), [board, meId]);
@@ -207,6 +234,77 @@ export function SessionBoardScreen() {
       >
         {closed ? <Banner tone="warning" message={t('session.board.closed')} /> : null}
         {errorKey ? <Banner tone="danger" message={t(errorKey)} /> : null}
+
+        {closed ? (
+          <Card>
+            <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>
+              {t('session.board.recapTitle')}
+            </Text>
+            {recapError ? (
+              <Text style={{ ...theme.text.caption, color: theme.colors.danger, marginTop: theme.space[2] }}>
+                {t('session.board.recapError')}
+              </Text>
+            ) : recap && recap.players.length === 0 ? (
+              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted, marginTop: theme.space[2] }}>
+                {t('session.board.recapEmpty')}
+              </Text>
+            ) : recap ? (
+              <View style={{ gap: theme.space[2], marginTop: theme.space[2] }}>
+                {recap.players.slice(0, 12).map((p) => {
+                  const deltaLabel =
+                    p.delta > 0
+                      ? t('session.board.recapDeltaUp', { n: p.delta })
+                      : p.delta < 0
+                        ? t('session.board.recapDeltaDown', { n: p.delta })
+                        : t('session.board.recapDeltaZero');
+                  return (
+                    <View
+                      key={p.user_id}
+                      accessibilityRole="text"
+                      accessibilityLabel={`${p.name} ${t('session.board.recapMeta', {
+                        games: p.games,
+                        wins: p.wins,
+                        delta: deltaLabel,
+                      })}`}
+                      style={{ flexDirection: 'row', justifyContent: 'space-between', gap: theme.space[2] }}
+                    >
+                      <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>{p.name}</Text>
+                      <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                        {t('session.board.recapMeta', {
+                          games: p.games,
+                          wins: p.wins,
+                          delta: deltaLabel,
+                        })}
+                      </Text>
+                    </View>
+                  );
+                })}
+                {recap.frequent_pairs.length > 0 ? (
+                  <View style={{ marginTop: theme.space[2], gap: theme.space[1] }}>
+                    <Text style={{ ...theme.text.label, color: theme.colors.inkMuted }}>
+                      {t('session.board.recapPairs')}
+                    </Text>
+                    {recap.frequent_pairs.slice(0, 5).map((pair) => (
+                      <Text
+                        key={`${pair.a_id}-${pair.b_id}`}
+                        style={{ ...theme.text.caption, color: theme.colors.ink }}
+                      >
+                        {t('session.board.recapPairRow', {
+                          a: pair.a_name,
+                          b: pair.b_name,
+                          games: pair.games,
+                          wins: pair.wins,
+                        })}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <Skeleton height={theme.size.buttonLg * 2} />
+            )}
+          </Card>
+        ) : null}
 
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[3] }}>

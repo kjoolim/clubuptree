@@ -2164,7 +2164,16 @@
         "solo": "혼자 서기",
         "pair": "짝과 서기",
         "four": "4명 그대로"
-      }
+      },
+      "recapTitle": "오늘 기록",
+      "recapMeta": "{{games}}게임 · {{wins}}승 · 실력 {{delta}}",
+      "recapPairs": "자주 함께한 짝",
+      "recapPairRow": "{{a}} · {{b}} · {{games}}게임 {{wins}}승",
+      "recapEmpty": "끝난 게임이 없어요",
+      "recapError": "오늘 기록을 불러오지 못했어요",
+      "recapDeltaUp": "+{{n}}",
+      "recapDeltaDown": "{{n}}",
+      "recapDeltaZero": "0"
     },
     "court": {
       "title": "코트 게임",

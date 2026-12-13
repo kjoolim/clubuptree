@@ -2164,7 +2164,16 @@
         "pair": "With a partner",
         "four": "Group of four"
       },
-      "statusWaitEta": "Waiting for game #{{rank}} · ~{{min}} min"
+      "statusWaitEta": "Waiting for game #{{rank}} · ~{{min}} min",
+      "recapTitle": "Today's games",
+      "recapMeta": "{{games}} games · {{wins}} wins · skill {{delta}}",
+      "recapPairs": "Frequent partners",
+      "recapPairRow": "{{a}} · {{b}} · {{games}} games {{wins}} wins",
+      "recapEmpty": "No finished games",
+      "recapError": "Couldn't load today's recap",
+      "recapDeltaUp": "+{{n}}",
+      "recapDeltaDown": "{{n}}",
+      "recapDeltaZero": "0"
     },
     "court": {
       "title": "Court game",

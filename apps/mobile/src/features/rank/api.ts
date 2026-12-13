@@ -55,7 +55,7 @@ export type GolfRecentRound = z.infer<typeof recentRoundSchema>;
 export type LeaderboardRow = z.infer<typeof rowSchema>;
 export type MemberStats = z.infer<typeof statsSchema>;
 
-export type LeaderboardMetric = 'elo' | 'handicap_screen' | 'handicap_field';
+export type LeaderboardMetric = 'elo' | 'handicap_screen' | 'handicap_field' | 'bm_doubles';
 
 export async function getLeaderboard(
   clubId: string,
