@@ -828,13 +828,15 @@
       "cancelledBanner": "취소된 일정이에요",
       "cancelledReason": "취소된 일정이에요 · {{reason}}",
       "cancelledDone": "일정을 취소했어요",
-      "cancelledMany": "일정 {{count}}개를 취소했어요"
+      "cancelledMany": "일정 {{count}}개를 취소했어요",
+      "sessionCreate": "게임판 열기",
+      "sessionOpen": "게임판"
     },
     "attendance": {
       "title": "출석 체크",
       "roster": "명단",
       "qr": "QR 표시",
-      "empty": "참석 응답자가 없어요",
+      "empty": "출석할 회원이 없어요",
       "toggle": "{{name}} 출석",
       "confirm": "출석 확정",
       "confirmed": "출석 {{attended}}명 · 노쇼 {{noShows}}명",
@@ -2055,6 +2057,88 @@
   "account": {
     "export": {
       "rateLimited": "오늘은 이미 세 번 받았어요. 내일 다시 해 주세요"
+    }
+  },
+  "session": {
+    "open": {
+      "title": "게임판 열기",
+      "back": "뒤로",
+      "loadError": "일정을 불러오지 못했어요",
+      "retry": "다시 시도",
+      "courts": "코트 수",
+      "courtsLess": "코트 1면 줄이기",
+      "courtsMore": "코트 1면 늘리기",
+      "courtsValue": "{{count}}면",
+      "courtName": "{{no}}번",
+      "format": "경기 방식",
+      "formatMeta": "{{points}}점 · {{games}}게임",
+      "submit": "게임판 열기",
+      "forbidden": "운영진만 열 수 있어요",
+      "conflict": "이미 열린 게임판이 있어요",
+      "error": "게임판을 열지 못했어요"
+    },
+    "board": {
+      "title": "게임판",
+      "header": "게임판 · {{title}}",
+      "back": "뒤로",
+      "bigScreen": "큰 화면",
+      "loadError": "게임판을 불러오지 못했어요",
+      "retry": "다시 시도",
+      "error": "요청을 처리하지 못했어요",
+      "forbidden": "권한이 없어요",
+      "enqueueError": "줄에 서지 못했어요",
+      "closed": "게임판이 닫혔어요",
+      "me": "나",
+      "statusIn": "체크인 중 · 오늘 {{games}}게임 {{wins}}승",
+      "statusResting": "쉬는 중 · 오늘 {{games}}게임 {{wins}}승",
+      "statusOut": "체크아웃했어요",
+      "statusAbsent": "아직 체크인하지 않았어요",
+      "statusWait": "대기 {{rank}}번째 게임",
+      "statusWaitEta": "대기 {{rank}}번째 게임 · 약 {{min}}분",
+      "statusCalled": "호출됐어요 · 코트로 가 주세요",
+      "statusIdle": "줄에 서면 다음 게임이 잡혀요",
+      "rest": "쉬기",
+      "resume": "다시 뛰기",
+      "myNextWait": "내 다음 게임 · 대기 {{rank}}번째",
+      "myNextNow": "내 다음 게임 · 지금",
+      "openCourt": "코트 화면 열기",
+      "courts": "코트",
+      "courtsMeta": "{{count}}면 · {{format}}",
+      "courtLabel": "{{label}} 코트",
+      "courtCalling": "{{label}} 코트 · 호출 중",
+      "calling": "호출 중",
+      "blocked": "막힘",
+      "minutes": "{{n}}분",
+      "calledAgo": "{{n}}분 전 호출",
+      "courtEmpty": "비어 있어요",
+      "vs": "vs",
+      "dash": "—",
+      "nameSep": "·",
+      "clearCourt": "코트 비우기",
+      "waiting": "대기",
+      "waitingMeta": "게임 {{games}} · 혼자 기다림 {{solo}}명",
+      "waitingEmpty": "대기 중인 게임이 없어요",
+      "leaveQueue": "줄 나가기",
+      "checkIn": "체크인",
+      "checkOut": "체크아웃",
+      "enqueue": "줄 서기 (혼자 · 짝 · 4명)",
+      "enqueueTitle": "어떻게 줄 설까요?",
+      "enqueueClose": "닫기",
+      "close": "게임판 닫기",
+      "sourceAuto": "자동 매칭",
+      "sourcePair": "짝",
+      "sourceFour": "4명",
+      "sourceManual": "수동",
+      "mode": {
+        "solo": "혼자 서기",
+        "pair": "짝과 서기",
+        "four": "4명 그대로"
+      }
+    },
+    "court": {
+      "placeholderTitle": "코트 게임",
+      "placeholderBody": "코트 화면은 다음 업데이트에서 열려요",
+      "placeholderHint": "점수 입력·코트 아웃은 곧 사용할 수 있어요"
     }
   }
 }

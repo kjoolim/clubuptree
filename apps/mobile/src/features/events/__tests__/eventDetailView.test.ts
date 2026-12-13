@@ -62,6 +62,7 @@ describe('SCR-102 일정 상세 표시 규칙 (T-021a)', () => {
       path: 'teams',
     });
     expect(pairingAction({ sport: undefined, canPair: true, sheetStatus: 'final' })).toBeNull();
+    expect(pairingAction({ sport: 'badminton', canPair: true, sheetStatus: null })).toBeNull();
   });
 
   it('응답 결과 문장: 응답(+XP) > 대기 순번 > 마감', () => {

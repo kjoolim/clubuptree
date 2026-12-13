@@ -60,6 +60,8 @@ npx playwright test e2e-web/golf-course-contrib.spec.ts
 npx playwright test e2e-web/club-tab.spec.ts
 # T-130 배드민턴 종목·급수(SCR-101a·424·614) — 데모 회원 5번이 새 클럽을 더 만든다
 npx playwright test e2e-web/t130-badminton-captures.spec.ts
+# T-133 배드민턴 게임판(SCR-610·612)
+npx playwright test e2e-web/t133-session-board.spec.ts
 # 데모 회원 5번이 새 클럽을 만들어 이름·종목을 바꾼다(SCR-424a)
 npx playwright test e2e-web/club-info.spec.ts
 # SCR-005a 앱 시작 시 클럽 선택(2개 이상). 캡처 후 클럽만 고르고 데이터는 안 바꿈
@@ -70,6 +72,8 @@ npx playwright test e2e-web/active-club.spec.ts
 npx playwright test e2e-web/member-manage.spec.ts
 # 명부 계정 연결 링크(SCR-431·432). 클립보드만 쓰고 데모 회원을 병합하지 않는다
 npx playwright test e2e-web/roster-claim.spec.ts
+# FR-A21 명부 출석 → 골프 조편성. 전용 클럽을 만들므로 데모 명부(roster-claim) 뒤에 둔다
+npx playwright test e2e-web/attendance-roster.spec.ts
 # T-013 초대 만료·재가입 불가(SCR-011). 로그인 불필요
 npx playwright test e2e-web/invite-blocked.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
