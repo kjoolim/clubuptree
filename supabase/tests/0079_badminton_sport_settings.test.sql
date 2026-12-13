@@ -1,7 +1,7 @@
 -- T-130: 배드민턴 종목·설정·급수 (FR-I01·I02)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
