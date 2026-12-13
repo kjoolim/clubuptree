@@ -17,7 +17,7 @@ const BODY: Record<string, string> = {
   "notif.bm.overtime.body": "끝났으면 코트에서 끝을 눌러 주세요",
   "notif.bm.edited.body": "같이 친 경기가 수정됐어요. 확인해 주세요",
   "notif.level.up.body": "활동으로 레벨이 올랐어요",
-  "notif.bylaws.amended.body": "v{{version_no}} 회칙을 확인하고 동의해 주세요",
+  "notif.bylaws.amended.body": "{{version_no}}판을 확인하고 동의해 주세요",
   "notif.bylaws.voteOpened.body": "마감 전에 찬성·반대를 골라 주세요",
   "notif.bylaws.voteRejected.body": "이번 개정은 시행되지 않아요",
 };

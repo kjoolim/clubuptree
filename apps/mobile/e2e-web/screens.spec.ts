@@ -113,6 +113,18 @@ const GOLF: Shot[] = [
     ready: /규칙이 바뀌었어요|확인한 회원|바뀐 내용/,
   },
   {
+    scr: "SCR-418",
+    title: "회칙 개정 투표 열기",
+    path: "/bylaws/vote/new",
+    ready: /회칙 투표 열기|투표에 올릴 개정안|이미 열린 투표/,
+  },
+  {
+    scr: "SCR-418-consent",
+    title: "회칙 동의",
+    path: "/bylaws/consent",
+    ready: /회칙 동의|지금 시행 중인 회칙/,
+  },
+  {
     scr: "SCR-438",
     title: "장소 관리",
     path: "/club/places",

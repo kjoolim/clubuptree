@@ -75,6 +75,7 @@ const settings: ClubSettingsOverview["settings"] = {
   join_mode: "auto",
   invite_policy: "admins_only",
   require_real_name: false,
+  require_bylaw_consent: false,
   visibility: "private",
   operation_mode: "roster",
   readonly_share: "cards",
@@ -185,6 +186,17 @@ describe("SCR-424 ClubSettingsScreen (T-007b)", () => {
       "/club/info",
       "/rules/local/edit",
     ]);
+  });
+
+  it("가입 시 회칙 동의와 개정 투표·동의 현황으로 간다 (T-065)", async () => {
+    mockOverview.mockResolvedValue(overview("golf"));
+    await renderScreen();
+    expect(
+      await screen.findByRole("button", { name: "가입 시 회칙 동의, 안 받아요" }),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole("button", { name: "회칙 개정 투표" }));
+    await fireEvent.press(screen.getByRole("button", { name: "회칙 동의 현황" }));
+    expect(mockPush.mock.calls.map((c) => c[0])).toEqual(["/bylaws/vote/new", "/bylaws/consent"]);
   });
 
   it("가입 방식을 시트에서 고르면 바로 저장하고 줄 값이 바뀐다", async () => {

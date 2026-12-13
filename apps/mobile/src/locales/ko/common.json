@@ -239,6 +239,9 @@
       "termTitles": "임기·직책",
       "titleCount": "직책 {{count}}개",
       "requireRealName": "실명 필수",
+      "requireBylawConsent": "가입 시 회칙 동의",
+      "bylawVote": "회칙 개정 투표",
+      "bylawConsent": "회칙 동의 현황",
       "teamMaking": "편 짤 수 있는 사람",
       "jokguRules": "세트 규칙",
       "jokguRulesValue": "{{points}}점 · {{sets}}세트 먼저",
@@ -287,6 +290,10 @@
         "require_real_name": {
           "false": "안 받아요",
           "true": "실명만 받아요"
+        },
+        "require_bylaw_consent": {
+          "false": "안 받아요",
+          "true": "동의받고 가입"
         },
         "team_making_policy": {
           "admins_only": "운영진만",
@@ -461,9 +468,17 @@
       "title": "클럽 가입",
       "displayName": "표시 이름(실명)",
       "submit": "가입 신청",
+      "nextBylaws": "다음, 회칙 보기",
       "pendingTitle": "승인 대기",
       "pendingBody": "운영진이 승인하면 알려드릴게요",
       "failed": "가입하지 못했어요"
+    },
+    "bylaws": {
+      "title": "회칙 동의",
+      "lead": "{{club}} 회칙을 읽고 동의해 주세요",
+      "submit": "동의하고 가입",
+      "loading": "회칙을 불러오는 중",
+      "missing": "지금 시행 중인 회칙이 없어요. 운영진에게 알려 주세요"
     }
   },
   "roster": {
@@ -696,6 +711,7 @@
       "badge.earned": "배지",
       "rules.changed": "우리 클럽 규칙",
       "team.revealed": "조편성 공개",
+      "bylaws.vote_opened": "회칙 개정 투표",
       "bylaws.amended": "회칙 개정"
     }
   },
@@ -733,7 +749,15 @@
     "bylaws": {
       "amended": {
         "title": "회칙이 바뀌었어요",
-        "body": "{{version_no}}판이 시행됐어요. 확인해 주세요"
+        "body": "{{version_no}}판을 확인하고 동의해 주세요"
+      },
+      "voteOpened": {
+        "title": "회칙 개정 투표가 열렸어요",
+        "body": "마감 전에 찬성·반대를 골라 주세요"
+      },
+      "voteRejected": {
+        "title": "회칙 개정안이 부결됐어요",
+        "body": "이번 개정은 시행되지 않아요"
       }
     }
   },
@@ -835,6 +859,7 @@
       "reasonPlaceholder": "왜 고쳤는지 한 줄로",
       "saveDraft": "초안 저장",
       "activate": "바로 시행",
+      "openVote": "투표에 부치기",
       "saved": "초안을 저장했어요",
       "activated": "새 회칙을 시행했어요",
       "error": "회칙을 저장하지 못했어요",
@@ -866,6 +891,58 @@
         "rejected": "부결"
       },
       "open": "{{n}}판 보기"
+    },
+    "back": "뒤로",
+    "vote": {
+      "title": "회칙 개정 투표",
+      "openTitle": "회칙 투표 열기",
+      "yes": "찬성",
+      "no": "반대",
+      "casted": "{{choice}}으로 골랐어요",
+      "deadline": "마감 {{at}}",
+      "rules": "찬성 {{pass}}% · 투표 {{quorum}}% 이상",
+      "status": {
+        "open": "투표 중",
+        "passed": "가결",
+        "rejected": "부결",
+        "cancelled": "취소됨"
+      },
+      "tallyTitle": "집계",
+      "tally": "찬성 {{yes}} · 반대 {{no}} · {{voted}}/{{members}}명",
+      "proposal": "개정안",
+      "empty": "조항이 없어요",
+      "adminHint": "마감되면 결과가 자동으로 반영돼요",
+      "loading": "불러오는 중",
+      "error": "불러오지 못했어요",
+      "castError": "투표하지 못했어요. 다시 해 주세요",
+      "missing": "이 투표를 찾을 수 없어요",
+      "forbidden": "운영진만 투표를 열 수 있어요",
+      "open": "투표 열기",
+      "openError": "투표를 열지 못했어요. 다시 해 주세요",
+      "alreadyOpen": "이미 열린 투표가 있어요",
+      "seeOpen": "열린 투표 보기",
+      "drafts": "개정안",
+      "noDraft": "투표에 올릴 개정안이 없어요",
+      "draftChip": "{{n}}판",
+      "deadlinePick": "마감",
+      "days": "{{count}}일",
+      "passPick": "의결 기준",
+      "percent": "{{n}}%",
+      "quorumPick": "최소 투표율",
+      "quorumNone": "제한 없음"
+    },
+    "consent": {
+      "title": "회칙 동의",
+      "submit": "확인하고 동의",
+      "go": "회칙 동의하러 가기",
+      "error": "불러오지 못했어요",
+      "submitError": "동의하지 못했어요. 다시 해 주세요",
+      "loading": "불러오는 중",
+      "empty": "지금 시행 중인 회칙이 없어요",
+      "done": "이미 동의했어요",
+      "rateTitle": "동의 현황",
+      "rate": "{{acked}}/{{total}}명 · {{pct}}%",
+      "body": "회칙"
     }
   },
   "events": {

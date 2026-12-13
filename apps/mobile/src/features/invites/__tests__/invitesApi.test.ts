@@ -49,4 +49,31 @@ describe('TC-APP-INV-01 invites api', () => {
       member_count: 12,
     });
   });
+
+  it('previewInvite는 회칙 요약을 파싱한다 (T-065)', async () => {
+    mockRpc.mockResolvedValue({
+      data: {
+        code: 'AB2CD3',
+        club: {
+          id: 'c1111111-1111-4111-8111-111111111111',
+          name: '굿샷',
+          sport: 'golf',
+        },
+        member_count: 12,
+        requires_bylaw_consent: true,
+        require_real_name: false,
+        join_mode: 'auto',
+        bylaw_summary: {
+          version_id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
+          version_no: 1,
+          articles: [{ number: '제1조', title: '목적', body: '친목' }],
+        },
+      },
+      error: null,
+    });
+    await expect(previewInvite('AB2CD3')).resolves.toMatchObject({
+      requires_bylaw_consent: true,
+      bylaw_summary: { version_no: 1 },
+    });
+  });
 });

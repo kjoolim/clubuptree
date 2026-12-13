@@ -6,6 +6,7 @@ const settingsSchema = z.object({
   join_mode: z.enum(["auto", "approval"]),
   invite_policy: z.enum(["admins_only", "all_members"]),
   require_real_name: z.boolean(),
+  require_bylaw_consent: z.boolean(),
   visibility: z.enum(["private", "public"]),
   operation_mode: z.enum(["invite", "roster"]),
   readonly_share: z.enum(["none", "cards", "link"]),
@@ -26,6 +27,7 @@ export type ClubSettingsPatch = Partial<
     | "join_mode"
     | "invite_policy"
     | "require_real_name"
+    | "require_bylaw_consent"
     | "operation_mode"
     | "readonly_share"
     | "team_making_policy"

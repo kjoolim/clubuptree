@@ -33,5 +33,5 @@ Deno.test("resolvePushCopy: bylaws.amended (T-065)", () => {
     version_no: 3,
   });
   assertEquals(r.title, "회칙이 바뀌었어요");
-  assertEquals(r.body.includes("v3"), true);
+  assertEquals(r.body.includes("3판"), true);
 });

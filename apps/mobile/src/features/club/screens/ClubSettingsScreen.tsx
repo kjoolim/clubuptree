@@ -32,6 +32,7 @@ type ChoiceKey =
   | "join_mode"
   | "invite_policy"
   | "require_real_name"
+  | "require_bylaw_consent"
   | "team_making_policy"
   | "group_reveal_default";
 
@@ -42,6 +43,7 @@ const CHOICES: { [K in ChoiceKey]: { title: string; options: ClubSettingsRow[K][
   join_mode: { title: "joinMode", options: ["auto", "approval"] },
   invite_policy: { title: "invitePolicy", options: ["admins_only", "all_members"] },
   require_real_name: { title: "requireRealName", options: [false, true] },
+  require_bylaw_consent: { title: "requireBylawConsent", options: [false, true] },
   team_making_policy: {
     title: "teamMaking",
     options: ["admins_only", "admins_and_facilitators", "all_members"],
@@ -247,6 +249,15 @@ export function ClubSettingsScreen() {
         {choiceRow("join_mode")}
         {choiceRow("invite_policy")}
         {choiceRow("require_real_name")}
+        {choiceRow("require_bylaw_consent")}
+        <MenuRow
+          title={t("club.settings.bylawVote")}
+          onPress={go("/bylaws/vote/new")}
+        />
+        <MenuRow
+          title={t("club.settings.bylawConsent")}
+          onPress={go("/bylaws/consent")}
+        />
         <MenuRow
           title={t("club.settings.visibility")}
           value={s ? t(`club.settings.visibilityValue.${s.visibility}`) : undefined}
