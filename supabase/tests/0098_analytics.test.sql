@@ -140,7 +140,7 @@ values
 
 insert into public.notices (id, club_id, title, body, created_by, created_at)
 select
-  'n1111111-1111-4111-8111-111111111111',
+  'd1111111-1111-4111-8111-111111111111',
   club,
   '공지',
   '본문',
@@ -152,7 +152,7 @@ insert into public.matches (
   id, club_id, sport, event_id, played_at, status, entered_by, created_at, confirmed_at
 )
 select
-  'm1111111-1111-4111-8111-111111111111',
+  'f1111111-1111-4111-8111-111111111111',
   club,
   'golf',
   'e1111111-1111-4111-8111-111111111111',
@@ -165,8 +165,8 @@ from tmp_g;
 
 insert into public.match_participants (match_id, user_id, side, result)
 values
-  ('m1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-111111111111', 0, 0),
-  ('m1111111-1111-4111-8111-111111111111', 'b2222222-2222-4222-8222-222222222222', 0, 0);
+  ('f1111111-1111-4111-8111-111111111111', 'a1111111-1111-4111-8111-111111111111', 0, 0),
+  ('f1111111-1111-4111-8111-111111111111', 'b2222222-2222-4222-8222-222222222222', 0, 0);
 
 set local role service_role;
 select lives_ok(
