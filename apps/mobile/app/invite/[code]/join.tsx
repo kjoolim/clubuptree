@@ -5,6 +5,7 @@ import { Text, TextInput, View } from 'react-native';
 
 import { acceptInvite } from '../../../src/features/invites/acceptApi';
 import { previewInvite } from '../../../src/features/invites/api';
+import { inviteBlockReason } from '../../../src/features/invites/errors';
 import { Banner } from '../../../src/ui/Banner';
 import { Button } from '../../../src/ui/Button';
 import { useTheme } from '../../../src/ui/theme';
@@ -25,7 +26,10 @@ export default function InviteJoinRoute() {
   useEffect(() => {
     void previewInvite(value)
       .then((p) => setRequireRealName(p.require_real_name))
-      .catch(() => setErrorKey('invites.landing.invalid'));
+      .catch((err: unknown) => {
+        const reason = inviteBlockReason(err) ?? 'invalid';
+        router.replace(`/invite/${value}/blocked?reason=${reason}` as Href);
+      });
   }, [value]);
 
   async function onJoin() {
@@ -41,7 +45,12 @@ export default function InviteJoinRoute() {
         return;
       }
       router.replace('/home' as Href);
-    } catch {
+    } catch (err: unknown) {
+      const reason = inviteBlockReason(err);
+      if (reason) {
+        router.replace(`/invite/${value}/blocked?reason=${reason}` as Href);
+        return;
+      }
       setErrorKey('invites.join.failed');
     } finally {
       setBusy(false);
@@ -50,11 +59,30 @@ export default function InviteJoinRoute() {
 
   if (pending) {
     return (
-      <View style={{ flex: 1, padding: theme.space[4], justifyContent: 'center', backgroundColor: theme.colors.bg }}>
-        <Text style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
+      <View
+        style={{
+          flex: 1,
+          padding: theme.space[4],
+          justifyContent: 'center',
+          backgroundColor: theme.colors.bg,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: fontFamily.bold,
+            fontSize: theme.text.title.fontSize,
+            color: theme.colors.ink,
+          }}
+        >
           {t('invites.join.pendingTitle')}
         </Text>
-        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted, marginTop: theme.space[2] }}>
+        <Text
+          style={{
+            fontFamily: fontFamily.regular,
+            color: theme.colors.inkMuted,
+            marginTop: theme.space[2],
+          }}
+        >
           {t('invites.join.pendingBody')}
         </Text>
       </View>
@@ -62,8 +90,23 @@ export default function InviteJoinRoute() {
   }
 
   return (
-    <View style={{ flex: 1, padding: theme.space[4], justifyContent: 'center', backgroundColor: theme.colors.bg, gap: theme.space[3] }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
+    <View
+      style={{
+        flex: 1,
+        padding: theme.space[4],
+        justifyContent: 'center',
+        backgroundColor: theme.colors.bg,
+        gap: theme.space[3],
+      }}
+    >
+      <Text
+        accessibilityRole="header"
+        style={{
+          fontFamily: fontFamily.bold,
+          fontSize: theme.text.title.fontSize,
+          color: theme.colors.ink,
+        }}
+      >
         {t('invites.join.title')}
       </Text>
       {errorKey ? <Banner tone="danger" message={t(errorKey)} /> : null}
@@ -85,7 +128,13 @@ export default function InviteJoinRoute() {
           }}
         />
       ) : null}
-      <Button label={t('invites.join.submit')} onPress={() => void onJoin()} loading={busy} size="lg" accessibilityLabel={t('invites.join.submit')} />
+      <Button
+        label={t('invites.join.submit')}
+        onPress={() => void onJoin()}
+        loading={busy}
+        size="lg"
+        accessibilityLabel={t('invites.join.submit')}
+      />
     </View>
   );
 }

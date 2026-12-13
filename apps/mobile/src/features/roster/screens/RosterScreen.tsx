@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput, View } from 'react-native';
 
+import { getSiteUrl } from '../../../lib/env';
 import { shareText } from '../../../lib/platform/shareImage';
 import { Banner } from '../../../ui/Banner';
 import { Badge } from '../../../ui/Badge';
@@ -98,10 +99,11 @@ export function RosterScreen() {
     setInfoKey(null);
     try {
       const created = await createRosterLink(activeClubId, member.user_id);
+      // 미소유 도메인 하드코딩 금지 — 웹앱 공개 URL (T-013 리뷰 / T-026)
       const origin =
         typeof window !== 'undefined' && window.location?.origin
           ? window.location.origin
-          : 'https://app.clubuptree.app';
+          : getSiteUrl().replace(/\/$/, '');
       const title = t('roster.shareTitle', { club: clubName });
       const url = `${origin}${created.url}`;
       const text = `${t('roster.shareBody', { name: member.name })}\n${url}`;
