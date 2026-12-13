@@ -15,12 +15,17 @@ import {
   type SetupStep,
 } from "../setupApi";
 
-type Props = { clubId: string; clubName: string; userId: string };
+type Props = {
+  clubId: string;
+  clubName: string;
+  userId: string;
+  sport: "golf" | "jokgu";
+};
 
 const STEPS: SetupStep[] = ["club", "place", "event", "members"];
 
 /** SCR-101a 새 클럽 시작 카드 (운영진만, 홈 맨 위) — 목업 HomeNewClub, FR-A01·A30 */
-export function SetupCard({ clubId, clubName, userId }: Props) {
+export function SetupCard({ clubId, clubName, userId, sport }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [status, setStatus] = useState<ClubSetupStatus | null>(null);
@@ -47,13 +52,23 @@ export function SetupCard({ clubId, clubName, userId }: Props) {
   const done = STEPS.filter((step) => status.steps[step]).length;
   if (done === STEPS.length) return null;
 
+  const roster = status.operationMode === "roster";
   const hrefs: Record<SetupStep, Href | null> = {
     club: null,
     place: "/club/places" as Href,
     event: "/event/new" as Href,
-    members:
-      `/club/invites?clubId=${clubId}&clubName=${encodeURIComponent(clubName)}&memberCount=${status.memberCount}` as Href,
+    members: roster
+      ? ("/club/roster" as Href)
+      : (`/club/invites?clubId=${clubId}&clubName=${encodeURIComponent(clubName)}&memberCount=${status.memberCount}` as Href),
   };
+
+  function stepHint(step: SetupStep): string {
+    if (step === "event") {
+      return t(sport === "golf" ? "home.setup.steps.event.hintGolf" : "home.setup.steps.event.hintJokgu");
+    }
+    if (step === "members" && roster) return t("home.setup.steps.members.hintRoster");
+    return t(`home.setup.steps.${step}.hint`);
+  }
 
   function close() {
     setDismissed(true);
@@ -98,12 +113,13 @@ export function SetupCard({ clubId, clubName, userId }: Props) {
           const checked = status.steps[step];
           const href = checked ? null : hrefs[step];
           const title = t(`home.setup.steps.${step}.title`);
+          const hint = stepHint(step);
           return (
             <Pressable
               key={step}
               accessibilityRole={href ? "button" : "text"}
               accessibilityLabel={checked ? t("home.setup.doneLabel", { step: title }) : title}
-              accessibilityHint={href ? t(`home.setup.steps.${step}.hint`) : undefined}
+              accessibilityHint={href && hint ? hint : undefined}
               disabled={!href}
               onPress={href ? () => router.push(href) : undefined}
               style={{
@@ -146,10 +162,8 @@ export function SetupCard({ clubId, clubName, userId }: Props) {
                 >
                   {title}
                 </Text>
-                {checked ? null : (
-                  <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                    {t(`home.setup.steps.${step}.hint`)}
-                  </Text>
+                {checked || !hint ? null : (
+                  <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{hint}</Text>
                 )}
               </View>
               {href ? (

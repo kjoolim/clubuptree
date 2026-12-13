@@ -33,17 +33,21 @@ jest.mock("../setupApi", () => ({
   getClubSetupStatus: (...args: unknown[]) => mockStatus(...args),
 }));
 
-function status(steps: Partial<Record<"place" | "event" | "members", boolean>>) {
+function status(
+  steps: Partial<Record<"place" | "event" | "members", boolean>>,
+  operationMode: "invite" | "roster" = "invite",
+) {
   return {
     steps: { club: true, place: false, event: false, members: false, ...steps },
     memberCount: 1,
+    operationMode,
   };
 }
 
-async function renderCard(userId = USER) {
+async function renderCard(userId = USER, sport: "golf" | "jokgu" = "golf") {
   return render(
     <ThemeProvider>
-      <SetupCard clubId={CLUB} clubName="위시티 굿샷" userId={userId} />
+      <SetupCard clubId={CLUB} clubName="위시티 굿샷" userId={userId} sport={sport} />
     </ThemeProvider>,
   );
 }
@@ -79,6 +83,27 @@ describe("SCR-101a 새 클럽 시작 카드 (T-007b ③)", () => {
       "/event/new",
       `/club/invites?clubId=${CLUB}&clubName=${encodeURIComponent("위시티 굿샷")}&memberCount=1`,
     ]);
+  });
+
+  it("명부 운영이면 회원 단계가 명부 화면으로 간다", async () => {
+    mockStatus.mockResolvedValue(status({ place: true, event: true }, "roster"));
+    await renderCard();
+    await fireEvent.press(await screen.findByRole("button", { name: "회원 초대 · 명부 등록" }));
+    expect(mockPush).toHaveBeenCalledWith("/club/roster");
+    expect(screen.getByText("명부에 회원을 올려 보세요")).toBeTruthy();
+  });
+
+  it("족구는 일정 부제에 월례회 문구를 쓰지 않는다", async () => {
+    mockStatus.mockResolvedValue(status({ place: true }));
+    await renderCard(USER, "jokgu");
+    expect(await screen.findByText("정기 모임을 잡아 보세요")).toBeTruthy();
+    expect(screen.queryByText("월례회는 1년치를 한 번에")).toBeNull();
+  });
+
+  it("골프는 월례회 1년치 부제를 쓴다", async () => {
+    mockStatus.mockResolvedValue(status({ place: true }));
+    await renderCard(USER, "golf");
+    expect(await screen.findByText("월례회는 1년치를 한 번에")).toBeTruthy();
   });
 
   it("네 단계를 다 하면 사라진다", async () => {

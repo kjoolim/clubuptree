@@ -162,7 +162,8 @@
     },
     "switch": {
       "title": "클럽 전환",
-      "pick": "{{name}} 선택"
+      "pick": "{{name}} 선택",
+      "create": "새 클럽 만들기"
     },
     "settings": {
       "title": "클럽 설정",
@@ -1614,11 +1615,13 @@
         },
         "event": {
           "title": "첫 일정 만들기",
-          "hint": "월례회는 1년치를 한 번에"
+          "hintGolf": "월례회는 1년치를 한 번에",
+          "hintJokgu": "정기 모임을 잡아 보세요"
         },
         "members": {
           "title": "회원 초대 · 명부 등록",
-          "hint": "카톡으로 링크 보내기"
+          "hint": "카톡으로 링크 보내기",
+          "hintRoster": "명부에 회원을 올려 보세요"
         }
       }
     }
@@ -1640,7 +1643,7 @@
       "profile": "클럽 프로필",
       "profileA11y": "{{name}} 클럽 프로필, {{role}}",
       "role": {
-        "owner": "운영진",
+        "owner": "운영자",
         "admin": "운영진",
         "member": "회원"
       },
