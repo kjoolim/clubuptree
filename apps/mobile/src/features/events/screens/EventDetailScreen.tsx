@@ -347,7 +347,11 @@ export function EventDetailScreen() {
   } as const;
 
   // FLOW-03: 운영진은 명단/QR 표시(SCR-404), 회원은 QR 스캔(SCR-405) — T-022a
+  // 월례회 도구 2×2는 순위·핸디·일괄·시상 고정(T-021a E2E). 조편성은 운영 목록으로.
   const actionRows: { label: string; onPress: () => void }[] = [
+    ...(ev.kind === 'tournament' && pairing
+      ? [{ label: t(pairing.labelKey), onPress: () => go(`/${pairing.path}`) }]
+      : []),
     ...(isAdmin ? [{ label: t('events.detail.attendance'), onPress: () => go('/attendance') }] : []),
     ...(!cancelled ? [{ label: t('events.detail.scanQr'), onPress: () => router.push('/scan' as Href) }] : []),
     ...(isAdmin && !cancelled ? [{ label: t('events.detail.edit'), onPress: () => go('/edit') }] : []),
@@ -359,7 +363,7 @@ export function EventDetailScreen() {
   const pivotDate = utcToZoned(ev.starts_at, tz).date;
   const responders = detail.going_count + detail.waitlist_count + detail.maybe_count;
 
-  // 리프레시 월례회 도구 2×2 (골프 대회) / 족구는 편짜기·출석 등
+  // 리프레시 월례회 도구 2×2 (골프 대회) / 족구·배드민턴은 편짜기·세션
   const toolCells: { label: string; onPress: () => void }[] = [];
   if (ev.kind === 'tournament') {
     toolCells.push({ label: t('events.detail.standings'), onPress: () => router.push(`/tournament/${ev.id}` as Href) });
@@ -382,9 +386,8 @@ export function EventDetailScreen() {
         onPress: () => router.push(`/tournament/${ev.id}/awards` as Href),
       });
     }
-  }
-  if (pairing) {
-    toolCells.unshift({ label: t(pairing.labelKey), onPress: () => go(`/${pairing.path}`) });
+  } else if (pairing) {
+    toolCells.push({ label: t(pairing.labelKey), onPress: () => go(`/${pairing.path}`) });
   }
   if (sport === 'badminton' && !cancelled) {
     if (sessionId) {
