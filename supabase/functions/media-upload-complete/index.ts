@@ -9,6 +9,7 @@ import type { MediaRow, StorageSnapshot } from '../_shared/media/types.ts';
 import { createHandler } from './handler.ts';
 
 const admin = adminClient();
+const storage = createStorageProviderFromEnv();
 
 const handler = createHandler({
   getCaller: getCallerFromAuth,
@@ -75,7 +76,9 @@ const handler = createHandler({
   updateLastAlertPct: async (clubId, pct) => {
     await admin.from('storage_usage').update({ last_alert_pct: pct }).eq('club_id', clubId);
   },
-  storage: createStorageProviderFromEnv(),
+  storage,
+  // R2 미설정·STORAGE_PROVIDER=memory 개발: 클라이언트 PUT 없이 claimed 메타로 ready (T-072)
+  trustClaimedBytes: storage.name === 'memory',
   nowMs: () => Date.now(),
 });
 

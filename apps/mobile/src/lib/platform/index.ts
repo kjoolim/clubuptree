@@ -20,6 +20,10 @@ export type {
 
 export { keyValueStore } from "./keyValueStore";
 export { qrScanner } from "./qrScanner";
+export { imagePicker } from "./imagePicker";
+export type { ImagePicker, PickedImage } from "./imagePicker.types";
+export { imageProcessor } from "./imageProcessor";
+export { blobDimensions, blobSha256Hex } from "./imageProcessor";
 
 export { useOnline } from "./useOnline";
 export { onlineMonitor } from "./online";

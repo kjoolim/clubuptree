@@ -809,7 +809,8 @@
     "dues_status": "Dues status",
     "dues_status_rate": "{{pct}}% paid",
     "dues_status_open": "Open dues ledger",
-    "custom_text": "Custom text"
+    "custom_text": "Custom text",
+    "gallery_open": "Open albums"
   },
   "homeEdit": {
     "title": "Edit club home",
@@ -2825,6 +2826,73 @@
       "title": "Club rules",
       "subtitle": "Search official and club rules",
       "open": "Search rules"
+    }
+  },
+  "album": {
+    "list": {
+      "title": "Albums",
+      "empty": "No albums yet. Create your first one",
+      "create": "Create album",
+      "cancel": "Cancel",
+      "error": "Couldn't load albums",
+      "newTitle": "Album name",
+      "newPlaceholder": "e.g. December meetup",
+      "rowA11y": "{{title}}, {{images}} photos · {{videos}} videos"
+    },
+    "detail": {
+      "titleFallback": "Album",
+      "counts": "{{photos}} photos · {{videos}} videos",
+      "empty": "No photos yet",
+      "firstUpload": "Upload first photo",
+      "error": "Couldn't load this album"
+    },
+    "uploading": "Uploading {{done}} / {{total}}",
+    "compressed": "{{size}} after compress",
+    "failed": "{{n}} failed · connection lost",
+    "retry": "Retry",
+    "uploadCta": "Upload photos",
+    "tileUploading": "Uploading",
+    "viewer": {
+      "title": "Photo",
+      "save": "Save",
+      "delete": "Delete",
+      "report": "Report",
+      "reportSoon": "Reporting is coming soon",
+      "error": "Couldn't load photo",
+      "noPreview": "Preview isn't ready yet",
+      "saveFailed": "Couldn't save"
+    },
+    "a11y": {
+      "back": "Back",
+      "close": "Close",
+      "photoTile": "Photo",
+      "videoTile": "Video {{duration}}"
+    }
+  },
+  "storage": {
+    "banner": "Club storage {{pct}}% used",
+    "bannerDetail": "{{used}} / {{quota}} · Admins only",
+    "viewPlans": "View plans"
+  },
+  "errors": {
+    "storage": {
+      "unauthenticated": "Please sign in",
+      "forbidden": "You can't upload to this album",
+      "notFound": "Photo or album not found",
+      "validation": "Check the file details",
+      "quotaExceeded": "Club storage is full. Admins were notified",
+      "quotaExceededMember": "Club storage is full. Admins were notified",
+      "dailyLimit": "Daily upload limit reached. Try again tomorrow",
+      "duplicate": "This photo was already uploaded",
+      "fileTooLarge": "File is too large",
+      "unsupportedType": "This file type isn't supported. Use JPG or PNG",
+      "magicMismatch": "File content doesn't match its type",
+      "uploadIncomplete": "Upload didn't finish. Please retry",
+      "reservationExpired": "Upload window expired. Pick again",
+      "network": "Connection lost. Please retry",
+      "internal": "Something went wrong. Try again shortly",
+      "pickCancelled": "Photo picker cancelled",
+      "tooMany": "You can upload up to 30 at once"
     }
   }
 }

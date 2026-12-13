@@ -34,7 +34,7 @@ export const authProvider: AuthProvider = {
 
 export const imageProcessor: ImageProcessor = {
   async process() {
-    throw new Error("ImageProcessor는 미디어 티켓에서 연결해요");
+    throw new Error("ImageProcessor는 T-072 웹 구현을 써 주세요");
   },
 };
 

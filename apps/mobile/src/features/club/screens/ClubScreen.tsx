@@ -18,7 +18,7 @@ const TILES: Tile[][] = [
     { key: "events", href: "/events" },
     { key: "notices", href: "/notices" },
     { key: "members", href: "/club/members" },
-    { key: "album" },
+    { key: "album", href: "/albums" },
   ],
   [
     { key: "rules", href: "/rules" },
