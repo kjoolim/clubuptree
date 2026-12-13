@@ -106,7 +106,9 @@
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
 | `open_session` | payload{event_id, courts, default_format?, rules?, kiosk_enabled?} | session_id | 운영진. 일정당 open 1개. format/rules 생략 시 클럽 bm_* 스냅샷. display_token 발급 | I03 |
-| `close_session` | session_id | void | 운영진. closed+locked, display_token null. Elo는 T-137 | I03 |
+| `close_session` | session_id | void | 운영진. closed+locked, display_token null. finished 게임 `bm_doubles` Elo 일괄 | I03·I12 |
+| `get_session_recap` | session_id | jsonb | 회원. 오늘 게임·승·실력 변동·자주 함께한 짝 | I12 |
+| `get_bm_grade_leaderboard` | club_id, grade?, limit?, offset? | jsonb | 회원. 급수 필터 가능한 `bm_doubles` 랭킹 | I12 |
 | `check_in` | session_id, user_id? | void | 본인 또는(운영진·키오스크) 대리. state=in | I04 |
 | `check_out` | session_id, user_id? | void | 대기열 제거·`state_version`++. 앱이 이어서 `session-dispatch` 호출(실패해도 RPC 성공) | I04 |
 | `set_resting` | session_id, resting bool | void | 본인. resting 시 대기열 제거·consecutive 0 | I04 |
@@ -118,7 +120,7 @@
 | `court_finish` | game_id, scores | void | playing→finished, 코트 비움, games/consecutive++, `state_version`++. 앱→`session-dispatch` | I08 |
 | `clear_court` | game_id | void | called/playing→void. 운영진·키오스크·다음 순서. 앱→`session-dispatch` | I08 |
 | `admin_block_court` / `admin_reorder` / `admin_swap_player` / `admin_revert` | … | void | 운영진 수동 | I10 |
-| `edit_locked_game` | game_id, scores, reason | void | 잠금 후 운영진. reason 필수. 참가자에게 `bm.edited` | I09 |
+| `edit_locked_game` | game_id, scores, reason | void | 잠금 후 운영진. reason 필수. 참가자에게 `bm.edited`. 점수·승패 갱신 후 클럽 `bm_doubles` 재계산 | I09·I12 |
 | `apply_session_dispatch` | session_id, games jsonb, state_version | {created,assigned,discarded?} | **service_role 전용**. advisory lock. 버전 불일치·선수 중복이면 후보 버림 → 게임 생성·코트 배정·`bm.called` | I06·I07 |
 | `process_session_timeouts` | session_id | {recalled,reminded} | service_role. 호출 n분→`bm.recall` 재알림 → 한 번 더 n분→void(`recalled`). playing 초과→`bm.overtime` 1회 | I07·I08 |
 | pg_cron `tick_play_sessions` (30초) | – | int | 시간 초과·자동 닫힘 후, 대기 큐 남은 세션만 Vault로 `session-dispatch` 호출 | I03·I07·I08 |

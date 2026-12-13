@@ -7,20 +7,25 @@ type Translate = (key: string, opts?: Record<string, unknown>) => string;
 
 export type DeltaTone = "success" | "muted";
 
-/** 족구 10경기, 골프 3라운드를 채우면 순위가 생긴다 (04_DATA_MODEL §5) */
+/** 족구 Elo·배드민턴 bm_doubles — 높을수록 좋음, 잠정 10경기 (04 §5 / FR-I12) */
+export function isEloLike(metric: LeaderboardMetric) {
+  return metric === "elo" || metric === "bm_doubles";
+}
+
+/** 족구·배드민턴 10경기, 골프 3라운드를 채우면 순위가 생긴다 (04_DATA_MODEL §5) */
 export function provisionalMin(metric: LeaderboardMetric) {
-  return metric === "elo" ? 10 : 3;
+  return isEloLike(metric) ? 10 : 3;
 }
 
 export function formatScore(value: number, metric: LeaderboardMetric, locale: string) {
-  const digits = metric === "elo" ? 0 : 1;
+  const digits = isEloLike(metric) ? 0 : 1;
   return new Intl.NumberFormat(locale, {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(metric === "elo" ? Math.round(value) : value);
+  }).format(isEloLike(metric) ? Math.round(value) : value);
 }
 
-/** 핸디캡은 낮아질수록 좋다 */
+/** 핸디캡은 낮아질수록 좋다. Elo·bm_doubles는 올라갈수록 좋다. */
 export function formatDelta(
   delta: number,
   metric: LeaderboardMetric,
@@ -32,12 +37,12 @@ export function formatDelta(
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   }).format(Math.abs(rounded));
-  const better = metric === "elo" ? rounded > 0 : rounded < 0;
+  const better = isEloLike(metric) ? rounded > 0 : rounded < 0;
   return { text: `${rounded > 0 ? "▲" : "▼"} ${abs}`, tone: better ? "success" : "muted" };
 }
 
 export function provisionalLine(row: LeaderboardRow, metric: LeaderboardMetric, t: Translate) {
-  return t(metric === "elo" ? "rank.provisional" : "rank.provisionalGolf", {
+  return t(isEloLike(metric) ? "rank.provisional" : "rank.provisionalGolf", {
     n: row.games,
     min: provisionalMin(metric),
   });
@@ -50,7 +55,7 @@ export function gamesLine(
   t: Translate,
   variant: "row" | "card" = "row",
 ) {
-  if (metric !== "elo") return t("rank.rounds", { count: row.games });
+  if (!isEloLike(metric)) return t("rank.rounds", { count: row.games });
   if (row.wins == null) return t("rank.games", { count: row.games });
   return t(variant === "card" ? "rank.gamesWinsCard" : "rank.gamesWins", {
     count: row.games,

@@ -88,6 +88,8 @@ describe('DisplayScreen SCR-613', () => {
   });
 
   beforeEach(() => {
+    // React 19 + RNTL: worker 오염 시 act 환경이 꺼져 waitFor가 실패한다
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     mockFetch.mockReset();
     mockFetch.mockResolvedValue(snap);
     mockCheckIn.mockReset();

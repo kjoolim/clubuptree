@@ -4,6 +4,7 @@ import {
   formatDisplay,
   formatElapsed,
   latestScoreEdit,
+  scorePointsTotal,
   withBumpedScore,
 } from '../courtView';
 import type { SessionFormat, SessionGameEdit } from '../api';
@@ -36,6 +37,7 @@ describe('courtView', () => {
     expect(withBumpedScore([{ t1: 16, t2: 19 }], 2, 1)).toEqual([{ t1: 16, t2: 20 }]);
     expect(withBumpedScore([{ t1: 0, t2: 0 }], 1, -1)).toEqual([{ t1: 0, t2: 0 }]);
     expect(currentSetScores([])).toEqual({ t1: 0, t2: 0 });
+    expect(scorePointsTotal([{ t1: 2, t2: 1 }])).toBe(3);
   });
 
   it('최근 점수 변경 이력을 고른다', () => {

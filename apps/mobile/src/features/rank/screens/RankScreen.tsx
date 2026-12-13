@@ -26,6 +26,7 @@ import {
   formatScore,
   gamesLine,
   provisionalLine,
+  isEloLike,
   provisionalMin,
   rowMeta,
 } from "../rankView";
@@ -51,11 +52,15 @@ export function RankScreen() {
   const locale = i18n.language;
 
   const isGolf = club?.sport === "golf";
+  const isBadminton = club?.sport === "badminton";
+  // FR-I12: 배드민턴은 bm_doubles, 족구는 elo, 골프는 핸디
   const metric: LeaderboardMetric = isGolf
     ? handicapKind === "screen"
       ? "handicap_screen"
       : "handicap_field"
-    : "elo";
+    : isBadminton
+      ? "bm_doubles"
+      : "elo";
 
   const activeSeason = useMemo(
     () => seasons?.find((s) => !s.closed_at) ?? seasons?.[0] ?? null,
@@ -152,7 +157,7 @@ export function RankScreen() {
           score: formatScore(mine.value, metric, locale),
         });
     const detail = mine.provisional
-      ? t(metric === "elo" ? "rank.myProvisionalHint" : "rank.myProvisionalHintGolf", {
+      ? t(isEloLike(metric) ? "rank.myProvisionalHint" : "rank.myProvisionalHintGolf", {
           count: Math.max(provisionalMin(metric) - mine.games, 1),
         })
       : [
@@ -222,7 +227,13 @@ export function RankScreen() {
         }}
       >
         <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
-          {t("rank.title", { sport: isGolf ? t("rank.sport.golf") : t("rank.sport.jokgu") })}
+          {t("rank.title", {
+            sport: isGolf
+              ? t("rank.sport.golf")
+              : isBadminton
+                ? t("rank.sport.badminton")
+                : t("rank.sport.jokgu"),
+          })}
         </Text>
         {activeSeason ? (
           <SegmentedControl

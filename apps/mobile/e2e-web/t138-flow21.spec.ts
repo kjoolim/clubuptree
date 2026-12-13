@@ -207,12 +207,22 @@ test('FLOW-21 체크인8·매칭2·코트·수정 권한', async ({ page }) => {
   await page.getByRole('button', { name: '시작' }).click();
   await expect(page.getByText(/게임 중/)).toBeVisible({ timeout: 15000 });
 
+  // 점수 갱신이 실시간·낙관적이라 클릭마다 라벨이 뜰 때까지 기다린다 (FLOW-21 flake 완화)
   const plus1 = page.getByRole('button', { name: '1팀 점수 더하기' });
   await plus1.click();
+  await expect(page.getByLabel('1팀 1점')).toBeVisible({ timeout: 15000 });
   await plus1.click();
+  await expect(page.getByLabel('1팀 2점')).toBeVisible({ timeout: 15000 });
   await page.getByRole('button', { name: '2팀 점수 더하기' }).click();
-  await expect(page.getByLabel('1팀 2점')).toBeVisible({ timeout: 10000 });
-  await expect(page.getByLabel('2팀 1점')).toBeVisible();
+  await expect(page.getByLabel('2팀 1점')).toBeVisible({ timeout: 15000 });
+  // 서버 반영·realtime reload 후에도 2-1이 유지되는지 한 번에 확인
+  await expect
+    .poll(async () => {
+      const t1 = await page.getByLabel('1팀 2점').isVisible().catch(() => false);
+      const t2 = await page.getByLabel('2팀 1점').isVisible().catch(() => false);
+      return t1 && t2;
+    }, { timeout: 20000 })
+    .toBe(true);
 
   await page.waitForLoadState('networkidle');
   await captureWithMockup(page, {
