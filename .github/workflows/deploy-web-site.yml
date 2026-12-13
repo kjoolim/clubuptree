@@ -7,13 +7,9 @@
 
 name: Deploy web site (Vercel)
 
+# PR 미리보기 배포는 끔(Vercel 무료 한도). 필요하면 workflow_dispatch로 수동.
 on:
-  pull_request:
-    paths:
-      - "apps/web/**"
-      - "docs/design/tokens.ts"
-      - ".github/workflows/deploy-web-site.yml"
-      - "pnpm-lock.yaml"
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
