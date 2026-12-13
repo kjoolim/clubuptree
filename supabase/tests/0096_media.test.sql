@@ -1,7 +1,7 @@
 -- T-070: 미디어 스키마 RLS·grant·plans 시드 (04 §10·§12 P1·P6·P7·P8)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(39);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -118,6 +118,70 @@ select is(
   (select count(*)::int from public.albums where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'),
   1,
   '운영진은 admins 앨범을 읽는다'
+);
+
+-- 앨범 보안: club_id 이전·다른 클럽 event_id 차단
+reset role;
+insert into public.events (id, club_id, kind, title, starts_at, created_by)
+select
+  'e0700000-0000-4000-8000-000000000001',
+  club,
+  'regular',
+  '골프 정모',
+  '2099-06-01 06:00:00+00',
+  'a1111111-1111-4111-8111-111111111111'
+from tmp_g;
+insert into public.events (id, club_id, kind, title, starts_at, created_by)
+select
+  'e0700000-0000-4000-8000-000000000002',
+  club,
+  'regular',
+  '족구 정모',
+  '2099-06-02 06:00:00+00',
+  'c3333333-3333-4333-8333-333333333333'
+from tmp_j;
+
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+select throws_ok(
+  $$update public.albums
+    set club_id = (select club from tmp_j)
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$$,
+  '42501',
+  null,
+  '작성자가 club_id를 다른 클럽으로 바꾸지 못한다'
+);
+select throws_ok(
+  $$update public.albums
+    set event_id = 'e0700000-0000-4000-8000-000000000002'
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$$,
+  'P0001',
+  'VALIDATION_FAILED',
+  '작성자가 다른 클럽 event_id로 수정하지 못한다'
+);
+select throws_ok(
+  $$insert into public.albums (club_id, title, created_by, event_id)
+    values (
+      (select club from tmp_g),
+      '침입 일정',
+      'b2222222-2222-4222-8222-222222222222',
+      'e0700000-0000-4000-8000-000000000002'
+    )$$,
+  'P0001',
+  'VALIDATION_FAILED',
+  'insert 시 다른 클럽 event_id는 거부'
+);
+select lives_ok(
+  $$update public.albums
+    set event_id = 'e0700000-0000-4000-8000-000000000001',
+        title = '정모 사진(일정)'
+    where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'$$,
+  '같은 클럽 event_id로 수정은 된다'
+);
+select test_as_user('c3333333-3333-4333-8333-333333333333');
+select is(
+  (select count(*)::int from public.albums where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  0,
+  '비회원(다른 클럽)은 해당 앨범 select 0행'
 );
 
 -- ── media: 쓰기 grant 없음 · ready 읽기 ───────────────────────
@@ -274,6 +338,15 @@ select ok(
   and has_table_privilege('authenticated', 'public.albums', 'UPDATE')
   and has_table_privilege('authenticated', 'public.albums', 'DELETE'),
   'albums grant: SELECT/INSERT/UPDATE/DELETE'
+);
+select ok(
+  has_column_privilege('authenticated', 'public.albums', 'title', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.albums', 'visibility', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.albums', 'cover_media_id', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.albums', 'event_id', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.albums', 'club_id', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.albums', 'created_by', 'UPDATE'),
+  'albums UPDATE는 title/visibility/cover/event만 (club_id·created_by 제외)'
 );
 select ok(
   has_table_privilege('authenticated', 'public.media', 'SELECT')

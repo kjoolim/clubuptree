@@ -79,6 +79,44 @@ create index albums_event_idx on public.albums (event_id) where event_id is not 
 
 alter table public.albums enable row level security;
 
+-- club_id·created_by 변경 금지 + event_id/cover_media_id 클럽·앨범 정합
+create or replace function public.albums_validate_refs()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if tg_op = 'UPDATE' then
+    if new.club_id is distinct from old.club_id
+       or new.created_by is distinct from old.created_by then
+      raise exception 'FORBIDDEN' using errcode = '42501';
+    end if;
+  end if;
+
+  if new.event_id is not null
+     and not exists (
+       select 1 from public.events e
+       where e.id = new.event_id and e.club_id = new.club_id
+     ) then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+
+  if new.cover_media_id is not null
+     and not exists (
+       select 1 from public.media m
+       where m.id = new.cover_media_id
+         and m.album_id = new.id
+         and m.club_id = new.club_id
+         and m.status = 'ready'
+     ) then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+
+  return new;
+end;
+$$;
+
 -- P1: 회원 읽기 (admins 공개는 운영진만)
 create policy albums_select_member on public.albums
   for select to authenticated
@@ -87,25 +125,45 @@ create policy albums_select_member on public.albums
     and (visibility = 'members' or public.is_club_admin(club_id))
   );
 
--- 회원 누구나 앨범 생성 (FR-G01). 수정·삭제는 작성자 또는 운영진.
+-- 회원 누구나 앨범 생성 (FR-G01). event_id는 같은 클럽 일정만.
 create policy albums_insert_member on public.albums
   for insert to authenticated
   with check (
     public.is_club_member(club_id)
     and created_by = auth.uid()
+    and (
+      event_id is null
+      or exists (
+        select 1 from public.events e
+        where e.id = event_id and e.club_id = club_id
+      )
+    )
   );
 
+-- 수정·삭제는 작성자 또는 운영진. with check에 회원 유지 강제(클럽 이전 차단).
 create policy albums_update_owner_or_admin on public.albums
   for update to authenticated
   using (public.is_club_admin(club_id) or created_by = auth.uid())
-  with check (public.is_club_admin(club_id) or created_by = auth.uid());
+  with check (
+    public.is_club_member(club_id)
+    and (public.is_club_admin(club_id) or created_by = auth.uid())
+    and (
+      event_id is null
+      or exists (
+        select 1 from public.events e
+        where e.id = event_id and e.club_id = club_id
+      )
+    )
+  );
 
 create policy albums_delete_owner_or_admin on public.albums
   for delete to authenticated
   using (public.is_club_admin(club_id) or created_by = auth.uid());
 
 revoke all on table public.albums from public, anon, authenticated;
-grant select, insert, update, delete on table public.albums to authenticated;
+grant select, insert, delete on table public.albums to authenticated;
+-- club_id·created_by·created_at 은 컬럼 UPDATE 없음 (클럽 이전·작성자 위조 차단)
+grant update (title, visibility, cover_media_id, event_id) on table public.albums to authenticated;
 grant all on table public.albums to service_role;
 
 -- ══════════════════════════════════════════════════════════════
@@ -182,6 +240,14 @@ grant all on table public.media to service_role;
 alter table public.albums
   add constraint albums_cover_media_id_fkey
   foreign key (cover_media_id) references public.media (id) on delete set null;
+
+-- media 존재 후 앨범 참조 검증 트리거
+drop trigger if exists albums_validate_refs_trg on public.albums;
+create trigger albums_validate_refs_trg
+  before insert or update on public.albums
+  for each row execute function public.albums_validate_refs();
+
+revoke all on function public.albums_validate_refs() from public, anon, authenticated;
 
 -- ══════════════════════════════════════════════════════════════
 -- 4. upload_reservations (P6 서버 전용)
