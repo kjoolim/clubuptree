@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  DEFAULT_PLANS,
+  GiB,
+  MiB,
+  checkDailyUploadLimit,
+  checkFileAgainstPlan,
+  checkQuota,
+  computeQuotaBytes,
+  isUploadBlocked,
+  mediaKeyPrefix,
+  mediaObjectKey,
+  nextAlertPct,
+  resolveBasePlan,
+  usagePercent,
+} from './quota.js';
+
+const free = resolveBasePlan('free');
+
+describe('TC-CORE-Q 용량·플랜 (08 §3.5)', () => {
+  it('TC-CORE-Q-01: used 4GB + reserved 0.5GB + 요청 0.6GB → QUOTA_EXCEEDED, remaining 0.5GB', () => {
+    const result = checkQuota({
+      usedBytes: 4 * GiB,
+      reservedBytes: 0.5 * GiB,
+      requestBytes: 0.6 * GiB,
+      quotaBytes: 5 * GiB,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.code).toBe('QUOTA_EXCEEDED');
+      expect(result.remainingBytes).toBe(0.5 * GiB);
+    }
+  });
+
+  it('잔여가 충분하면 ok와 차감 후 remaining', () => {
+    const result = checkQuota({
+      usedBytes: 1 * GiB,
+      reservedBytes: 0,
+      requestBytes: 0.5 * GiB,
+      quotaBytes: 5 * GiB,
+    });
+    expect(result).toEqual({ ok: true, remainingBytes: 3.5 * GiB });
+  });
+
+  it('TC-CORE-Q-02: 79.9% → 80.1% 이면 80% 알림 1회', () => {
+    expect(nextAlertPct(79.9, 0)).toBeNull();
+    expect(nextAlertPct(80.1, 0)).toBe(80);
+  });
+
+  it('TC-CORE-Q-03: 이미 80% 알림 후 85%는 없음, 95%에서 1회', () => {
+    expect(nextAlertPct(85, 80)).toBeNull();
+    expect(nextAlertPct(95, 80)).toBe(95);
+    expect(nextAlertPct(100, 95)).toBe(100);
+    expect(nextAlertPct(100, 100)).toBeNull();
+  });
+
+  it('TC-CORE-Q-04: 다운그레이드로 한도 < 사용량 → 업로드 차단·열람 허용 상태', () => {
+    const used = 10 * GiB;
+    const quota = 5 * GiB;
+    expect(isUploadBlocked(used, 0, quota)).toBe(true);
+    const blocked = checkQuota({
+      usedBytes: used,
+      reservedBytes: 0,
+      requestBytes: 1,
+      quotaBytes: quota,
+    });
+    expect(blocked.ok).toBe(false);
+    // 열람 허용은 앱/API 정책 — 용량 모듈은 업로드만 거부
+    expect(usagePercent(used, 0, quota)).toBeGreaterThan(100);
+  });
+
+  it('TC-CORE-Q-05: Free 플랜 영상 61초 / 201MB → FILE_TOO_LARGE', () => {
+    const byDuration = checkFileAgainstPlan(
+      { kind: 'video', bytes: 100 * MiB, durationMs: 61_000 },
+      free,
+    );
+    expect(byDuration).toEqual({ ok: false, code: 'FILE_TOO_LARGE', detail: 'duration' });
+
+    const byBytes = checkFileAgainstPlan(
+      { kind: 'video', bytes: 201 * MiB, durationMs: 30_000 },
+      free,
+    );
+    expect(byBytes).toEqual({ ok: false, code: 'FILE_TOO_LARGE', detail: 'bytes' });
+
+    const ok = checkFileAgainstPlan(
+      { kind: 'video', bytes: 200 * MiB, durationMs: 60_000 },
+      free,
+    );
+    expect(ok).toEqual({ ok: true });
+
+    expect(checkFileAgainstPlan({ kind: 'image', bytes: 5 * MiB }, free)).toEqual({
+      ok: true,
+    });
+  });
+
+  it('TC-CORE-Q-06: 플랜 + 애드온 2개 → 한도 = 기본 + 50GB×2', () => {
+    expect(computeQuotaBytes('free', [{ code: 'addon_50g', qty: 2 }])).toBe(
+      5 * GiB + 50 * GiB * 2,
+    );
+    expect(computeQuotaBytes('plus', [])).toBe(50 * GiB);
+    expect(computeQuotaBytes('pro', [{ code: 'addon_50g', qty: 1 }])).toBe(250 * GiB);
+  });
+
+  it('시드 플랜이 03 §4.3 과 같다', () => {
+    const byCode = new Map(DEFAULT_PLANS.map((p) => [p.code, p]));
+    expect(byCode.get('free')?.quotaBytes).toBe(5 * GiB);
+    expect(byCode.get('free')?.maxVideoSec).toBe(60);
+    expect(byCode.get('free')?.maxVideoBytes).toBe(200 * MiB);
+    expect(byCode.get('free')?.originalQuality).toBe(false);
+    expect(byCode.get('plus')?.priceMinor).toBe(2900);
+    expect(byCode.get('pro')?.quotaBytes).toBe(200 * GiB);
+    expect(byCode.get('addon_50g')?.kind).toBe('addon');
+    expect(byCode.get('addon_50g')?.quotaBytes).toBe(50 * GiB);
+  });
+
+  it('1인 일일 업로드 한도 (FR-G17)', () => {
+    expect(
+      checkDailyUploadLimit({
+        usedBytesToday: GiB - 1,
+        filesToday: 99,
+        requestBytes: 2,
+        requestFiles: 1,
+      }).ok,
+    ).toBe(false);
+    expect(
+      checkDailyUploadLimit({
+        usedBytesToday: 0,
+        filesToday: 100,
+        requestBytes: 1,
+        requestFiles: 1,
+      }),
+    ).toEqual({ ok: false, code: 'DAILY_LIMIT_EXCEEDED', detail: 'files' });
+    expect(
+      checkDailyUploadLimit({
+        usedBytesToday: 0,
+        filesToday: 0,
+        requestBytes: MiB,
+        requestFiles: 1,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it('객체 키·prefix (03 §4.4)', () => {
+    expect(
+      mediaObjectKey({
+        clubId: 'c1',
+        albumId: 'a1',
+        mediaId: 'm1',
+        variant: 'th',
+        ext: '.webp',
+      }),
+    ).toBe('clubs/c1/albums/a1/m1/th.webp');
+    expect(mediaKeyPrefix('c1', 'a1', 'm1')).toBe('clubs/c1/albums/a1/m1/');
+  });
+});
