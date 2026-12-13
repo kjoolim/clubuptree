@@ -120,7 +120,9 @@ export function SessionBoardScreen() {
   async function onEnqueue(mode: QueueMode) {
     if (!id || !meId) return;
     setEnqueueOpen(false);
-    await run(() => enqueue({ sessionId: id, mode, userIds: [meId] }), 'session.board.enqueueError');
+    await run(async () => {
+      await enqueue({ sessionId: id, mode, userIds: [meId] });
+    }, 'session.board.enqueueError');
   }
 
   if (!board) {

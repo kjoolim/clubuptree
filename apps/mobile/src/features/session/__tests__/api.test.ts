@@ -86,13 +86,18 @@ describe('session board Realtime', () => {
 
   it('broadcast saved는 private 채널에서 onChange(재조회)만 하고 payload는 읽지 않는다', () => {
     const listeners: Record<string, (...args: unknown[]) => void> = {};
-    const channel = {
-      on: jest.fn((type: string, filter: { event?: string }, cb: (...args: unknown[]) => void) => {
+    type Channel = {
+      on: jest.Mock;
+      subscribe: jest.Mock;
+      send: jest.Mock;
+    };
+    const channel: Channel = {
+      on: jest.fn((type: string, filter: { event?: string }, cb: (...args: unknown[]) => void): Channel => {
         if (type === 'broadcast') listeners[`broadcast:${filter.event}`] = cb;
         else listeners.pg = cb;
         return channel;
       }),
-      subscribe: jest.fn(() => channel),
+      subscribe: jest.fn((): Channel => channel),
       send: jest.fn(),
     };
     const mockChannel = jest.fn(() => channel);

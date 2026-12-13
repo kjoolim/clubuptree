@@ -34,7 +34,8 @@ jest.mock('../api', () => ({
   clearCourt: jest.fn(),
   closeSession: jest.fn(),
   adminBlockCourt: jest.fn(),
-  subscribeBoardChannel: (...a: unknown[]) => mockSubscribe(...a),
+  subscribeBoardChannel: (...a: unknown[]) =>
+    (mockSubscribe as (...args: unknown[]) => { close: jest.Mock })(...a),
 }));
 
 function wrap(ui: ReactElement) {
