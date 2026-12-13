@@ -33,7 +33,7 @@ const APP_VERSION = '0.1';
 const SOCIAL = ['kakao', 'google', 'apple'] as const;
 type Social = (typeof SOCIAL)[number];
 
-type Sheet = 'nickname' | 'themeMode' | 'textSize' | 'logout' | 'delete' | `unlink:${Social}` | null;
+type Sheet = 'nickname' | 'themeMode' | 'textSize' | 'logout' | `unlink:${Social}` | null;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const theme = useTheme();
@@ -474,7 +474,12 @@ export function MeScreen() {
               setSheet('logout');
             }}
           />
-          <Row title={t('me.account.delete')} muted last onPress={() => setSheet('delete')} />
+          <Row
+            title={t('me.account.delete')}
+            muted
+            last
+            onPress={() => router.push('/settings/account' as Href)}
+          />
         </Section>
 
         <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted, textAlign: 'center' }}>
@@ -582,14 +587,6 @@ export function MeScreen() {
         />
       </BottomSheet>
 
-      <BottomSheet
-        visible={sheet === 'delete'}
-        title={t('me.account.deleteSoonTitle')}
-        closeLabel={t('me.account.close')}
-        onClose={() => setSheet(null)}
-      >
-        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>{t('me.account.deleteSoonBody')}</Text>
-      </BottomSheet>
     </View>
   );
 }

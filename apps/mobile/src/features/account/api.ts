@@ -78,3 +78,103 @@ export async function linkKakaoIdToken(input: { token: string; nonce: string }):
   });
   if (error) throw error;
 }
+
+/** T-090 계정 삭제 상태 (05_API request/cancel/get) */
+export const accountDeletionStatusSchema = z.object({
+  status: z.enum(['none', 'pending', 'done']),
+  scheduled_at: z.string().nullable(),
+});
+
+export type AccountDeletionStatus = z.infer<typeof accountDeletionStatusSchema>;
+
+export const blockedClubSchema = z.object({
+  club_id: z.string().uuid(),
+  name: z.string(),
+  solo: z.boolean(),
+});
+
+export type BlockedClub = z.infer<typeof blockedClubSchema>;
+
+export class AccountDeletionError extends Error {
+  constructor(
+    public readonly code: string,
+    public readonly blockedClubs: BlockedClub[] = [],
+    public readonly soloClubs: BlockedClub[] = [],
+  ) {
+    super(code);
+  }
+}
+
+function parseOwnerTransferDetail(error: unknown): {
+  blockedClubs: BlockedClub[];
+  soloClubs: BlockedClub[];
+} {
+  const details = (error as { details?: unknown }).details;
+  if (typeof details !== 'string') return { blockedClubs: [], soloClubs: [] };
+  try {
+    const parsed = JSON.parse(details) as {
+      blocked_clubs?: unknown;
+      solo_clubs?: unknown;
+    };
+    return {
+      blockedClubs: z.array(blockedClubSchema).catch([]).parse(parsed.blocked_clubs ?? []),
+      soloClubs: z.array(blockedClubSchema).catch([]).parse(parsed.solo_clubs ?? []),
+    };
+  } catch {
+    return { blockedClubs: [], soloClubs: [] };
+  }
+}
+
+export async function fetchAccountDeletionStatus(): Promise<AccountDeletionStatus> {
+  const { data, error } = await getSupabase().rpc('get_account_deletion_status');
+  if (error) throw error;
+  return accountDeletionStatusSchema.parse(data);
+}
+
+export async function requestAccountDeletion(input: {
+  reason?: string | null;
+  deleteSoloClubs?: boolean;
+}): Promise<{ scheduled_at: string }> {
+  const { data, error } = await getSupabase().rpc('request_account_deletion', {
+    p_reason: input.reason ?? null,
+    p_delete_solo_clubs: input.deleteSoloClubs ?? false,
+  });
+  if (error) {
+    const code = (error as { message?: string }).message ?? 'INTERNAL';
+    if (code.includes('OWNER_TRANSFER_REQUIRED')) {
+      const { blockedClubs, soloClubs } = parseOwnerTransferDetail(error);
+      throw new AccountDeletionError('OWNER_TRANSFER_REQUIRED', blockedClubs, soloClubs);
+    }
+    throw new AccountDeletionError(code);
+  }
+  const parsed = z
+    .object({
+      scheduled_at: z.string(),
+      blocked_clubs: z.array(z.unknown()).optional(),
+    })
+    .parse(data);
+  return { scheduled_at: parsed.scheduled_at };
+}
+
+export async function cancelAccountDeletion(): Promise<void> {
+  const { error } = await getSupabase().rpc('cancel_account_deletion');
+  if (error) throw new AccountDeletionError((error as { message?: string }).message ?? 'INTERNAL');
+}
+
+const exportResultSchema = z.object({
+  url: z.string().nullable().optional(),
+  expires_at: z.string().nullable().optional(),
+  data: z.unknown().optional(),
+});
+
+export type AccountExportResult = z.infer<typeof exportResultSchema>;
+
+/** Edge account-export: 서명 URL 또는 JSON 인라인 */
+export async function exportAccountData(): Promise<AccountExportResult> {
+  const { data, error } = await getSupabase().functions.invoke('account-export', { body: {} });
+  if (error) {
+    const code = await errorCodeOf(error);
+    throw new AccountDeletionError(code);
+  }
+  return exportResultSchema.parse(data);
+}

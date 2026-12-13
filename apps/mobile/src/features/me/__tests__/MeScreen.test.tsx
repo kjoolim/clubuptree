@@ -211,10 +211,10 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
     expect(mockReplace).not.toHaveBeenCalledWith('/login');
   });
 
-  it("계정 삭제는 '준비 중' 안내만 한다", async () => {
-    const { getByRole, getByText } = await renderMe();
+  it('계정 삭제는 계정 화면으로 이동한다', async () => {
+    const { getByRole } = await renderMe();
     await fireEvent.press(getByRole('button', { name: '계정 삭제' }));
-    expect(getByText('계정 삭제는 준비 중이에요. 급하면 클럽 운영진에게 알려 주세요')).toBeTruthy();
+    expect(mockPush).toHaveBeenCalledWith('/settings/account');
     expect(mockLogout).not.toHaveBeenCalled();
   });
 

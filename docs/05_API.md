@@ -40,6 +40,7 @@
 | `INVITE_INVALID` | 410 | 만료·폐기·사용 한도 초과 초대 |
 | `REJOIN_BLOCKED` | 403 | 재가입 차단된 회원 |
 | `OWNER_MUST_TRANSFER` | 409 | Owner가 넘기지 않고 나가려 함 |
+| `OWNER_TRANSFER_REQUIRED` | 409 | 계정 삭제 시 Owner 클럽이 남음 (`details.blocked_clubs`·`solo_clubs`) |
 | `CONSTRAINT_CONFLICT` | 422 | 조편성 고정 조건끼리 모순 (`details.conflicts`) |
 | `HANDOVER_OPEN` | 409 | 진행 중인 인수인계가 이미 있음 |
 | `ROSTER_CLAIM_INVALID` | 410 | 만료·사용된 계정 연결 링크, 또는 이미 같은 클럽 회원 |
@@ -54,7 +55,7 @@
 
 > 모두 `security definer` + 내부에서 권한 함수로 검사. 이름은 `snake_case`.
 
-### 2.0 계정 (FR-A34)
+### 2.0 계정 (FR-A34 · FR-A00 ⑤ · NFR-04)
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
 | `account_status` | – | {email, email_verified, providers[], needs_email, conflict: {providers[]} \| null} | 로그인 직후 매번. `conflict`는 같은 인증된 이메일을 쓰는 다른 계정의 수단 이름만(그 계정 id·닉네임은 주지 않음) | A34 |
@@ -62,6 +63,12 @@
 | Edge `kakao-oidc` `exchange` 응답 확장 | `link?: boolean` | {id_token, email_verified} | 카카오 사용자 정보로 이메일 인증·유효 여부 확인. 미인증인데 다른 계정 이메일이면 409 `EMAIL_LINK_REQUIRED`. `link: true`는 사용자 JWT 필수(내 계정에 연결) | A34 |
 | `kakao_exchange_check` | p_sub, p_email, p_verified, p_caller | {conflict, providers?} | `kakao-oidc` 전용(service role). 카카오 인증 여부 저장 + 충돌 판정 | A34 |
 | `account_cleanup_check` | p_user | 'ok' \| 'not_empty' \| 'no_conflict' | `account-cleanup` 전용(service role) | A34 |
+| `request_account_deletion` | reason?, delete_solo_clubs? | {scheduled_at, blocked_clubs[]} | 회원. 즉시 표시 익명화·멤버십 left·푸시/알림/초대/명부 토큰 정리·세션 무효화. 7일 뒤 워커가 마무리. Owner 클럽이 남으면 409 `OWNER_TRANSFER_REQUIRED`(`details.blocked_clubs`·`solo_clubs`). 혼자뿐인 클럽은 `delete_solo_clubs=true`로 **7일 뒤 finalize 때** 삭제(유예 중 취소하면 클럽 유지) | A00⑤ |
+| `cancel_account_deletion` | – | void | 유예 중 본인만. 스냅샷으로 닉네임·멤버십 복원 | A00⑤ |
+| `get_account_deletion_status` | – | {status: none\|pending\|done, scheduled_at} | 로그인 직후·삭제 취소 화면 | A00⑤ |
+| `build_account_export` | user? | jsonb | 회원 본인(또는 service role). 프로필·클럽·경기·세트·골프 스코어·출석·회비·시상 JSON. 사진 제외. 하루 3회 초과 시 `RATE_LIMITED` | A00⑤ |
+| Edge `account-export` | – (세션) | {url, expires_at} 또는 {data} | `build_account_export` 후 스토리지 서명 URL(1시간). 버킷 없으면 JSON 인라인 | A00⑤ |
+| Edge `account-delete-worker` | – (cron, Bearer 시크릿) | {processed, completed, failed} | 매일. `list_due_account_deletions` → `finalize_account_deletion` → `auth.admin.deleteUser` → `mark_account_deletion_completed`. 멱등, 실패 시 다음날 재시도 | A00⑤ |
 
 ### 2.0a 골프장·코스 (FR-B28·B29)
 | 함수 | 인자 | 반환 | 설명 | FR |
@@ -301,6 +308,7 @@
 | 15분 | `auto_confirm_matches()` (48시간 경과 pending → confirmed) |
 | 매시 | 일정 마감 2시간 전 미응답자 알림 생성 |
 | 매일 04:00 KST | `storage-reconcile` (R2 목록 vs DB 합계), 30일 지난 삭제 미디어 영구 삭제, 시즌 종료 처리, 4주 연속 출석 판정 |
+| 매일 04:30 UTC | Edge `account-delete-worker` (`invoke_account_delete_worker`, T-090) |
 | 매일 05:00 KST | 원가 집계 `admin_cost_daily` |
 
 ---

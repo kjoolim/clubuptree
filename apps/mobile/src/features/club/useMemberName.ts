@@ -1,16 +1,21 @@
+import { t } from '../../lib/i18n';
 import { useClubStore } from './clubStore';
 
-/** 클럽 내 표시 이름 우선, 없으면 닉네임 */
+/** 클럽 내 표시 이름 우선, 없으면 닉네임. 탈퇴·삭제 유예는 "탈퇴한 회원" (T-090) */
 export function useMemberName(input: {
   userId: string;
   displayName?: string | null;
   nickname?: string | null;
+  deletedAt?: string | null;
 }): string {
   const { clubs, activeClubId } = useClubStore();
   const self = clubs.find((c) => c.id === activeClubId);
+  if (input.deletedAt) return t('member.withdrawn');
+  const nick = input.nickname?.trim();
+  if (nick === '탈퇴한 회원') return t('member.withdrawn');
   if (input.displayName?.trim()) return input.displayName.trim();
   // 목록 API가 name으로 이미 coalesce 하므로 fallback
-  if (input.nickname?.trim()) return input.nickname.trim();
+  if (nick) return nick;
   if (self && input.userId) return self.name;
   return '회원';
 }

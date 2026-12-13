@@ -1678,7 +1678,31 @@
       "delete": "Delete account",
       "deleteSoonTitle": "Delete account",
       "deleteSoonBody": "Account deletion is coming soon. If urgent, tell your club admin",
-      "close": "Close"
+      "close": "Close",
+      "export": "Download my data",
+      "exportHint": "Download profile, clubs, matches, attendance, dues, and awards as JSON. Photos are not included.",
+      "exportDone": "Your file is ready",
+      "exportOpen": "Download",
+      "exportRateLimited": "You already downloaded three times today. Try again tomorrow.",
+      "exportError": "Couldn't download. Please try again.",
+      "deleteTitle": "Delete your account?",
+      "deleteBody": "You'll be signed out now, and others will see you as a withdrawn member. Sign in again within 7 days to cancel.",
+      "deleteConfirm": "Delete account",
+      "deleteReasonLabel": "Reason (optional)",
+      "deleteOwnerBlocked": "You're still an owner of a club. Transfer ownership first.",
+      "deleteSoloTitle": "Also delete clubs where you're the only member?",
+      "deleteSoloBody": "After 7 days those clubs are deleted too. Cancel sooner and they stay.",
+      "deleteSoloConfirm": "Delete clubs and account",
+      "deletePendingBanner": "Account deletion is scheduled",
+      "deleteError": "Couldn't request deletion. Please try again.",
+      "cancelTitle": "Cancel account deletion?",
+      "cancelBody": "If you cancel before the 7-day window ends, your nickname and club memberships come back.",
+      "cancelInviteNote": "Please create invite links again.",
+      "cancelConfirm": "Keep my account",
+      "cancelScheduled": "Scheduled for",
+      "cancelDone": "Deletion cancelled",
+      "cancelError": "Couldn't cancel. Please try again.",
+      "screenTitle": "Account"
     },
     "footer": {
       "version": "ClubUpTree v{{version}} ({{env}})",
@@ -1973,6 +1997,14 @@
       "hint": "Golf courses you add show as 'Not yet checked' until our team reviews them.",
       "submit": "Add",
       "findExisting": "Find it in search"
+    }
+  },
+  "member": {
+    "withdrawn": "Withdrawn member"
+  },
+  "account": {
+    "export": {
+      "rateLimited": "You already downloaded three times today. Try again tomorrow."
     }
   }
 }
