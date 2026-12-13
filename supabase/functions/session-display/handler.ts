@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { z } from 'https://esm.sh/zod@3.24.1';
 
 import { gateBrowserPost, jsonResponse } from '../_shared/cors.ts';
+import { fetchClubDisplayNames } from './names.ts';
 
 const bodySchema = z.object({
   token: z.string().min(8).max(128),
@@ -59,6 +60,13 @@ export async function handler(req: Request): Promise<Response> {
   const overtimeMin = typeof rules.game_overtime_min === 'number' ? rules.game_overtime_min : 25;
   const kioskEnabled = Boolean(session.kiosk_enabled);
 
+  let names: Map<string, string>;
+  try {
+    names = await fetchClubDisplayNames(admin, clubId);
+  } catch {
+    return jsonResponse(500, { error: 'SERVER_ERROR' });
+  }
+
   const [
     { data: club },
     { data: event },
@@ -66,7 +74,6 @@ export async function handler(req: Request): Promise<Response> {
     { data: activeGames },
     { data: queuedGames },
     { data: queue },
-    { data: memberRows },
   ] = await Promise.all([
     admin.from('clubs').select('name').eq('id', clubId).maybeSingle(),
     session.event_id
@@ -90,13 +97,7 @@ export async function handler(req: Request): Promise<Response> {
       .select('id, mode, user_ids')
       .eq('session_id', sessionId)
       .is('matched_game_id', null),
-    admin.rpc('list_club_members', { p_club_id: clubId }),
   ]);
-
-  const names = new Map<string, string>();
-  for (const m of (memberRows as { user_id: string; name?: string }[] | null) ?? []) {
-    names.set(m.user_id, (m.name ?? '').trim() || '—');
-  }
 
   const playerState = new Map<string, string>();
   for (const p of players ?? []) {
