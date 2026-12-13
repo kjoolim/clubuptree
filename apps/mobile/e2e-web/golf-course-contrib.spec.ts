@@ -38,7 +38,7 @@ test.describe("코스 정보 등록·수정 제안 (T-049a, SCR-438b)", () => {
     await expect(page.getByText("제안을 보냈어요. 운영팀이 확인하면 반영돼요.")).toBeVisible();
   });
 
-  test("운영진: 코스 정보가 없는 누리레이크GC에 코스 세 개를 등록하고 바로 고른다 (TC-GV-03)", async ({
+  test("운영진: 누리레이크GC에 코스 세 개를 등록한 뒤 전반·후반을 고른다 (TC-GV-03)", async ({
     page,
   }) => {
     await signIn(page);
@@ -74,6 +74,10 @@ test.describe("코스 정보 등록·수정 제안 (T-049a, SCR-438b)", () => {
     });
 
     await page.getByRole("button", { name: "등록하고 고르기" }).click();
+    // 27홀은 자동 확정하지 않음 → 전반·후반을 직접 고른다
+    await page.getByRole("button", { name: "전반 레이크" }).click();
+    await page.getByRole("button", { name: "후반 힐" }).click();
+    await page.getByRole("button", { name: "누리레이크GC · 레이크/힐 선택" }).click();
     await expect(page.getByLabel("코스", { exact: true })).toHaveValue("누리레이크GC · 레이크/힐");
     await expect(page.getByRole("button", { name: "기준타수 파 72, 바꾸기" })).toBeVisible();
 
