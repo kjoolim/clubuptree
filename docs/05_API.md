@@ -102,6 +102,27 @@
 | `set_member_grade` | club_id, user_id, grade?, region_note? | void | 운영진. 클럽 `bm_grades` 중 하나. grade 비우면 삭제 | I02 |
 | `set_facilitator` | club_id, user_id, on, event_id? | void | event_id 있으면 일정별, 없으면 상시 | B27 |
 
+### 2.1-b 배드민턴 게임판 (FR-I03~I10, 04 §6-3)
+| 함수 | 인자 | 반환 | 설명 | FR |
+|---|---|---|---|---|
+| `open_session` | payload{event_id, courts, default_format?, rules?, kiosk_enabled?} | session_id | 운영진. 일정당 open 1개. format/rules 생략 시 클럽 bm_* 스냅샷. display_token 발급 | I03 |
+| `close_session` | session_id | void | 운영진. closed+locked, display_token null. Elo는 T-137 | I03 |
+| `check_in` | session_id, user_id? | void | 본인 또는(운영진·키오스크) 대리. state=in | I04 |
+| `check_out` | session_id, user_id? | void | 대기열 제거·`state_version`++. 앱이 이어서 `session-dispatch` 호출(실패해도 RPC 성공) | I04 |
+| `set_resting` | session_id, resting bool | void | 본인. resting 시 대기열 제거·consecutive 0 | I04 |
+| `enqueue` | session_id, mode, user_ids[], game_type? | queue_id | 허용 queue_modes만. 체크인(in)만. `state_version`++ 후 앱→`session-dispatch` | I05 |
+| `leave_queue` | queue_id | void | 본인(포함)·운영진. 미매칭만 | I05 |
+| `court_start` | game_id, format? | void | called→playing. 참여자(체크인)·운영진·키오스크 | I08 |
+| `update_score` | game_id, scores, format? | void | 참여자(체크인 중) 또는 운영진. 첫 점수 후 format은 pending→상대 확인 | I09 |
+| `confirm_format_change` | game_id | void | pending 요청자의 상대팀 1명(또는 운영진) | I09 |
+| `court_finish` | game_id, scores | void | playing→finished, 코트 비움, games/consecutive++, `state_version`++. 앱→`session-dispatch` | I08 |
+| `clear_court` | game_id | void | called/playing→void. 운영진·키오스크·다음 순서. 앱→`session-dispatch` | I08 |
+| `admin_block_court` / `admin_reorder` / `admin_swap_player` / `admin_revert` | … | void | 운영진 수동 | I10 |
+| `edit_locked_game` | game_id, scores, reason | void | 잠금 후 운영진. reason 필수 | I09 |
+| `apply_session_dispatch` | session_id, games jsonb, state_version | {created,assigned,discarded?} | **service_role 전용**. advisory lock. 버전 불일치·선수 중복이면 후보 버림 → 게임 생성·코트 배정·`bm.called` | I06·I07 |
+| `process_session_timeouts` | session_id | {recalled} | service_role. 호출 초과 void·게임 초과 알림 | I07·I08 |
+| pg_cron `tick_play_sessions` (30초) | – | int | 시간 초과·자동 닫힘 후, 대기 큐 남은 세션만 Vault로 `session-dispatch` 호출 | I03·I07·I08 |
+
 ### 2.2 일정·참석·출석
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
@@ -283,6 +304,11 @@
 - `EMAIL_LINK_REQUIRED` 409(`message_key` `auth.errors.emailLinkRequired`): 미인증 이메일이 다른 계정 것 — id_token을 주지 않는다
 - 오류: `VALIDATION_FAILED` 422, `FORBIDDEN` 403(허용 목록에 없는 redirect_uri), `KAKAO_AUTH_FAILED` 400(`details.kakao_error`), `KAKAO_ID_TOKEN_MISSING` 502(카카오 OpenID Connect 꺼짐), `KAKAO_UNAVAILABLE` 502, `KAKAO_NOT_CONFIGURED` 503, `METHOD_NOT_ALLOWED` 405. `message_key`는 모두 `auth.errors.oauthFailed`
 
+### 3.5b `POST /session-dispatch` (FR-I06·I07, 04 §6-3)
+요청 `{ "session_id": "uuid", "seed"? }`. 인증: 클럽 회원 JWT **또는** cron용 Bearer(`SESSION_DISPATCH_SECRET` / Vault `session_dispatch_bearer`).
+게임판 상태·큐·선수·급수·성별·이력을 읽어 core `matchBadmintonGames`(시드 고정)로 후보를 만들고 `apply_session_dispatch`를 호출한다. `state_version` 불일치·선수 중복이면 후보를 버리고 200 `{ discarded: true }` (경합 안전). 매칭 공식은 SQL에 두지 않는다.
+앱은 enqueue·court_finish·clear_court·check_out **성공 후** 호출한다. Edge 5xx여도 앞선 RPC는 이미 성공이므로 화면 흐름을 막지 않는다(다음 cron/재시도로 배정).
+
 ### 3.6 `POST /push-dispatch` (내부, pg_cron 1분)
 - 미발송 `notifications` 중 `scheduled_at <= now()` 조회 → 사용자 설정·방해금지 반영 → `group_key` 묶음 → Expo Push 전송(100개 단위) → `sent_at` 기록, 실패 토큰 삭제
 
@@ -311,6 +337,7 @@
 | 매일 04:00 KST | `storage-reconcile` (R2 목록 vs DB 합계), 30일 지난 삭제 미디어 영구 삭제, 시즌 종료 처리, 4주 연속 출석 판정 |
 | 매일 04:30 UTC | Edge `account-delete-worker` (`invoke_account_delete_worker`, T-090) |
 | 매일 05:00 KST | 원가 집계 `admin_cost_daily` |
+| 30초 | `tick_play_sessions` — 시간 초과·자동 닫힘 후 대기 큐 세션만 `session-dispatch` (Vault URL·bearer) |
 
 ---
 
@@ -320,10 +347,13 @@
 | `postgres_changes: event_rsvps (event_id=eq.X)` | SCR-102 | 참석 인원 실시간 (NFR-05) |
 | `broadcast + presence: event:{id}:teams` | SCR-205/206 | 편짜기 편집자 표시, 저장 알림 |
 | `postgres_changes: matches (club_id=eq.X, status)` | SCR-201 | 확인 요청함 갱신 |
+| `postgres_changes: play_sessions / session_players / session_queue / session_games` | SCR-610·611 | 게임판·코트 상태 (테이블 RLS) |
+| `broadcast + presence: session:{id}:board` | SCR-610 | 게임판 화면 동기화 신호 |
 
 - `postgres_changes`는 테이블 RLS가 그대로 적용된다.
 - broadcast·presence 채널은 **private 채널**(`config: { private: true }`)로만 연다. 권한은 `realtime.messages` RLS로 DB에서 판정한다(AGENTS 2-1).
   - `event:{id}:teams`: 그 일정 클럽에서 `can_make_teams`인 사람만 읽기(select)·보내기(insert). 토픽의 `{id}`가 uuid가 아니거나 일정이 없으면 거부.
+  - `session:{id}:board`: 그 게임판 클럽 회원만 읽기·보내기. 토픽이 `session:<uuid>:board` 정규식에 맞지 않거나 세션이 없으면 거부.
   - 싣는 값: presence `{ user_id }`만, broadcast 이벤트 `saved`(payload 없음). 이름·점수는 싣지 않고 화면이 RLS로 읽는다.
   - Supabase 설정 Realtime "Allow public access"는 끈다(dev·prd).
 

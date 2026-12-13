@@ -124,7 +124,24 @@ insert into allow_list(sig) values
   ('request_account_deletion(p_reason text, p_delete_solo_clubs boolean)'),
   ('cancel_account_deletion()'),
   ('get_account_deletion_status()'),
-  ('build_account_export(p_user uuid)');
+  ('build_account_export(p_user uuid)'),
+  ('open_session(p_payload jsonb)'),
+  ('close_session(p_session_id uuid)'),
+  ('check_in(p_session_id uuid, p_user_id uuid)'),
+  ('check_out(p_session_id uuid, p_user_id uuid)'),
+  ('set_resting(p_session_id uuid, p_resting boolean)'),
+  ('enqueue(p_session_id uuid, p_mode text, p_user_ids uuid[], p_game_type text)'),
+  ('leave_queue(p_queue_id uuid)'),
+  ('court_start(p_game_id uuid, p_format jsonb)'),
+  ('confirm_format_change(p_game_id uuid)'),
+  ('update_score(p_game_id uuid, p_scores jsonb, p_format jsonb)'),
+  ('court_finish(p_game_id uuid, p_scores jsonb)'),
+  ('clear_court(p_game_id uuid)'),
+  ('edit_locked_game(p_game_id uuid, p_scores jsonb, p_reason text)'),
+  ('admin_block_court(p_session_id uuid, p_court_no integer, p_blocked boolean)'),
+  ('admin_reorder(p_session_id uuid, p_game_ids uuid[])'),
+  ('admin_swap_player(p_game_id uuid, p_from_user uuid, p_to_user uuid)'),
+  ('admin_revert(p_game_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
