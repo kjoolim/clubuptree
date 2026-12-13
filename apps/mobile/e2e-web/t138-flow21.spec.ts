@@ -224,18 +224,22 @@ test('FLOW-21 체크인8·매칭2·코트·수정 권한', async ({ page }) => {
   await page.getByRole('button', { name: '게임 끝 (코트 아웃)' }).click();
   await expect(page.getByText('최종 점수 확인')).toBeVisible();
   await page.getByRole('button', { name: '확인 후 코트 아웃' }).click();
+  // courtFinish 성공 시 CourtGameScreen이 보드로 replace → finished 화면을 다시 연다
+  await expect(page.getByRole('button', { name: '체크아웃' })).toBeVisible({ timeout: 20000 });
+  await navigateInApp(page, `/session/${sessionId}/game/${playerGame.id}`);
   await expect(page.getByText(/끝남/)).toBeVisible({ timeout: 15000 });
 
   // 체크아웃 전: finished 점수도 수정 가능
-  await expect(plus1).toBeEnabled();
-  await plus1.click();
+  const plus1After = page.getByRole('button', { name: '1팀 점수 더하기' });
+  await expect(plus1After).toBeEnabled();
+  await plus1After.click();
   await expect(page.getByLabel('1팀 3점')).toBeVisible({ timeout: 10000 });
 
   // 체크아웃 후: 점수 버튼 비활성 (FR-I09)
   await rpcAs(playerEntry.session, 'check_out', { p_session_id: sessionId, p_user_id: null });
   await page.reload();
   await expect(page.getByText(/끝남/)).toBeVisible({ timeout: 20000 });
-  await expect(plus1).toBeDisabled();
+  await expect(plus1After).toBeDisabled();
 
   // RPC로도 FORBIDDEN
   await expect(
