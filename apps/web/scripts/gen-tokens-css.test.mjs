@@ -18,5 +18,8 @@ describe("gen-tokens-css", () => {
     assert.match(css, /--radius-md:\s*14px;/);
     assert.match(css, /--text-body-size:\s*17px;/);
     assert.match(css, /GENERATED from docs\/design\/tokens\.ts/);
+    assert.match(css, /color-scheme:\s*light;/);
+    assert.doesNotMatch(css, /prefers-color-scheme:\s*dark/);
+    assert.match(css, /\.theme-dark\s*\{/);
   });
 });

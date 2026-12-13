@@ -27,10 +27,7 @@ test("아바타로 내 정보에 들어가 로그아웃하면 새로고침해도
   await expect(page.getByText("클럽 프로필").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "계정 삭제" })).toBeVisible();
   mkdirSync(outDir, { recursive: true });
-  await page.emulateMedia({ colorScheme: "dark" });
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: join(outDir, "SCR-502-dark.png") });
-  await page.emulateMedia({ colorScheme: "light" });
+  // 파일럿 라이트 고정 검증·캡처는 login.spec (pilot-light-lock-system-dark.png)
 
   await page.getByRole("button", { name: "로그아웃" }).click();
   await expect(page.getByText("로그아웃할까요?")).toBeVisible();

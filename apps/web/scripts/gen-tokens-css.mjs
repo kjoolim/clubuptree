@@ -83,6 +83,7 @@ export function generateTokensCss(source) {
 
   return `/* GENERATED from docs/design/tokens.ts — do not edit by hand. Run: pnpm --filter @clubuptree/web tokens:css */
 :root {
+  color-scheme: light;
 ${colorLines}
 ${spaceLines}
 ${sizeLines}
@@ -93,11 +94,10 @@ ${textLines}
   --shadow-float: 0 24px 48px rgba(22, 33, 28, 0.18);
 }
 
-@media (prefers-color-scheme: dark) {
-  /* 랜딩·정책은 라이트 고정(목업). 다크 변수는 이후 테마 전환용으로만 보관 */
-  .theme-follow {
+/* 파일럿 라이트 고정(06 §5). prefers-color-scheme로 바꾸지 않음.
+   다크 재개 시 .theme-dark에 클래스 부여하거나 @media를 다시 켠다. */
+.theme-dark {
 ${darkLines}
-  }
 }
 `;
 }
