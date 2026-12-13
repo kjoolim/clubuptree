@@ -1,6 +1,8 @@
 // T-090 Edge: account-delete-worker — 유예 지난 계정 익명화 마무리 + auth 삭제 (NFR-04, 05_API)
 // cron(매일) → invoke_account_delete_worker → 이 함수. 멱등·실패 시 다음날 재시도.
 
+import { corsHeaders, corsPreflightResponse, jsonResponse } from '../_shared/cors.ts';
+
 export type DueRow = { user_id: string; scheduled_at: string; attempt_count: number };
 
 export type WorkerDeps = {
@@ -12,22 +14,15 @@ export type WorkerDeps = {
   nowIso?: string | null;
 };
 
-export const corsHeaders: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+export { corsHeaders };
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  });
+  return jsonResponse(status, body);
 }
 
 export function createHandler(deps: WorkerDeps) {
   return async (req: Request): Promise<Response> => {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+    if (req.method === 'OPTIONS') return corsPreflightResponse();
     if (req.method !== 'POST') {
       return json(405, { error: { code: 'METHOD_NOT_ALLOWED', message_key: 'errors.generic' } });
     }
