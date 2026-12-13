@@ -335,9 +335,9 @@ reset role;
 select ok(
   has_table_privilege('authenticated', 'public.albums', 'SELECT')
   and has_table_privilege('authenticated', 'public.albums', 'INSERT')
-  and has_table_privilege('authenticated', 'public.albums', 'UPDATE')
-  and has_table_privilege('authenticated', 'public.albums', 'DELETE'),
-  'albums grant: SELECT/INSERT/UPDATE/DELETE'
+  and has_table_privilege('authenticated', 'public.albums', 'DELETE')
+  and not has_table_privilege('authenticated', 'public.albums', 'UPDATE'),
+  'albums grant: SELECT/INSERT/DELETE (테이블 UPDATE 없음 → 컬럼 단위)'
 );
 select ok(
   has_column_privilege('authenticated', 'public.albums', 'title', 'UPDATE')
