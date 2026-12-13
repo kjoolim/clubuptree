@@ -114,6 +114,8 @@ export type GameSnapshot = {
   grades: Record<string, string>;
   names: Record<string, string>;
   formats: SessionFormat[];
+  /** 현재 사용자 session_players.state (없으면 absent) — FR-I09 수정 권한 */
+  myPlayerState: 'in' | 'resting' | 'out' | 'absent';
 };
 
 const GAME_COLS =
@@ -345,7 +347,12 @@ export async function loadGame(gameId: string): Promise<GameSnapshot> {
   if (sessErr) throw sessErr;
   const session = sessionSchema.parse(sess);
 
-  const [{ data: edits }, { data: gradeRows }, { data: memberRows }, { data: settings }] =
+  const {
+    data: { user },
+  } = await sb.auth.getUser();
+  const meId = user?.id;
+
+  const [{ data: edits }, { data: gradeRows }, { data: memberRows }, { data: settings }, playerRes] =
     await Promise.all([
       sb
         .from('session_game_edits')
@@ -356,6 +363,14 @@ export async function loadGame(gameId: string): Promise<GameSnapshot> {
       sb.from('member_grades').select('user_id,grade').eq('club_id', session.club_id),
       sb.rpc('list_club_members', { p_club_id: session.club_id }),
       sb.from('club_settings').select('bm_formats').eq('club_id', session.club_id).maybeSingle(),
+      meId
+        ? sb
+            .from('session_players')
+            .select('state')
+            .eq('session_id', game.session_id)
+            .eq('user_id', meId)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
 
   const grades: Record<string, string> = {};
@@ -370,6 +385,9 @@ export async function loadGame(gameId: string): Promise<GameSnapshot> {
 
   const formatsRaw = (settings?.bm_formats as unknown) ?? [session.default_format];
   const formats = z.array(formatSchema).parse(formatsRaw);
+  const rawState = (playerRes.data as { state?: string } | null)?.state;
+  const myPlayerState =
+    rawState === 'in' || rawState === 'resting' || rawState === 'out' ? rawState : 'absent';
 
   return {
     session,
@@ -378,6 +396,7 @@ export async function loadGame(gameId: string): Promise<GameSnapshot> {
     grades,
     names,
     formats,
+    myPlayerState,
   };
 }
 
