@@ -44,6 +44,7 @@ jest.mock('../api', () => ({
   clearCourt: jest.fn(),
   closeSession: jest.fn(),
   adminBlockCourt: jest.fn(),
+  getSessionRecap: jest.fn(async () => ({ players: [], frequent_pairs: [] })),
   subscribeBoardChannel: (...a: unknown[]) =>
     (mockSubscribe as (...args: unknown[]) => { close: jest.Mock })(...a),
 }));
@@ -67,6 +68,7 @@ describe('SessionBoardScreen SCR-610', () => {
   });
 
   beforeEach(() => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     useClubStore.setState({
       hydrated: true,
       activeClubId: CLUB,

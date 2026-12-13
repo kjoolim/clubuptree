@@ -99,8 +99,9 @@ export function SessionBoardScreen() {
 
   useEffect(() => {
     if (!board || board.session.status !== 'closed') {
-      setRecap(null);
-      setRecapError(false);
+      // 열린 보드에서는 오늘 기록을 비운다 (이미 null이면 setState 생략)
+      setRecap((prev) => (prev == null ? prev : null));
+      setRecapError((prev) => (prev ? false : prev));
       return;
     }
     let cancelled = false;

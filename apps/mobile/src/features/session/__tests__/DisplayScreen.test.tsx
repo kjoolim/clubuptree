@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -88,12 +88,18 @@ describe('DisplayScreen SCR-613', () => {
   });
 
   beforeEach(() => {
+    // React 19 + RNTL: worker 오염 시 act 환경이 꺼져 waitFor가 실패한다
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     mockFetch.mockReset();
     mockFetch.mockResolvedValue(snap);
     mockCheckIn.mockReset();
     mockCheckIn.mockResolvedValue(undefined);
     mockCourtStart.mockReset();
     mockCourtFinish.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it('코트·다음 순서·QR·호출 중 라벨을 보여 준다', async () => {

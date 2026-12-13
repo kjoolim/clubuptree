@@ -76,7 +76,7 @@ insert into session_games (
   id, session_id, seq, status, team1, team2, format, scores, winner, source, finished_at
 )
 select
-  'g0000000-0000-4000-8000-000000000001',
+  'f0000000-0000-4000-8000-000000000001',
   sid,
   1,
   'finished',
@@ -103,7 +103,7 @@ select test_as_user('a1111111-1111-4111-8111-111111111111');
 select lives_ok($$select public.close_session((select sid from tmp_s))$$, 'close_session');
 
 select is(
-  (select count(*)::int from rating_events where metric = 'bm_doubles' and session_game_id = 'g0000000-0000-4000-8000-000000000001'),
+  (select count(*)::int from rating_events where metric = 'bm_doubles' and session_game_id = 'f0000000-0000-4000-8000-000000000001'),
   4,
   '닫으면 참가자 4명 실력 점수 이벤트'
 );
@@ -125,7 +125,7 @@ select ok(
 -- 잠금 후 점수 뒤집기 → 재계산
 select lives_ok(
   $$select public.edit_locked_game(
-      'g0000000-0000-4000-8000-000000000001',
+      'f0000000-0000-4000-8000-000000000001',
       '[{"t1":15,"t2":21}]'::jsonb,
       '점수 오기입'
     )$$,
