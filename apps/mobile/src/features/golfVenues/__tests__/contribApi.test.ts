@@ -57,8 +57,8 @@ describe("코스 등록·제안 api (T-049a, 05_API §2.0a)", () => {
       ],
     });
     expect(courses).toEqual([
-      { id: C1, name: "레이크", holes: 9, par: 36, verified: false },
-      { id: C2, name: "힐", holes: 9, par: 35, verified: false },
+      { id: C1, name: "레이크", holes: 9, par: 36, hole_pars: null, verified: false },
+      { id: C2, name: "힐", holes: 9, par: 35, hole_pars: null, verified: false },
     ]);
   });
 
