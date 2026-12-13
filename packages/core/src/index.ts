@@ -335,3 +335,12 @@ export type {
   QuotaCheckOk,
   QuotaCheckResult,
 } from './media/quota.js';
+export {
+  SUPPORTED_UPLOAD_MIMES,
+  detectMimeFromMagic,
+  extForMime,
+  isSupportedUploadMime,
+  kindForMime,
+  magicMatchesMime,
+} from './media/magicBytes.js';
+export type { DetectedMediaMime, SupportedUploadMime } from './media/magicBytes.js';
