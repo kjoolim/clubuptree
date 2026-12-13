@@ -53,6 +53,7 @@ describe("SCR-416 회칙 편집", () => {
     fireEvent.press(getByRole("button", { name: "표준 템플릿 불러오기" }));
     expect(await findByDisplayValue("목적")).toBeTruthy();
     expect(getByRole("button", { name: "바로 시행" })).toBeTruthy();
+    expect(getByRole("button", { name: "투표에 부치기" })).toBeTruthy();
   });
 
   it("회원에게는 고칠 수 없다고 알려 준다", async () => {

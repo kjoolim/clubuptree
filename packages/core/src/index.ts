@@ -271,3 +271,5 @@ export {
   STANDARD_BYLAW_TEMPLATE_TEXT,
   standardBylawTemplate,
 } from './bylaws/template.js';
+export { tallyBylawVote } from './bylaws/vote.js';
+export type { BylawVoteTally, BylawVoteTallyInput } from './bylaws/vote.js';

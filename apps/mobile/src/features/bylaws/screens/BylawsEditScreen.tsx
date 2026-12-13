@@ -76,8 +76,8 @@ export function BylawsEditScreen() {
     setArticles((prev) => prev.map((a, idx) => (idx === i ? { ...a, ...patch } : a)));
   }
 
-  async function persist(activate: boolean) {
-    if (!activeClubId || articles.length === 0) return;
+  async function persist(activate: boolean): Promise<boolean> {
+    if (!activeClubId || articles.length === 0) return false;
     setBusy(true);
     setError(null);
     try {
@@ -89,9 +89,11 @@ export function BylawsEditScreen() {
       } else {
         setNotice(t("bylaws.edit.saved"));
       }
+      return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "";
       setError(msg.includes("FORBIDDEN") ? t("bylaws.edit.forbidden") : t("bylaws.edit.error"));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -104,9 +106,18 @@ export function BylawsEditScreen() {
     ]);
   }
 
+  async function onOpenVote() {
+    const ok = await persist(false);
+    if (ok) router.push("/bylaws/vote/new" as Href);
+  }
+
   if (!isAdmin) {
     return (
-      <ScrollScreen title={t("bylaws.edit.title")} backLabel={t("me.back")} fallbackHref={"/bylaws" as Href}>
+      <ScrollScreen
+        title={t("bylaws.edit.title")}
+        backLabel={t("me.back")}
+        fallbackHref={"/bylaws" as Href}
+      >
         <Banner tone="warning" message={t("bylaws.edit.forbidden")} />
       </ScrollScreen>
     );
@@ -216,7 +227,12 @@ export function BylawsEditScreen() {
               value={a.body}
               onChangeText={(v) => update(i, { body: v })}
               multiline
-              style={{ ...theme.text.body, color: theme.colors.ink, minHeight: 72, textAlignVertical: "top" }}
+              style={{
+                ...theme.text.body,
+                color: theme.colors.ink,
+                minHeight: 72,
+                textAlignVertical: "top",
+              }}
             />
             <Pressable
               accessibilityRole="button"
@@ -246,6 +262,12 @@ export function BylawsEditScreen() {
           ])
         }
         variant="secondary"
+      />
+      <Button
+        label={t("bylaws.edit.openVote")}
+        onPress={() => void onOpenVote()}
+        variant="secondary"
+        disabled={busy || articles.length === 0}
       />
     </ScrollScreen>
   );

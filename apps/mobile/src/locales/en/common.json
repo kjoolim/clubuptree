@@ -238,6 +238,9 @@
       "sportRegion": "Sport · region",
       "termTitles": "Terms · titles",
       "requireRealName": "Real names only",
+      "requireBylawConsent": "Agree to bylaws on join",
+      "bylawVote": "Bylaw amendment vote",
+      "bylawConsent": "Bylaw agreement status",
       "teamMaking": "Who can make teams",
       "jokguRules": "Set rules",
       "jokguRulesValue": "{{points}} pts · first to {{sets}} sets",
@@ -284,6 +287,10 @@
         "require_real_name": {
           "false": "Not required",
           "true": "Required"
+        },
+        "require_bylaw_consent": {
+          "false": "Not required",
+          "true": "Required to join"
         },
         "team_making_policy": {
           "admins_only": "Admins only",
@@ -461,9 +468,17 @@
       "title": "Join club",
       "displayName": "Display name",
       "submit": "Request to join",
+      "nextBylaws": "Next, review bylaws",
       "pendingTitle": "Pending approval",
       "pendingBody": "We will notify you when an admin approves",
       "failed": "Could not join"
+    },
+    "bylaws": {
+      "title": "Agree to bylaws",
+      "lead": "Please read {{club}} bylaws and agree",
+      "submit": "Agree and join",
+      "loading": "Loading bylaws",
+      "missing": "There is no active bylaw. Please ask an admin"
     }
   },
   "roster": {
@@ -696,6 +711,7 @@
       "badge.earned": "Badges",
       "rules.changed": "Club rules",
       "team.revealed": "Groups published",
+      "bylaws.vote_opened": "Bylaw amendment vote",
       "bylaws.amended": "Bylaws updated"
     }
   },
@@ -733,7 +749,15 @@
     "bylaws": {
       "amended": {
         "title": "Club bylaws were updated",
-        "body": "Version {{version_no}} is in effect. Please take a look"
+        "body": "Please review and agree to version {{version_no}}"
+      },
+      "voteOpened": {
+        "title": "A bylaw vote is open",
+        "body": "Please vote yes or no before it closes"
+      },
+      "voteRejected": {
+        "title": "The bylaw vote did not pass",
+        "body": "This amendment will not take effect"
       }
     }
   },
@@ -835,6 +859,7 @@
       "reasonPlaceholder": "Why this revision, in one line",
       "saveDraft": "Save draft",
       "activate": "Put into effect",
+      "openVote": "Put to a vote",
       "saved": "Draft saved",
       "activated": "New bylaws are in effect",
       "error": "Could not save bylaws",
@@ -866,6 +891,58 @@
         "rejected": "Rejected"
       },
       "open": "View v{{n}}"
+    },
+    "back": "Back",
+    "vote": {
+      "title": "Bylaw amendment vote",
+      "openTitle": "Open a bylaw vote",
+      "yes": "Yes",
+      "no": "No",
+      "casted": "You chose {{choice}}",
+      "deadline": "Closes {{at}}",
+      "rules": "Yes {{pass}}% · turnout {{quorum}}%+",
+      "status": {
+        "open": "Open",
+        "passed": "Passed",
+        "rejected": "Did not pass",
+        "cancelled": "Cancelled"
+      },
+      "tallyTitle": "Tally",
+      "tally": "Yes {{yes}} · No {{no}} · {{voted}}/{{members}}",
+      "proposal": "Proposal",
+      "empty": "No articles yet",
+      "adminHint": "Results apply automatically when the vote closes",
+      "loading": "Loading",
+      "error": "Could not load this vote",
+      "castError": "Could not save your vote. Please try again",
+      "missing": "This vote was not found",
+      "forbidden": "Only admins can open a vote",
+      "open": "Open vote",
+      "openError": "Could not open the vote. Please try again",
+      "alreadyOpen": "A vote is already open",
+      "seeOpen": "See open vote",
+      "drafts": "Drafts",
+      "noDraft": "There is no draft to put to a vote",
+      "draftChip": "v{{n}}",
+      "deadlinePick": "Deadline",
+      "days": "{{count}} days",
+      "passPick": "Pass threshold",
+      "percent": "{{n}}%",
+      "quorumPick": "Minimum turnout",
+      "quorumNone": "No minimum"
+    },
+    "consent": {
+      "title": "Agree to bylaws",
+      "submit": "Review and agree",
+      "go": "Agree to bylaws",
+      "error": "Could not load bylaws",
+      "submitError": "Could not save agreement. Please try again",
+      "loading": "Loading",
+      "empty": "There is no active bylaw yet",
+      "done": "You already agreed",
+      "rateTitle": "Agreement status",
+      "rate": "{{acked}}/{{total}} · {{pct}}%",
+      "body": "Bylaws"
     }
   },
   "events": {
