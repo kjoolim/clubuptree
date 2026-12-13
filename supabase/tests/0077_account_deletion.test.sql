@@ -1,7 +1,7 @@
 -- T-090 계정 삭제·익명화·내보내기 (NFR-04)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(32);
 
 create or replace function test_as(p_uid uuid) returns void language plpgsql as $$
 begin
