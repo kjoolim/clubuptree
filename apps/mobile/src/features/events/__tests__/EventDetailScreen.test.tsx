@@ -150,7 +150,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     jest.restoreAllMocks();
   });
 
-  it('목업 순서대로: 상단 바 → 유형·제목 → 정보 4행 → 참석 현황 → 하단 응답', async () => {
+  it('리프레시 순서: 상단 바 → 유형·제목 → 정보 3행 → 참석 6열 → 도구 → 하단 응답', async () => {
     await renderScreen();
     expect(screen.getByRole('header', { name: '일정' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '뒤로' })).toBeTruthy();
@@ -164,8 +164,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     expect(screen.getByText('진행자 이성민')).toBeTruthy();
     expect(screen.getByRole('button', { name: '편짜기 보기' })).toBeTruthy();
 
-    expect(screen.getByText(/참석 12명/)).toBeTruthy();
-    expect(screen.getByText(' / 정원 16명')).toBeTruthy();
+    expect(screen.getByText(/\/ 16명/)).toBeTruthy();
     expect(screen.getByText('미정 3 · 불참 5')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: '참석 12명, 정원 16명' })).toBeTruthy();
     const grid = screen.getByLabelText('참석자');
@@ -200,7 +199,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
         expect.objectContaining({ eventId: EVENT, status: 'going', isOnline: true }),
       ),
     );
-    await screen.findByText('참석으로 응답했어요 · +5 XP');
+    expect(await screen.findByLabelText('참석으로 응답했어요 · +5 XP')).toBeTruthy();
     expect(screen.getByRole('button', { name: '참석', selected: true })).toBeTruthy();
   });
 
@@ -209,7 +208,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     await renderScreen();
     await fireEvent.press(screen.getByRole('button', { name: '불참' }));
     await screen.findByText('참석 응답을 저장하지 못했어요');
-    expect(screen.queryByText('불참으로 응답했어요 · +5 XP')).toBeNull();
+    expect(screen.queryByLabelText('불참으로 응답했어요 · +5 XP')).toBeNull();
   });
 
   it('오프라인·일시 실패면 낙관을 유지하고 대기 안내를 보여 준다 (T-021c)', async () => {
@@ -219,7 +218,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     await fireEvent.press(screen.getByRole('button', { name: '참석' }));
     await screen.findByText('연결되면 응답을 보낼게요');
     expect(screen.getByRole('button', { name: '참석', selected: true })).toBeTruthy();
-    expect(screen.getByText('참석으로 응답했어요 · +5 XP')).toBeTruthy();
+    expect(screen.getByLabelText('참석으로 응답했어요 · +5 XP')).toBeTruthy();
   });
 
   it('정원이 차서 대기면 순번을 알려 준다', async () => {
@@ -312,7 +311,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}/edit`);
   });
 
-  it('골프 일정은 코스·티오프를 보여 준다', async () => {
+  it('골프 일정은 장소 자막에 코스·티오프를 묶는다', async () => {
     setClub('golf');
     mockGet.mockResolvedValue(
       detail(
@@ -326,16 +325,16 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
       ),
     );
     await renderScreen();
-    expect(screen.getByText('코스 솔빛CC · OUT/IN')).toBeTruthy();
-    expect(screen.getByText('티오프 오전 7:30')).toBeTruthy();
+    expect(screen.getByText(/코스 솔빛CC · OUT\/IN/)).toBeTruthy();
+    expect(screen.getByText(/티오프 오전 7:30/)).toBeTruthy();
   });
 
-  it('월례회는 순위·핸디·일괄 입력·시상을 한 카드로 묶는다 (운영진)', async () => {
+  it('월례회는 도구 2×2와 운영 목록을 보여 준다 (운영진)', async () => {
     setClub('golf', 'owner');
     mockGet.mockResolvedValue(detail({}, { kind: 'tournament', title: '토요일 정기 모임' }));
     await renderScreen();
-    // 유형 배지 + 월례회 메뉴 카드 제목
-    expect(screen.getAllByText('월례회', { exact: true })).toHaveLength(2);
+    expect(screen.getByRole('header', { name: '월례회' })).toBeTruthy();
+    expect(screen.getByLabelText('월례회 도구')).toBeTruthy();
     for (const name of ['월례회 순위', '성적 일괄 입력', '일정 수정']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }

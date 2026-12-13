@@ -61,16 +61,17 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByText(/^응답 마감 \d+월 \d+일 \(수\) 오후 9:00$/)).toBeVisible();
     await expect(page.getByText(/^진행자 /)).toBeVisible();
     await expect(page.getByRole("button", { name: "편짜기 하기" })).toBeVisible();
-    await expect(page.getByText("참석 8명")).toBeVisible();
-    await expect(page.getByText("/ 정원 12명")).toBeVisible();
+    // T-211: 참석 N / M명 (capacityShort)
+    await expect(page.getByText(/\/ 12명/)).toBeVisible();
     await expect(page.getByText("미정 1 · 불참 1")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" })).toBeVisible();
 
     // 영역 순서: 정보 카드 → 참석 현황 → 하단 응답
-    const top = async (locator: ReturnType<Page["getByText"]>) => (await locator.boundingBox())!.y;
+    const top = async (locator: ReturnType<Page["getByText"]> | ReturnType<Page["getByRole"]>) =>
+      (await locator.boundingBox())!.y;
     const title = await top(page.getByRole("heading", { name: "목요 정기전" }));
     const deadline = await top(page.getByText(/^응답 마감 /));
-    const going = await top(page.getByText("참석 8명"));
+    const going = await top(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" }));
     const answer = await top(page.getByRole("button", { name: "참석", exact: true }));
     expect(title).toBeLessThan(deadline);
     expect(deadline).toBeLessThan(going);
@@ -79,7 +80,7 @@ test.describe("일정 상세 (T-021a)", () => {
 
     await page.getByRole("button", { name: "참석", exact: true }).click();
     await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
-    await expect(page.getByText("참석 9명")).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
     // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed)
     await expect(page.getByRole("button", { name: "참석", exact: true })).toHaveAttribute(
       "aria-pressed",

@@ -18,7 +18,12 @@ type Action = {
 type Props = {
   hint?: string;
   /** 버튼 위 결과 문장 (목업 EventDetail "참석으로 응답했어요"). success면 체크 아이콘 */
-  status?: { text: string; tone: "success" | "warning" | "muted" };
+  status?: {
+    text: string;
+    tone: "success" | "warning" | "muted";
+    /** 리프레시: +N XP는 브라스(accent) */
+    xpLabel?: string;
+  };
   actions: Action[];
   /** 버튼 위 선택 영역 (목업 GolfInput 멀리건 체크) */
   children?: ReactNode;
@@ -27,6 +32,11 @@ type Props = {
 export function BottomActionBar({ hint, status, actions, children }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const statusA11y = status
+    ? status.xpLabel
+      ? `${status.text} · ${status.xpLabel}`
+      : status.text
+    : undefined;
 
   return (
     <View
@@ -40,7 +50,6 @@ export function BottomActionBar({ hint, status, actions, children }: Props) {
         borderTopWidth: 1,
         borderTopColor: theme.colors.line,
         gap: theme.space[2],
-        ...theme.shadow.float,
       }}
     >
       {hint ? (
@@ -49,6 +58,7 @@ export function BottomActionBar({ hint, status, actions, children }: Props) {
       {status ? (
         <View
           accessibilityRole="text"
+          accessibilityLabel={statusA11y}
           accessibilityLiveRegion="polite"
           style={{ flexDirection: "row", alignItems: "center", gap: theme.space[1] }}
         >
@@ -64,17 +74,28 @@ export function BottomActionBar({ hint, status, actions, children }: Props) {
                   : status.tone === "warning"
                     ? theme.colors.warning
                     : theme.colors.inkMuted,
-              flex: 1,
+              flexShrink: 1,
             }}
           >
             {status.text}
+            {status.xpLabel ? (
+              <Text
+                style={{
+                  ...theme.text.label,
+                  color: theme.colors.accent,
+                  fontVariant: ["tabular-nums"],
+                }}
+              >
+                {` · ${status.xpLabel}`}
+              </Text>
+            ) : null}
           </Text>
         </View>
       ) : null}
       {children}
       <View style={{ flexDirection: "row", gap: theme.space[2] }}>
         {actions.map((action, index) => (
-          <View key={`${action.label}-${index}`} style={{ flex: 1 }}>
+          <View key={`${action.label}-${index}`} style={{ flex: index === 0 ? 1.3 : 1 }}>
             <Button
               label={action.label}
               onPress={action.onPress}

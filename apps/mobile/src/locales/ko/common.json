@@ -809,6 +809,8 @@
       "error": "참석 응답을 저장하지 못했어요",
       "queued": "연결되면 응답을 보낼게요",
       "goingCount": "참석 {{count}}명",
+      "goingLabel": "참석",
+      "infoCard": "일정 정보",
       "attendees": "참석자",
       "noAttendees": "아직 참석자가 없어요",
       "going": "참석",
@@ -835,6 +837,7 @@
       "teamsMake": "편짜기 하기",
       "teamsView": "편짜기 보기",
       "capacity": " / 정원 {{count}}명",
+      "capacityShort": " / {{count}}명",
       "noCapacity": " · 정원 없음",
       "otherCounts": "미정 {{maybe}} · 불참 {{notGoing}}",
       "progressLabel": "참석 {{count}}명, 정원 {{capacity}}명",
@@ -842,10 +845,15 @@
       "showMore": "+{{count}}명 더 보기",
       "showLess": "접기",
       "tournamentMenu": "월례회",
+      "tools": "월례회 도구",
       "status": {
         "going": "참석으로 응답했어요 · +{{xp}} XP",
+        "goingBase": "참석으로 응답했어요",
         "not_going": "불참으로 응답했어요 · +{{xp}} XP",
+        "not_goingBase": "불참으로 응답했어요",
         "maybe": "미정으로 응답했어요 · +{{xp}} XP",
+        "maybeBase": "미정으로 응답했어요",
+        "xp": "+{{xp}} XP",
         "waitlist": "정원이 차서 대기 {{pos}}번째예요",
         "closed": "응답이 마감됐어요",
         "cancelled": "취소된 일정이라 응답할 수 없어요"
@@ -1689,17 +1697,40 @@
   "home": {
     "nextEvent": {
       "label": "다음 일정",
+      "section": "NEXT ROUND",
       "labelDays": "다음 일정 · 마감까지 {{count}}일",
       "labelHours": "다음 일정 · 마감까지 {{count}}시간",
       "labelClosed": "다음 일정 · 응답 마감",
+      "deadlineDays": "마감까지 {{count}}일",
+      "deadlineHours": "마감까지 {{count}}시간",
+      "deadlineClosed": "응답 마감",
       "count": "참석 {{count}}명",
       "capacity": " · 정원 {{count}}명",
+      "countWithCapacity": " / {{capacity}}명 참석",
+      "countOnly": "명 참석",
       "empty": "예정된 일정이 없어요",
       "create": "일정 만들기",
       "open": "{{title}} 일정 보기",
       "scanQr": "QR로 출석",
       "rsvpFailed": "응답을 보내지 못했어요. 다시 눌러 주세요",
       "queued": "연결되면 응답을 보낼게요"
+    },
+    "ranking": {
+      "seeAll": "전체 보기",
+      "seasonMetric": "{{season}} · {{metric}}",
+      "metricField": "필드 핸디",
+      "metricScreen": "스크린 핸디",
+      "metricElo": "실력 점수",
+      "metricBm": "복식 점수"
+    },
+    "myStats": {
+      "label": "내 기록",
+      "handicap": "내 핸디",
+      "best": "베스트",
+      "rating": "내 점수",
+      "winRate": "승률",
+      "games": "{{count}}경기",
+      "month": "{{month}}월"
     },
     "setup": {
       "title": "클럽을 시작해 볼까요?",

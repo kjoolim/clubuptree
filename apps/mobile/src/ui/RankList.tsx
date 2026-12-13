@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { useTheme } from "./theme";
@@ -24,10 +25,14 @@ export type RankListRow = {
 type Props = {
   rows: RankListRow[];
   accessibilityLabel?: string;
+  /** 카드 안 상단 (리프레시 홈 Top3 섹션 라벨 + 전체 보기) */
+  header?: ReactNode;
+  /** true면 바깥 카드(테두리·반경) 없이 행만 */
+  embedded?: boolean;
 };
 
 /** 순위 목록 카드 — 목업 Ranking 순위 목록(순위·아바타·이름·보조 줄·점수·변동) */
-export function RankList({ rows, accessibilityLabel }: Props) {
+export function RankList({ rows, accessibilityLabel, header, embedded = false }: Props) {
   const theme = useTheme();
   const avatar = theme.size.avatarMd - theme.space[1];
   const hasRank = rows.some((r) => r.rank !== undefined);
@@ -36,14 +41,21 @@ export function RankList({ rows, accessibilityLabel }: Props) {
     <View
       accessibilityRole="list"
       accessibilityLabel={accessibilityLabel}
-      style={{
-        backgroundColor: theme.colors.surface,
-        borderRadius: theme.radius.card,
-        borderWidth: 1,
-        borderColor: theme.colors.line,
-        paddingHorizontal: theme.space[4],
-      }}
+      style={
+        embedded
+          ? undefined
+          : {
+              backgroundColor: theme.colors.surface,
+              borderRadius: theme.radius.card,
+              borderWidth: 1,
+              borderColor: theme.colors.line,
+              paddingHorizontal: theme.space[4],
+              paddingTop: header ? theme.space[4] : 0,
+              paddingBottom: theme.space[1],
+            }
+      }
     >
+      {header ? <View style={{ marginBottom: theme.space[1] }}>{header}</View> : null}
       {rows.map((row, i) => {
         const style = {
           flexDirection: "row",

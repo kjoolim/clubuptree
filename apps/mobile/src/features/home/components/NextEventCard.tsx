@@ -7,9 +7,11 @@ import { deviceTimeZone } from "../../../lib/datetime";
 import { useOnline } from "../../../lib/platform";
 import { Button } from "../../../ui/Button";
 import { LineIcon } from "../../../ui/LineIcon";
+import { SectionLabel } from "../../../ui/SectionLabel";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
-import { optimisticRsvp, responseStatus } from "../../events/eventDetailView";
+import { fontFamily, tabularNums } from "../../../ui/tokens";
+import { initialOf, optimisticRsvp, responseStatus } from "../../events/eventDetailView";
 import type { RsvpStatus } from "../../events/rsvpApi";
 import { submitRsvpViaOutbox } from "../../events/submitRsvp";
 import { useAppOutbox } from "../../sync/appOutbox";
@@ -20,7 +22,7 @@ type Answer = Exclude<RsvpStatus, "waitlist">;
 const ANSWERS = ["going", "not_going", "maybe"] as const;
 
 /**
- * SCR-101 next_event 블록 — 목업 Main 상단 카드 (T-021b, FR-A05, FLOW-02, IMPLEMENTATION_GUIDE §5.1)
+ * SCR-101 next_event 블록 — 리프레시 Main brand 면 카드 (T-211, FR-A05, FLOW-02)
  * 홈에서 바로 참석 응답. 일정이 없으면 운영진 [일정 만들기] / 회원 문장 (02 §5)
  */
 export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: boolean }) {
@@ -94,16 +96,17 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
     setBusy(false);
   }
 
-  const cardStyle = {
+  const emptyCard = {
     backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.md,
+    borderRadius: theme.radius.card,
+    borderWidth: 1,
+    borderColor: theme.colors.line,
     padding: theme.space[4],
-    ...theme.shadow.card,
   } as const;
 
   if (event === undefined) {
     return (
-      <View style={{ ...cardStyle, gap: theme.space[2] }}>
+      <View style={{ ...emptyCard, gap: theme.space[2] }}>
         <Skeleton height={theme.space[6]} />
         <Skeleton height={theme.space[8]} />
         <Skeleton height={theme.size.touchMin} />
@@ -113,16 +116,8 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
 
   if (event === null) {
     return (
-      <View style={{ ...cardStyle, gap: theme.space[3] }}>
-        <Text
-          style={{
-            ...theme.text.caption,
-            fontFamily: theme.text.label.fontFamily,
-            color: theme.colors.brandText,
-          }}
-        >
-          {t("home.nextEvent.label")}
-        </Text>
+      <View style={{ ...emptyCard, gap: theme.space[3] }}>
+        <SectionLabel>{t("home.nextEvent.section")}</SectionLabel>
         <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
           {t("home.nextEvent.empty")}
         </Text>
@@ -146,52 +141,131 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
     ? { key: "events.detail.status.cancelled", tone: "muted" as const, params: undefined }
     : responseStatus(mine, event.my_rsvp?.waitlist_pos, closed);
   const highlighted: RsvpStatus = mine === "waitlist" ? "going" : (mine ?? "going");
+  const pillKey =
+    label.key === "home.nextEvent.label"
+      ? null
+      : label.key === "home.nextEvent.labelClosed"
+        ? "home.nextEvent.deadlineClosed"
+        : label.key === "home.nextEvent.labelDays"
+          ? "home.nextEvent.deadlineDays"
+          : "home.nextEvent.deadlineHours";
+  const a11yLabel = t(label.key, label.params ?? {});
+  const faces = event.going.slice(0, 3);
 
   return (
-    <View accessibilityLabel={t("home.nextEvent.label")} style={cardStyle}>
-      <Text
-        style={{
-          ...theme.text.caption,
-          fontFamily: theme.text.label.fontFamily,
-          color: theme.colors.brandText,
-        }}
-      >
-        {t(label.key, label.params ?? {})}
-      </Text>
+    <View
+      accessibilityLabel={a11yLabel}
+      style={{
+        backgroundColor: theme.colors.brand,
+        borderRadius: theme.radius.lg,
+        padding: theme.space[4] + theme.space[1],
+        ...theme.shadow.float,
+      }}
+    >
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <SectionLabel tone="onBrand">{t("home.nextEvent.section")}</SectionLabel>
+        {pillKey ? (
+          <View
+            style={{
+              backgroundColor: theme.colors.brandSoft,
+              paddingHorizontal: theme.space[2] + 2,
+              paddingVertical: theme.space[1],
+              borderRadius: theme.radius.pill,
+            }}
+          >
+            <Text
+              style={{
+                ...theme.text.tabLabel,
+                fontFamily: fontFamily.semibold,
+                color: theme.colors.brandText,
+              }}
+            >
+              {t(pillKey, label.params ?? {})}
+            </Text>
+          </View>
+        ) : null}
+      </View>
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={t("home.nextEvent.open", { title: ev.title })}
         onPress={() => router.push(`/event/${ev.id}` as Href)}
-        style={{ marginTop: theme.space[1] }}
+        style={{ marginTop: theme.space[3] }}
       >
         <Text
           accessibilityRole="header"
           style={{
             ...theme.text.title,
-            color: cancelled ? theme.colors.inkMuted : theme.colors.ink,
+            fontSize: 24,
+            lineHeight: 32,
+            color: cancelled ? theme.colors.brandSoft : theme.colors.bg,
             textDecorationLine: cancelled ? "line-through" : "none",
           }}
         >
           {ev.title}
         </Text>
-        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+        <Text style={{ ...theme.text.caption, color: theme.colors.brandSoft, marginTop: 4 }}>
           {nextEventWhen(ev.starts_at, ev.place_name, deviceTimeZone(), locale)}
         </Text>
       </Pressable>
-      <Text
-        style={{ ...theme.text.bodyStrong, color: theme.colors.ink, marginTop: theme.space[2] }}
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: theme.space[2] + 2,
+          marginTop: theme.space[4],
+        }}
       >
-        {t("home.nextEvent.count", { count: event.going_count })}
-        {ev.capacity != null ? (
-          <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
-            {t("home.nextEvent.capacity", { count: ev.capacity })}
-          </Text>
+        {faces.length > 0 ? (
+          <View style={{ flexDirection: "row" }}>
+            {faces.map((p, i) => (
+              <View
+                key={p.user_id}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: theme.radius.pill,
+                  backgroundColor: theme.colors.surfaceAlt,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderWidth: 2,
+                  borderColor: theme.colors.brand,
+                  marginLeft: i === 0 ? 0 : -8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: fontFamily.bold,
+                    fontSize: 11,
+                    color: theme.colors.ink,
+                  }}
+                >
+                  {initialOf(p.name)}
+                </Text>
+              </View>
+            ))}
+          </View>
         ) : null}
-      </Text>
+        <Text style={{ ...theme.text.caption, color: theme.colors.brandSoft }}>
+          <Text
+            style={{
+              fontFamily: fontFamily.bold,
+              color: theme.colors.bg,
+              ...tabularNums,
+            }}
+          >
+            {event.going_count}
+          </Text>
+          {ev.capacity != null
+            ? t("home.nextEvent.countWithCapacity", { capacity: ev.capacity })
+            : t("home.nextEvent.countOnly")}
+        </Text>
+      </View>
       {error ? (
         <Text
           accessibilityLiveRegion="polite"
-          style={{ ...theme.text.caption, color: theme.colors.danger, marginTop: theme.space[1] }}
+          style={{ ...theme.text.caption, color: theme.colors.warningSoft, marginTop: theme.space[2] }}
         >
           {t("home.nextEvent.rsvpFailed")}
         </Text>
@@ -199,7 +273,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
       {queued ? (
         <Text
           accessibilityLiveRegion="polite"
-          style={{ ...theme.text.caption, color: theme.colors.warning, marginTop: theme.space[1] }}
+          style={{ ...theme.text.caption, color: theme.colors.warningSoft, marginTop: theme.space[2] }}
         >
           {t("home.nextEvent.queued")}
         </Text>
@@ -207,51 +281,57 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
       {!error && status ? (
         <View
           accessibilityLiveRegion="polite"
+          accessibilityLabel={t(status.key, status.params ?? {})}
           style={{
             flexDirection: "row",
             alignItems: "center",
             gap: theme.space[1],
-            marginTop: theme.space[1],
+            marginTop: theme.space[2],
           }}
         >
           {status.tone === "success" ? (
-            <LineIcon name="check" color={theme.colors.success} />
+            <LineIcon name="check" color={theme.colors.brandSoft} />
           ) : null}
           <Text
             style={{
               ...(status.tone === "muted" ? theme.text.caption : theme.text.label),
-              color:
-                status.tone === "success"
-                  ? theme.colors.success
-                  : status.tone === "warning"
-                    ? theme.colors.warning
-                    : theme.colors.inkMuted,
+              color: theme.colors.brandSoft,
               flexShrink: 1,
             }}
           >
-            {t(status.key, status.params ?? {})}
+            {status.params?.xp != null
+              ? t(`${status.key}Base`, status.params)
+              : t(status.key, status.params ?? {})}
+            {status.params?.xp != null ? (
+              <Text style={{ color: theme.colors.accent, ...tabularNums }}>
+                {` · ${t("events.detail.status.xp", { xp: status.params.xp })}`}
+              </Text>
+            ) : null}
           </Text>
         </View>
       ) : null}
-      <View style={{ flexDirection: "row", gap: theme.space[2], marginTop: theme.space[3] }}>
-        {ANSWERS.map((s) => (
-          <View key={s} style={{ flex: 1 }}>
-            <Button
-              label={t(`events.detail.${s === "not_going" ? "notGoing" : s}`)}
-              variant={highlighted === s ? "primary" : "secondary"}
-              selected={mine === s || (s === "going" && mine === "waitlist")}
-              disabled={busy || closed || cancelled}
-              onPress={() => void respond(s)}
-            />
-          </View>
-        ))}
+      <View style={{ flexDirection: "row", gap: theme.space[2], marginTop: theme.space[4] }}>
+        {ANSWERS.map((s) => {
+          const selected = mine === s || (s === "going" && mine === "waitlist");
+          return (
+            <View key={s} style={{ flex: 1 }}>
+              <Button
+                label={t(`events.detail.${s === "not_going" ? "notGoing" : s}`)}
+                variant={highlighted === s ? "inverse" : "onBrand"}
+                selected={selected}
+                disabled={busy || closed || cancelled}
+                onPress={() => void respond(s)}
+              />
+            </View>
+          );
+        })}
       </View>
       {/* FLOW-03 홈 [출석하기] → SCR-405 (T-022a) */}
       {!cancelled ? (
         <View style={{ marginTop: theme.space[2] }}>
           <Button
             label={t("home.nextEvent.scanQr")}
-            variant="soft"
+            variant="onBrand"
             onPress={() => router.push("/scan" as Href)}
             accessibilityLabel={t("home.nextEvent.scanQr")}
           />
