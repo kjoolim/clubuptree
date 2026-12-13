@@ -1,7 +1,7 @@
 -- T-055x: 조편성 공개 시점 · 권한 · going∪attendance
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -155,6 +155,21 @@ select isnt(
   (select revealed_at from team_sheets where id = (select sheet_id from tmp_s)),
   null,
   'cron이 revealed_at을 채운다'
+);
+
+-- 골프 일정 진행자는 조편성 불가, 출석 관리는 가능
+reset role;
+insert into event_facilitators(event_id, user_id)
+select event_id, 'b2222222-2222-4222-8222-222222222222' from tmp_e;
+
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+select ok(
+  not public.can_make_teams((select event_id from tmp_e)),
+  '골프 일정 진행자는 조편성 불가'
+);
+select ok(
+  public.can_manage_attendance((select event_id from tmp_e)),
+  '골프 일정 진행자는 출석 관리 가능'
 );
 
 -- group_makers 권한

@@ -79,6 +79,7 @@ insert into allow_list(sig) values
   ('sponsorship_summary(p_club_id uuid, p_year integer)'),
   ('club_finance_summary(p_club_id uuid, p_year integer)'),
   ('can_make_teams(p_event uuid)'),
+  ('can_manage_attendance(p_event uuid)'),
   ('save_team_sheet(p_payload jsonb)'),
   ('finalize_team_sheet(p_sheet_id uuid, p_reveal jsonb)'),
   ('reveal_team_sheet(p_sheet_id uuid)'),

@@ -207,8 +207,9 @@ describe("SCR-424 ClubSettingsScreen (T-007b)", () => {
     expect(
       await screen.findByRole("button", { name: "세트 규칙, 15점 · 2세트 먼저, 준비 중" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "조편성 권한, 운영진만" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "조 공개 기본, 확정하면 바로" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "편 짤 수 있는 사람, 운영진만" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^조편성 권한/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^조 공개 기본/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^핸디캡 규칙/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /^골프 티오프/ })).toBeNull();
   });

@@ -32,6 +32,7 @@ type ChoiceKey =
   | "join_mode"
   | "invite_policy"
   | "require_real_name"
+  | "team_making_policy"
   | "group_reveal_default";
 
 /** 줄을 누르면 고르는 설정과 선택지 (값 → 문구 키) */
@@ -41,6 +42,10 @@ const CHOICES: { [K in ChoiceKey]: { title: string; options: ClubSettingsRow[K][
   join_mode: { title: "joinMode", options: ["auto", "approval"] },
   invite_policy: { title: "invitePolicy", options: ["admins_only", "all_members"] },
   require_real_name: { title: "requireRealName", options: [false, true] },
+  team_making_policy: {
+    title: "teamMaking",
+    options: ["admins_only", "admins_and_facilitators", "all_members"],
+  },
   group_reveal_default: {
     title: "groupReveal",
     options: ["on_finalize", "scheduled", "manual"],
@@ -171,7 +176,7 @@ export function ClubSettingsScreen() {
   const s = overview?.settings;
   const isGolf = overview?.club.sport === "golf";
   const isBadminton = overview?.club.sport === "badminton";
-  const showPairing = !isBadminton;
+  const showPairing = isGolf;
   const chairCount = members.filter((m) => m.match_chair).length;
   const makerCount = s?.group_makers.length ?? 0;
   const pairingSummary =
@@ -311,18 +316,21 @@ export function ClubSettingsScreen() {
             />
           </>
         ) : (
-          <MenuRow
-            title={t("club.settings.jokguRules")}
-            value={
-              s
-                ? t("club.settings.jokguRulesValue", {
-                    points: s.jokgu_points_per_set,
-                    sets: s.jokgu_sets_to_win,
-                  })
-                : undefined
-            }
-            soonLabel={soon}
-          />
+          <>
+            <MenuRow
+              title={t("club.settings.jokguRules")}
+              value={
+                s
+                  ? t("club.settings.jokguRulesValue", {
+                      points: s.jokgu_points_per_set,
+                      sets: s.jokgu_sets_to_win,
+                    })
+                  : undefined
+              }
+              soonLabel={soon}
+            />
+            {choiceRow("team_making_policy")}
+          </>
         )}
         {showPairing ? (
           <>

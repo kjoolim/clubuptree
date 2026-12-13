@@ -28,6 +28,7 @@ export type ClubSettingsPatch = Partial<
     | "require_real_name"
     | "operation_mode"
     | "readonly_share"
+    | "team_making_policy"
     | "group_reveal_default"
     | "group_makers"
   >
