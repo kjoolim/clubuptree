@@ -1,7 +1,7 @@
 -- T-051: 배지·칭호 RLS · 지급 · 대표 배지 · 칭호 장착
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
