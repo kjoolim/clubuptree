@@ -24,6 +24,11 @@ export async function logout(deps: {
   await cleanupPushSubscription();
   await deps.signOut();
   // 기기에 저장한 마지막 클럽(userId 키)은 남긴다 — 다시 로그인하면 T-015a가 복원한다
-  useClubStore.setState({ activeClubId: null, clubs: [], hydrated: true });
+  useClubStore.setState({
+    activeClubId: null,
+    clubs: [],
+    hydrated: true,
+    entryChoiceDone: false,
+  });
   deps.queryClient?.clear();
 }

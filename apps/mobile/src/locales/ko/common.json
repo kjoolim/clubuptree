@@ -163,8 +163,17 @@
     },
     "switch": {
       "title": "클럽 전환",
+      "selectTitle": "클럽 선택",
       "pick": "{{name}} 선택",
-      "create": "새 클럽 만들기"
+      "create": "새 클럽 만들기",
+      "meta": "{{sport}} · {{role}}",
+      "nextEvent": "{{title}} · {{when}}",
+      "noNextEvent": "다가오는 일정이 없어요",
+      "badgeUnanswered": "미응답 일정 {{count}}",
+      "badgeJoin": "가입 신청 {{count}}",
+      "lastUsed": "마지막에 쓴 클럽",
+      "error": "클럽 목록을 불러오지 못했어요",
+      "retry": "다시 시도"
     },
     "grades": {
       "title": "급수 관리",

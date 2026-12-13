@@ -21,6 +21,7 @@ insert into allow_list(sig) values
   ('approve_member(p_club_id uuid, p_user_id uuid)'),
   ('reject_member(p_club_id uuid, p_user_id uuid)'),
   ('list_my_clubs()'),
+  ('list_club_switch_cards()'),
   ('account_status()'),
   ('list_club_members(p_club_id uuid)'),
   ('list_pending_members(p_club_id uuid)'),

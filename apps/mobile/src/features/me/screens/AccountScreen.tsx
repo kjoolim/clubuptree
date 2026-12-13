@@ -43,7 +43,12 @@ export function AccountScreen() {
 
   async function afterDeletionRequested() {
     if (user?.id) await clearActiveClubId(user.id).catch(() => undefined);
-    useClubStore.setState({ activeClubId: null, clubs: [], hydrated: true });
+    useClubStore.setState({
+      activeClubId: null,
+      clubs: [],
+      hydrated: true,
+      entryChoiceDone: false,
+    });
     await cleanupPushSubscription();
     await logout({ signOut, queryClient });
     router.replace('/login' as Href);

@@ -27,12 +27,18 @@ export function ActiveClubBootstrap({ children }: { children: ReactNode }) {
   const setClubs = useClubStore((s) => s.setClubs);
   const setActiveClubId = useClubStore((s) => s.setActiveClubId);
   const setHydrated = useClubStore((s) => s.setHydrated);
+  const setEntryChoiceDone = useClubStore((s) => s.setEntryChoiceDone);
 
   useEffect(() => {
     if (!ready) return;
 
     if (!user) {
-      useClubStore.setState({ activeClubId: null, clubs: [], hydrated: true });
+      useClubStore.setState({
+        activeClubId: null,
+        clubs: [],
+        hydrated: true,
+        entryChoiceDone: false,
+      });
       return;
     }
 
@@ -50,6 +56,10 @@ export function ActiveClubBootstrap({ children }: { children: ReactNode }) {
         );
         setClubs(clubs);
         setActiveClubId(nextId);
+        // 0·1개면 시작 분기에서 선택 화면을 건너뛰므로 세션 내 재질문을 막는다 (SCR-005a)
+        if (clubs.length <= 1) {
+          setEntryChoiceDone(true);
+        }
         if (nextId && nextId !== saved) {
           await saveActiveClubId(user.id, nextId);
         }
@@ -66,7 +76,7 @@ export function ActiveClubBootstrap({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [ready, user, setClubs, setActiveClubId, setHydrated]);
+  }, [ready, user, setClubs, setActiveClubId, setHydrated, setEntryChoiceDone]);
 
   return <>{children}</>;
 }

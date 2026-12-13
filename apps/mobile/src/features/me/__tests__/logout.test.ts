@@ -48,6 +48,7 @@ describe('T-010b logout', () => {
       activeClubId: null,
       clubs: [],
       hydrated: true,
+      entryChoiceDone: false,
     });
   });
 
