@@ -23,6 +23,7 @@ end; $$;
 select test_as_user('a1111111-1111-4111-8111-111111111111');
 select public.create_club('공개클럽','golf',null,'KR','event_first',null);
 
+reset role;
 create temporary table tmp_c as select id as club_id from clubs where name='공개클럽';
 grant select on tmp_c to authenticated;
 
