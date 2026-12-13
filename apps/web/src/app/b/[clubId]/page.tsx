@@ -84,6 +84,12 @@ export default async function BylawSharePage({ params, searchParams }: Props) {
           ? t(messages, "shareLanding.bylawArticle", { ref: preview.article.ref })
           : messages.shareLanding.bylawLabel
       }
+      subtitle={preview.content_available ? preview.article?.title ?? undefined : undefined}
+      lines={
+        preview.content_available && preview.article?.body
+          ? preview.article.body.split("\n").slice(0, 6)
+          : undefined
+      }
       hint={messages.shareLanding.bylawHint}
       openHref={openHref}
     />

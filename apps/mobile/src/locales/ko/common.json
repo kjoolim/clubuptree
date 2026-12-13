@@ -695,7 +695,8 @@
       "level.up": "레벨업",
       "badge.earned": "배지",
       "rules.changed": "우리 클럽 규칙",
-      "team.revealed": "조편성 공개"
+      "team.revealed": "조편성 공개",
+      "bylaws.amended": "회칙 개정"
     }
   },
   "notif": {
@@ -727,6 +728,12 @@
       "earned": {
         "title": "새 배지를 받았어요",
         "body": "도감에서 대표 배지를 골라 보세요"
+      }
+    },
+    "bylaws": {
+      "amended": {
+        "title": "회칙이 바뀌었어요",
+        "body": "{{version_no}}판이 시행됐어요. 확인해 주세요"
       }
     }
   },
@@ -789,6 +796,76 @@
       "error": "공지를 불러오지 못했어요",
       "pinned": "고정됨",
       "readCount": "읽음 {{count}}명"
+    }
+  },
+  "bylaws": {
+    "view": {
+      "title": "회칙",
+      "empty": "아직 회칙이 없어요",
+      "emptyAction": "표준 템플릿으로 작성",
+      "error": "회칙을 불러오지 못했어요",
+      "retry": "다시 시도",
+      "search": "회칙 검색",
+      "searchClear": "검색어 지우기",
+      "noHits": "찾는 조항이 없어요",
+      "share": "이 조항 공유",
+      "shareCopied": "공유 글을 복사했어요",
+      "shareFailed": "공유하지 못했어요",
+      "pdf": "PDF로 내보내기",
+      "pdfOpened": "인쇄 화면에서 PDF로 저장해 주세요",
+      "pdfFailed": "내보내기를 열지 못했어요",
+      "history": "개정 이력",
+      "edit": "회칙 고치기",
+      "version": "{{n}}판",
+      "effective": "{{date}}부터",
+      "articleA11y": "{{number}} {{title}}"
+    },
+    "edit": {
+      "title": "회칙 편집",
+      "paste": "기존 회칙 붙여넣기",
+      "pasteHint": "제n조(제목) 형식이면 조를 나눠 보여 줘요",
+      "parse": "조로 나누기",
+      "template": "표준 템플릿 불러오기",
+      "warnings": "확인이 필요해요",
+      "warnDuplicate": "{{number}}가 겹쳐요",
+      "warnMissing": "{{number}}가 빠져 있어요",
+      "warnEmptyBody": "{{number}} 본문이 비어 있어요",
+      "warnMissingTitle": "{{number}} 제목이 비어 있어요",
+      "reason": "개정 사유",
+      "reasonPlaceholder": "왜 고쳤는지 한 줄로",
+      "saveDraft": "초안 저장",
+      "activate": "바로 시행",
+      "saved": "초안을 저장했어요",
+      "activated": "새 회칙을 시행했어요",
+      "error": "회칙을 저장하지 못했어요",
+      "forbidden": "운영진만 회칙을 고칠 수 있어요",
+      "addArticle": "조 추가",
+      "removeArticle": "조 삭제",
+      "chapter": "장",
+      "number": "조 번호",
+      "articleTitle": "제목",
+      "body": "본문",
+      "confirmActivate": "바로 시행할까요? 회원에게 알림이 가요"
+    },
+    "history": {
+      "title": "회칙 이력",
+      "empty": "아직 이력이 없어요",
+      "error": "이력을 불러오지 못했어요",
+      "compare": "비교",
+      "from": "이전 판",
+      "to": "이후 판",
+      "added": "추가",
+      "removed": "삭제",
+      "changed": "변경",
+      "unchanged": "같음",
+      "status": {
+        "draft": "초안",
+        "proposed": "투표 중",
+        "active": "시행 중",
+        "superseded": "지난 판",
+        "rejected": "부결"
+      },
+      "open": "{{n}}판 보기"
     }
   },
   "events": {

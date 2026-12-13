@@ -68,6 +68,9 @@ const JOKGU: Shot[] = [
     mockup: "Rules",
     ready: /오비|OB|다르게 적용|공식/,
   },
+  { scr: "SCR-415", title: "회칙 보기", path: "/bylaws", ready: /회칙/ },
+  { scr: "SCR-416", title: "회칙 편집", path: "/bylaws/edit", ready: /회칙 편집|운영진만 회칙/ },
+  { scr: "SCR-417", title: "회칙 이력", path: "/bylaws/history", ready: /회칙 이력|아직 이력이/ },
   { scr: "SCR-420", title: "앨범·업로드", path: "/album", mockup: "Album", missing: "T-072 (M7)" },
   {
     scr: "SCR-106",
