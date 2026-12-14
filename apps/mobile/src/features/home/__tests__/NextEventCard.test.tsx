@@ -11,6 +11,7 @@ const NOW = Date.parse("2026-12-11T00:00:00Z");
 const mockNext = jest.fn();
 const mockSubmitRsvp = jest.fn();
 const mockPush = jest.fn();
+const mockFlush = jest.fn().mockResolvedValue(undefined);
 let mockOnline = true;
 
 jest.mock("expo-router", () => ({
@@ -29,7 +30,7 @@ jest.mock("../../sync/appOutbox", () => ({
   useAppOutbox: () => ({
     enqueue: jest.fn(),
     outbox: { remove: jest.fn() },
-    flush: jest.fn().mockResolvedValue(undefined),
+    flush: (...args: unknown[]) => mockFlush(...args),
   }),
 }));
 
@@ -68,12 +69,16 @@ function next(over: Record<string, unknown> = {}, event: Record<string, unknown>
   };
 }
 
-async function renderCard(isAdmin = false) {
-  await render(
+function cardUi(isAdmin = false) {
+  return (
     <ThemeProvider>
       <NextEventCard clubId={CLUB} isAdmin={isAdmin} />
-    </ThemeProvider>,
+    </ThemeProvider>
   );
+}
+
+async function renderCard(isAdmin = false) {
+  return render(cardUi(isAdmin));
 }
 
 describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
@@ -171,6 +176,26 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
     expect(await screen.findByText("연결되면 응답을 보낼게요")).toBeTruthy();
     expect(screen.getByRole("button", { name: "참석", selected: true })).toBeTruthy();
     expect(screen.getByLabelText("참석으로 응답했어요 · +5 XP")).toBeTruthy();
+  });
+
+  it("연결되면 flush 후 응답 칩으로 접힌다 (T-021c · CLU-172)", async () => {
+    mockOnline = false;
+    mockSubmitRsvp.mockResolvedValue({ outcome: "queued" });
+    mockNext
+      .mockResolvedValueOnce(next())
+      .mockResolvedValueOnce(next({ my_rsvp: { status: "not_going", waitlist_pos: null } }));
+    const view = await renderCard();
+    await fireEvent.press(await screen.findByRole("button", { name: "불참" }));
+    expect(await screen.findByText("연결되면 응답을 보낼게요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "불참", selected: true })).toBeTruthy();
+
+    mockOnline = true;
+    view.rerender(cardUi());
+    await waitFor(() => expect(mockFlush).toHaveBeenCalled());
+    expect(await screen.findByRole("button", { name: /내 응답 불참/ })).toBeTruthy();
+    expect(screen.getByLabelText("불참으로 응답했어요 · +5 XP")).toBeTruthy();
+    expect(screen.queryByText("연결되면 응답을 보낼게요")).toBeNull();
+    expect(screen.queryByRole("button", { name: "미정" })).toBeNull();
   });
 
   it("취소된 일정이면 취소 문장을 보이고 응답 버튼을 끈다 (FR-A32 ④)", async () => {

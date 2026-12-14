@@ -53,6 +53,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
   }, [load]);
 
   // 연결되면 쌓인 응답을 보내고 화면을 맞춘다 (T-021c)
+  // flush 후에는 이미 응답한 상태이므로 칩으로 접는다 (CLU-172 · #193)
   useEffect(() => {
     if (!queued || !isOnline) return;
     let cancelled = false;
@@ -62,6 +63,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
       setQueued(false);
       try {
         await load();
+        if (!cancelled) setEditingRsvp(false);
       } catch {
         if (!cancelled) setError(true);
       }
