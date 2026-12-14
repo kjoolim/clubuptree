@@ -1,7 +1,7 @@
-import { useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { getSiteUrl } from '../../../lib/env';
 import { shareText } from '../../../lib/platform/shareImage';
@@ -9,21 +9,34 @@ import { Banner } from '../../../ui/Banner';
 import { Badge } from '../../../ui/Badge';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
+import { Chip } from '../../../ui/Chip';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
+import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { useClubStore } from '../../club/clubStore';
-import { createRosterLink, listRosterMembers, rosterAdd, type RosterMember } from '../api';
+import {
+  createRosterLink,
+  getMemberPrivate,
+  listRosterMembers,
+  rosterAdd,
+  type MemberGender,
+  type MemberPrivate,
+  type RosterMember,
+} from '../api';
+import { MemberPrivateEditSheet } from '../components/MemberPrivateEditSheet';
 
-/** SCR-431 명부 관리 · 계정 연결 링크 보내기 (T-019a, FR-A21·A22) */
+/** SCR-431 명부 관리 · 계정 연결 링크 · 개인 항목 (T-019a, FR-A21·A22) */
 export function RosterScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const params = useLocalSearchParams<{ genderMissing?: string }>();
   const { activeClubId, clubs } = useClubStore();
   const me = clubs.find((c) => c.id === activeClubId);
   const isAdmin = me?.role === 'owner' || me?.role === 'admin';
   const clubName = me?.name ?? '';
 
   const [name, setName] = useState('');
+  const [addGender, setAddGender] = useState<MemberGender | ''>('');
   const [paste, setPaste] = useState('');
   const [members, setMembers] = useState<RosterMember[]>([]);
   const [busy, setBusy] = useState(false);
@@ -31,6 +44,17 @@ export function RosterScreen() {
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [infoKey, setInfoKey] = useState<string | null>(null);
   const [okCount, setOkCount] = useState(0);
+  const [genderMissingOnly, setGenderMissingOnly] = useState(
+    () => params.genderMissing === '1' || params.genderMissing === 'true',
+  );
+  const [editMember, setEditMember] = useState<RosterMember | null>(null);
+  const [editInitial, setEditInitial] = useState<MemberPrivate | null>(null);
+
+  useEffect(() => {
+    if (params.genderMissing === '1' || params.genderMissing === 'true') {
+      setGenderMissingOnly(true);
+    }
+  }, [params.genderMissing]);
 
   const reload = useCallback(async () => {
     if (!activeClubId || !isAdmin) return;
@@ -52,15 +76,44 @@ export function RosterScreen() {
     }, [activeClubId, isAdmin, reload]),
   );
 
+  const visibleMembers = useMemo(() => {
+    if (!genderMissingOnly) return members;
+    return members.filter((m) => m.gender == null);
+  }, [members, genderMissingOnly]);
+
+  async function openEdit(row: RosterMember) {
+    if (!activeClubId) return;
+    setErrorKey(null);
+    try {
+      const priv = await getMemberPrivate(activeClubId, row.user_id);
+      setEditInitial({
+        birth_year: priv.birth_year ?? row.birth_year ?? null,
+        gender: priv.gender ?? row.gender ?? null,
+        joined_year: priv.joined_year ?? row.joined_year ?? null,
+        tags: priv.tags ?? [],
+        memo: priv.memo ?? null,
+      });
+      setEditMember(row);
+    } catch {
+      setErrorKey('roster.edit.error');
+    }
+  }
+
   async function addOne() {
     if (!activeClubId || !name.trim()) return;
     setBusy(true);
     setErrorKey(null);
     setInfoKey(null);
     try {
-      const rows = await rosterAdd(activeClubId, [{ display_name: name.trim() }]);
+      const rows = await rosterAdd(activeClubId, [
+        {
+          display_name: name.trim(),
+          ...(addGender ? { gender: addGender } : {}),
+        },
+      ]);
       setOkCount(rows.length);
       setName('');
+      setAddGender('');
       await reload();
     } catch {
       setErrorKey('roster.error');
@@ -145,16 +198,23 @@ export function RosterScreen() {
       {infoKey ? <Banner tone="info" message={t(infoKey)} /> : null}
       {okCount > 0 ? <Banner tone="info" message={t('roster.added', { count: okCount })} /> : null}
 
+      <Chip
+        label={t('roster.filter.genderMissing')}
+        selected={genderMissingOnly}
+        onPress={() => setGenderMissingOnly((v) => !v)}
+        accessibilityLabel={t('roster.filter.genderMissing')}
+      />
+
       <Text accessibilityRole="header" style={{ ...theme.text.label, color: theme.colors.inkMuted }}>
-        {t('roster.listSection', { count: members.length })}
+        {t('roster.listSection', { count: visibleMembers.length })}
       </Text>
 
-      {members.length === 0 ? (
+      {visibleMembers.length === 0 ? (
         <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
-          {t('roster.empty')}
+          {genderMissingOnly ? t('roster.filter.empty') : t('roster.empty')}
         </Text>
       ) : (
-        members.map((row) => {
+        visibleMembers.map((row) => {
           const busyLink = linkBusyId === row.user_id;
           const meta = [
             row.birth_year != null ? String(row.birth_year) : null,
@@ -163,24 +223,25 @@ export function RosterScreen() {
             .filter(Boolean)
             .join(' · ');
           return (
-            <Card
-              key={row.user_id}
-              accessibilityLabel={t('roster.rowA11y', { name: row.name })}
-            >
+            <Card key={row.user_id} accessibilityLabel={t('roster.rowA11y', { name: row.name })}>
               <View style={{ gap: theme.space[3] }}>
-                <View
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('roster.edit.openA11y', { name: row.name })}
+                  onPress={() => void openEdit(row)}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: theme.space[2],
                     flexWrap: 'wrap',
+                    minHeight: theme.size.touchMin,
                   }}
                 >
                   <Text style={{ ...theme.text.heading, color: theme.colors.ink, flex: 1 }}>
                     {row.name}
                   </Text>
                   <Badge label={t('roster.badge')} />
-                </View>
+                </Pressable>
                 {meta ? (
                   <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{meta}</Text>
                 ) : null}
@@ -219,6 +280,19 @@ export function RosterScreen() {
           ...theme.text.body,
         }}
       />
+      <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+        {t('roster.edit.gender')}
+      </Text>
+      <SegmentedControl
+        value={addGender}
+        accessibilityLabel={t('roster.edit.gender')}
+        onChange={(v) => setAddGender(v as MemberGender)}
+        options={[
+          { value: 'male', label: t('roster.gender.male') },
+          { value: 'female', label: t('roster.gender.female') },
+          { value: 'other', label: t('roster.gender.other') },
+        ]}
+      />
       <Button
         label={t('roster.addOne')}
         onPress={() => void addOne()}
@@ -251,6 +325,23 @@ export function RosterScreen() {
         variant="secondary"
         accessibilityLabel={t('roster.addPaste')}
       />
+
+      {activeClubId ? (
+        <MemberPrivateEditSheet
+          visible={editMember != null}
+          clubId={activeClubId}
+          member={editMember}
+          initial={editInitial}
+          onClose={() => {
+            setEditMember(null);
+            setEditInitial(null);
+          }}
+          onSaved={() => {
+            setInfoKey('roster.edit.saved');
+            void reload();
+          }}
+        />
+      ) : null}
     </ScrollScreen>
   );
 }

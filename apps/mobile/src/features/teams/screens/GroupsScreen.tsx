@@ -763,13 +763,22 @@ export function GroupsScreen() {
               { value: "mixed", label: t("groups.gender.mixed") },
             ]}
           />
-          {players.filter((p) => p.gender !== "male" && p.gender !== "female").length > 0 ? (
-            <Banner
-              message={t("groups.gender.unknownHint", {
-                count: players.filter((p) => p.gender !== "male" && p.gender !== "female").length,
-              })}
-            />
-          ) : null}
+          {(() => {
+            const unknownGender = players.filter(
+              (p) => p.gender !== "male" && p.gender !== "female",
+            ).length;
+            if (unknownGender === 0) return null;
+            const hint = t("groups.gender.unknownHint", { count: unknownGender });
+            return (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={hint}
+                onPress={() => router.push("/club/roster?genderMissing=1" as Href)}
+              >
+                <Banner message={hint} accessible={false} />
+              </Pressable>
+            );
+          })()}
           {data.presets.length > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
               {data.presets.map((p) => (

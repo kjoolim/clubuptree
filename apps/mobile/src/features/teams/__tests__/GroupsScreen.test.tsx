@@ -20,8 +20,10 @@ const mockShareText = jest.fn();
 const mockStartDefaults = jest.fn();
 const mockGetEventDetail = jest.fn();
 
+const mockPush = jest.fn();
+
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
+  router: { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: (...a: unknown[]) => mockPush(...a) },
   useLocalSearchParams: () => ({ id: 'e1111111-1111-4111-8111-111111111111' }),
 }));
 
@@ -208,7 +210,9 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
       '동성 우선',
       '혼성 우선',
     ]);
-    expect(screen.getByText('성별 미입력 1명')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '성별 미입력 1명' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '성별 미입력 1명' }));
+    expect(mockPush).toHaveBeenCalledWith('/club/roster?genderMissing=1');
 
     await press('한 조 2명');
     expect(screen.getByText('12월 정기 라운드 · 12월 20일 (일) · 출석 6명 · 3조')).toBeTruthy();

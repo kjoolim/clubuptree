@@ -8,9 +8,11 @@ export type BannerTone = 'info' | 'warning' | 'danger';
 type Props = {
   message: string;
   tone?: BannerTone;
+  /** false면 부모 Pressable 등이 접근성 라벨을 맡는다 */
+  accessible?: boolean;
 };
 
-export function Banner({ message, tone = 'info' }: Props) {
+export function Banner({ message, tone = 'info', accessible = true }: Props) {
   const theme = useTheme();
   const bg =
     tone === 'danger'
@@ -23,8 +25,10 @@ export function Banner({ message, tone = 'info' }: Props) {
 
   return (
     <View
-      accessibilityRole="text"
-      accessibilityLabel={message}
+      accessible={accessible}
+      accessibilityRole={accessible ? 'text' : undefined}
+      accessibilityLabel={accessible ? message : undefined}
+      importantForAccessibility={accessible ? 'yes' : 'no-hide-descendants'}
       style={{
         flexDirection: 'row',
         alignItems: 'flex-start',

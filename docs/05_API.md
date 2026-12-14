@@ -209,7 +209,7 @@
 | 함수 | 인자 | 반환 | 설명 | FR |
 |---|---|---|---|---|
 | Edge `roster-add` | club_id, members[{display_name, birth_year?, gender?, joined_year?, tags?, memo?}] | [{user_id}] | 운영진. 자리 계정 생성(서버 전용) + club_members + member_private. 붙여넣기·엑셀 가져오기도 이 함수 사용 | A21 |
-| `update_member_private` | club_id, user_id, patch | void | 운영진(본인은 읽기만) | A21, B16 |
+| `update_member_private` | club_id, user_id, patch | void | 운영진(본인은 읽기만). patch 키는 `birth_year`·`gender`·`joined_year`·`tags`·`memo`. **갱신 시 null로 지울 수 없음** — `0009`가 `coalesce(excluded.*, mp.*)`라 생략·null은 기존 값을 유지한다. 미입력으로 되돌리려면 마이그레이션으로 coalesce/명시적 null 처리가 필요(앱 UI는 남·여·기타만 제공) | A21, B16 |
 | `list_roster_members` | club_id | [{user_id, name, birth_year?, gender?, joined_year?}] | 운영진. 활성 명부(자리) 회원만 | A21, A22 |
 | `create_roster_link` | club_id, user_id(명부), expires_in_days | {url} | 운영진. 해당 클럽 활성 명부 회원만 | A22 |
 | `preview_roster_claim` | token | {club_id, club_name, member_name, expires_at} | 로그인 전 호출 가능(anon). 만료·사용됨 → `ROSTER_CLAIM_INVALID` | A22 |
