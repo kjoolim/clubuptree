@@ -54,14 +54,21 @@ node scripts/golf-venues/review.ts courses <골프장 id> '…' --sql > /tmp/cou
 
 ## 홀 파 마스터 시드 (CLU-177)
 
-세종레이캐슬(레이캐슬 골프&리조트) 9홀×3(세종·레이·캐슬) 파·핸디캡을 `golf_venue_courses`에 넣어요. 출처 `golfpass:2026-12-15`. 마이그레이션에도 같은 시드가 있고, 골프장이 아직 없으면 건너뛰어요.
+마이그레이션과 같은 시드를 다시 돌릴 때 써요. 골프장이 없으면 건너뛰어요.
+
+| 골프장 | 코스 | confidence | verified |
+|---|---|---|---|
+| 세종레이캐슬 | 세종·레이·캐슬 (파+핸디) | cross_checked | true |
+| 스프링힐스 | 전체 (파) | single_source | false |
+| 아도니스 | 중 (파) / 동·서·대중 (이름만, hole_pars null) | single_source / null | false |
 
 ```bash
 SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… \
   node scripts/golf-venues/seed-hole-master.ts
-node scripts/golf-venues/seed-hole-master.ts --sql > /tmp/raycastle-holes.sql
+node scripts/golf-venues/seed-hole-master.ts --sql > /tmp/hole-master.sql
 ```
 
 - 이름은 DB `golf_name_norm`과 같은 규칙으로 맞춰요. 없으면 stderr에 `skipped`만 남기고 끝나요.
-- `세종`·`레이`·`캐슬`만 upsert해요. 테스트A/B 같은 다른 코스는 건드리지 않아요.
+- 테스트A/B 같은 다른 코스는 건드리지 않아요.
 - `list`는 같은 `hole_pars` 제안을 묶어서 보여 줘요.
+- 운영진 확인·첫 입력은 RPC `confirm_course_holes` → `review_golf_suggestion`이에요.

@@ -991,10 +991,11 @@ create table golf_venue_courses (
   name       text not null check (char_length(name) between 1 and 20),  -- '레이크', '전체 18홀'
   holes      int not null check (holes in (9,18)),
   par        int not null check (par between 27 and 80),
-  hole_pars  int[],                     -- 선택 (T-048a / FR-B10). null=파 미상. 있으면 길이=holes, 원소∈{3,4,5,6}, sum(hole_pars)=par
+  hole_pars  int[],                     -- 선택 (T-048a / FR-B10). null=파 미상(코스 이름만). 있으면 길이=holes, 원소∈{3,4,5,6}, sum=par
   hole_handicaps int[],                 -- 선택. 홀 핸디캡(SI) 순서. 길이=holes, 원소 1~18. UI 비표시(참고값)
-  source     text,                      -- 홀 파 출처(예: golfpass:2026-12-15). 플랫폼/시드
-  source_checked_at timestamptz,
+  hole_source text,                     -- 홀 파 출처(예: golfpass:2026-12-15)
+  hole_confidence text check (hole_confidence is null or hole_confidence in ('official','cross_checked','single_source')),
+  -- verified=true 는 official|cross_checked 만. single_source·null hole_pars 는 확인 전.
   sort       int not null default 0,
   status     text not null default 'active' check (status in ('active','archived')),  -- 삭제 대신 보관
   verified   boolean not null default false,

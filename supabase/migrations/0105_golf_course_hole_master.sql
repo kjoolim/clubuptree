@@ -54,7 +54,7 @@ revoke all on function public.golf_course_valid(text, int, int)
   from public, anon, authenticated;
 
 -- ══════════════════════════════════════════════════════════════
--- 1. 마스터 열: hole_handicaps · source · source_checked_at
+-- 1. 마스터 열: hole_handicaps · hole_source · hole_confidence
 -- ══════════════════════════════════════════════════════════════
 
 create or replace function public.golf_hole_handicaps_ok(
@@ -79,10 +79,26 @@ $$;
 revoke all on function public.golf_hole_handicaps_ok(int, int[])
   from public, anon, authenticated;
 
+-- 마스터가 '확인됨'이려면 official|cross_checked만 (single_source는 확인 전)
+create or replace function public.golf_course_verified_ok(
+  p_verified boolean,
+  p_confidence text
+)
+returns boolean
+language sql
+immutable
+as $$
+  select not coalesce(p_verified, false)
+    or p_confidence in ('official', 'cross_checked');
+$$;
+
+revoke all on function public.golf_course_verified_ok(boolean, text)
+  from public, anon, authenticated;
+
 alter table public.golf_venue_courses
   add column if not exists hole_handicaps int[],
-  add column if not exists source text,
-  add column if not exists source_checked_at timestamptz;
+  add column if not exists hole_source text,
+  add column if not exists hole_confidence text;
 
 alter table public.golf_venue_courses
   drop constraint if exists golf_venue_courses_hole_handicaps_ok;
@@ -91,12 +107,29 @@ alter table public.golf_venue_courses
   add constraint golf_venue_courses_hole_handicaps_ok
   check (public.golf_hole_handicaps_ok(holes, hole_handicaps));
 
+alter table public.golf_venue_courses
+  drop constraint if exists golf_venue_courses_hole_confidence_check;
+
+alter table public.golf_venue_courses
+  add constraint golf_venue_courses_hole_confidence_check
+  check (
+    hole_confidence is null
+    or hole_confidence in ('official', 'cross_checked', 'single_source')
+  );
+
+alter table public.golf_venue_courses
+  drop constraint if exists golf_venue_courses_verified_confidence_ok;
+
+alter table public.golf_venue_courses
+  add constraint golf_venue_courses_verified_confidence_ok
+  check (public.golf_course_verified_ok(verified, hole_confidence));
+
 comment on column public.golf_venue_courses.hole_handicaps is
   '홀 핸디캡(스트로크 인덱스) 순서. 9홀 코스는 18홀 조합 SI 참고값일 수 있음. UI 비표시.';
-comment on column public.golf_venue_courses.source is
+comment on column public.golf_venue_courses.hole_source is
   '홀 파 출처(예: golfpass:2026-12-15). 플랫폼/시드만 기록.';
-comment on column public.golf_venue_courses.source_checked_at is
-  '출처 확인 시각(UTC).';
+comment on column public.golf_venue_courses.hole_confidence is
+  'official|cross_checked|single_source. verified=true는 official/cross_checked만. single_source=확인 전.';
 
 -- ══════════════════════════════════════════════════════════════
 -- 2. 클럽 덮어쓰기 + 변경 이력
@@ -202,7 +235,9 @@ returns table (
   hole_pars int[],
   hole_handicaps int[],
   source text,
-  verified boolean
+  verified boolean,
+  hole_source text,
+  hole_confidence text
 )
 language plpgsql
 stable
@@ -212,6 +247,7 @@ as $$
 declare
   v_course public.golf_venue_courses;
   v_ov public.club_course_overrides;
+  v_master_ok boolean;
 begin
   if auth.uid() is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
@@ -226,6 +262,10 @@ begin
   if not found then
     raise exception 'NOT_FOUND' using errcode = 'P0001';
   end if;
+
+  -- verified + official|cross_checked 만 '마스터 확인됨'. single_source·미확인은 확인 전.
+  v_master_ok := v_course.verified
+    and v_course.hole_confidence in ('official', 'cross_checked');
 
   if p_club_id is not null then
     if not public.is_club_member(p_club_id) then
@@ -242,7 +282,9 @@ begin
         v_ov.hole_pars,
         v_ov.hole_handicaps,
         'club_override'::text,
-        v_course.verified;
+        v_course.verified,
+        v_course.hole_source,
+        v_course.hole_confidence;
       return;
     end if;
   end if;
@@ -253,13 +295,15 @@ begin
     v_course.par,
     v_course.hole_pars,
     v_course.hole_handicaps,
-    case when v_course.verified then 'master_verified' else 'master_unverified' end,
-    v_course.verified;
+    case when v_master_ok then 'master_verified' else 'master_unverified' end,
+    v_course.verified,
+    v_course.hole_source,
+    v_course.hole_confidence;
 end;
 $$;
 
 comment on function public.get_course_holes(uuid, uuid) is
-  '코스 홀 파·핸디. club_id가 있고 override면 club_override, 아니면 마스터(verified→master_verified/master_unverified).';
+  '코스 홀 파·핸디. source=club_override|master_verified|master_unverified(single_source·미확인 포함).';
 
 revoke all on function public.get_course_holes(uuid, uuid)
   from public, anon, authenticated;
@@ -395,6 +439,111 @@ revoke all on function public.upsert_club_course_override(uuid, uuid, int[], int
 grant execute on function public.upsert_club_course_override(uuid, uuid, int[], int[])
   to authenticated;
 
+-- 운영진 '확인' / 첫 입력 → hole_pars 제안 (플랫폼 review_golf_suggestion으로 확정)
+create or replace function public.confirm_course_holes(
+  p_club_id uuid,
+  p_course_id uuid,
+  p_hole_pars int[] default null,
+  p_hole_handicaps int[] default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_course public.golf_venue_courses;
+  v_pars int[];
+  v_handicaps int[];
+  v_id uuid;
+  v_pending uuid;
+begin
+  if v_uid is null then
+    raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
+  end if;
+  if p_club_id is null or p_course_id is null then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+  if not public.is_club_admin(p_club_id) then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+
+  select * into v_course
+  from public.golf_venue_courses c
+  where c.id = p_course_id and c.status = 'active';
+  if not found then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+
+  v_pars := coalesce(p_hole_pars, v_course.hole_pars);
+  v_handicaps := coalesce(p_hole_handicaps, v_course.hole_handicaps);
+  if v_pars is null then
+    -- hole_pars null 코스: 운영진이 값을 넣어야 함 (후속 UI '코스 홀 정보')
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001', detail = 'hole_pars';
+  end if;
+  if not public.golf_hole_pars_ok(v_course.holes, v_course.par, v_pars) then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001', detail = 'hole_pars';
+  end if;
+  if not public.golf_hole_handicaps_ok(v_course.holes, v_handicaps) then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001', detail = 'hole_handicaps';
+  end if;
+
+  -- 입력값이 마스터와 다르면 클럽 override로 즉시 반영
+  if v_pars is distinct from v_course.hole_pars
+     or v_handicaps is distinct from v_course.hole_handicaps then
+    perform public.upsert_club_course_override(p_club_id, p_course_id, v_pars, v_handicaps);
+  end if;
+
+  select s.id into v_pending
+  from public.golf_course_suggestions s
+  where s.venue_id = v_course.venue_id
+    and s.kind = 'hole_pars'
+    and s.status = 'pending'
+    and (s.payload ->> 'course_id') = p_course_id::text
+    and s.payload -> 'hole_pars' = to_jsonb(v_pars)
+  limit 1;
+
+  if v_pending is not null then
+    return v_pending;
+  end if;
+
+  insert into public.golf_course_suggestions (venue_id, kind, payload, created_by)
+  values (
+    v_course.venue_id,
+    'hole_pars',
+    jsonb_strip_nulls(jsonb_build_object(
+      'course_id', p_course_id,
+      'from', to_jsonb(v_course.hole_pars),
+      'hole_pars', to_jsonb(v_pars),
+      'hole_handicaps', to_jsonb(v_handicaps),
+      'club_id', p_club_id,
+      'confirm', true,
+      'hole_confidence', 'cross_checked'
+    )),
+    v_uid
+  )
+  returning id into v_id;
+
+  insert into public.audit_logs (club_id, actor_id, action, target, after)
+  values (
+    p_club_id, v_uid, 'golf.holes.confirm',
+    'golf_venue_course:' || p_course_id::text,
+    jsonb_build_object('suggestion_id', v_id, 'hole_pars', to_jsonb(v_pars))
+  );
+
+  return v_id;
+end;
+$$;
+
+comment on function public.confirm_course_holes(uuid, uuid, int[], int[]) is
+  '클럽 운영진. 홀 파 확인·첫 입력 → hole_pars 제안. 마스터 승인은 review_golf_suggestion.';
+
+revoke all on function public.confirm_course_holes(uuid, uuid, int[], int[])
+  from public, anon, authenticated;
+grant execute on function public.confirm_course_holes(uuid, uuid, int[], int[])
+  to authenticated;
+
 -- ══════════════════════════════════════════════════════════════
 -- 5. review_golf_suggestion: 마스터 반영 + 동일 override 정리 + 이력
 -- ══════════════════════════════════════════════════════════════
@@ -433,27 +582,39 @@ begin
         select coalesce(max(sort) + 1, 0) into v_sort
         from public.golf_venue_courses where venue_id = v_s.venue_id;
         insert into public.golf_venue_courses (
-          venue_id, name, holes, par, hole_pars, hole_handicaps, sort, status, verified, created_by
+          venue_id, name, holes, par, hole_pars, hole_handicaps, sort, status, verified,
+          hole_confidence, created_by
         )
         values (
           v_s.venue_id, v_p ->> 'name', (v_p ->> 'holes')::int, (v_p ->> 'par')::int,
-          v_pars, v_handicaps, v_sort, 'active', true, v_s.created_by
+          v_pars, v_handicaps, v_sort, 'active', true, 'cross_checked', v_s.created_by
         )
         on conflict (venue_id, name) do update
           set holes = excluded.holes, par = excluded.par, hole_pars = excluded.hole_pars,
               hole_handicaps = excluded.hole_handicaps,
-              sort = excluded.sort, status = 'active', verified = true;
+              sort = excluded.sort, status = 'active', verified = true,
+              hole_confidence = 'cross_checked';
       when 'rename' then
         if exists (select 1 from public.golf_venue_courses
                    where venue_id = v_s.venue_id and id <> (v_p ->> 'course_id')::uuid
                      and lower(name) = lower(v_p ->> 'name')) then
           raise exception 'VALIDATION_FAILED' using errcode = 'P0001', detail = 'name';
         end if;
-        update public.golf_venue_courses set name = v_p ->> 'name', verified = true
+        update public.golf_venue_courses
+        set name = v_p ->> 'name',
+            verified = true,
+            hole_confidence = case
+              when hole_confidence in ('official', 'cross_checked') then hole_confidence
+              else 'cross_checked'
+            end
         where id = (v_p ->> 'course_id')::uuid;
       when 'par' then
         update public.golf_venue_courses
-        set par = (v_p ->> 'par')::int, hole_pars = null, hole_handicaps = null, verified = true
+        set par = (v_p ->> 'par')::int,
+            hole_pars = null,
+            hole_handicaps = null,
+            verified = true,
+            hole_confidence = 'cross_checked'
         where id = (v_p ->> 'course_id')::uuid;
       when 'hole_pars' then
         v_course_id := (v_p ->> 'course_id')::uuid;
@@ -466,18 +627,28 @@ begin
         v_before := jsonb_build_object(
           'hole_pars', to_jsonb(v_course.hole_pars),
           'hole_handicaps', to_jsonb(v_course.hole_handicaps),
-          'verified', v_course.verified
+          'verified', v_course.verified,
+          'hole_confidence', v_course.hole_confidence,
+          'hole_source', v_course.hole_source
         );
         update public.golf_venue_courses
         set hole_pars = v_pars,
             hole_handicaps = coalesce(v_handicaps, hole_handicaps),
             verified = true,
-            source_checked_at = coalesce(source_checked_at, now())
+            hole_confidence = coalesce(
+              nullif(v_p ->> 'hole_confidence', ''),
+              case
+                when hole_confidence = 'official' then 'official'
+                else 'cross_checked'
+              end
+            ),
+            hole_source = coalesce(nullif(v_p ->> 'hole_source', ''), hole_source)
         where id = v_course_id;
         v_after := jsonb_build_object(
           'hole_pars', to_jsonb(v_pars),
           'hole_handicaps', to_jsonb(coalesce(v_handicaps, v_course.hole_handicaps)),
-          'verified', true
+          'verified', true,
+          'hole_confidence', 'cross_checked'
         );
         insert into public.golf_course_hole_history (
           course_id, club_id, before, after, changed_by
@@ -853,10 +1024,42 @@ revoke execute on function public.merge_member_reference_targets()
   from public, anon, authenticated;
 
 -- ══════════════════════════════════════════════════════════════
--- 8. 시드: 세종레이캐슬(레이캐슬 골프&리조트) 9홀×3 — GolfPass
---    골프장 없으면 건너뛰고 NOTICE. 테스트A/B 등 다른 코스는 미변경.
+-- 8. 시드: 세종레이캐슬 · 스프링힐스 · 아도니스
+--    golf_name_norm 매칭, 없으면 NOTICE 후 건너뜀. 테스트A/B 미변경.
 -- ══════════════════════════════════════════════════════════════
 
+create or replace function public._golf_seed_find_venue(p_norms text[])
+returns uuid
+language plpgsql
+stable
+set search_path = public
+as $$
+declare
+  v_id uuid;
+begin
+  select v.id into v_id
+  from public.golf_venues v
+  where v.kind = 'field'
+    and v.status = 'open'
+    and (
+      v.name_norm = any (p_norms)
+      or exists (
+        select 1 from unnest(p_norms) n
+        where v.name_norm like '%' || n || '%'
+      )
+    )
+  order by
+    case when v.name_norm = any (p_norms) then 0 else 1 end,
+    v.updated_at desc
+  limit 1;
+  return v_id;
+end;
+$$;
+
+revoke all on function public._golf_seed_find_venue(text[])
+  from public, anon, authenticated;
+
+-- 세종레이캐슬: cross_checked + verified
 do $$
 declare
   v_venue_id uuid;
@@ -864,65 +1067,150 @@ declare
   v_matched int := 0;
   r record;
 begin
-  select v.id, v.name into v_venue_id, v_name
-  from public.golf_venues v
-  where v.kind = 'field'
-    and v.status = 'open'
-    and (
-      v.name_norm in ('세종레이캐슬', '레이캐슬')
-      or v.name_norm like '%세종레이캐슬%'
-      or v.name_norm like '%레이캐슬%'
-    )
-  order by
-    case
-      when v.name_norm = '세종레이캐슬' then 0
-      when v.name_norm = '레이캐슬' then 1
-      when v.sido is not null and v.sido like '세종%' then 2
-      else 3
-    end,
-    v.updated_at desc
-  limit 1;
-
+  v_venue_id := public._golf_seed_find_venue(array['세종레이캐슬', '레이캐슬']);
   if v_venue_id is null then
     raise notice 'golf hole seed: venue not found (세종레이캐슬/레이캐슬) — skipped';
-    return;
+  else
+    select name into v_name from public.golf_venues where id = v_venue_id;
+    raise notice 'golf hole seed: matched venue % (%)', v_venue_id, v_name;
+
+    for r in
+      select * from (values
+        ('세종', 0, array[4,5,3,4,5,4,4,3,4]::int[], array[17,1,5,7,3,9,13,15,11]::int[]),
+        ('레이', 1, array[4,4,5,4,3,5,4,3,4]::int[], array[18,2,10,4,12,14,8,6,16]::int[]),
+        ('캐슬', 2, array[4,4,3,5,4,3,4,4,5]::int[], array[17,13,9,1,11,15,7,5,3]::int[])
+      ) as t(course_name, sort_n, pars, hcs)
+    loop
+      insert into public.golf_venue_courses (
+        venue_id, name, holes, par, hole_pars, hole_handicaps, sort,
+        status, verified, hole_source, hole_confidence
+      ) values (
+        v_venue_id, r.course_name, 9, 36, r.pars, r.hcs, r.sort_n,
+        'active', true, 'golfpass:2026-12-15', 'cross_checked'
+      )
+      on conflict (venue_id, name) do update
+        set holes = 9, par = 36,
+            hole_pars = excluded.hole_pars,
+            hole_handicaps = excluded.hole_handicaps,
+            sort = excluded.sort, status = 'active', verified = true,
+            hole_source = excluded.hole_source,
+            hole_confidence = excluded.hole_confidence
+      where public.golf_venue_courses.name in ('세종', '레이', '캐슬');
+      v_matched := v_matched + 1;
+    end loop;
+
+    update public.golf_venues
+    set verified = true, holes_total = coalesce(holes_total, 27)
+    where id = v_venue_id;
+    raise notice 'golf hole seed: raycastle upserted % courses on %', v_matched, v_name;
   end if;
-
-  raise notice 'golf hole seed: matched venue % (%)', v_venue_id, v_name;
-
-  for r in
-    select * from (values
-      ('세종', 0, array[4,5,3,4,5,4,4,3,4]::int[], array[17,1,5,7,3,9,13,15,11]::int[]),
-      ('레이', 1, array[4,4,5,4,3,5,4,3,4]::int[], array[18,2,10,4,12,14,8,6,16]::int[]),
-      ('캐슬', 2, array[4,4,3,5,4,3,4,4,5]::int[], array[17,13,9,1,11,15,7,5,3]::int[])
-    ) as t(course_name, sort_n, pars, hcs)
-  loop
-    insert into public.golf_venue_courses (
-      venue_id, name, holes, par, hole_pars, hole_handicaps, sort,
-      status, verified, source, source_checked_at
-    ) values (
-      v_venue_id, r.course_name, 9, 36, r.pars, r.hcs, r.sort_n,
-      'active', true, 'golfpass:2026-12-15', timestamptz '2026-12-15 00:00:00+00'
-    )
-    on conflict (venue_id, name) do update
-      set holes = 9,
-          par = 36,
-          hole_pars = excluded.hole_pars,
-          hole_handicaps = excluded.hole_handicaps,
-          sort = excluded.sort,
-          status = 'active',
-          verified = true,
-          source = excluded.source,
-          source_checked_at = excluded.source_checked_at
-    where public.golf_venue_courses.name in ('세종', '레이', '캐슬');
-
-    v_matched := v_matched + 1;
-  end loop;
-
-  update public.golf_venues
-  set verified = true, holes_total = coalesce(holes_total, 27)
-  where id = v_venue_id;
-
-  raise notice 'golf hole seed: upserted % courses on %', v_matched, v_name;
 end;
 $$;
+
+-- 스프링힐스CC: single_source, verified=false
+do $$
+declare
+  v_venue_id uuid;
+  v_name text;
+begin
+  v_venue_id := public._golf_seed_find_venue(array['스프링힐스']);
+  if v_venue_id is null then
+    raise notice 'golf hole seed: venue not found (스프링힐스) — skipped';
+  else
+    select name into v_name from public.golf_venues where id = v_venue_id;
+    raise notice 'golf hole seed: matched venue % (%)', v_venue_id, v_name;
+
+    insert into public.golf_venue_courses (
+      venue_id, name, holes, par, hole_pars, sort,
+      status, verified, hole_source, hole_confidence
+    ) values (
+      v_venue_id, '전체', 9, 36,
+      array[4,4,4,3,5,5,4,3,4], 0,
+      'active', false, 'golfpass:2026-12-15', 'single_source'
+    )
+    on conflict (venue_id, name) do update
+      set holes = 9, par = 36,
+          hole_pars = excluded.hole_pars,
+          sort = excluded.sort, status = 'active',
+          verified = false,
+          hole_source = excluded.hole_source,
+          hole_confidence = excluded.hole_confidence
+    where public.golf_venue_courses.name = '전체';
+
+    update public.golf_venues
+    set holes_total = coalesce(holes_total, 9)
+    where id = v_venue_id;
+    raise notice 'golf hole seed: springhills upserted on %', v_name;
+  end if;
+end;
+$$;
+
+-- 아도니스CC: 중만 파 시드(single_source). 동·서·대중은 이름만(hole_pars null 허용)
+do $$
+declare
+  v_venue_id uuid;
+  v_name text;
+  r record;
+begin
+  v_venue_id := public._golf_seed_find_venue(array['아도니스']);
+  if v_venue_id is null then
+    raise notice 'golf hole seed: venue not found (아도니스) — skipped';
+  else
+    select name into v_name from public.golf_venues where id = v_venue_id;
+    raise notice 'golf hole seed: matched venue % (%)', v_venue_id, v_name;
+
+    insert into public.golf_venue_courses (
+      venue_id, name, holes, par, hole_pars, sort,
+      status, verified, hole_source, hole_confidence
+    ) values (
+      v_venue_id, '중', 9, 36,
+      array[4,4,3,4,5,4,4,3,5], 0,
+      'active', false, 'golfpass:2026-12-15', 'single_source'
+    )
+    on conflict (venue_id, name) do update
+      set holes = 9, par = 36,
+          hole_pars = excluded.hole_pars,
+          sort = excluded.sort, status = 'active',
+          verified = false,
+          hole_source = excluded.hole_source,
+          hole_confidence = excluded.hole_confidence
+    where public.golf_venue_courses.name = '중';
+
+    for r in
+      select * from (values
+        ('동', 1),
+        ('서', 2),
+        ('대중', 3)
+      ) as t(course_name, sort_n)
+    loop
+      insert into public.golf_venue_courses (
+        venue_id, name, holes, par, hole_pars, sort,
+        status, verified, hole_source, hole_confidence
+      ) values (
+        v_venue_id, r.course_name, 9, 36, null, r.sort_n,
+        'active', false, null, null
+      )
+      on conflict (venue_id, name) do update
+        set holes = 9, par = 36,
+            hole_pars = case
+              when public.golf_venue_courses.verified then public.golf_venue_courses.hole_pars
+              else null
+            end,
+            sort = excluded.sort,
+            status = 'active',
+            verified = case
+              when public.golf_venue_courses.verified then true
+              else false
+            end
+      where public.golf_venue_courses.name in ('동', '서', '대중');
+    end loop;
+
+    update public.golf_venues
+    set holes_total = coalesce(holes_total, 36)
+    where id = v_venue_id;
+    raise notice 'golf hole seed: adonis upserted on %', v_name;
+  end if;
+end;
+$$;
+
+drop function if exists public._golf_seed_find_venue(text[]);

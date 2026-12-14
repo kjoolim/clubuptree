@@ -78,8 +78,9 @@
 | `add_golf_venue` | {name, kind, sido, sigungu, holes_total} | venue_id | 운영진. source='user', verified=false. 같은 이름·시군구가 있으면 409 `DUPLICATE` | B29 |
 | `suggest_golf_course_change` | venue_id, kind, payload | suggestion_id | 회원. 하루 10건 제한. kind에 `hole_pars` 포함 | B29 |
 | `review_golf_suggestion` | suggestion_id, approve bool | void | service role(운영팀)만. 승인 시 마스터 반영 + verified=true. `hole_pars` 승인 시 같은 값 클럽 override 정리 | B29 |
-| `get_course_holes` | course_id, club_id? | {course_id, holes, par, hole_pars, hole_handicaps, source, verified} | 회원. club override 있으면 `source=club_override`, 없으면 마스터(`master_verified`/`master_unverified`). 화면 문구: 마스터 확인됨 / 우리 클럽 수정 / 확인 전 | B10 |
-| `upsert_club_course_override` | club_id, course_id, hole_pars, hole_handicaps? | override_id | 클럽 운영진만. `golf_hole_pars_ok`(원소 3~6). 저장 즉시 그 클럽만 적용. 마스터와 다르면 `hole_pars` 제안 자동 생성 | B10·B29 |
+| `get_course_holes` | course_id, club_id? | {course_id, holes, par, hole_pars, hole_handicaps, source, verified, hole_source, hole_confidence} | 회원. `source=club_override`\|`master_verified`\|`master_unverified`(`single_source`·미확인=확인 전). hole_pars null 가능 | B10 |
+| `upsert_club_course_override` | club_id, course_id, hole_pars, hole_handicaps? | override_id | 클럽 운영진만. `golf_hole_pars_ok`(원소 3~6). null 마스터에도 upsert 가능. 마스터와 다르면 `hole_pars` 제안 | B10·B29 |
+| `confirm_course_holes` | club_id, course_id, hole_pars?, hole_handicaps? | suggestion_id | 클럽 운영진. 첫 라운드 확인·입력 → `hole_pars` 제안. 값은 인자 또는 마스터(둘 다 null이면 거부). 플랫폼 `review_golf_suggestion`으로 확정 | B10·B29 |
 
 ### 2.1 클럽·가입
 | 함수 | 인자 | 반환 | 설명 | FR |
