@@ -38,12 +38,13 @@ describe("validateHolePars", () => {
     expect(validateHolePars(null, 9, 36)).toEqual({ ok: true });
   });
 
-  it("길이·3|4|5·합계를 검사한다", () => {
+  it("길이·3|4|5|6·합계를 검사한다", () => {
     expect(validateHolePars([4, 4, 4], 9, 36)).toEqual({ ok: false, reason: "length" });
     const ok = [4, 4, 3, 5, 4, 4, 3, 4, 5];
     expect(validateHolePars(ok, 9, 36)).toEqual({ ok: true });
     expect(validateHolePars(ok, 9, 35)).toEqual({ ok: false, reason: "sum" });
-    expect(validateHolePars([4, 4, 3, 5, 4, 4, 3, 4, 6], 9, 37)).toEqual({
+    expect(validateHolePars([4, 4, 3, 5, 4, 4, 3, 4, 6], 9, 37)).toEqual({ ok: true });
+    expect(validateHolePars([4, 4, 3, 5, 4, 4, 3, 4, 7], 9, 38)).toEqual({
       ok: false,
       reason: "value",
     });
@@ -58,6 +59,15 @@ describe("holeMark · glyph", () => {
     expect(holeMark(5, 4)).toBe("bogey");
     expect(holeMark(6, 4)).toBe("double_or_worse");
     expect(holeMark(4, null)).toBeNull();
+  });
+
+  it("파6 홀도 상대값으로 마크한다", () => {
+    expect(holeMark(4, 6)).toBe("eagle_or_better");
+    expect(holeMark(5, 6)).toBe("birdie");
+    expect(holeMark(6, 6)).toBe("par");
+    expect(holeMark(7, 6)).toBe("bogey");
+    expect(holeMark(8, 6)).toBe("double_or_worse");
+    expect(defaultHoleStroke(6)).toBe(6);
   });
 
   it("색 없이도 구분되는 기호를 쓴다", () => {

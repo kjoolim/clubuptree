@@ -991,7 +991,11 @@ create table golf_venue_courses (
   name       text not null check (char_length(name) between 1 and 20),  -- '레이크', '전체 18홀'
   holes      int not null check (holes in (9,18)),
   par        int not null check (par between 27 and 80),
-  hole_pars  int[],                     -- 선택 (T-048a / FR-B10). null=파 미상. 있으면 길이=holes, 원소∈{3,4,5}, sum(hole_pars)=par
+  hole_pars  int[],                     -- 선택 (T-048a / FR-B10). null=파 미상(코스 이름만). 있으면 길이=holes, 원소∈{3,4,5,6}, sum=par
+  hole_handicaps int[],                 -- 선택. 홀 핸디캡(SI) 순서. 길이=holes, 원소 1~18. UI 비표시(참고값)
+  hole_source text,                     -- 홀 파 출처(예: golfpass:2026-12-15)
+  hole_confidence text check (hole_confidence is null or hole_confidence in ('official','cross_checked','single_source')),
+  -- verified=true 는 official|cross_checked 만. single_source·null hole_pars 는 확인 전.
   sort       int not null default 0,
   status     text not null default 'active' check (status in ('active','archived')),  -- 삭제 대신 보관
   verified   boolean not null default false,
@@ -999,12 +1003,36 @@ create table golf_venue_courses (
   created_at timestamptz not null default now(),
   unique (venue_id, name)
 );
--- SCR-438b: 코스 등록·수정 제안에 "홀별 파 입력" 펼침(기본 4, 3·4·5 칩). add_golf_courses·suggest_golf_course_change payload에 hole_pars 선택.
+-- SCR-438b: 코스 등록·수정 제안에 "홀별 파 입력" 펼침(기본 4, 3·4·5·6). add_golf_courses·suggest_golf_course_change payload에 hole_pars 선택.
+-- 마스터 직접 수정은 service_role/플랫폼만. 클럽 운영진은 club_course_overrides만 (CLU-177).
+
+create table club_course_overrides (
+  id             uuid primary key default gen_random_uuid(),
+  club_id        uuid not null references clubs on delete cascade,
+  course_id      uuid not null references golf_venue_courses on delete cascade,
+  hole_pars      int[] not null,          -- golf_hole_pars_ok(코스 holes·par)
+  hole_handicaps int[],
+  updated_by     uuid not null references profiles,
+  updated_at     timestamptz not null default now(),
+  unique (club_id, course_id)
+);
+-- RLS: 같은 클럽 회원 select. 쓰기는 upsert_club_course_override(운영진)만.
+
+create table golf_course_hole_history (
+  id         bigserial primary key,
+  course_id  uuid not null references golf_venue_courses on delete cascade,
+  club_id    uuid references clubs on delete cascade,  -- null=마스터
+  before     jsonb not null,
+  after      jsonb not null,
+  changed_by uuid references profiles,
+  changed_at timestamptz not null default now()
+);
+-- RLS: is_platform_admin() select. 쓰기는 RPC·service_role.
 
 create table golf_course_suggestions (
   id          uuid primary key default gen_random_uuid(),
   venue_id    uuid not null references golf_venues on delete cascade,
-  kind        text not null check (kind in ('add_course','rename','par','archive','venue_info','close_venue')),
+  kind        text not null check (kind in ('add_course','rename','par','hole_pars','archive','venue_info','close_venue')),
   payload     jsonb not null,
   status      text not null default 'pending' check (status in ('pending','approved','rejected')),
   created_by  uuid not null references profiles,
@@ -1018,11 +1046,13 @@ alter table club_places add column golf_venue_id uuid references golf_venues on 
 alter table golf_rounds
   add column venue_id        uuid references golf_venues on delete set null,
   add column front_course_id uuid references golf_venue_courses on delete set null,
-  add column back_course_id  uuid references golf_venue_courses on delete set null;
--- course_name·holes·par는 그대로 복사본으로 남긴다(기록 보존). 예: '솔빛레이크CC · 레이크/밸리'
+  add column back_course_id  uuid references golf_venue_courses on delete set null,
+  add column hole_pars       int[];  -- 저장 시점 스냅샷(override 반영). 이후 마스터·override 변경과 무관
+-- course_name·holes·par·hole_pars는 복사본으로 남긴다(기록 보존). 예: '솔빛레이크CC · 레이크/밸리'
 ```
 - RLS: 세 테이블 모두 `authenticated` select 허용(제안은 본인 것만), insert·update는 grant 없음 → RPC(security definer)만.
 - 가져오기: `scripts/golf-venues/import-mcst.ts`가 문체부 CSV를 정리해 service role로 upsert(멱등, `source_key`). CSV 원본은 저장소에 넣지 않고 내려받는 주소와 기준일만 README에 적는다. 행안부 API 동기화(폐업 반영)는 P1 Edge cron.
+- 홀 마스터 시드: 마이그레이션 또는 `scripts/golf-venues/seed-hole-master.ts`가 `golf_name_norm`으로 골프장을 찾아 코스 hole_pars를 넣는다. 없으면 건너뛰고 로그.
 
 ## 6-3. 배드민턴 게임판 (v0.8, FR-I01~I12)
 

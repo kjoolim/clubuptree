@@ -38,7 +38,8 @@ export type HoleScoreSummary = {
 
 const HOLE_STROKE_MIN = 1;
 const HOLE_STROKE_MAX = 15;
-const PAR_VALUES = new Set([3, 4, 5]);
+/** 홀 파 허용값 (DB golf_hole_pars_ok와 동일: 3~6) */
+const PAR_VALUES = new Set([3, 4, 5, 6]);
 
 /** 홀 타수 범위 (RPC와 동일: 1~15) */
 export function isValidHoleStroke(n: number): boolean {
@@ -64,7 +65,7 @@ export function validateHoleScores(
 
 /**
  * hole_pars 검증. null/undefined = 파 미상(허용).
- * 있으면 길이=holes, 원소∈{3,4,5}, 합=par.
+ * 있으면 길이=holes, 원소∈{3,4,5,6}, 합=par.
  */
 export function validateHolePars(
   holePars: readonly number[] | null | undefined,
@@ -83,7 +84,7 @@ export function validateHolePars(
 
 /** 홀별 기본 타수: 그 홀 파, 없으면 4 */
 export function defaultHoleStroke(par: number | null | undefined): number {
-  if (par === 3 || par === 4 || par === 5) return par;
+  if (par === 3 || par === 4 || par === 5 || par === 6) return par;
   return 4;
 }
 

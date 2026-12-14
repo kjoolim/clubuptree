@@ -8,7 +8,14 @@
 //
 // 환경 변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY — 값은 로그에 쓰지 않는다. --sql은 키 없이 SQL만 출력.
 
-import { coursesSql, describeSuggestion, isUuid, parseCourseSpec, type PendingSuggestion } from "./reviewLib.ts";
+import {
+  coursesSql,
+  describeSuggestion,
+  groupPendingSuggestions,
+  isUuid,
+  parseCourseSpec,
+  type PendingSuggestion,
+} from "./reviewLib.ts";
 
 async function rest(path: string, init: RequestInit = {}): Promise<Response> {
   const url = process.env.SUPABASE_URL;
@@ -34,7 +41,14 @@ async function list() {
     )
   ).json()) as PendingSuggestion[];
   console.log(`확인 기다리는 제안 ${pending.length}건`);
-  for (const s of pending) console.log(`  ${describeSuggestion(s)}`);
+  for (const group of groupPendingSuggestions(pending)) {
+    if (group.length > 1 && group[0]!.kind === "hole_pars") {
+      console.log(`  [같은 홀 파 제안 ${group.length}건]`);
+      for (const s of group) console.log(`    ${describeSuggestion(s)}`);
+    } else {
+      for (const s of group) console.log(`  ${describeSuggestion(s)}`);
+    }
+  }
 
   const venues = (await (
     await rest("golf_venues?verified=eq.false&status=eq.open&select=id,name,sido,sigungu,source&order=updated_at")

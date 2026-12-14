@@ -51,3 +51,24 @@ node scripts/golf-venues/review.ts courses <골프장 id> '…' --sql > /tmp/cou
 - `courses`는 그 골프장에 운영 중인 코스가 하나도 없을 때만 넣어요. 그래서 두 번 실행해도 같아요. 이미 있는 코스를 고칠 때는 제안을 승인하세요.
 - 파일럿 전에 굿샷이 자주 가는 골프장의 코스를 `courses`로 미리 넣어요(FR-B29 ⑤). 골프장 id는 `list`나 Table Editor에서 찾아요.
 - 클럽 쪽 제한: 코스 등록·골프장 추가·수정 제안을 합쳐 사람마다 하루(한국 날짜) 10건까지예요(`RATE_LIMITED`).
+
+## 홀 파 마스터 시드 (CLU-177)
+
+마이그레이션과 같은 시드를 다시 돌릴 때 써요. 골프장이 없으면 건너뛰어요.
+
+| 골프장 | 코스 | confidence | verified |
+|---|---|---|---|
+| 세종레이캐슬 | 세종·레이·캐슬 (파+핸디) | cross_checked | true |
+| 스프링힐스 | 전체 (파) | single_source | false |
+| 아도니스 | 중 (파) / 동·서·대중 (이름만, hole_pars null) | single_source / null | false |
+
+```bash
+SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… \
+  node scripts/golf-venues/seed-hole-master.ts
+node scripts/golf-venues/seed-hole-master.ts --sql > /tmp/hole-master.sql
+```
+
+- 이름은 DB `golf_name_norm`과 같은 규칙으로 맞춰요. 없으면 stderr에 `skipped`만 남기고 끝나요.
+- 테스트A/B 같은 다른 코스는 건드리지 않아요.
+- `list`는 같은 `hole_pars` 제안을 묶어서 보여 줘요.
+- 운영진 확인·첫 입력은 RPC `confirm_course_holes` → `review_golf_suggestion`이에요.
