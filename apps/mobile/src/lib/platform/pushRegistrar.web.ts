@@ -1,3 +1,4 @@
+import { registerServiceWorker } from '../pwa/registerServiceWorker.web';
 import type { PushRegistrar, PushSubscriptionPayload } from './types';
 import { getVapidPublicKey } from './vapidPublicKey';
 
@@ -30,12 +31,12 @@ export const pushRegistrar: PushRegistrar = {
     const vapid = getVapidPublicKey();
     if (!vapid) return null;
 
-    const reg = await navigator.serviceWorker.register('/sw.js');
-    await navigator.serviceWorker.ready;
-    const existing = await reg.pushManager.getSubscription();
+    if (!(await registerServiceWorker())) return null;
+    const ready = await navigator.serviceWorker.ready;
+    const existing = await ready.pushManager.getSubscription();
     if (existing) return subscriptionToPayload(existing);
 
-    const sub = await reg.pushManager.subscribe({
+    const sub = await ready.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(vapid),
     });

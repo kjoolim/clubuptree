@@ -37,6 +37,13 @@
     "offline": "You're offline. We'll retry when you're back",
     "failed": "{{count}} requests failed to send"
   },
+  "pwa": {
+    "update": {
+      "message": "A new version is ready. Refresh?",
+      "refresh": "Refresh",
+      "refreshLabel": "Refresh to the new version"
+    }
+  },
   "auth": {
     "logout": "Log out",
     "login": {

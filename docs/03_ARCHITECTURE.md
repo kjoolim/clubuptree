@@ -425,13 +425,15 @@ clubuptree/
 - 일반 CI(`ci.yml`)도 웹 export와 번들 검사를 매 PR 실행해, Vercel 비밀값이 없어도 빌드 깨짐을 잡는다
 - Hobby 미리보기 주소는 기본으로 Vercel 로그인 보호(Deployment Protection)가 켜져 있다. 휴대폰 테스트는 production 주소로 하거나 보호를 끈다
 
-**헤더·라우팅** (`apps/mobile/vercel.json`)
+**헤더·라우팅** (정책: `apps/mobile/src/lib/pwa/hostingPolicy.ts`, 호스트별: `vercel.json` · `public/_headers` · `public/_redirects` · `firebase.json` — 상세 `docs/deploy/webapp-spa-hosting.md`)
 | 경로 | 설정 | 이유 |
 |---|---|---|
 | 모든 경로 | 없는 파일은 `/index.html`로 rewrite (SPA 폴백) | `web.output: "single"`이라 `/club/123` 같은 주소를 새로고침해도 열려야 함. Vercel은 실제 파일을 먼저 찾으므로 `sw.js`·번들은 그대로 나감 |
 | `/sw.js` | `Cache-Control: no-cache, max-age=0`, `Content-Type: application/javascript` | 서비스 워커 갱신을 바로 감지. 파일이 빠지면 폴백 HTML이 나가 등록이 실패하므로 배포 후 `curl -I /sw.js`로 확인 |
-| `/manifest.json` | `Content-Type: application/manifest+json` | 설치 가능 판정 |
-| `/_expo/static/*` | `public, max-age=31536000, immutable` | 파일명이 해시 |
+| `/`, `/index.html` | `Cache-Control: no-cache` | 새 배포의 번들 해시를 바로 가져오도록 |
+| `/manifest.json` | `Cache-Control: no-cache`, `Content-Type: application/manifest+json` | 설치 가능 판정 |
+| `/_expo/static/*`, `/assets/*` | `public, max-age=31536000, immutable` | 파일명이 해시 |
+| 새 버전 UX | SW `waiting` → `AppUpdateBanner` 「새 버전이 있어요」+ 사용자 확인 후 새로고침. 경기·점수 입력 경로에서는 숨김 (강제 리로드 금지) | NFR-13, TC-WEB-04 |
 
 **환경 변수** (`EXPO_PUBLIC_*`는 번들에 그대로 들어가므로 공개 값만)
 | 변수 | 위치 | 비고 |

@@ -37,6 +37,13 @@
     "offline": "오프라인이에요. 연결되면 다시 보낼게요",
     "failed": "보내지 못한 요청이 {{count}}개 있어요"
   },
+  "pwa": {
+    "update": {
+      "message": "새 버전이 있어요. 새로고침할까요?",
+      "refresh": "새로고침",
+      "refreshLabel": "새 버전으로 새로고침"
+    }
+  },
   "auth": {
     "logout": "로그아웃",
     "login": {

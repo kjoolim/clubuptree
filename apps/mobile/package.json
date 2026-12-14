@@ -8,7 +8,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "export:web": "expo export -p web",
+    "export:web": "expo export -p web && node ../../scripts/stamp-sw-build.mjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "jest"
