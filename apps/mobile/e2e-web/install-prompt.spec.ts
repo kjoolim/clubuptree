@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { navigateInApp, pickClub, signIn } from './demo';
+import { clickRsvpAnswer, expectRsvpCardAndBarXp } from './rsvpDetail';
 
 const EVENT = 'e0000000-0000-4000-8000-000000000011';
 
@@ -63,9 +64,9 @@ test.describe('FLOW-16 홈 화면 추가·인앱 안내 (T-097, SCR-508·509)', 
       timeout: 30_000,
     });
 
-    const going = page.getByRole('button', { name: '참석' });
-    await expect(going).toBeVisible();
-    await going.click();
+    // CLU-163: 응답 버튼은 바 region 안만 (명부 세그먼트와 분리). 카드·바 각각 검증
+    await clickRsvpAnswer(page, '참석');
+    await expectRsvpCardAndBarXp(page, '참석');
 
     // SCR-508: iOS 에뮬이 아니면 notify/android, 에뮬 환경에 따라 제목·다음에
     const later = page.getByRole('button', { name: '다음에' });

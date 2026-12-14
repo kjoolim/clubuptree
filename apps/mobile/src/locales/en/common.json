@@ -4,7 +4,8 @@
     "record": "Records",
     "rank": "Rankings",
     "club": "Club",
-    "recordPending": "Record, {{count}} to confirm"
+    "recordPending": "Record, {{count}} to confirm",
+    "bar": "Bottom tabs"
   },
   "topBar": {
     "clubPlaceholder": "Select club",
@@ -709,7 +710,6 @@
       "error": "Couldn’t do that right now. Try again in a moment"
     }
   },
-
   "notifications": {
     "inbox": {
       "title": "Notifications",
@@ -1201,7 +1201,26 @@
       "cancelledDone": "Event cancelled",
       "cancelledMany": "Cancelled {{count}} events",
       "sessionCreate": "Open play board",
-      "sessionOpen": "Play board"
+      "sessionOpen": "Play board",
+      "rsvpBar": {
+        "region": "RSVP",
+        "prompt": "Let us know if you are coming",
+        "chip": "My reply: {{answer}} · Edit",
+        "chipA11y": "My reply {{answer}}. Double tap to edit",
+        "collapse": "Collapse reply bar",
+        "hide": "Hide reply bar",
+        "waitlistChip": "Waitlist"
+      },
+      "rsvpCard": {
+        "label": "Your RSVP",
+        "title": "Your RSVP",
+        "none": "You have not replied yet",
+        "going": "You are going",
+        "notGoing": "You are not going",
+        "maybe": "You answered maybe",
+        "waitlist": "Waitlist #{{pos}}",
+        "edit": "Edit reply"
+      }
     },
     "attendance": {
       "title": "Attendance",

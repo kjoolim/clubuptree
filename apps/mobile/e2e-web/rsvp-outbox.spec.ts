@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { captureWithMockup } from "./compose";
 import { anonKey, pickClub, signIn } from "./demo";
+import { expectRsvpCardChipThenXp, rsvpAnswerButton } from "./rsvpDetail";
 
 // T-021c: 참석 응답 아웃박스 (FR-A05, NFR-06, SCR-101)
 // 오프라인에서 응답해도 사라지지 않고, 연결되면 보낸다.
@@ -15,8 +16,8 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
   await signIn(page);
   await pickClub(page, "위시티 자이 굿샷");
 
-  // 이미 참석이거나 아직이면, 불참으로 바꿔 아웃박스 경로를 탄다
-  const notGoing = page.getByRole("button", { name: "불참", exact: true });
+  // 이미 참석이거나 아직이면, 불참으로 바꿔 아웃박스 경로를 탄다 (홈 카드만)
+  const notGoing = rsvpAnswerButton(page, "불참");
   await expect(notGoing).toBeVisible();
 
   await context.setOffline(true);
@@ -24,7 +25,7 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
   await page.waitForFunction(() => navigator.onLine === false);
   await notGoing.click();
   await expect(page.getByText("연결되면 응답을 보낼게요")).toBeVisible();
-  await expect(page.getByRole("button", { name: "불참", exact: true })).toBeVisible();
+  await expect(rsvpAnswerButton(page, "불참")).toBeVisible();
   await expect(notGoing).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("불참으로 응답했어요")).toBeVisible();
 
@@ -43,5 +44,6 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
 
   await page.getByRole("link", { name: "화요 스크린 라운드 일정 보기" }).click();
   await page.waitForURL("**/event/**");
-  await expect(page.getByText("불참으로 응답했어요").filter({ visible: true })).toBeVisible();
+  // CLU-163: 상세는 카드·칩·XP 각각 (home-next-event와 동일)
+  await expectRsvpCardChipThenXp(page, "불참");
 });

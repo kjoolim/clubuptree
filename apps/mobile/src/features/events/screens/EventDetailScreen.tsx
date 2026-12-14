@@ -9,7 +9,6 @@ import { useOnline } from '../../../lib/platform';
 import { shareText } from '../../../lib/platform/shareImage';
 import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
-import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { LineIcon, type LineIconName } from '../../../ui/LineIcon';
 import { ListRow } from '../../../ui/ListRow';
 import { ProgressBar } from '../../../ui/ProgressBar';
@@ -25,6 +24,7 @@ import { useAppOutbox } from '../../sync/appOutbox';
 import { getOpenSessionForEvent } from '../../session/api';
 import { canMakeTeams } from '../../teams/api';
 import { cancelEvent, listScopeEvents, type ScopeEvent } from '../api';
+import { RsvpResponseBar } from '../components/RsvpResponseBar';
 import { ScopeSheet, type SheetScope } from '../components/ScopeSheet';
 import {
   deadlineState,
@@ -83,9 +83,11 @@ export function EventDetailScreen() {
   // FR-A32 일정 취소 (SCR-403a 취소 범위)
   const [cancelAsk, setCancelAsk] = useState(false);
   const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
-  /** 연속 일정 이동 시 이전 reload 응답이 새 id를 덮지 않게 */
+  /** 연속 일정 이동 시 이전 reload 응답이 새 id를 덮지 않게 (#181) */
   const idRef = useRef(id);
   idRef.current = id;
+  /** 본문 [응답 수정] → 하단 바 다시 펼침 (CLU-163) */
+  const [rsvpExpandToken, setRsvpExpandToken] = useState(0);
 
   // 일정의 club_id 기준(활성 클럽과 어긋나도 게임판 링크가 보이게)
   const club =
@@ -507,9 +509,12 @@ export function EventDetailScreen() {
         }}
       />
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.space[4] + theme.space[1],
           paddingVertical: theme.space[4],
+          // 접이식 응답 바가 마지막 카드를 가리지 않게
+          paddingBottom: theme.space[8],
           gap: theme.space[4],
         }}
       >
@@ -595,6 +600,45 @@ export function EventDetailScreen() {
                 : t('events.detail.noFacilitator')}
             </Text>
           </View>
+        </View>
+
+        {/* 참석 여부 카드 — 하단 바를 숨겨도 [응답 수정]으로 다시 고를 수 있음 */}
+        <View
+          style={{ ...card, padding: theme.space[4], gap: theme.space[2] }}
+          accessibilityLabel={t('events.detail.rsvpCard.label')}
+        >
+          <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+            {t('events.detail.rsvpCard.title')}
+          </Text>
+          <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+            {mine === 'going'
+              ? t('events.detail.rsvpCard.going')
+              : mine === 'not_going'
+                ? t('events.detail.rsvpCard.notGoing')
+                : mine === 'maybe'
+                  ? t('events.detail.rsvpCard.maybe')
+                  : mine === 'waitlist'
+                    ? t('events.detail.rsvpCard.waitlist', {
+                        pos: detail.my_rsvp?.waitlist_pos ?? 0,
+                      })
+                    : t('events.detail.rsvpCard.none')}
+          </Text>
+          {!closed && !cancelled ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('events.detail.rsvpCard.edit')}
+              onPress={() => setRsvpExpandToken((n) => n + 1)}
+              style={{
+                alignSelf: 'flex-start',
+                minHeight: theme.size.touchMin,
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                {t('events.detail.rsvpCard.edit')}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={{ ...card, padding: theme.space[4], gap: theme.space[2] }}>
@@ -762,15 +806,13 @@ export function EventDetailScreen() {
           </View>
         ) : null}
       </ScrollView>
-      <BottomActionBar
+      <RsvpResponseBar
+        mine={mine}
         status={statusBar}
-        actions={(['going', 'not_going', 'maybe'] as const).map((s) => ({
-          label: t(`events.detail.${s === 'not_going' ? 'notGoing' : s}`),
-          onPress: () => void respond(s),
-          variant: mine === s ? 'primary' : 'secondary',
-          selected: mine === s,
-          disabled: busy || closed || cancelled,
-        }))}
+        busy={busy}
+        disabled={closed || cancelled}
+        onRespond={(s) => void respond(s)}
+        forceExpandToken={rsvpExpandToken}
       />
       <ScopeSheet
         visible={cancelAsk}

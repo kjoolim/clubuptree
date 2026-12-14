@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { anonKey, demoEmail, navigateInApp, pickClub, signIn } from "./demo";
+import { clickRsvpAnswer } from "./rsvpDetail";
 
 // 05_API §4 · NFR-05: 참석 인원은 private 채널 event:{id}:rsvp(realtime.messages RLS)로 새로고침 없이 반영된다.
 // 다른 회원이 응답하면 열어 둔 일정 상세의 참석 수·진행 바가 바뀐다.
@@ -32,18 +33,20 @@ test.describe("참석 인원 실시간 (private 채널)", () => {
     // 구독이 붙을 때까지 기다린다
     await page.waitForTimeout(2000);
 
-    // 서준호(13번)는 이 일정에 '미정'으로 응답해 두었다
+    // 서준호(13번)는 이 일정에 '미정'으로 응답해 두었다 → 접이식 바는 칩. 펼친 뒤 참석
     const other = await browser.newContext();
     const otherPage = await other.newPage();
     await signIn(otherPage, demoEmail(13));
     await pickClub(otherPage, JOKGU_CLUB);
     await navigateInApp(otherPage, `/event/${JOKGU_NEXT}`);
+    await expect(otherPage.getByRole("heading", { name: "목요 정기전" })).toBeVisible();
     // T-021c: 낙관 UI가 문장·진행 바를 먼저 올린다. RPC(rsvp)가 끝난 뒤에만 창을 닫는다.
     const rsvpRpc = otherPage.waitForResponse(
       (res) => res.url().includes("/rest/v1/rpc/rsvp") && res.ok(),
       { timeout: 15_000 },
     );
-    await otherPage.getByRole("button", { name: "참석", exact: true }).click();
+    // CLU-163: 시드 미정 → 칩. 펼친 뒤 참석 (대기 연장·단언 약화 금지)
+    await clickRsvpAnswer(otherPage, "참석", "미정");
     await rsvpRpc;
     await other.close();
 

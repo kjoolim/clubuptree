@@ -4,6 +4,7 @@ import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenHeader } from "./ScreenHeader";
+import { useStackBottomNav } from "./StackBottomNavContext";
 import { useTheme } from "./theme";
 
 type Props = {
@@ -34,6 +35,7 @@ export function ScrollScreen({
 }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const aboveTabBar = useStackBottomNav();
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -56,7 +58,8 @@ export function ScrollScreen({
         contentContainerStyle={[
           {
             padding: theme.space[4],
-            paddingBottom: theme.space[8] + (footer ? 0 : insets.bottom),
+            // 탭 바가 레이아웃 형제으로 공간을 쓰므로 안전영역 하단은 중복하지 않음
+            paddingBottom: theme.space[8] + (footer || aboveTabBar ? 0 : insets.bottom),
             gap: theme.space[4],
           },
           contentContainerStyle,

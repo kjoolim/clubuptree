@@ -4,6 +4,12 @@ import { join, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 import { anonKey, demoEmail, navigateInApp, pickClub, signIn } from "./demo";
+import {
+  expectRsvpCardAndBarXp,
+  rsvpBarAnswerButton,
+  rsvpCard,
+  rsvpChip,
+} from "./rsvpDetail";
 
 // T-021a 완료 기준 (docs/audits/2026-12-10-conformance-audit.md 3.3-4, SCR-102, FR-A05)
 // 목업 EventDetail의 영역 순서·문구: 상단 바(공유) → 유형 칩·제목 → 정보 카드 → 참석 현황 → 하단 응답
@@ -66,33 +72,51 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByText("미정 1 · 불참 1")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" })).toBeVisible();
     // CLU-162: 운영자·진행자는 참석자 명부(세그먼트). getByRole 우선
-    await expect(page.getByLabel("참석자")).toBeVisible();
+    await expect(page.getByLabel("참석자", { exact: true })).toBeVisible();
     await expect(page.getByRole("tablist").first()).toBeVisible();
 
-    // 영역 순서: 정보 카드 → 참석 현황 → 하단 응답
+    // 참석 여부 카드 → 참석 현황 → 하단 응답 → 탭 바 (CLU-163)
+    await expect(rsvpCard(page)).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "하단 탭" })).toBeVisible();
+    for (const name of ["홈", "기록", "랭킹", "클럽"]) {
+      await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
+    }
+    // 본문 위→아래, 이어서 고정 응답 바 → 탭 (CLU-163). 고정 바 때문에 참석 현황은 스크롤 후 비교
     const top = async (locator: ReturnType<Page["getByText"]> | ReturnType<Page["getByRole"]>) =>
       (await locator.boundingBox())!.y;
-    const title = await top(page.getByRole("heading", { name: "목요 정기전" }));
-    const deadline = await top(page.getByText(/^응답 마감 /));
-    const going = await top(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" }));
-    const answer = await top(page.getByRole("button", { name: "참석", exact: true }));
-    expect(title).toBeLessThan(deadline);
-    expect(deadline).toBeLessThan(going);
+    const titleEl = page.getByRole("heading", { name: "목요 정기전" });
+    const deadlineEl = page.getByText(/^응답 마감 /);
+    const goingEl = page.getByRole("progressbar", { name: "참석 8명, 정원 12명" });
+    const answerEl = rsvpBarAnswerButton(page, "참석");
+    const tabsEl = page.getByRole("tablist", { name: "하단 탭" });
+    await titleEl.scrollIntoViewIfNeeded();
+    expect(await top(titleEl)).toBeLessThan(await top(deadlineEl));
+    await goingEl.scrollIntoViewIfNeeded();
+    const going = await top(goingEl);
+    const answer = await top(answerEl);
+    const tabs = await top(tabsEl);
     expect(going).toBeLessThan(answer);
+    expect(answer).toBeLessThan(tabs);
+    // #181 EventRsvpRoster와 본문 참석 여부 카드가 390px에서 겹치지 않는지
+    await page.setViewportSize({ width: 390, height: 844 });
+    const card = rsvpCard(page);
+    const rosterRegion = page.getByLabel("참석자", { exact: true });
+    await card.scrollIntoViewIfNeeded();
+    const rsvpBox = (await card.boundingBox())!;
+    const rosterBox = (await rosterRegion.boundingBox())!;
+    expect(rsvpBox.y + rsvpBox.height).toBeLessThanOrEqual(rosterBox.y + 1);
+    await shot(page, "SCR-102-rsvp-roster-390.png");
     await captureFull(page, "SCR-102-full.png");
 
-    await page.getByRole("button", { name: "참석", exact: true }).click();
-    await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
+    await rsvpBarAnswerButton(page, "참석").click();
+    await expectRsvpCardAndBarXp(page, "참석");
     await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
-    // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed)
-    await expect(page.getByRole("button", { name: "참석", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(page.getByRole("button", { name: "불참", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed). 바 region만
+    await expect(rsvpBarAnswerButton(page, "참석")).toHaveAttribute("aria-pressed", "true");
+    await expect(rsvpBarAnswerButton(page, "불참")).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: "응답 바 접기" }).click();
+    await expect(rsvpChip(page, "참석")).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "하단 탭" })).toBeVisible();
     await shot(page, "SCR-102-responded.png");
 
     // CLU-162: 명부 세그먼트로 다른 회원 응답을 대신 고른다 (이름 고정·정렬 변동에 안 묶임)
@@ -130,9 +154,9 @@ test.describe("일정 상세 (T-021a)", () => {
     await navigateInApp(page, `/event/${GOLF_LAST_MONTHLY}`);
     await expect(page.getByRole("heading", { name: /^\d+월 월례회$/ })).toBeVisible();
     await expect(page.getByText("응답 마감됨", { exact: false })).toBeVisible();
-    // 지난 월례회: 이미 참석으로 응답했고, 마감이라 바꿀 수 없다
-    await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
-    await expect(page.getByRole("button", { name: "참석", exact: true })).toBeDisabled();
+    // 지난 월례회: 이미 참석·마감 — 본문 카드와 하단 바(펼침 유지)를 각각 확인
+    await expectRsvpCardAndBarXp(page, "참석");
+    await expect(rsvpBarAnswerButton(page, "참석")).toBeDisabled();
     for (const entry of ["월례회 순위", "대회 핸디", "성적 일괄 입력", "시상 미리보기·확정"]) {
       await expect(page.getByRole("button", { name: entry })).toBeVisible();
     }
