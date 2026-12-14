@@ -1,4 +1,6 @@
 # apps/web 소개 사이트 (T-080). 웹앱 deploy-web.yml 과 별도 Vercel 프로젝트.
+# Vercel Root Directory = apps/web (모노레포 표준). 워크플로는 저장소 루트에서
+# vercel pull / build / deploy --prebuilt 를 실행한다 (working-directory 없음).
 #
 # Required secrets (없으면 스킵 안내):
 #   VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_WEB_PROJECT_ID
@@ -8,6 +10,7 @@
 name: Deploy web site (Vercel)
 
 # PR 미리보기 배포는 끔(Vercel 무료 한도). 필요하면 workflow_dispatch로 수동.
+# main(ref)이면 push·workflow_dispatch 모두 production.
 on:
   workflow_dispatch:
   push:
@@ -41,7 +44,7 @@ jobs:
         id: secrets
         run: |
           if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "::notice::Skipping apps/web deploy — missing VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_WEB_PROJECT_ID. Create Vercel project clubuptree-web with Root Directory empty (workflow cds into apps/web) and add secrets."
+            echo "::notice::Skipping apps/web deploy — missing VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_WEB_PROJECT_ID. Create Vercel project clubuptree-web with Root Directory = apps/web and add secrets."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -67,18 +70,17 @@ jobs:
         run: npm install -g vercel@68.9.0
 
       - if: steps.secrets.outputs.skip != 'true'
+        name: Generate tokens.css
+        run: pnpm --filter @clubuptree/web tokens:css
+
+      - if: steps.secrets.outputs.skip != 'true'
         name: Pull Vercel env
-        run: vercel pull --yes --environment=${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && 'production' || 'preview' }} --token=$VERCEL_TOKEN
-        working-directory: apps/web
+        run: vercel pull --yes --environment=${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }} --token=$VERCEL_TOKEN
 
       - if: steps.secrets.outputs.skip != 'true'
         name: Build
-        run: |
-          pnpm --filter @clubuptree/web tokens:css
-          vercel build ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && '--prod' || '' }} --token=$VERCEL_TOKEN
-        working-directory: apps/web
+        run: vercel build ${{ github.ref == 'refs/heads/main' && '--prod' || '' }} --token=$VERCEL_TOKEN
 
       - if: steps.secrets.outputs.skip != 'true'
         name: Deploy
-        run: vercel deploy --prebuilt ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && '--prod' || '' }} --token=$VERCEL_TOKEN
-        working-directory: apps/web
+        run: vercel deploy --prebuilt ${{ github.ref == 'refs/heads/main' && '--prod' || '' }} --token=$VERCEL_TOKEN
