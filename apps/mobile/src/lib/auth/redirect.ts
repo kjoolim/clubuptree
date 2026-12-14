@@ -24,10 +24,20 @@ export function rememberReturnTo(path: string | null | undefined) {
   sessionStorage.setItem(RETURN_TO_KEY, path);
 }
 
+export function peekReturnTo(): string | null {
+  if (typeof sessionStorage === 'undefined') return null;
+  const value = sessionStorage.getItem(RETURN_TO_KEY);
+  return value && value.startsWith('/') ? value : null;
+}
+
+export function clearReturnTo() {
+  if (typeof sessionStorage === 'undefined') return;
+  sessionStorage.removeItem(RETURN_TO_KEY);
+}
+
 /** fallback 기본은 index(`/`) — 클럽 hydrate 후 홈/시작으로 보낸다 */
 export function consumeReturnTo(fallback = '/'): string {
-  if (typeof sessionStorage === 'undefined') return fallback;
-  const value = sessionStorage.getItem(RETURN_TO_KEY);
-  sessionStorage.removeItem(RETURN_TO_KEY);
-  return value && value.startsWith('/') ? value : fallback;
+  const value = peekReturnTo();
+  clearReturnTo();
+  return value ?? fallback;
 }

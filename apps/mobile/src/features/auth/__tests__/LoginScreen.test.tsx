@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,25 +11,46 @@ const mockSignInWithOAuth = jest.fn();
 const mockRequestEmailOtp = jest.fn();
 const mockVerifyEmailOtp = jest.fn();
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
+const mockRememberReturnTo = jest.fn();
+const mockPeekReturnTo = jest.fn((): string | null => null);
+const mockClearReturnTo = jest.fn();
 let mockProviders = ['kakao', 'google', 'email'];
 
-let mockParams: { email?: string } = {};
+let mockParams: { email?: string; intent?: string } = {};
+let mockAuth = {
+  ready: true,
+  session: null as object | null,
+  needsProfileSetup: false,
+};
+
+const mockRedirect = jest.fn((props: { href: string }) => {
+  mockRedirect.href = props.href;
+  return null;
+}) as jest.Mock & { href?: string };
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
   useLocalSearchParams: () => mockParams,
-  Redirect: () => null,
+  Redirect: (props: { href: string }) => mockRedirect(props),
+}));
+
+jest.mock('../../../lib/auth/redirect', () => ({
+  peekReturnTo: () => mockPeekReturnTo(),
+  clearReturnTo: () => mockClearReturnTo(),
+  rememberReturnTo: (...args: unknown[]) => mockRememberReturnTo(...args),
+  consumeReturnTo: (fallback: string) => mockPeekReturnTo() ?? fallback,
 }));
 
 jest.mock('../../../lib/auth/AuthContext', () => ({
   useAuth: () => ({
-    ready: true,
-    session: null,
-    needsProfileSetup: false,
+    ready: mockAuth.ready,
+    session: mockAuth.session,
+    needsProfileSetup: mockAuth.needsProfileSetup,
     signInWithOAuth: mockSignInWithOAuth,
     requestEmailOtp: mockRequestEmailOtp,
     verifyEmailOtp: mockVerifyEmailOtp,
-    consumeReturnTo: (fallback: string) => fallback,
+    rememberReturnTo: mockRememberReturnTo,
     authProviders: mockProviders,
   }),
 }));
@@ -55,6 +76,9 @@ describe('TC-APP-AUTH-02 SCR-003 로그인 (T-010c, 목업 Login)', () => {
     jest.clearAllMocks();
     mockProviders = ['kakao', 'google', 'email'];
     mockParams = {};
+    mockAuth = { ready: true, session: null, needsProfileSetup: false };
+    mockPeekReturnTo.mockReturnValue(null);
+    delete mockRedirect.href;
   });
 
   it('목업 순서대로 로고·헤드라인·카카오·Google·이메일·약관·초대 링크가 있다', async () => {
@@ -163,5 +187,55 @@ describe('TC-APP-AUTH-02 SCR-003 로그인 (T-010c, 목업 Login)', () => {
     mockParams = { email: 'a@x.com' };
     const { getByLabelText } = await renderLogin();
     expect(getByLabelText('email@example.com').props.value).toBe('a@x.com');
+  });
+
+  it('ready false→true·session null→set 전환에서 예외 없이 Redirect한다 (#300)', async () => {
+    mockAuth = { ready: false, session: null, needsProfileSetup: false };
+    const view = await renderLogin();
+    expect(view.getByRole('button', { name: '카카오로 시작하기' })).toBeTruthy();
+    expect(mockRedirect).not.toHaveBeenCalled();
+
+    mockAuth = { ready: true, session: { user: { id: 'u1' } }, needsProfileSetup: false };
+    await act(async () => {
+      view.rerender(
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 390, height: 844 },
+            insets: { top: 0, left: 0, right: 0, bottom: 0 },
+          }}
+        >
+          <ThemeProvider initialMode="light">
+            <LoginScreen />
+          </ThemeProvider>
+        </SafeAreaProvider>,
+      );
+    });
+
+    await waitFor(() => expect(mockRedirect).toHaveBeenCalled());
+    expect(mockRedirect.href).toBe('/');
+  });
+
+  it('intent=create-club 이고 세션이 있으면 /club/new로 Redirect한다', async () => {
+    mockParams = { intent: 'create-club' };
+    mockAuth = { ready: true, session: { user: { id: 'u1' } }, needsProfileSetup: false };
+    await renderLogin();
+    await waitFor(() => expect(mockRedirect.href).toBe('/club/new'));
+  });
+
+  it('intent=create-club 이고 프로필 설정이 필요하면 setup-profile로 보내고 returnTo를 남긴다', async () => {
+    mockParams = { intent: 'create-club' };
+    mockAuth = { ready: true, session: { user: { id: 'u1' } }, needsProfileSetup: true };
+    await renderLogin();
+    await waitFor(() => expect(mockRedirect.href).toBe('/setup-profile'));
+    expect(mockRememberReturnTo).toHaveBeenCalledWith('/club/new');
+  });
+
+  it('intent=join 이고 세션이 있으면 초대 코드 입력을 연다', async () => {
+    mockParams = { intent: 'join' };
+    mockAuth = { ready: true, session: { user: { id: 'u1' } }, needsProfileSetup: false };
+    const { findByLabelText, findByRole } = await renderLogin();
+    expect(await findByLabelText('초대 링크 또는 초대코드')).toBeTruthy();
+    expect(await findByRole('button', { name: '열기' })).toBeTruthy();
+    expect(mockRedirect).not.toHaveBeenCalled();
   });
 });
