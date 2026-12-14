@@ -7,6 +7,7 @@ import { LineIcon } from '../../../ui/LineIcon';
 import { useTheme } from '../../../ui/theme';
 import { loadRsvpBarPrefs, saveRsvpBarPrefs } from '../rsvpBarPrefs';
 import type { RsvpStatus } from '../rsvpApi';
+import { hasRsvpAnswer, RsvpAnswerChip, shouldExpandRsvpAnswers } from './RsvpAnswerChip';
 
 type Answer = Exclude<RsvpStatus, 'waitlist'>;
 
@@ -41,7 +42,7 @@ export function RsvpResponseBar({
 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const answered = mine === 'going' || mine === 'not_going' || mine === 'maybe' || mine === 'waitlist';
+  const answered = hasRsvpAnswer(mine);
   const [hidden, setHidden] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [prefsReady, setPrefsReady] = useState(false);
@@ -63,8 +64,7 @@ export function RsvpResponseBar({
   useEffect(() => {
     if (!prefsReady || didInitCollapse) return;
     // 이미 응답했고 바꿀 수 있으면 칩으로 접음. 대기·마감·취소 안내는 펼침 유지
-    const keepOpen = disabled || mine === 'waitlist' || !answered;
-    setExpanded(keepOpen);
+    setExpanded(shouldExpandRsvpAnswers({ mine, closed: disabled, cancelled: false }));
     setDidInitCollapse(true);
   }, [prefsReady, answered, didInitCollapse, disabled, mine]);
 
@@ -87,24 +87,13 @@ export function RsvpResponseBar({
   if (!prefsReady) return null;
   if (hidden) return null;
 
-  const answerLabel =
-    mine === 'going'
-      ? t('events.detail.going')
-      : mine === 'not_going'
-        ? t('events.detail.notGoing')
-        : mine === 'maybe'
-          ? t('events.detail.maybe')
-          : mine === 'waitlist'
-            ? t('events.detail.rsvpBar.waitlistChip')
-            : t('events.detail.maybe');
-
   const statusA11y = status
     ? status.xpLabel
       ? `${status.text} · ${status.xpLabel}`
       : status.text
     : undefined;
 
-  // 응답 후 접힌 칩
+  // 응답 후 접힌 칩 (공용 RsvpAnswerChip — 홈 다음 일정 카드와 동일)
   if (answered && !expanded) {
     return (
       <View
@@ -120,33 +109,11 @@ export function RsvpResponseBar({
           gap: theme.space[2],
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('events.detail.rsvpBar.chipA11y', { answer: answerLabel })}
+        <RsvpAnswerChip
+          status={mine}
           onPress={() => setExpanded(true)}
-          style={{
-            flex: 1,
-            minHeight: theme.size.touchMin,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: theme.space[2],
-            paddingHorizontal: theme.space[3],
-            borderRadius: theme.radius.md,
-            backgroundColor: theme.colors.brandSoft,
-            borderWidth: 1,
-            borderColor: theme.colors.line,
-          }}
-        >
-          {status?.tone === 'success' ? (
-            <LineIcon name="check" color={theme.colors.success} />
-          ) : null}
-          <Text
-            style={{ ...theme.text.label, color: theme.colors.ink, flexShrink: 1 }}
-            numberOfLines={1}
-          >
-            {t('events.detail.rsvpBar.chip', { answer: answerLabel })}
-          </Text>
-        </Pressable>
+          showCheck={status?.tone === 'success'}
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('events.detail.rsvpBar.hide')}

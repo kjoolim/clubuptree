@@ -79,3 +79,27 @@ export async function clickRsvpAnswer(
   await expect(btn).toBeVisible();
   await btn.click();
 }
+
+/**
+ * 홈 NextEventCard: 이미 응답이면 칩 → 펼친 뒤 참석/불참/미정 (CLU-172).
+ * 미응답이면 버튼이 이미 보인다.
+ */
+export async function expandHomeRsvpChip(page: Page, answer: RsvpAnswerLabel) {
+  const chip = rsvpChip(page, answer);
+  if ((await chip.count()) === 0) return;
+  await expect(chip).toBeVisible();
+  await chip.click();
+  await expect(rsvpAnswerButton(page, answer)).toBeVisible();
+}
+
+/** 홈 카드에서 칩이면 펼친 뒤 exact 참석/불참/미정을 누른다 */
+export async function clickHomeRsvpAnswer(
+  page: Page,
+  answer: RsvpAnswerLabel,
+  expandFrom?: RsvpAnswerLabel,
+) {
+  if (expandFrom) await expandHomeRsvpChip(page, expandFrom);
+  const btn = rsvpAnswerButton(page, answer);
+  await expect(btn).toBeVisible();
+  await btn.click();
+}
