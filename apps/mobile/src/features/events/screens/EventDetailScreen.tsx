@@ -509,9 +509,12 @@ export function EventDetailScreen() {
         }}
       />
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.space[4] + theme.space[1],
           paddingVertical: theme.space[4],
+          // 접이식 응답 바가 마지막 카드를 가리지 않게
+          paddingBottom: theme.space[8],
           gap: theme.space[4],
         }}
       >

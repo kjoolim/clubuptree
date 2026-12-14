@@ -75,16 +75,20 @@ test.describe("일정 상세 (T-021a)", () => {
     for (const name of ["홈", "기록", "랭킹", "클럽"]) {
       await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
     }
-    // 영역 순서: 정보 카드 → 참석 현황 → 하단 응답 → 탭
+    // 본문 위→아래, 이어서 고정 응답 바 → 탭 (CLU-163). 고정 바 때문에 참석 현황은 스크롤 후 비교
     const top = async (locator: ReturnType<Page["getByText"]> | ReturnType<Page["getByRole"]>) =>
       (await locator.boundingBox())!.y;
-    const title = await top(page.getByRole("heading", { name: "목요 정기전" }));
-    const deadline = await top(page.getByText(/^응답 마감 /));
-    const going = await top(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" }));
-    const answer = await top(page.getByRole("button", { name: "참석", exact: true }));
-    const tabs = await top(page.getByRole("tablist", { name: "하단 탭" }));
-    expect(title).toBeLessThan(deadline);
-    expect(deadline).toBeLessThan(going);
+    const titleEl = page.getByRole("heading", { name: "목요 정기전" });
+    const deadlineEl = page.getByText(/^응답 마감 /);
+    const goingEl = page.getByRole("progressbar", { name: "참석 8명, 정원 12명" });
+    const answerEl = page.getByRole("button", { name: "참석", exact: true });
+    const tabsEl = page.getByRole("tablist", { name: "하단 탭" });
+    await titleEl.scrollIntoViewIfNeeded();
+    expect(await top(titleEl)).toBeLessThan(await top(deadlineEl));
+    await goingEl.scrollIntoViewIfNeeded();
+    const going = await top(goingEl);
+    const answer = await top(answerEl);
+    const tabs = await top(tabsEl);
     expect(going).toBeLessThan(answer);
     expect(answer).toBeLessThan(tabs);
     await page.setViewportSize({ width: 390, height: 844 });
