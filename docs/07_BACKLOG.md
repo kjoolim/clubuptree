@@ -21,7 +21,7 @@
 | 7 | 도메인 (예: clubuptree.app) + 웹 호스팅(Vercel/Cloudflare Pages). `<도메인>` = 소개 사이트, `app.<도메인>` = 웹앱 | T-080, T-093 |
 | 8 | Cloudflare 계정 + R2 버킷 (`media-stg`, `media-prd`) | T-070 |
 | 9 | Sentry 프로젝트 2개 (mobile, web) | T-008 |
-| 10 | 웹 푸시 VAPID 키 쌍 (생성만 하면 됨) / RevenueCat은 2차 | T-024 / T-074 |
+| 10 | 웹 푸시 VAPID 키 쌍 (생성만 하면 됨) / 웹 PG·RevenueCat은 파일럿 이후(T-077·T-104) | T-024 / T-077 / T-104 |
 
 번들 ID 제안: iOS `app.clubuptree.mobile`, Android `app.clubuptree.mobile`
 
@@ -171,9 +171,10 @@
 | ✅ T-071 | 업로드·읽기 함수 | FR-G03, G10, G11, G17, 05 §3.1~3.4 | Edge `media-upload-init`(용량 예약·한도·중복 해시)·`complete`(HEAD·매직 바이트)·`read-urls`·`delete`, 예약 만료 정리 cron. 오류 코드별 Deno 테스트 | T-070 | P0 |
 | ✅ T-072 | 앨범·업로드 화면 | FR-G01~G08, FLOW-10, SCR-419~421 | 앨범 목록·상세, 30장 선택, 기기 압축·썸네일, 병렬 3개, 진행률·실패 재시도·백그라운드, 뷰어·저장·신고, 홈 갤러리 블록 | T-071 | P0 (영상 P1) |
 | ✅ T-073 | 용량 알림·관리 | FR-G12, G13, FLOW-11, SCR-422 | 80·95·100% 알림(중복 방지), 사용량 게이지·큰 파일 정리, 매일 대사 cron, 원가 집계 | T-071, T-024 | P0 |
-| T-074 | 플랜·결제 | FR-G14~G16, SCR-423 | `billing-status`, RevenueCat 구매 흐름, `billing-webhook`(서명·멱등·유예), 기능 플래그 `billing_enabled=false`(파일럿) | T-073 | P1 |
+| ✅ T-074 | 용량 팩·수동 부여 | FR-G14~G16, SCR-423 | plans: free 5GB(첫 1년 기능 무료) + 클럽 용량 팩(+20GB 월 1,900/연 19,000, +50GB 월 3,900/연 39,000, +100GB 월 6,900/연 69,000). plus/pro 비활성. 한도=5GB+활성 팩 합(100%면 새 업로드만 차단). `club_subscriptions`·`billing_enabled=false`·운영자 수동 부여 RPC(`grant_club_storage_addon`, service_role·platform_admin). 결제 연동은 T-077(웹 PG)·T-104(스토어) | T-073 | P1 |
 | ✅ T-075 | 신고·숨김 | FR-G07 | 신고 접수, 운영진 숨김, 관리자 삭제 | T-072 | P0 |
 | T-076 | 사진 댓글 | FR-A19 | 사진 뷰어(SCR-421) 아래 댓글 시트, T-055의 `CommentThread` 재사용, 운영진 전용 앨범 권한 반영 | T-055, T-072 | P1 |
+| T-077 | 웹 PG 결제 | FR-G15~G16, SCR-423 | 국내 PG 연동, `billing-status`·웹훅(서명·멱등·유예), `billing_enabled` 전환. 앱스토어 결제는 T-104 | T-074 | P1 |
 
 ## M8. 웹사이트
 
@@ -206,7 +207,7 @@
 | T-101 | 네이티브 어댑터 | 03 §15.2 | MMKV 저장소, 카카오·Apple 네이티브 로그인(`signInWithIdToken`), expo-image-manipulator, expo-camera QR, 카카오 네이티브 공유, 지연 딥링크 | T-100 | P2 |
 | T-102 | 네이티브 푸시 | 03 §15.3 | expo-notifications 등록, `PushProvider` Expo 구현, 웹·네이티브 동시 구독 사용자 중복 발송 방지 | T-100 | P2 |
 | T-103 | 앱 링크 연결 | FR-W06 | T-082 검증 파일 활성화, `/i/{code}` 등 링크가 설치 기기에서 앱으로 열림 | T-082, T-101 | P2 |
-| T-104 | 스토어 결제 | FR-G15, 03 §9 | RevenueCat(T-074) 앱 내 구독, 웹앱은 웹 결제 유지 | T-074, T-100 | P2 |
+| T-104 | 스토어 결제 | FR-G15, 03 §9 | RevenueCat 앱 내 구독(용량 팩). 웹앱 결제는 T-077 | T-077, T-100 | P2 |
 | T-105 | 네이티브 E2E | 08 §7 | Maestro로 TC-E2E-01~08 재실행 | T-101, T-102 | P2 |
 
 ## M11. 운영 연속성 (연말 인수인계 전 완료)

@@ -187,7 +187,11 @@ insert into allow_list(sig) values
   ('hide_media(p_media_id uuid)'),
   ('unhide_media(p_media_id uuid)'),
   ('list_media_reports(p_club_id uuid, p_status text, p_limit integer)'),
-  ('dismiss_media_report(p_report_id uuid)');
+  ('dismiss_media_report(p_report_id uuid)'),
+  ('is_billing_enabled()'),
+  ('is_platform_admin()'),
+  ('compute_club_quota_bytes(p_plan_code text, p_addons jsonb)'),
+  ('grant_club_storage_addon(p_club_id uuid, p_addon_code text, p_qty integer)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

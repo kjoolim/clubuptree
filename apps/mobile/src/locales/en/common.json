@@ -2993,21 +2993,23 @@
     "cleanupA11y": "Clean up {{size}} file",
     "cleaned": "File cleaned up",
     "plansTitle": "Storage plans",
-    "plansSoon": "Billing opens soon. You can check usage for now",
+    "plansSoon": "Billing opens after the pilot. For now you get 5GB plus any packs an operator turns on",
+    "planPrice": "{{monthly}} KRW / mo · {{annual}} KRW / yr",
     "kind": {
       "image": "Photo",
       "video": "Video"
     },
     "plans": {
       "free": "Free",
-      "plus": "Plus",
-      "pro": "Pro",
-      "addon_50g": "+50GB add-on"
+      "addon_20g": "+20GB pack",
+      "addon_50g": "+50GB pack",
+      "addon_100g": "+100GB pack"
     },
     "planDesc": {
-      "free": "5GB base · short video",
-      "plus": "50GB · original quality",
-      "pro": "200GB · longer video"
+      "free": "5GB base · all features free for year one · short video",
+      "addon_20g": "Club storage +20GB",
+      "addon_50g": "Club storage +50GB",
+      "addon_100g": "Club storage +100GB"
     },
     "menu": "Storage"
   },
