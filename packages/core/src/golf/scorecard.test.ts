@@ -71,10 +71,10 @@ describe("holeMark · glyph", () => {
   });
 
   it("색 없이도 구분되는 기호를 쓴다", () => {
-    expect(holeMarkGlyph("eagle_or_better")).toBe("◎");
+    expect(holeMarkGlyph("eagle_or_better")).toBe("○○");
     expect(holeMarkGlyph("birdie")).toBe("○");
     expect(holeMarkGlyph("bogey")).toBe("□");
-    expect(holeMarkGlyph("double_or_worse")).toBe("■");
+    expect(holeMarkGlyph("double_or_worse")).toBe("□□");
     expect(holeMarkGlyph("par")).toBe("");
     expect(holeMarkGlyph(null)).toBe("");
   });

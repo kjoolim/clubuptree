@@ -14,8 +14,8 @@ type Props = {
 const SIZE = 26;
 
 /**
- * SCR-204 홀 마크 (refresh README §8):
- * 버디 ○ brand 선 · 이글 ◎ · 파 표시 없음 · 보기 □ accent 선 · 더블 ■ scoreDouble 면
+ * SCR-204 홀 마크 (CLU-179 / refresh):
+ * 버디 ○ · 이글 이중 ○ · 파 없음 · 보기 □ · 더블 이상 이중 □ (색만으로 구분 금지)
  */
 export function ScoreMark({ strokes, mark, accessibilityLabel }: Props) {
   const theme = useTheme();
@@ -27,13 +27,11 @@ export function ScoreMark({ strokes, mark, accessibilityLabel }: Props) {
         fontSize: 13,
         lineHeight: 16,
         color:
-          tone === "double"
-            ? theme.colors.onBrand
-            : tone === "birdie" || tone === "eagle"
-              ? theme.colors.brandText
-              : tone === "bogey"
-                ? theme.colors.scoreDouble
-                : theme.colors.ink,
+          tone === "birdie" || tone === "eagle"
+            ? theme.colors.brandText
+            : tone === "bogey" || tone === "double"
+              ? theme.colors.scoreDouble
+              : theme.colors.ink,
         ...tabularNums,
       }}
     >
@@ -122,12 +120,25 @@ export function ScoreMark({ strokes, mark, accessibilityLabel }: Props) {
         style={{
           width: SIZE,
           height: SIZE,
-          backgroundColor: theme.colors.scoreDouble,
+          borderWidth: 1.5,
+          borderColor: theme.colors.scoreDouble,
           alignItems: "center",
           justifyContent: "center",
+          backgroundColor: theme.colors.surface,
         }}
       >
-        {num}
+        <View
+          style={{
+            width: SIZE - 6,
+            height: SIZE - 6,
+            borderWidth: 1.5,
+            borderColor: theme.colors.scoreDouble,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {num}
+        </View>
       </View>
     );
   }

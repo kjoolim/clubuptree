@@ -43,6 +43,32 @@ export function resolveRoundHolePars(
   return combineHolePars(frontPars, backPars, holes);
 }
 
+/**
+ * 표시용 홀 파: 라운드 스냅샷 우선, 없으면 코스(get_course_holes) front/back 조합.
+ * CLU-179 / FR-B10
+ */
+export function resolveDisplayHolePars(
+  holes: 9 | 18,
+  snapshot: readonly number[] | null | undefined,
+  frontPars: number[] | null | undefined,
+  backPars: number[] | null | undefined,
+): number[] | null {
+  if (snapshot != null && snapshot.length === holes) return [...snapshot];
+  return resolveRoundHolePars(holes, frontPars, backPars);
+}
+
+/** 내 스코어 | 같은 조 세그먼트용 플레이어 필터 */
+export function scorecardPlayersForSegment(
+  players: ScorecardPlayer[],
+  segment: "mine" | "group",
+  myUserId: string | null | undefined,
+): ScorecardPlayer[] {
+  if (segment === "group") return players;
+  if (!myUserId) return players.slice(0, 1);
+  const mine = players.filter((p) => p.userId === myUserId);
+  return mine.length ? mine : players.slice(0, 1);
+}
+
 export function playerScorecard(
   holeScores: number[],
   holePars: number[] | null,

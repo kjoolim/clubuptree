@@ -166,20 +166,69 @@ describe('matches api', () => {
     });
   });
 
-  it('getCourseHolePars: 행 스키마가 깨져도 빈 값으로 넘어간다', async () => {
+  it('getCourseHolePars: RPC·이름 스키마가 깨져도 빈 값으로 넘어간다', async () => {
     const chain: Record<string, unknown> = {
       select: () => chain,
       in: async () => ({
-        data: [{ id: 'not-a-uuid', holes: 'nine', hole_pars: 'bad' }],
+        data: [{ id: 'not-a-uuid', name: 1 }],
         error: null,
       }),
     };
-    __setSupabaseForTest({ from: () => chain } as never);
+    __setSupabaseForTest({
+      rpc: async () => ({ data: [{ course_id: 'bad' }], error: null }),
+      from: () => chain,
+    } as never);
     await expect(
       getCourseHolePars(
         '3e4fe0c3-9488-46dd-bed9-6d2ac6ffa3bb',
         '6a6532e6-718c-4bf3-8eac-02916dfad799',
+        'c1111111-1111-4111-8111-111111111111',
       ),
     ).resolves.toEqual({ front: null, back: null, frontName: null, backName: null });
+  });
+
+  it('getCourseHolePars: get_course_holes RPC와 코스 이름을 합친다', async () => {
+    const FRONT = '3e4fe0c3-9488-46dd-bed9-6d2ac6ffa3bb';
+    const BACK = '6a6532e6-718c-4bf3-8eac-02916dfad799';
+    const CLUB = 'c1111111-1111-4111-8111-111111111111';
+    const frontPars = [4, 4, 3, 5, 4, 4, 3, 4, 5];
+    const backPars = [4, 5, 3, 4, 4, 4, 3, 5, 4];
+    const rpc = jest.fn(async (_name: string, args: { p_course_id: string }) => ({
+      data: [
+        {
+          course_id: args.p_course_id,
+          holes: 9,
+          par: 36,
+          hole_pars: args.p_course_id === FRONT ? frontPars : backPars,
+          hole_handicaps: null,
+          source: 'master_verified',
+          verified: true,
+          hole_source: 'kga',
+          hole_confidence: 'official',
+        },
+      ],
+      error: null,
+    }));
+    const chain: Record<string, unknown> = {
+      select: () => chain,
+      in: async () => ({
+        data: [
+          { id: FRONT, name: '레이크' },
+          { id: BACK, name: '캐슬' },
+        ],
+        error: null,
+      }),
+    };
+    __setSupabaseForTest({ rpc, from: () => chain } as never);
+    await expect(getCourseHolePars(FRONT, BACK, CLUB)).resolves.toEqual({
+      front: frontPars,
+      back: backPars,
+      frontName: '레이크',
+      backName: '캐슬',
+    });
+    expect(rpc).toHaveBeenCalledWith('get_course_holes', {
+      p_course_id: FRONT,
+      p_club_id: CLUB,
+    });
   });
 });
