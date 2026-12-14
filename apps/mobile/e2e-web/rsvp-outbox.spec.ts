@@ -43,5 +43,10 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
 
   await page.getByRole("link", { name: "화요 스크린 라운드 일정 보기" }).click();
   await page.waitForURL("**/event/**");
-  await expect(page.getByText("불참으로 응답했어요").filter({ visible: true })).toBeVisible();
+  // CLU-163: 이미 응답한 채 들어오면 바는 칩 → 카드·칩 후 펼쳐 XP (home-next-event와 동일)
+  await expect(page.getByLabel("참석 여부", { exact: true })).toContainText("불참으로 응답했어요");
+  await expect(page.getByRole("button", { name: /내 응답 불참/ })).toBeVisible();
+  await page.getByRole("button", { name: /내 응답 불참/ }).click();
+  const detailRsvp = page.getByRole("region", { name: "참석 응답" });
+  await expect(detailRsvp.getByLabel("불참으로 응답했어요 · +5 XP")).toBeVisible();
 });
