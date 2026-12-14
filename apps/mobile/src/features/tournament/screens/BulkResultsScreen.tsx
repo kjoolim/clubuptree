@@ -1,18 +1,31 @@
+import {
+  bulkExcelSavableRows,
+  type BulkExcelPreviewRow,
+  type BulkExcelRosterMember,
+} from '@clubuptree/core';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { Button } from '../../../ui/Button';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
 import { getEventDetail } from '../../events/rsvpApi';
-import { type BulkGolfMatchPayload, listEventGolfScores, submitBulkResults } from '../api';
+import {
+  type BulkGolfMatchPayload,
+  listEventGolfScores,
+  submitBulkResults,
+  submitBulkScorecard,
+} from '../api';
+import { downloadBulkExcelTemplate, parseBulkExcelFile, pickExcelFile } from '../bulkExcelFile';
 
-type Row = { user_id: string; name: string; gross: string };
+type Mode = 'excel' | 'photo' | 'totals';
+type TotalsRow = { user_id: string; name: string; gross: string };
 
 function defaultPar(holes: 9 | 18) {
   return holes === 18 ? 72 : 36;
@@ -25,6 +38,14 @@ function parseGross(value: string): number | null {
   return n;
 }
 
+function statusTone(
+  status: BulkExcelPreviewRow['status'],
+): 'ok' | 'warn' | 'danger' {
+  if (status === 'ok') return 'ok';
+  if (status === 'name_confirm') return 'warn';
+  return 'danger';
+}
+
 export function BulkResultsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -32,8 +53,10 @@ export function BulkResultsScreen() {
   const clubRole = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId)?.role);
   const isAdmin = clubRole === 'owner' || clubRole === 'admin';
 
+  const [mode, setMode] = useState<Mode>('excel');
   const [title, setTitle] = useState('');
-  const [rows, setRows] = useState<Row[]>([]);
+  const [roster, setRoster] = useState<BulkExcelRosterMember[]>([]);
+  const [rows, setRows] = useState<TotalsRow[]>([]);
   const [roundKind, setRoundKind] = useState<'screen' | 'field'>('screen');
   const [courseName, setCourseName] = useState('');
   const [holes, setHoles] = useState<9 | 18>(18);
@@ -41,12 +64,23 @@ export function BulkResultsScreen() {
   const [busy, setBusy] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [savedCount, setSavedCount] = useState<number | null>(null);
+  const [preview, setPreview] = useState<BulkExcelPreviewRow[]>([]);
+  const [parseError, setParseError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!id) return;
     const detail = await getEventDetail(id);
     setTitle(detail.event.title);
-    const base: Row[] = detail.going.map((g) => ({
+    if (detail.event.course_name) setCourseName(detail.event.course_name);
+    if (detail.event.round_kind === 'screen' || detail.event.round_kind === 'field') {
+      setRoundKind(detail.event.round_kind);
+    }
+    const baseRoster: BulkExcelRosterMember[] = detail.going.map((g) => ({
+      userId: g.user_id,
+      name: g.name,
+    }));
+    setRoster(baseRoster);
+    const base: TotalsRow[] = detail.going.map((g) => ({
       user_id: g.user_id,
       name: g.name,
       gross: '',
@@ -74,14 +108,24 @@ export function BulkResultsScreen() {
     return out;
   }, [rows]);
 
-  const canSubmit =
+  const missingCount = useMemo(
+    () => rows.filter((r) => !r.gross.trim().length).length,
+    [rows],
+  );
+
+  const savableExcel = useMemo(() => bulkExcelSavableRows(preview), [preview]);
+
+  const canSubmitTotals =
+    isAdmin && courseName.trim().length > 0 && entries.length > 0 && !busy;
+
+  const canSubmitExcel =
     isAdmin &&
     courseName.trim().length > 0 &&
-    entries.length > 0 &&
+    savableExcel.length > 0 &&
     !busy;
 
-  async function save() {
-    if (!id || !canSubmit) return;
+  async function saveTotals() {
+    if (!id || !canSubmitTotals) return;
     setBusy(true);
     setErrorKey(null);
     setSavedCount(null);
@@ -99,6 +143,7 @@ export function BulkResultsScreen() {
       }));
       const ids = await submitBulkResults(id, matches);
       setSavedCount(ids.length);
+      await reload();
     } catch (e) {
       const name = e instanceof Error ? e.name : '';
       if (name === 'FORBIDDEN') setErrorKey('forbidden');
@@ -106,6 +151,89 @@ export function BulkResultsScreen() {
       else setErrorKey('save');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveExcel(overwrite: boolean) {
+    if (!id || !canSubmitExcel) return;
+    setBusy(true);
+    setErrorKey(null);
+    setSavedCount(null);
+    try {
+      const parN = Number(par) || defaultPar(holes);
+      const result = await submitBulkScorecard(id, {
+        round_kind: roundKind,
+        course_name: courseName.trim(),
+        holes,
+        par: parN,
+        overwrite,
+        played_at: new Date().toISOString(),
+        rows: savableExcel.map((r) => ({
+          user_id: r.userId!,
+          gross: r.gross!,
+          hole_scores: r.holeScores,
+        })),
+      });
+      setSavedCount(result.match_ids.length);
+      setPreview([]);
+      await reload();
+    } catch (e) {
+      const name = e instanceof Error ? e.name : '';
+      if (name === 'NEED_OVERWRITE') {
+        Alert.alert(
+          t('tournament.bulk.overwriteTitle'),
+          t('tournament.bulk.overwriteBody'),
+          [
+            { text: t('tournament.bulk.overwriteCancel'), style: 'cancel' },
+            {
+              text: t('tournament.bulk.overwriteConfirm'),
+              style: 'destructive',
+              onPress: () => void saveExcel(true),
+            },
+          ],
+        );
+      } else if (name === 'FORBIDDEN') setErrorKey('forbidden');
+      else if (name === 'VALIDATION_FAILED') setErrorKey('validation');
+      else setErrorKey('save');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onDownloadTemplate() {
+    setErrorKey(null);
+    try {
+      const pars = Array.from({ length: holes }, () => Math.round(defaultPar(holes) / holes));
+      downloadBulkExcelTemplate(roster, {
+        holes,
+        holePars: pars,
+        frontCourseName: courseName.trim() || undefined,
+      });
+    } catch {
+      setErrorKey('webOnly');
+    }
+  }
+
+  async function onPickExcel() {
+    setParseError(null);
+    setErrorKey(null);
+    const file = await pickExcelFile();
+    if (!file) return;
+    try {
+      const parsed = await parseBulkExcelFile(file, roster, holes);
+      if (!parsed.ok) {
+        setParseError(parsed.reason);
+        setPreview([]);
+        return;
+      }
+      setPreview(parsed.rows);
+      if (parsed.holePars.every((p) => p != null)) {
+        const sum = parsed.holePars.reduce<number>((a, b) => a + (b ?? 0), 0);
+        if (sum > 0) setPar(String(sum));
+      }
+    } catch {
+      setParseError('header');
+      setPreview([]);
     }
   }
 
@@ -119,13 +247,31 @@ export function BulkResultsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], paddingBottom: 120 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
+      <ScrollView
+        contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], paddingBottom: 120 }}
+      >
+        <Text
+          accessibilityRole="header"
+          style={{
+            fontFamily: fontFamily.bold,
+            fontSize: theme.text.title.fontSize,
+            color: theme.colors.ink,
+          }}
+        >
           {title || t('tournament.bulk.title')}
         </Text>
-        <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
-          {t('tournament.bulk.hint')}
-        </Text>
+
+        <SegmentedControl
+          accessibilityLabel={t('tournament.bulk.tabsLabel')}
+          value={mode}
+          onChange={(v) => setMode(v as Mode)}
+          options={[
+            { value: 'excel', label: t('tournament.bulk.tabExcel') },
+            { value: 'photo', label: t('tournament.bulk.tabPhoto') },
+            { value: 'totals', label: t('tournament.bulk.tabTotals') },
+          ]}
+        />
+
         {errorKey ? (
           <Banner tone="danger" message={t(`tournament.bulk.error.${errorKey}` as const)} />
         ) : null}
@@ -133,53 +279,52 @@ export function BulkResultsScreen() {
           <Banner tone="info" message={t('tournament.bulk.saved', { count: savedCount })} />
         ) : null}
 
-        <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('tournament.bulk.roundKind')}</Text>
-        <SegmentedControl
-          value={roundKind}
-          onChange={(v) => setRoundKind(v as 'screen' | 'field')}
-          options={[
-            { value: 'screen', label: t('golf.kind.screen') },
-            { value: 'field', label: t('golf.kind.field') },
-          ]}
-        />
-
-        <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('tournament.bulk.course')}</Text>
-        <TextInput
-          value={courseName}
-          onChangeText={setCourseName}
-          placeholder={t('tournament.bulk.coursePlaceholder')}
-          style={{
-            borderWidth: 1,
-            borderColor: theme.colors.line,
-            borderRadius: theme.radius.md,
-            padding: theme.space[3],
-            fontFamily: fontFamily.regular,
-            color: theme.colors.ink,
-          }}
-        />
-
-        <View style={{ flexDirection: 'row', gap: theme.space[3] }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('tournament.bulk.holes')}</Text>
-            <SegmentedControl
-              value={String(holes)}
-              onChange={(v) => {
-                const h = Number(v) as 9 | 18;
-                setHoles(h);
-                setPar(String(defaultPar(h)));
+        {mode === 'photo' ? (
+          <View style={{ paddingVertical: theme.space[6], gap: theme.space[2] }}>
+            <Text
+              accessibilityRole="text"
+              accessibilityLabel={t('tournament.bulk.photoSoon')}
+              style={{
+                fontFamily: fontFamily.regular,
+                color: theme.colors.inkMuted,
+                textAlign: 'center',
               }}
+            >
+              {t('tournament.bulk.photoSoon')}
+            </Text>
+            <Text
+              style={{
+                fontFamily: fontFamily.regular,
+                color: theme.colors.inkMuted,
+                textAlign: 'center',
+              }}
+            >
+              {t('tournament.bulk.photoSoonHint')}
+            </Text>
+          </View>
+        ) : null}
+
+        {mode !== 'photo' ? (
+          <>
+            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+              {t('tournament.bulk.roundKind')}
+            </Text>
+            <SegmentedControl
+              value={roundKind}
+              onChange={(v) => setRoundKind(v as 'screen' | 'field')}
               options={[
-                { value: '9', label: '9' },
-                { value: '18', label: '18' },
+                { value: 'screen', label: t('golf.kind.screen') },
+                { value: 'field', label: t('golf.kind.field') },
               ]}
             />
-          </View>
-          <View style={{ width: 88 }}>
-            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('tournament.bulk.par')}</Text>
+
+            <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+              {t('tournament.bulk.course')}
+            </Text>
             <TextInput
-              value={par}
-              onChangeText={setPar}
-              keyboardType="number-pad"
+              value={courseName}
+              onChangeText={setCourseName}
+              placeholder={t('tournament.bulk.coursePlaceholder')}
               style={{
                 borderWidth: 1,
                 borderColor: theme.colors.line,
@@ -189,43 +334,288 @@ export function BulkResultsScreen() {
                 color: theme.colors.ink,
               }}
             />
-          </View>
-        </View>
 
-        <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: theme.colors.line, paddingBottom: theme.space[2] }}>
-          <Text style={{ flex: 1, fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>{t('tournament.bulk.colName')}</Text>
-          <Text style={{ width: 72, textAlign: 'right', fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}>
-            {t('tournament.bulk.colGross')}
-          </Text>
-        </View>
-        {rows.map((row) => (
-          <View key={row.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
-            <Text style={{ flex: 1, fontFamily: fontFamily.regular, color: theme.colors.ink }}>{row.name}</Text>
-            <TextInput
-              value={row.gross}
-              onChangeText={(v) =>
-                setRows((prev) => prev.map((r) => (r.user_id === row.user_id ? { ...r, gross: v } : r)))
-              }
-              keyboardType="number-pad"
-              placeholder="—"
-              style={{
-                width: 72,
-                textAlign: 'right',
-                borderWidth: 1,
-                borderColor: theme.colors.line,
-                borderRadius: theme.radius.sm,
-                paddingVertical: theme.space[2],
-                paddingHorizontal: theme.space[2],
-                fontFamily: fontFamily.semibold,
-                color: theme.colors.ink,
-              }}
-            />
+            <View style={{ flexDirection: 'row', gap: theme.space[3] }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+                  {t('tournament.bulk.holes')}
+                </Text>
+                <SegmentedControl
+                  value={String(holes)}
+                  onChange={(v) => {
+                    const h = Number(v) as 9 | 18;
+                    setHoles(h);
+                    setPar(String(defaultPar(h)));
+                  }}
+                  options={[
+                    { value: '9', label: '9' },
+                    { value: '18', label: '18' },
+                  ]}
+                />
+              </View>
+              <View style={{ width: 88 }}>
+                <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+                  {t('tournament.bulk.par')}
+                </Text>
+                <TextInput
+                  value={par}
+                  onChangeText={setPar}
+                  keyboardType="number-pad"
+                  style={{
+                    borderWidth: 1,
+                    borderColor: theme.colors.line,
+                    borderRadius: theme.radius.md,
+                    padding: theme.space[3],
+                    fontFamily: fontFamily.regular,
+                    color: theme.colors.ink,
+                  }}
+                />
+              </View>
+            </View>
+          </>
+        ) : null}
+
+        {mode === 'excel' ? (
+          <View style={{ gap: theme.space[3] }}>
+            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+              {t('tournament.bulk.excelHint')}
+            </Text>
+            <View style={{ flexDirection: 'row', gap: theme.space[2], flexWrap: 'wrap' }}>
+              <Button
+                label={t('tournament.bulk.downloadTemplate')}
+                onPress={onDownloadTemplate}
+                variant="secondary"
+              />
+              <Button
+                label={t('tournament.bulk.uploadFile')}
+                onPress={() => void onPickExcel()}
+                variant="secondary"
+              />
+            </View>
+            {parseError ? (
+              <Banner
+                tone="danger"
+                message={t(`tournament.bulk.parseError.${parseError}` as const)}
+              />
+            ) : null}
+            {preview.length > 0 ? (
+              <>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    borderBottomWidth: 1,
+                    borderColor: theme.colors.line,
+                    paddingBottom: theme.space[2],
+                  }}
+                >
+                  <Text
+                    style={{
+                      flex: 1,
+                      fontFamily: fontFamily.semibold,
+                      color: theme.colors.inkMuted,
+                    }}
+                  >
+                    {t('tournament.bulk.colName')}
+                  </Text>
+                  <Text
+                    style={{
+                      width: 48,
+                      textAlign: 'right',
+                      fontFamily: fontFamily.semibold,
+                      color: theme.colors.inkMuted,
+                    }}
+                  >
+                    {t('tournament.bulk.colOut')}
+                  </Text>
+                  <Text
+                    style={{
+                      width: 48,
+                      textAlign: 'right',
+                      fontFamily: fontFamily.semibold,
+                      color: theme.colors.inkMuted,
+                    }}
+                  >
+                    {t('tournament.bulk.colIn')}
+                  </Text>
+                  <Text
+                    style={{
+                      width: 48,
+                      textAlign: 'right',
+                      fontFamily: fontFamily.semibold,
+                      color: theme.colors.inkMuted,
+                    }}
+                  >
+                    {t('tournament.bulk.colGross')}
+                  </Text>
+                  <Text
+                    style={{
+                      width: 72,
+                      textAlign: 'right',
+                      fontFamily: fontFamily.semibold,
+                      color: theme.colors.inkMuted,
+                    }}
+                  >
+                    {t('tournament.bulk.colStatus')}
+                  </Text>
+                </View>
+                {preview.map((row) => {
+                  const tone = statusTone(row.status);
+                  const color =
+                    tone === 'ok'
+                      ? theme.colors.ink
+                      : tone === 'warn'
+                        ? theme.colors.warning
+                        : theme.colors.danger;
+                  return (
+                    <View
+                      key={`${row.rowIndex}-${row.name}`}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[1] }}
+                    >
+                      <Text
+                        style={{ flex: 1, fontFamily: fontFamily.regular, color: theme.colors.ink }}
+                        numberOfLines={1}
+                      >
+                        {row.name}
+                      </Text>
+                      <Text
+                        style={{
+                          width: 48,
+                          textAlign: 'right',
+                          fontFamily: fontFamily.regular,
+                          color: theme.colors.inkMuted,
+                        }}
+                      >
+                        {row.outSum ?? '—'}
+                      </Text>
+                      <Text
+                        style={{
+                          width: 48,
+                          textAlign: 'right',
+                          fontFamily: fontFamily.regular,
+                          color: theme.colors.inkMuted,
+                        }}
+                      >
+                        {row.inSum ?? '—'}
+                      </Text>
+                      <Text
+                        style={{
+                          width: 48,
+                          textAlign: 'right',
+                          fontFamily: fontFamily.semibold,
+                          color: theme.colors.ink,
+                        }}
+                      >
+                        {row.gross ?? '—'}
+                      </Text>
+                      <Text
+                        accessibilityLabel={t(`tournament.bulk.status.${row.status}`)}
+                        style={{
+                          width: 72,
+                          textAlign: 'right',
+                          fontFamily: fontFamily.semibold,
+                          color,
+                          fontSize: theme.text.caption.fontSize,
+                        }}
+                      >
+                        {t(`tournament.bulk.status.${row.status}`)}
+                      </Text>
+                    </View>
+                  );
+                })}
+                <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+                  {t('tournament.bulk.excelSavable', {
+                    ok: savableExcel.length,
+                    total: preview.length,
+                  })}
+                </Text>
+              </>
+            ) : null}
           </View>
-        ))}
+        ) : null}
+
+        {mode === 'totals' ? (
+          <View style={{ gap: theme.space[3] }}>
+            <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+              {t('tournament.bulk.hint')}
+            </Text>
+            {missingCount > 0 ? (
+              <Banner
+                tone="info"
+                message={t('tournament.bulk.missing', { count: missingCount })}
+              />
+            ) : null}
+            <View
+              style={{
+                flexDirection: 'row',
+                borderBottomWidth: 1,
+                borderColor: theme.colors.line,
+                paddingBottom: theme.space[2],
+              }}
+            >
+              <Text
+                style={{ flex: 1, fontFamily: fontFamily.semibold, color: theme.colors.inkMuted }}
+              >
+                {t('tournament.bulk.colName')}
+              </Text>
+              <Text
+                style={{
+                  width: 72,
+                  textAlign: 'right',
+                  fontFamily: fontFamily.semibold,
+                  color: theme.colors.inkMuted,
+                }}
+              >
+                {t('tournament.bulk.colGross')}
+              </Text>
+            </View>
+            {rows.map((row) => {
+              const missing = !row.gross.trim().length;
+              return (
+                <View
+                  key={row.user_id}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}
+                >
+                  <Text style={{ flex: 1, fontFamily: fontFamily.regular, color: theme.colors.ink }}>
+                    {row.name}
+                    {missing ? (
+                      <Text style={{ color: theme.colors.inkMuted }}>
+                        {' '}
+                        ({t('tournament.bulk.missingLabel')})
+                      </Text>
+                    ) : null}
+                  </Text>
+                  <TextInput
+                    value={row.gross}
+                    onChangeText={(v) =>
+                      setRows((prev) =>
+                        prev.map((r) => (r.user_id === row.user_id ? { ...r, gross: v } : r)),
+                      )
+                    }
+                    keyboardType="number-pad"
+                    placeholder="—"
+                    accessibilityLabel={`${row.name} ${t('tournament.bulk.colGross')}`}
+                    style={{
+                      width: 72,
+                      textAlign: 'right',
+                      borderWidth: 1,
+                      borderColor: missing ? theme.colors.warning : theme.colors.line,
+                      borderRadius: theme.radius.sm,
+                      paddingVertical: theme.space[2],
+                      paddingHorizontal: theme.space[2],
+                      fontFamily: fontFamily.semibold,
+                      color: theme.colors.ink,
+                    }}
+                  />
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
 
         {id ? (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={t('tournament.bulk.viewStandings')}
             onPress={() => router.push(`/tournament/${id}` as Href)}
           >
             <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.brandText }}>
@@ -234,17 +624,32 @@ export function BulkResultsScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
-      <BottomActionBar
-        hint={busy ? '…' : undefined}
-        actions={[
-          {
-            label: t('tournament.bulk.submit'),
-            onPress: () => void save(),
-            variant: 'primary',
-            disabled: !canSubmit,
-          },
-        ]}
-      />
+      {mode === 'excel' ? (
+        <BottomActionBar
+          hint={busy ? '…' : undefined}
+          actions={[
+            {
+              label: t('tournament.bulk.submit'),
+              onPress: () => void saveExcel(false),
+              variant: 'primary',
+              disabled: !canSubmitExcel,
+            },
+          ]}
+        />
+      ) : null}
+      {mode === 'totals' ? (
+        <BottomActionBar
+          hint={busy ? '…' : undefined}
+          actions={[
+            {
+              label: t('tournament.bulk.submit'),
+              onPress: () => void saveTotals(),
+              variant: 'primary',
+              disabled: !canSubmitTotals,
+            },
+          ]}
+        />
+      ) : null}
     </View>
   );
 }

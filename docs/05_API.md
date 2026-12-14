@@ -152,6 +152,8 @@
 | `submit_jokgu_match` | club_id, event_id?, team_sheet_id?, played_at, side1[], side2[], sets[{s1,s2}], idempotency_key | match_id | 세트 규칙 검증(클럽 설정·로컬룰). 운영진이면 즉시 confirmed | B01, B20, B03 |
 | `submit_golf_round` | club_id, event_id?, played_at, round_kind, course_name, holes, par, scores[{user_id, gross, hole_scores?, mulligans_used}], local_rules_applied[], idempotency_key | match_id | 동반자 최대 3명 | B10, D06 |
 | `submit_bulk_results` | event_id, matches[] | match_ids[] | 운영진 일괄 입력, 즉시 확정 | B03, B13 |
+| `submit_bulk_scorecard` | event_id, payload{round_kind, course_name, holes, par, overwrite?, rows[{user_id, gross, hole_scores?}]} | {match_ids, created, overwritten} | 운영진 엑셀/홀별 일괄. going만. 기존 성적 있으면 `NEED_OVERWRITE` | B13, CLU-181 |
+| `upsert_club_course_override` | club_id, course_id, hole_pars, hole_handicaps?, par? | override_id | 클럽 홀 파 덮어쓰기. `par`로 마스터 합과 다른 값 허용 | B28, CLU-181 |
 | `confirm_match` | match_id | {status} | 상대·동반자만. +XP(confirm_other) | B02, B21 |
 | `dispute_match` | match_id, reason | dispute_id | 운영진 알림 | B02 |
 | `resolve_dispute` | dispute_id, resolution, corrected_payload? | {status} | 운영진. corrected면 수정 후 확정 | B02 |
