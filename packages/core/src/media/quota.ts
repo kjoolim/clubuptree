@@ -121,6 +121,26 @@ export function nextAlertPct(
   return null;
 }
 
+/**
+ * 현재 사용률이 아직 넘는 최고 임계(없으면 0).
+ * 삭제·대사로 사용량이 내려가면 last_alert_pct 를 이 값으로 낮춰
+ * 다시 임계를 넘을 때 알림이 나가게 한다 (FR-G13, T-073).
+ */
+export function effectiveAlertFloor(usedPct: number): QuotaAlertPct | 0 {
+  let floor: QuotaAlertPct | 0 = 0;
+  for (const t of QUOTA_ALERT_THRESHOLDS) {
+    if (usedPct >= t) floor = t;
+  }
+  return floor;
+}
+
+/** R2 저장비 $0.015/GB·월 → 일 원가(USD micros). NFR-11·03 §4.2 */
+export function estimateDailyStorageUsdMicros(storageBytes: number): number {
+  if (!Number.isFinite(storageBytes) || storageBytes <= 0) return 0;
+  const gib = storageBytes / GiB;
+  return Math.round((gib * 0.015) / 30 * 1_000_000);
+}
+
 export type QuotaCheckOk = { ok: true; remainingBytes: number };
 export type QuotaCheckFail = {
   ok: false;

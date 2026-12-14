@@ -37,6 +37,36 @@ const storageUsage = z.object({
   file_count: z.number(),
 });
 
+const storageDashboard = z.object({
+  club_id: z.string().uuid(),
+  used_bytes: z.number(),
+  reserved_bytes: z.number(),
+  quota_bytes: z.number(),
+  file_count: z.number(),
+  last_alert_pct: z.number(),
+  reconciled_at: z.string().nullable().optional(),
+  usage_pct: z.number(),
+  plan_code: z.string(),
+  albums: z.array(
+    z.object({
+      album_id: z.string().uuid(),
+      title: z.string(),
+      bytes: z.number(),
+      file_count: z.number(),
+    }),
+  ),
+  large_media: z.array(
+    z.object({
+      media_id: z.string().uuid(),
+      album_id: z.string().uuid().nullable(),
+      album_title: z.string().nullable(),
+      kind: z.enum(["image", "video"]),
+      total_bytes: z.number(),
+      created_at: z.string(),
+    }),
+  ),
+});
+
 const initFileResult = z.object({
   client_id: z.string(),
   media_id: z.string().uuid(),
@@ -84,6 +114,7 @@ const readUrlsResponse = z.object({
 export type Album = z.infer<typeof albumRow>;
 export type MediaItem = z.infer<typeof mediaRow>;
 export type StorageUsage = z.infer<typeof storageUsage>;
+export type StorageDashboard = z.infer<typeof storageDashboard>;
 export type UploadInitResult = z.infer<typeof initResponse>;
 
 async function invokeEdge<T>(
@@ -221,6 +252,17 @@ export async function getStorageUsage(
   }
   if (!data) return null;
   return storageUsage.parse(data);
+}
+
+/** SCR-422 운영진 용량 대시보드 (FR-G12). 회원·비회원은 거부. */
+export async function getStorageDashboard(
+  clubId: string,
+): Promise<StorageDashboard> {
+  const { data, error } = await getSupabase().rpc("get_storage_dashboard", {
+    p_club_id: clubId,
+  });
+  if (error) throw error;
+  return storageDashboard.parse(data);
 }
 
 export async function mediaUploadInit(input: {

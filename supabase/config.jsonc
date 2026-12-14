@@ -500,6 +500,10 @@
     },
     "account-delete-worker": {
       "verify_jwt": false
+    },
+    // storage-reconcile: pg_cron Bearer(STORAGE_RECONCILE_SECRET). gateway JWT 검증은 cron을 막음.
+    "storage-reconcile": {
+      "verify_jwt": false
     }
   },
 

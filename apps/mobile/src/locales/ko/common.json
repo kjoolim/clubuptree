@@ -717,10 +717,17 @@
       "rules.changed": "우리 클럽 규칙",
       "team.revealed": "조편성 공개",
       "bylaws.vote_opened": "회칙 개정 투표",
-      "bylaws.amended": "회칙 개정"
+      "bylaws.amended": "회칙 개정",
+      "storage.threshold": "저장 공간 알림"
     }
   },
   "notif": {
+    "storage": {
+      "threshold": {
+        "title": "저장 공간 {{pct}}% 사용 중",
+        "body": "용량을 정리하거나 플랜을 확인해 주세요"
+      }
+    },
     "bm": {
       "called": {
         "title": "{{court_no}}번 코트로 와 주세요",
@@ -2884,7 +2891,43 @@
   "storage": {
     "banner": "클럽 저장 공간 {{pct}}% 사용 중",
     "bannerDetail": "{{used}} / {{quota}} · 운영진에게만 보여요",
-    "viewPlans": "플랜 보기"
+    "viewPlans": "플랜 보기",
+    "title": "저장 공간",
+    "adminOnly": "저장 공간 관리는 운영진만 볼 수 있어요",
+    "error": "저장 공간 정보를 불러오지 못했어요",
+    "usageTitle": "클럽 저장 공간",
+    "pctUsed": "{{pct}}% 사용 중",
+    "gaugeA11y": "저장 공간 {{pct}}퍼센트 사용",
+    "usageDetail": "{{used}} / {{quota}} · 파일 {{files}}개",
+    "planLabel": "지금 플랜 · {{plan}}",
+    "byAlbum": "앨범별 사용량",
+    "albumRowA11y": "{{title}}, {{used}}",
+    "albumMeta": "파일 {{files}}개 · {{used}}",
+    "largeFiles": "큰 파일",
+    "largeEmpty": "정리할 큰 파일이 없어요",
+    "largeMeta": "{{kind}} · {{size}}",
+    "unknownAlbum": "앨범 없음",
+    "cleanup": "정리하기",
+    "cleanupA11y": "{{size}} 파일 정리하기",
+    "cleaned": "파일을 정리했어요",
+    "plansTitle": "용량 플랜",
+    "plansSoon": "결제는 곧 열려요. 지금은 사용량만 확인할 수 있어요",
+    "kind": {
+      "image": "사진",
+      "video": "영상"
+    },
+    "plans": {
+      "free": "무료",
+      "plus": "플러스",
+      "pro": "프로",
+      "addon_50g": "추가 50GB"
+    },
+    "planDesc": {
+      "free": "기본 5GB · 짧은 영상",
+      "plus": "50GB · 원본 화질",
+      "pro": "200GB · 긴 영상"
+    },
+    "menu": "저장 공간"
   },
   "errors": {
     "storage": {

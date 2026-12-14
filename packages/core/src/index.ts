@@ -322,6 +322,8 @@ export {
   checkFileAgainstPlan,
   checkQuota,
   computeQuotaBytes,
+  effectiveAlertFloor,
+  estimateDailyStorageUsdMicros,
   isUploadBlocked,
   mediaKeyPrefix,
   mediaObjectKey,
