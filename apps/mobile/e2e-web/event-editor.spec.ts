@@ -89,7 +89,9 @@ test.describe("일정 편집 (T-020a)", () => {
     }
 
     await page.getByRole("button", { name: "일정 수정" }).click();
-    await expect(page.getByText("일정 수정").first()).toBeVisible();
+    // 상세 화면의 '일정 수정' 버튼 글자가 스택에 남아 hidden이어도 .first()에 잡힌다.
+    // 편집 화면 헤더(heading)가 보일 때까지 기다려 전환 완료를 확인한다 (SCR-403).
+    await expect(page.getByRole("heading", { name: "일정 수정" })).toBeVisible();
     await expect(page.getByLabel("제목")).toHaveValue("E2E 월례회");
     await expect(page.getByLabel("시작 날짜")).toHaveValue(ymd(start));
     await expect(page.getByLabel("첫 티타임")).toHaveValue("07:12");
