@@ -1,7 +1,7 @@
-import { useLocalSearchParams, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
@@ -62,18 +62,32 @@ export function MemberStatsScreen() {
                     {t('rank.member.recentRoundsEmpty')}
                   </Text>
                 ) : (
-                  rounds.map((round) => (
-                    <Text
-                      key={round.match_id}
-                      style={{ fontFamily: fontFamily.regular, color: theme.colors.ink, fontVariant: ['tabular-nums'] }}
-                    >
-                      {t('rank.member.roundLine', {
-                        kind: t(`rank.member.roundKind.${round.round_kind}`),
-                        gross: round.gross,
-                        date: formatPlayedAt(round.played_at),
-                      })}
-                    </Text>
-                  ))
+                  rounds.map((round) => {
+                    const line = t('rank.member.roundLine', {
+                      kind: t(`rank.member.roundKind.${round.round_kind}`),
+                      gross: round.gross,
+                      date: formatPlayedAt(round.played_at),
+                    });
+                    return (
+                      <Pressable
+                        key={round.match_id}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('rank.member.openMatch', { line })}
+                        onPress={() => router.push(`/match/${round.match_id}` as Href)}
+                        style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                      >
+                        <Text
+                          style={{
+                            fontFamily: fontFamily.regular,
+                            color: theme.colors.ink,
+                            fontVariant: ['tabular-nums'],
+                          }}
+                        >
+                          {line}
+                        </Text>
+                      </Pressable>
+                    );
+                  })
                 )}
               </View>
             </>

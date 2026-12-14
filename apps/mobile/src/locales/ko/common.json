@@ -1907,6 +1907,7 @@
       "recentRounds": "최근 5라운드",
       "recentRoundsEmpty": "확정된 라운드가 없어요",
       "roundLine": "{{date}} · {{kind}} · {{gross}}타",
+      "openMatch": "{{line}} 상세 보기",
       "roundKind": {
         "screen": "스크린",
         "field": "필드"
@@ -2156,7 +2157,9 @@
       "rating": "내 점수",
       "winRate": "승률",
       "games": "{{count}}경기",
-      "month": "{{month}}월"
+      "month": "{{month}}월",
+      "openRecord": "내 기록 상세 보기",
+      "openRecentMatch": "최근 경기 상세 보기"
     },
     "setup": {
       "title": "클럽을 시작해 볼까요?",
