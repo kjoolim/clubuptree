@@ -48,7 +48,8 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
 
   await page.getByRole("link", { name: "화요 스크린 라운드 일정 보기" }).click();
   await page.waitForURL(`**/event/${GOLF_REGULAR}`);
-  // 일정 상세: 본문 카드·하단 바에 문장이 겹치므로 label로 (CLU-163)
+  // 일정 상세 반영: 본문 카드·하단 바 각각 (CLU-163)
+  await expect(page.getByLabel("참석 여부")).toContainText("참석으로 응답했어요");
   await expect(page.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
 });

@@ -262,6 +262,8 @@ test.describe("T-095 E2E 핵심 흐름", () => {
     );
     await otherPage.getByRole("button", { name: "참석", exact: true }).click();
     await rsvpRpc;
+    // 본문 카드·하단 바 각각 (문구 중복으로 getByText 대신 label, 의미 동일)
+    await expect(otherPage.getByLabel("참석 여부")).toContainText("참석으로 응답했어요");
     await expect(otherPage.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
     await other.close();
 
