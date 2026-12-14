@@ -15,3 +15,19 @@ export function toggleFacilitatorId(selectedIds: readonly string[], userId: stri
     ? selectedIds.filter((id) => id !== userId)
     : [...selectedIds, userId];
 }
+
+/**
+ * 앱 미가입(명부 자리 계정) 판정 — user_id 유무가 아니라 profiles.is_placeholder.
+ * 클라이언트는 list_roster_members(활성 명부만) 교집합으로 같은 조건을 쓴다 (CLU-170 A3).
+ */
+export function placeholderUserIds(roster: readonly { user_id: string }[]): Set<string> {
+  return new Set(roster.map((r) => r.user_id));
+}
+
+/** 진행자로 고를 수 있는 회원만 (명부 자리 계정 제외) */
+export function selectableFacilitatorIds(
+  selectedIds: readonly string[],
+  placeholders: ReadonlySet<string>,
+): string[] {
+  return selectedIds.filter((id) => !placeholders.has(id));
+}

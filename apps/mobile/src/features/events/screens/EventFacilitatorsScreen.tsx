@@ -1,11 +1,10 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
-import { Chip } from '../../../ui/Chip';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SearchField } from '../../../ui/SearchField';
 import { Skeleton } from '../../../ui/Skeleton';
@@ -13,15 +12,19 @@ import { useTheme } from '../../../ui/theme';
 import { deviceTimeZone } from '../../../lib/datetime';
 import { useClubStore } from '../../club/clubStore';
 import { listClubMembers } from '../../club/membersApi';
+import { listRosterMembers } from '../../roster/api';
 import { getEventForEdit, upsertEvent, type EditableEvent } from '../api';
+import {
+  FacilitatorMemberPicker,
+  facilitatorIdsForSave,
+  type FacilitatorPickMember,
+} from '../components/FacilitatorMemberPicker';
 import { buildEventInput, formFromEvent } from '../eventForm';
-import { filterFacilitatorCandidates, toggleFacilitatorId } from '../facilitatorPick';
-
-type Member = Awaited<ReturnType<typeof listClubMembers>>[number];
+import { placeholderUserIds } from '../facilitatorPick';
 
 /**
- * 일정 진행자만 고르는 화면 (CLU-170 A2, FR-B27, SCR-102 [진행자 지정]).
- * /edit 전체 폼 대신 검색·칩·저장만 — upsert_event로 locked 시리즈도 반영.
+ * 일정 진행자만 고르는 화면 (CLU-170 A2·A3, FR-B27, SCR-102 [진행자 지정]).
+ * 명부(placeholder)는 회색·선택 불가 + 초대 링크.
  */
 export function EventFacilitatorsScreen() {
   const { t } = useTranslation();
@@ -30,6 +33,7 @@ export function EventFacilitatorsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const activeClub = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId));
   const clubId = activeClub?.id ?? null;
+  const clubName = activeClub?.name ?? '';
   const sport = activeClub?.sport ?? 'jokgu';
 
   const [timeZone] = useState(deviceTimeZone);
@@ -37,7 +41,7 @@ export function EventFacilitatorsScreen() {
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [members, setMembers] = useState<FacilitatorPickMember[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [original, setOriginal] = useState<EditableEvent | null>(null);
@@ -45,12 +49,23 @@ export function EventFacilitatorsScreen() {
   useEffect(() => {
     if (!id || !clubId) return;
     let alive = true;
-    Promise.all([getEventForEdit(id), listClubMembers(clubId)])
-      .then(([ev, list]) => {
+    // list_roster_members = 활성 명부(자리) = profiles.is_placeholder (user_id 유무 아님)
+    Promise.all([
+      getEventForEdit(id),
+      listClubMembers(clubId),
+      listRosterMembers(clubId).catch(() => [] as Awaited<ReturnType<typeof listRosterMembers>>),
+    ])
+      .then(([ev, list, roster]) => {
         if (!alive) return;
+        const placeholders = placeholderUserIds(roster);
+        const picks: FacilitatorPickMember[] = list.map((m) => ({
+          user_id: m.user_id,
+          name: m.name,
+          is_placeholder: placeholders.has(m.user_id),
+        }));
         setOriginal(ev);
-        setSelectedIds(ev.facilitator_ids);
-        setMembers(list);
+        setMembers(picks);
+        setSelectedIds(facilitatorIdsForSave(ev.facilitator_ids, picks));
       })
       .catch(() => alive && setLoadError(true))
       .finally(() => alive && setLoading(false));
@@ -59,11 +74,6 @@ export function EventFacilitatorsScreen() {
     };
   }, [id, clubId]);
 
-  const visible = useMemo(
-    () => filterFacilitatorCandidates(members, query, selectedIds),
-    [members, query, selectedIds],
-  );
-
   function goBack() {
     if (router.canGoBack()) router.back();
     else if (id) router.replace(`/event/${id}` as Href);
@@ -71,7 +81,8 @@ export function EventFacilitatorsScreen() {
 
   async function save() {
     if (!id || !clubId || !original) return;
-    const form = { ...formFromEvent(original, timeZone), facilitatorIds: selectedIds };
+    const ids = facilitatorIdsForSave(selectedIds, members);
+    const form = { ...formFromEvent(original, timeZone), facilitatorIds: ids };
     const built = buildEventInput(form, { clubId, sport, timeZone, now: new Date(), id });
     if (!built.ok) {
       setSaveError(true);
@@ -108,7 +119,7 @@ export function EventFacilitatorsScreen() {
       >
         {loading ? (
           <Skeleton height={120} />
-        ) : (
+        ) : clubId ? (
           <>
             <SearchField
               value={query}
@@ -120,24 +131,16 @@ export function EventFacilitatorsScreen() {
             <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
               {t('events.facilitators.hint')}
             </Text>
-            {visible.length === 0 ? (
-              <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
-                {t('events.facilitators.empty')}
-              </Text>
-            ) : (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-                {visible.map((m) => (
-                  <Chip
-                    key={m.user_id}
-                    label={m.name}
-                    selected={selectedIds.includes(m.user_id)}
-                    onPress={() => setSelectedIds((ids) => toggleFacilitatorId(ids, m.user_id))}
-                  />
-                ))}
-              </View>
-            )}
+            <FacilitatorMemberPicker
+              clubId={clubId}
+              clubName={clubName}
+              members={members}
+              selectedIds={selectedIds}
+              onChange={setSelectedIds}
+              query={query}
+            />
           </>
-        )}
+        ) : null}
       </ScrollView>
       <BottomActionBar
         actions={[
