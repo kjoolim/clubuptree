@@ -1,5 +1,6 @@
 import {
   findJokguTeamSheet,
+  getCourseHolePars,
   getJokguClubRules,
   listEloRatings,
   submitGolfRound,
@@ -163,5 +164,22 @@ describe('matches api', () => {
     await expect(listEloRatings('66666666-6666-4666-8666-666666666666')).resolves.toEqual({
       '11111111-1111-4111-8111-111111111111': 1604.5,
     });
+  });
+
+  it('getCourseHolePars: 행 스키마가 깨져도 빈 값으로 넘어간다', async () => {
+    const chain: Record<string, unknown> = {
+      select: () => chain,
+      in: async () => ({
+        data: [{ id: 'not-a-uuid', holes: 'nine', hole_pars: 'bad' }],
+        error: null,
+      }),
+    };
+    __setSupabaseForTest({ from: () => chain } as never);
+    await expect(
+      getCourseHolePars(
+        '3e4fe0c3-9488-46dd-bed9-6d2ac6ffa3bb',
+        '6a6532e6-718c-4bf3-8eac-02916dfad799',
+      ),
+    ).resolves.toEqual({ front: null, back: null, frontName: null, backName: null });
   });
 });

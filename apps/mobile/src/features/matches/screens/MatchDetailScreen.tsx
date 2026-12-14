@@ -66,7 +66,14 @@ export function MatchDetailScreen() {
   const [mode, setMode] = useState<'none' | 'edit' | 'void' | 'scorecard'>('none');
   const [set1, setSet1] = useState('');
   const [set2, setSet2] = useState('');
-  const [error, setError] = useState(false);
+  /** 경기 본체 로드 실패 시에만 (내용 없으면 전체 배너) */
+  const [loadError, setLoadError] = useState(false);
+  /** 확인·수정·무효 등 쓰기 실패 */
+  const [actionError, setActionError] = useState(false);
+  /** 코스 파·이름 부가 조회 실패 — 스코어는 유지 */
+  const [courseParsError, setCourseParsError] = useState(false);
+  /** 회원 이름 부가 조회 실패 */
+  const [membersError, setMembersError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [openDisputeId, setOpenDisputeId] = useState<string | null>(null);
 
@@ -78,15 +85,20 @@ export function MatchDetailScreen() {
 
   const reload = useCallback(async () => {
     if (!id) return;
+    setLoadError(false);
+    setActionError(false);
+    setCourseParsError(false);
+    setMembersError(false);
+
     const m = await getMatch(id);
     const golf = m.sport === 'golf';
-    const [p, s, d, round, scores, members] = await Promise.all([
+    // 핵심 경기 데이터와 부가 조회를 분리 — 코스 파·이름 실패가 전체 배너를 띄우지 않게 (운영 피드백 D)
+    const [p, s, d, round, scores] = await Promise.all([
       listMatchParticipants(id),
       golf ? Promise.resolve([] as JokguSet[]) : listJokguSets(id),
       getOpenDispute(id),
       golf ? getGolfRound(id) : Promise.resolve(null),
       golf ? listGolfScores(id) : Promise.resolve([] as GolfScoreRow[]),
-      listClubMembers(m.club_id),
     ]);
     setMatch(m);
     setParts(p);
@@ -94,17 +106,31 @@ export function MatchDetailScreen() {
     setOpenDisputeId(d?.id ?? null);
     setGolfRound(round);
     setGolfScores(scores);
+
+    try {
+      const members = await listClubMembers(m.club_id);
+      setNames(Object.fromEntries(members.map((x) => [x.user_id, x.name])));
+    } catch {
+      setMembersError(true);
+    }
+
     if (round) {
-      const pars = await getCourseHolePars(round.front_course_id, round.back_course_id);
-      setHolePars(
-        resolveRoundHolePars((round.holes === 9 ? 9 : 18) as 9 | 18, pars.front, pars.back),
-      );
-      setCourseNames({ out: pars.frontName ?? null, in: pars.backName ?? null });
+      try {
+        const pars = await getCourseHolePars(round.front_course_id, round.back_course_id);
+        setHolePars(
+          resolveRoundHolePars((round.holes === 9 ? 9 : 18) as 9 | 18, pars.front, pars.back),
+        );
+        setCourseNames({ out: pars.frontName ?? null, in: pars.backName ?? null });
+      } catch {
+        setHolePars(null);
+        setCourseNames({ out: null, in: null });
+        setCourseParsError(true);
+      }
     } else {
       setHolePars(null);
       setCourseNames({ out: null, in: null });
     }
-    setNames(Object.fromEntries(members.map((x) => [x.user_id, x.name])));
+
     const first = s[0];
     const second = s[1];
     if (first && second) {
@@ -114,7 +140,7 @@ export function MatchDetailScreen() {
   }, [id]);
 
   useEffect(() => {
-    void reload().catch(() => setError(true));
+    void reload().catch(() => setLoadError(true));
   }, [reload]);
 
   const mySide = useMemo(
@@ -158,12 +184,12 @@ export function MatchDetailScreen() {
   async function onConfirm() {
     if (!id) return;
     setBusy(true);
-    setError(false);
+    setActionError(false);
     try {
       await confirmMatch(id);
       await reload();
     } catch {
-      setError(true);
+      setActionError(true);
     } finally {
       setBusy(false);
     }
@@ -172,13 +198,13 @@ export function MatchDetailScreen() {
   async function onDispute() {
     if (!id || !reason.trim()) return;
     setBusy(true);
-    setError(false);
+    setActionError(false);
     try {
       await disputeMatch(id, reason.trim());
       setShowDispute(false);
       await reload();
     } catch {
-      setError(true);
+      setActionError(true);
     } finally {
       setBusy(false);
     }
@@ -189,18 +215,18 @@ export function MatchDetailScreen() {
     const a = parseSet(set1);
     const b = parseSet(set2);
     if (!a || !b) {
-      setError(true);
+      setActionError(true);
       return;
     }
     setBusy(true);
-    setError(false);
+    setActionError(false);
     try {
       await editConfirmedMatch(id, { sets: [a, b] }, reason.trim());
       setMode('none');
       setReason('');
       await reload();
     } catch {
-      setError(true);
+      setActionError(true);
     } finally {
       setBusy(false);
     }
@@ -209,14 +235,14 @@ export function MatchDetailScreen() {
   async function onVoid() {
     if (!id || !reason.trim()) return;
     setBusy(true);
-    setError(false);
+    setActionError(false);
     try {
       await voidMatch(id, reason.trim());
       setMode('none');
       setReason('');
       await reload();
     } catch {
-      setError(true);
+      setActionError(true);
     } finally {
       setBusy(false);
     }
@@ -225,7 +251,7 @@ export function MatchDetailScreen() {
   async function onSaveScorecard() {
     if (!id || !golfRound) return;
     if (match?.status === 'confirmed' && !reason.trim()) {
-      setError(true);
+      setActionError(true);
       return;
     }
     const payload = golfScores.map((s) => ({
@@ -235,7 +261,7 @@ export function MatchDetailScreen() {
       ...(s.mulligans_used != null ? { mulligans_used: s.mulligans_used } : {}),
     }));
     setBusy(true);
-    setError(false);
+    setActionError(false);
     try {
       await editGolfScores(
         id,
@@ -246,10 +272,15 @@ export function MatchDetailScreen() {
       setReason('');
       await reload();
     } catch {
-      setError(true);
+      setActionError(true);
     } finally {
       setBusy(false);
     }
+  }
+
+  function enterMode(next: 'edit' | 'void' | 'scorecard') {
+    setActionError(false);
+    setMode(next);
   }
 
   const statusLabel =
@@ -295,20 +326,20 @@ export function MatchDetailScreen() {
     ) : isAdmin && match?.status === 'confirmed' && mode === 'none' && !showDispute && !isGolf ? (
       <BottomActionBar
         actions={[
-          { label: t('match.detail.edit'), onPress: () => setMode('edit'), variant: 'secondary' },
-          { label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' },
+          { label: t('match.detail.edit'), onPress: () => enterMode('edit'), variant: 'secondary' },
+          { label: t('match.detail.void'), onPress: () => enterMode('void'), variant: 'danger-text' },
         ]}
       />
     ) : isAdmin && match?.status === 'confirmed' && mode === 'none' && !showDispute && isGolf ? (
       <BottomActionBar
-        actions={[{ label: t('match.detail.void'), onPress: () => setMode('void'), variant: 'danger-text' }]}
+        actions={[{ label: t('match.detail.void'), onPress: () => enterMode('void'), variant: 'danger-text' }]}
       />
     ) : null;
 
   if (!match) {
     return (
       <ScrollScreen title={t('match.detail.title')} backLabel={t('match.detail.back')} fallbackHref="/record">
-        {error ? <Banner tone="danger" message={t('match.detail.error')} /> : null}
+        {loadError ? <Banner tone="danger" message={t('match.detail.error')} /> : null}
       </ScrollScreen>
     );
   }
@@ -336,7 +367,7 @@ export function MatchDetailScreen() {
         isGolf && canEditScorecard && mode === 'none' && !showDispute
           ? {
               label: t('match.detail.editShort'),
-              onPress: () => setMode('scorecard'),
+              onPress: () => enterMode('scorecard'),
               accessibilityLabel: t('match.detail.editScorecard'),
             }
           : undefined
@@ -352,7 +383,11 @@ export function MatchDetailScreen() {
         </>
       }
     >
-      {error ? <Banner tone="danger" message={t('match.detail.error')} /> : null}
+      {actionError ? <Banner tone="danger" message={t('match.detail.actionError')} /> : null}
+      {courseParsError ? (
+        <Banner tone="warning" message={t('match.detail.courseParsError')} />
+      ) : null}
+      {membersError ? <Banner tone="warning" message={t('match.detail.membersError')} /> : null}
 
       {isGolf ? (
         <View style={{ gap: theme.space[3] }}>
@@ -535,7 +570,7 @@ export function MatchDetailScreen() {
                 label={t('match.detail.editScorecard')}
                 variant="secondary"
                 size="lg"
-                onPress={() => setMode('scorecard')}
+                onPress={() => enterMode('scorecard')}
               />
               <Text
                 style={{
