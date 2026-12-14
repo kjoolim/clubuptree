@@ -336,6 +336,7 @@ export function RosterScreen() {
         <MemberPrivateEditSheet
           visible={editMember != null}
           clubId={activeClubId}
+          sport={me?.sport}
           member={editMember}
           initial={editInitial}
           onClose={() => {

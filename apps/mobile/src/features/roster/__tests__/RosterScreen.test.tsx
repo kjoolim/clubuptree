@@ -15,6 +15,8 @@ const mockCreateLink = jest.fn();
 const mockRosterAdd = jest.fn();
 const mockGetPrivate = jest.fn();
 const mockUpdatePrivate = jest.fn();
+const mockGetHandicap = jest.fn();
+const mockSetHandicap = jest.fn();
 
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
@@ -37,12 +39,18 @@ jest.mock('../api', () => ({
   updateMemberPrivate: (...args: unknown[]) => mockUpdatePrivate(...args),
 }));
 
+jest.mock('../../handicap/api', () => ({
+  getMemberFixedHandicap: (...args: unknown[]) => mockGetHandicap(...args),
+  setMemberFixedHandicap: (...args: unknown[]) => mockSetHandicap(...args),
+  parseHandicapInput: jest.requireActual('../../handicap/api').parseHandicapInput,
+}));
+
 const mockShare = jest.requireMock('../../../lib/platform/shareImage').shareText as jest.Mock;
 
-function setRole(role: 'owner' | 'admin' | 'member') {
+function setRole(role: 'owner' | 'admin' | 'member', sport: 'golf' | 'jokgu' = 'golf') {
   useClubStore.setState({
     activeClubId: CLUB,
-    clubs: [{ id: CLUB, name: '위시티 자이 굿샷', sport: 'golf', role, level: 1 }],
+    clubs: [{ id: CLUB, name: '위시티 자이 굿샷', sport, role, level: 1 }],
   });
 }
 
@@ -91,6 +99,8 @@ describe('SCR-431 RosterScreen (T-019a · 성별 입력)', () => {
     mockShare.mockResolvedValue('copied');
     mockGetPrivate.mockResolvedValue({ tags: [], gender: null });
     mockUpdatePrivate.mockResolvedValue(undefined);
+    mockGetHandicap.mockResolvedValue(null);
+    mockSetHandicap.mockResolvedValue(undefined);
     mockRosterAdd.mockResolvedValue([{ user_id: ROSTER }]);
   });
 
@@ -191,5 +201,39 @@ describe('SCR-431 RosterScreen (T-019a · 성별 입력)', () => {
     await renderScreen();
     expect(await screen.findByText('명부 회원은 운영진만 관리할 수 있어요')).toBeTruthy();
     expect(mockList).not.toHaveBeenCalled();
+  });
+
+  it('골프 클럽 편집 시트에 핸디를 넣고 저장한다 (CLU-174)', async () => {
+    setRole('owner', 'golf');
+    await renderScreen();
+    await screen.findByRole('header', { name: '명부 회원 2명' });
+
+    await fireEvent.press(screen.getByRole('button', { name: '황명부 성별·연도 수정' }));
+    await waitFor(() => expect(mockGetPrivate).toHaveBeenCalledWith(CLUB, ROSTER2));
+    await waitFor(() => expect(mockGetHandicap).toHaveBeenCalledWith(CLUB, ROSTER2));
+    const sheet = screen.getByLabelText('황명부 개인 정보');
+    expect(within(sheet).getByRole('header', { name: '핸디 입력' })).toBeTruthy();
+    await fireEvent.changeText(within(sheet).getByLabelText('핸디'), '12.5');
+    await fireEvent.press(within(sheet).getByRole('button', { name: '저장' }));
+
+    await waitFor(() => expect(mockUpdatePrivate).toHaveBeenCalled());
+    await waitFor(() => expect(mockSetHandicap).toHaveBeenCalledWith(CLUB, ROSTER2, 12.5));
+    expect(await screen.findByText('개인 정보를 저장했어요')).toBeTruthy();
+  });
+
+  it('골프가 아니면 핸디 입력이 없다', async () => {
+    setRole('owner', 'jokgu');
+    await renderScreen();
+    await screen.findByRole('header', { name: '명부 회원 2명' });
+
+    await fireEvent.press(screen.getByRole('button', { name: '황명부 성별·연도 수정' }));
+    await waitFor(() => expect(mockGetPrivate).toHaveBeenCalledWith(CLUB, ROSTER2));
+    const sheet = screen.getByLabelText('황명부 개인 정보');
+    expect(within(sheet).queryByRole('header', { name: '핸디 입력' })).toBeNull();
+    expect(within(sheet).queryByLabelText('핸디')).toBeNull();
+    expect(mockGetHandicap).not.toHaveBeenCalled();
+    await fireEvent.press(within(sheet).getByRole('button', { name: '저장' }));
+    await waitFor(() => expect(mockUpdatePrivate).toHaveBeenCalled());
+    expect(mockSetHandicap).not.toHaveBeenCalled();
   });
 });

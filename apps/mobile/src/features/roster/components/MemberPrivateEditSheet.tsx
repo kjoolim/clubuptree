@@ -9,6 +9,11 @@ import { SectionLabel } from '../../../ui/SectionLabel';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import {
+  getMemberFixedHandicap,
+  parseHandicapInput,
+  setMemberFixedHandicap,
+} from '../../handicap/api';
+import {
   updateMemberPrivate,
   type MemberGender,
   type MemberPrivate,
@@ -22,6 +27,8 @@ import {
 type Props = {
   visible: boolean;
   clubId: string;
+  /** 골프일 때만 핸디 섹션 표시 (CLU-174) */
+  sport: string | null | undefined;
   member: Pick<RosterMember, 'user_id' | 'name'> | null;
   initial: MemberPrivate | null;
   onClose: () => void;
@@ -32,12 +39,12 @@ type Props = {
 
 /**
  * 운영진: 성별·출생연도·가입연도 (FR-A21, update_member_private).
- * 미입력 되돌리기는 RPC coalesce로 불가.
- * 섹션 분리: 기본 정보 / (이후 E 골프 핸디 입력 섹션 추가 예정)
+ * 골프: 수동 핸디 (CLU-174, set_member_fixed_handicap). 미입력 되돌리기는 RPC coalesce로 불가.
  */
 export function MemberPrivateEditSheet({
   visible,
   clubId,
+  sport,
   member,
   initial,
   onClose,
@@ -46,9 +53,11 @@ export function MemberPrivateEditSheet({
 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const isGolf = sport === 'golf';
   const [gender, setGender] = useState<MemberGender | ''>('');
   const [birthYear, setBirthYear] = useState('');
   const [joinedYear, setJoinedYear] = useState('');
+  const [handicap, setHandicap] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [memo, setMemo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,8 +70,23 @@ export function MemberPrivateEditSheet({
     setJoinedYear(initial?.joined_year != null ? String(initial.joined_year) : '');
     setTags(initial?.tags ?? []);
     setMemo(initial?.memo ?? null);
+    setHandicap('');
     setError(false);
-  }, [visible, member, initial]);
+
+    if (!isGolf) return;
+    let cancelled = false;
+    void getMemberFixedHandicap(clubId, member.user_id)
+      .then((value) => {
+        if (cancelled) return;
+        setHandicap(value == null ? '' : String(value));
+      })
+      .catch(() => {
+        if (!cancelled) setHandicap('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, member, initial, clubId, isGolf]);
 
   async function save() {
     if (!member) return;
@@ -75,6 +99,16 @@ export function MemberPrivateEditSheet({
     if (joined != null && (!Number.isInteger(joined) || joined < 1900 || joined > 2100)) {
       setError(true);
       return;
+    }
+
+    let handicapValue: number | null = null;
+    if (isGolf) {
+      const parsed = parseHandicapInput(handicap);
+      if (!parsed.ok) {
+        setError(true);
+        return;
+      }
+      handicapValue = parsed.value;
     }
 
     const previous = rosterPrivateListFieldsFrom(initial);
@@ -97,6 +131,9 @@ export function MemberPrivateEditSheet({
         ...(birth != null ? { birth_year: birth } : {}),
         ...(joined != null ? { joined_year: joined } : {}),
       });
+      if (isGolf) {
+        await setMemberFixedHandicap(clubId, member.user_id, handicapValue);
+      }
       onSaved();
       onClose();
     } catch {
@@ -129,7 +166,6 @@ export function MemberPrivateEditSheet({
         <View style={{ gap: theme.space[4] }}>
           {error ? <Banner tone="danger" message={t('roster.edit.error')} /> : null}
 
-          {/* 기본 정보 — 이후 핸디 등 섹션을 아래에 이어 붙이기 쉽게 분리 */}
           <View
             accessibilityLabel={t('roster.edit.sectionBasics')}
             style={{ gap: theme.space[3] }}
@@ -179,7 +215,27 @@ export function MemberPrivateEditSheet({
             />
           </View>
 
-          {/* E 골프 핸디 입력: 이 아래에 sectionHandicap View를 추가하면 됨 */}
+          {isGolf ? (
+            <View style={{ gap: theme.space[3] }}>
+              <SectionLabel uppercase={false}>{t('roster.edit.sectionHandicap')}</SectionLabel>
+              <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+                {t('roster.edit.handicap')}
+              </Text>
+              <TextInput
+                value={handicap}
+                onChangeText={setHandicap}
+                keyboardType="decimal-pad"
+                maxLength={4}
+                placeholder={t('roster.edit.handicapPlaceholder')}
+                placeholderTextColor={theme.colors.inkMuted}
+                accessibilityLabel={t('roster.edit.handicap')}
+                style={inputStyle}
+              />
+              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                {t('roster.edit.handicapHint')}
+              </Text>
+            </View>
+          ) : null}
 
           <Button
             label={t('roster.edit.save')}

@@ -95,3 +95,50 @@ export async function freezeHandicapSnapshot(
   });
   if (error) throw error;
 }
+
+/** CLU-174: 회원 수동 핸디 (member_fixed_handicaps). 없으면 null */
+export async function getMemberFixedHandicap(
+  clubId: string,
+  userId: string,
+): Promise<number | null> {
+  const { data, error } = await getSupabase()
+    .from('member_fixed_handicaps')
+    .select('value')
+    .eq('club_id', clubId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const value = z.union([z.number(), z.string()]).transform(Number).parse(data.value);
+  return value;
+}
+
+/**
+ * CLU-174 / FR-B12·B17: 운영진·골프만. 0~54·소수 1자리.
+ * null이면 수동 핸디 삭제(조편성은 계산 핸디 사용).
+ */
+export async function setMemberFixedHandicap(
+  clubId: string,
+  userId: string,
+  value: number | null,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('set_member_fixed_handicap', {
+    p_club_id: clubId,
+    p_user_id: userId,
+    p_value: value,
+  });
+  if (error) throw error;
+}
+
+/** 핸디 입력 문자열 → 값. 빈칸=null(삭제). 0~54·소수 1자리만 허용. */
+export function parseHandicapInput(
+  raw: string,
+): { ok: true; value: number | null } | { ok: false } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: true, value: null };
+  // 정수 또는 소수 1자리 (예: 0, 12.5, 54)
+  if (!/^\d+(\.\d)?$/.test(trimmed)) return { ok: false };
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0 || n > 54) return { ok: false };
+  return { ok: true, value: n };
+}
