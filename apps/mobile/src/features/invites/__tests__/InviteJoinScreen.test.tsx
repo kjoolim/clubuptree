@@ -7,6 +7,7 @@ import { InviteJoinScreen } from "../screens/InviteJoinScreen";
 
 const mockPreview = jest.fn();
 const mockAccept = jest.fn();
+const mockActivate = jest.fn();
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 
@@ -16,6 +17,14 @@ jest.mock("../api", () => ({
 
 jest.mock("../acceptApi", () => ({
   acceptInvite: (...args: unknown[]) => mockAccept(...args),
+}));
+
+jest.mock("../activateJoinedClub", () => ({
+  activateJoinedClub: (...args: unknown[]) => mockActivate(...args),
+}));
+
+jest.mock("../../../lib/auth/AuthContext", () => ({
+  useAuth: () => ({ user: { id: "u1111111-1111-4111-8111-111111111111" } }),
 }));
 
 jest.mock("expo-router", () => ({
@@ -63,7 +72,11 @@ describe("InviteJoinScreen (T-065, FR-F06)", () => {
     await waitFor(() =>
       expect(mockAccept).toHaveBeenCalledWith({ code: "AB2CD3", displayName: null }),
     );
-    expect(mockReplace).toHaveBeenCalledWith("/home");
+    expect(mockActivate).toHaveBeenCalledWith(
+      "u1111111-1111-4111-8111-111111111111",
+      preview.club.id,
+    );
+    expect(mockReplace).toHaveBeenCalledWith(`/home?clubId=${preview.club.id}`);
   });
 
   it("회칙 동의가 켜져 있으면 회칙 화면으로 간다", async () => {
