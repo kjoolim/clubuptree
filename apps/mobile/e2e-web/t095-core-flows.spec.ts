@@ -379,27 +379,32 @@ test.describe("T-095 E2E 핵심 흐름", () => {
     await expect(companionPage.getByRole("heading", { name: /^확인 요청/ })).toBeVisible({
       timeout: 15_000,
     });
-    const confirmRpc = companionPage.waitForResponse(
-      (res) => res.url().includes("/rest/v1/rpc/confirm_match") && res.ok(),
-      { timeout: 20_000 },
-    );
-    await companionPage.getByRole("button", { name: "결과 맞아요" }).first().click();
-    await confirmRpc;
-    // 이전 E2E(golf-input) 잔여 확인 요청이 있으면 이어서 비운다
-    while (
-      await companionPage
-        .getByRole("button", { name: "결과 맞아요" })
-        .first()
-        .isVisible()
-        .catch(() => false)
-    ) {
-      const more = companionPage.waitForResponse(
+    // busy 중 isVisible이면 재클릭이 막히므로, 활성화된 버튼만 확인하고 UI가 비울 때까지 반복
+    for (;;) {
+      const pendingHeading = companionPage.getByRole("heading", { name: /^확인 요청/ });
+      if ((await pendingHeading.count()) === 0) break;
+      const confirmBtn = companionPage.getByRole("button", { name: "결과 맞아요" }).first();
+      await expect(confirmBtn).toBeEnabled({ timeout: 15_000 });
+      const confirmRpc = companionPage.waitForResponse(
         (res) => res.url().includes("/rest/v1/rpc/confirm_match") && res.ok(),
         { timeout: 20_000 },
       );
-      await companionPage.getByRole("button", { name: "결과 맞아요" }).first().click();
-      await more;
+      await confirmBtn.click();
+      await confirmRpc;
+      // 이 카드가 사라지거나(다음 카드가 있으면) 다음 버튼이 다시 활성화될 때까지
+      await expect
+        .poll(
+          async () => {
+            if ((await pendingHeading.count()) === 0) return "cleared";
+            const next = companionPage.getByRole("button", { name: "결과 맞아요" }).first();
+            if (!(await next.isVisible().catch(() => false))) return "cleared";
+            return (await next.isEnabled().catch(() => false)) ? "ready" : "busy";
+          },
+          { timeout: 15_000 },
+        )
+        .not.toBe("busy");
     }
+    await expect(companionPage.getByRole("heading", { name: /^확인 요청/ })).toHaveCount(0);
     await companion.close();
 
     // 시드에 이미 3라운드 이상 → 핸디 숫자 표시. 새 확정 라운드 반영 후 랭킹
