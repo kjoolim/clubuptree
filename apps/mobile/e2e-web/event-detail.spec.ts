@@ -70,7 +70,7 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByRole("tablist").first()).toBeVisible();
 
     // 참석 여부 카드 → 참석 현황 → 하단 응답 → 탭 바 (CLU-163)
-    await expect(page.getByLabel("참석 여부")).toBeVisible();
+    await expect(page.getByLabel("참석 여부", { exact: true })).toBeVisible();
     await expect(page.getByRole("tablist", { name: "하단 탭" })).toBeVisible();
     for (const name of ["홈", "기록", "랭킹", "클럽"]) {
       await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
@@ -93,7 +93,7 @@ test.describe("일정 상세 (T-021a)", () => {
     expect(answer).toBeLessThan(tabs);
     // #181 EventRsvpRoster와 본문 참석 여부 카드가 390px에서 겹치지 않는지
     await page.setViewportSize({ width: 390, height: 844 });
-    const rsvpCard = page.getByLabel("참석 여부");
+    const rsvpCard = page.getByLabel("참석 여부", { exact: true });
     const rosterRegion = page.getByLabel("참석자");
     await rsvpCard.scrollIntoViewIfNeeded();
     const rsvpBox = (await rsvpCard.boundingBox())!;
@@ -104,7 +104,7 @@ test.describe("일정 상세 (T-021a)", () => {
 
     await page.getByRole("button", { name: "참석", exact: true }).click();
     // 본문 카드·하단 바를 각각 검증 (문장 중복으로 getByText strict 불가 → 의미 동등 label)
-    await expect(page.getByLabel("참석 여부")).toContainText("참석으로 응답했어요");
+    await expect(page.getByLabel("참석 여부", { exact: true })).toContainText("참석으로 응답했어요");
     await expect(page.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
     // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed)
@@ -157,7 +157,7 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByRole("heading", { name: /^\d+월 월례회$/ })).toBeVisible();
     await expect(page.getByText("응답 마감됨", { exact: false })).toBeVisible();
     // 지난 월례회: 이미 참석·마감 — 본문 카드와 하단 바(펼침 유지)를 각각 확인
-    await expect(page.getByLabel("참석 여부")).toContainText("참석으로 응답했어요");
+    await expect(page.getByLabel("참석 여부", { exact: true })).toContainText("참석으로 응답했어요");
     await expect(page.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
     await expect(page.getByRole("button", { name: "참석", exact: true })).toBeDisabled();
     for (const entry of ["월례회 순위", "대회 핸디", "성적 일괄 입력", "시상 미리보기·확정"]) {

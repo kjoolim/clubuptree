@@ -157,7 +157,8 @@ async function renderScreen() {
   );
   await screen.findByText('토요일 정기 모임');
   // 응답 바 prefs 로드 후 버튼·칩이 뜬다 (이벤트 기반 대기)
-  await screen.findByLabelText('참석 여부');
+  // #181 명부 행 a11y({{name}} 참석 여부)와 구분 — exact
+  await screen.findByLabelText('참석 여부', { exact: true });
 }
 
 describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
