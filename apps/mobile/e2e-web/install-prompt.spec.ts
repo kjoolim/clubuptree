@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 import { navigateInApp, pickClub, signIn } from './demo';
+import { clickRsvpAnswer, expectRsvpCardAndBarXp } from './rsvpDetail';
 
 const EVENT = 'e0000000-0000-4000-8000-000000000011';
+const JOKGU_CLUB = '위시티 족구';
+/** 김운영(데모1): 족구 목요 정기전 시드 미응답 → 바 펼침 */}
 
 const KAKAO_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 25.6.0';
@@ -16,8 +19,8 @@ test.describe('FLOW-16 홈 화면 추가·인앱 안내 (T-097, SCR-508·509)', 
       isMobile: true,
     });
     const page = await context.newPage();
-    await signIn(page, 'minsu');
-    await pickClub(page, 'jokgu');
+    await signIn(page);
+    await pickClub(page, JOKGU_CLUB);
     await navigateInApp(page, '/home');
 
     await expect(page.getByRole('button', { name: '외부 브라우저로 열기' })).toBeVisible();
@@ -29,8 +32,8 @@ test.describe('FLOW-16 홈 화면 추가·인앱 안내 (T-097, SCR-508·509)', 
 
   test('일반 브라우저에서 참석 응답 후 홈 화면 안내 시트가 뜬다', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await signIn(page, 'minsu');
-    await pickClub(page, 'jokgu');
+    await signIn(page);
+    await pickClub(page, JOKGU_CLUB);
 
     // 이전 안내 상태 초기화 — 첫 참석 응답으로 다시 띄운다
     await page.evaluate(async () => {
@@ -63,9 +66,9 @@ test.describe('FLOW-16 홈 화면 추가·인앱 안내 (T-097, SCR-508·509)', 
       timeout: 30_000,
     });
 
-    const going = page.getByRole('button', { name: '참석' });
-    await expect(going).toBeVisible();
-    await going.click();
+    // 미응답 → 바 펼침. 카드·바 각각 검증 후 안내 시트
+    await clickRsvpAnswer(page, '참석');
+    await expectRsvpCardAndBarXp(page, '참석');
 
     // SCR-508: iOS 에뮬이 아니면 notify/android, 에뮬 환경에 따라 제목·다음에
     const later = page.getByRole('button', { name: '다음에' });

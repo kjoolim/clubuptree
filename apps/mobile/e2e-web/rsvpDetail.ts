@@ -1,0 +1,72 @@
+import { expect, type Page } from "@playwright/test";
+
+/**
+ * CLU-163 SCR-102: 일정 상세는 본문 「참석 여부」카드와 하단 응답 바(또는 칩)가 같이 있다.
+ * getByText('…응답했어요') / getByLabel('참석 여부') 부분일치는 strict 충돌 → 표면별 헬퍼.
+ * #181 명부 행 a11y는「{{name}} 참석 여부」이므로 카드는 exact.
+ */
+
+export type RsvpAnswerLabel = "참석" | "불참" | "미정";
+
+const cardPhrase: Record<RsvpAnswerLabel, string> = {
+  참석: "참석으로 응답했어요",
+  불참: "불참으로 응답했어요",
+  미정: "미정으로 응답했어요",
+};
+
+export function rsvpCard(page: Page) {
+  return page.getByLabel("참석 여부", { exact: true });
+}
+
+export function rsvpBarRegion(page: Page) {
+  return page.getByRole("region", { name: "참석 응답" });
+}
+
+export function rsvpChip(page: Page, answer: RsvpAnswerLabel) {
+  return page.getByRole("button", { name: new RegExp(`내 응답 ${answer}`) });
+}
+
+export function rsvpAnswerButton(page: Page, answer: RsvpAnswerLabel) {
+  return page.getByRole("button", { name: answer, exact: true });
+}
+
+/** 접힌 칩을 getByRole로 펼친 뒤 응답 영역이 보이게 한다 */
+export async function expandRsvpChip(page: Page, answer: RsvpAnswerLabel) {
+  await expect(rsvpChip(page, answer)).toBeVisible();
+  await rsvpChip(page, answer).click();
+  await expect(rsvpBarRegion(page)).toBeVisible();
+}
+
+/**
+ * 방금 상세에서 응답한 직후(바 펼침 유지): 본문 카드 + 바 XP를 각각 검증.
+ */
+export async function expectRsvpCardAndBarXp(page: Page, answer: RsvpAnswerLabel) {
+  const phrase = cardPhrase[answer];
+  await expect(rsvpCard(page)).toContainText(phrase);
+  await expect(rsvpBarRegion(page).getByLabel(`${phrase} · +5 XP`)).toBeVisible();
+}
+
+/**
+ * 이미 응답한 채 상세 진입(칩 기본): 카드·칩 확인 → 펼친 뒤 region XP.
+ */
+export async function expectRsvpCardChipThenXp(page: Page, answer: RsvpAnswerLabel) {
+  const phrase = cardPhrase[answer];
+  await expect(rsvpCard(page)).toContainText(phrase);
+  await expandRsvpChip(page, answer);
+  await expect(rsvpBarRegion(page).getByLabel(`${phrase} · +5 XP`)).toBeVisible();
+}
+
+/**
+ * 칩이면 펼친 뒤 참석/불참/미정 버튼을 누른다.
+ * @param expandFrom 시드가 이미 응답한 값(미정이면 '미정'). 미응답이면 생략.
+ */
+export async function clickRsvpAnswer(
+  page: Page,
+  answer: RsvpAnswerLabel,
+  expandFrom?: RsvpAnswerLabel,
+) {
+  if (expandFrom) await expandRsvpChip(page, expandFrom);
+  const btn = rsvpAnswerButton(page, answer);
+  await expect(btn).toBeVisible();
+  await btn.click();
+}

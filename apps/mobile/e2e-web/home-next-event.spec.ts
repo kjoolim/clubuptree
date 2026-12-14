@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { anonKey, pickClub, signIn } from "./demo";
+import { expectRsvpCardChipThenXp, rsvpAnswerButton } from "./rsvpDetail";
 
 // T-021b 완료 기준 (docs/audits/2026-12-10-conformance-audit.md 3.3-5, SCR-101 next_event, FR-A05)
 // 홈에서 바로 참석 응답. 데모 사용자(김운영)는 골프 정기 스크린(e…01)에 아직 응답하지 않았다.
@@ -29,8 +30,8 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
   ).toBeVisible();
   await expect(page.getByText(/\/ 12명 참석/)).toBeVisible();
 
-  // 목업 Main 블록 순서: next_event → pinned_notice → ranking_top3
-  const going = page.getByRole("button", { name: "참석", exact: true });
+  // 목업 Main 블록 순서: next_event → pinned_notice → ranking_top3 (홈 카드만 — 상세 바와 무관)
+  const going = rsvpAnswerButton(page, "참석");
   const pinned = page.getByRole("heading", { name: "고정 공지" });
   expect((await title.boundingBox())!.y).toBeLessThan((await going.boundingBox())!.y);
   expect((await going.boundingBox())!.y).toBeLessThan((await pinned.boundingBox())!.y);
@@ -48,12 +49,7 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
 
   await page.getByRole("link", { name: "화요 스크린 라운드 일정 보기" }).click();
   await page.waitForURL(`**/event/${GOLF_REGULAR}`);
-  // 이미 응답한 채 들어오면 바는 칩으로 접힘 → 카드·칩 확인 후 펼쳐 XP까지 (약화 없음)
-  await expect(page.getByLabel("참석 여부", { exact: true })).toContainText("참석으로 응답했어요");
-  await expect(page.getByRole("button", { name: /내 응답 참석/ })).toBeVisible();
-  await page.getByRole("button", { name: /내 응답 참석/ }).click();
-  // 홈 NextEventCard도 같은 XP label을 남겨 두므로 상세 응답 바로 한정
-  const detailRsvp = page.getByRole("region", { name: "참석 응답" });
-  await expect(detailRsvp.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
+  // 이미 응답한 채 들어오면 바는 칩 → 카드·칩·XP (홈 NextEventCard XP와 분리)
+  await expectRsvpCardChipThenXp(page, "참석");
   await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
 });

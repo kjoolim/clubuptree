@@ -10,6 +10,7 @@ import {
   signIn,
   supabaseUrl,
 } from "./demo";
+import { clickRsvpAnswer, expectRsvpCardAndBarXp } from "./rsvpDetail";
 
 /**
  * T-095 · 08_TEST_PLAN §7 TC-E2E-01~05·09
@@ -260,11 +261,10 @@ test.describe("T-095 E2E 핵심 흐름", () => {
       (res) => res.url().includes("/rest/v1/rpc/rsvp") && res.ok(),
       { timeout: 15_000 },
     );
-    await otherPage.getByRole("button", { name: "참석", exact: true }).click();
+    await clickRsvpAnswer(otherPage, "참석");
     await rsvpRpc;
-    // 본문 카드·하단 바 각각 (문구 중복으로 getByText 대신 label, 의미 동일)
-    await expect(otherPage.getByLabel("참석 여부", { exact: true })).toContainText("참석으로 응답했어요");
-    await expect(otherPage.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
+    // 본문 카드·하단 바 각각 (방금 응답 → 바 펼침 유지)
+    await expectRsvpCardAndBarXp(otherPage, "참석");
     await other.close();
 
     await expect(

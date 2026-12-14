@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { captureWithMockup } from "./compose";
 import { anonKey, demoRest, navigateInApp, pickClub, signIn } from "./demo";
+import { rsvpAnswerButton } from "./rsvpDetail";
 
 // T-020d 완료 기준 (FR-A32, SCR-403a·439, 목업 EventScope, TC-DB-SER-05·08):
 // 굿샷 월례회 매월 셋째 일요일 → 2월만 장소 변경 → 1월부터 이후 시간 변경 시 2월은 그대로 → 8월 취소.
@@ -124,7 +125,8 @@ test.describe("반복 일정 수정·취소 범위 (T-020d)", () => {
     await page.getByRole("button", { name: "일정 취소" }).last().click();
     await expect(page.getByText("일정을 취소했어요")).toBeVisible();
     await expect(page.getByText("취소된 일정이에요 · 여름 휴가")).toBeVisible();
-    await expect(page.getByRole("button", { name: "참석", exact: true })).toBeDisabled();
+    // 취소된 일정: 응답 바는 펼침 유지·버튼 비활성 (칩 아님)
+    await expect(rsvpAnswerButton(page, "참석")).toBeDisabled();
 
     // 반복 일정 목록: 취소한 8월은 남은 횟수에서 빠진다
     await navigateInApp(page, "/club/series");
