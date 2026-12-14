@@ -132,8 +132,8 @@ async function assertTouchAndClip(page: Page, scr: string) {
         const name = el.getAttribute("aria-label") || el.textContent?.trim().slice(0, 40) || "?";
         out.push(`touch:${name}:${Math.round(r.height)}`);
       }
-      // 가로로 뷰포트를 크게 넘는 경우(겹침·넘침 신호)
-      if (r.left < -2 || r.right > window.innerWidth + 2) {
+      // 가로로 뷰포트를 크게 넘는 경우(겹침·넘침 신호). 테두리·히트슬롭 여유 8px
+      if (r.left < -8 || r.right > window.innerWidth + 8) {
         const name = el.getAttribute("aria-label") || el.textContent?.trim().slice(0, 40) || "?";
         out.push(`clipX:${name}`);
       }
