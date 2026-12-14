@@ -11,6 +11,7 @@ import { SectionLabel } from "../../../ui/SectionLabel";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
 import { fontFamily, tabularNums } from "../../../ui/tokens";
+import { hasRsvpAnswer, RsvpAnswerChip } from "../../events/components/RsvpAnswerChip";
 import { initialOf, optimisticRsvp, responseStatus } from "../../events/eventDetailView";
 import type { RsvpStatus } from "../../events/rsvpApi";
 import { submitRsvpViaOutbox } from "../../events/submitRsvp";
@@ -23,7 +24,8 @@ const ANSWERS = ["going", "not_going", "maybe"] as const;
 
 /**
  * SCR-101 next_event 블록 — 리프레시 Main brand 면 카드 (T-211, FR-A05, FLOW-02)
- * 홈에서 바로 참석 응답. 일정이 없으면 운영진 [일정 만들기] / 회원 문장 (02 §5)
+ * 홈에서 바로 참석 응답. 이미 응답이면 #183과 같은 「내 응답 · 수정」칩 (CLU-172).
+ * 일정이 없으면 운영진 [일정 만들기] / 회원 문장 (02 §5)
  */
 export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: boolean }) {
   const { t, i18n } = useTranslation();
@@ -35,6 +37,8 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
   const [error, setError] = useState(false);
   const [queued, setQueued] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** 칩에서 [수정]·방금 응답 후 버튼 유지. 클럽/로드 바뀌면 리셋 → 이미 응답이면 다시 칩 */
+  const [editingRsvp, setEditingRsvp] = useState(false);
 
   const load = useCallback(async () => {
     setEvent(await getNextEvent(clubId, Date.now()));
@@ -44,6 +48,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
     setEvent(undefined);
     setError(false);
     setQueued(false);
+    setEditingRsvp(false);
     void load().catch(() => setEvent(null));
   }, [load]);
 
@@ -72,6 +77,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
     setBusy(true);
     setError(false);
     setQueued(false);
+    setEditingRsvp(true);
     setEvent(optimisticRsvp(event, status));
     // T-021c: 홈에서도 아웃박스를 거친다 (FR-A05, SCR-101)
     const sent = await submitRsvpViaOutbox({
@@ -151,6 +157,9 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
           : "home.nextEvent.deadlineHours";
   const a11yLabel = t(label.key, label.params ?? {});
   const faces = event.going.slice(0, 3);
+  // 이미 응답(대기·마감·취소 제외)이고 수정 중이 아니면 칩 (CLU-172)
+  const showRsvpChip =
+    hasRsvpAnswer(mine) && mine !== "waitlist" && !closed && !cancelled && !editingRsvp;
 
   return (
     <View
@@ -337,22 +346,34 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
           </Text>
         </View>
       ) : null}
-      <View style={{ flexDirection: "row", gap: theme.space[2], marginTop: theme.space[4] }}>
-        {ANSWERS.map((s) => {
-          const selected = mine === s || (s === "going" && mine === "waitlist");
-          return (
-            <View key={s} style={{ flex: 1 }}>
-              <Button
-                label={t(`events.detail.${s === "not_going" ? "notGoing" : s}`)}
-                variant={highlighted === s ? "inverse" : "onBrand"}
-                selected={selected}
-                disabled={busy || closed || cancelled}
-                onPress={() => void respond(s)}
-              />
-            </View>
-          );
-        })}
-      </View>
+      {/* 이미 응답: 칩 / 미응답·수정·대기·마감·취소: 버튼 (CLU-172, #183 칩 재사용) */}
+      {showRsvpChip ? (
+        <View style={{ marginTop: theme.space[4] }}>
+          <RsvpAnswerChip
+            status={mine}
+            tone="onBrand"
+            showCheck={status?.tone === "success"}
+            onPress={() => setEditingRsvp(true)}
+          />
+        </View>
+      ) : (
+        <View style={{ flexDirection: "row", gap: theme.space[2], marginTop: theme.space[4] }}>
+          {ANSWERS.map((s) => {
+            const selected = mine === s || (s === "going" && mine === "waitlist");
+            return (
+              <View key={s} style={{ flex: 1 }}>
+                <Button
+                  label={t(`events.detail.${s === "not_going" ? "notGoing" : s}`)}
+                  variant={highlighted === s ? "inverse" : "onBrand"}
+                  selected={selected}
+                  disabled={busy || closed || cancelled}
+                  onPress={() => void respond(s)}
+                />
+              </View>
+            );
+          })}
+        </View>
+      )}
       {/* FLOW-03 홈 [출석하기] → SCR-405 (T-022a) */}
       {!cancelled ? (
         <View style={{ marginTop: theme.space[2] }}>

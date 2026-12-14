@@ -130,11 +130,28 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
     expect(screen.getByLabelText("참석으로 응답했어요 · +5 XP")).toBeTruthy();
   });
 
-  it("불참으로 응답한 상태면 불참이 고른 버튼", async () => {
+  it("이미 응답한 채 들어오면 칩만 보이고, 수정하면 버튼이 펼쳐진다 (CLU-172)", async () => {
+    mockNext.mockResolvedValue(next({ my_rsvp: { status: "going", waitlist_pos: null } }));
+    await renderCard();
+    const chip = await screen.findByRole("button", { name: /내 응답 참석/ });
+    expect(chip).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "미정" })).toBeNull();
+    expect(screen.getByLabelText("참석으로 응답했어요 · +5 XP")).toBeTruthy();
+
+    await fireEvent.press(chip);
+    expect(await screen.findByRole("button", { name: "참석", selected: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "불참", selected: false })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "미정", selected: false })).toBeTruthy();
+  });
+
+  it("불참으로 응답한 상태면 칩 → 수정 후 불참이 고른 버튼", async () => {
     mockNext.mockResolvedValue(next({ my_rsvp: { status: "not_going", waitlist_pos: null } }));
     await renderCard();
-    expect(await screen.findByRole("button", { name: "불참", selected: true })).toBeTruthy();
+    const chip = await screen.findByRole("button", { name: /내 응답 불참/ });
+    expect(chip).toBeTruthy();
     expect(screen.getByLabelText("불참으로 응답했어요 · +5 XP")).toBeTruthy();
+    await fireEvent.press(chip);
+    expect(await screen.findByRole("button", { name: "불참", selected: true })).toBeTruthy();
     expect(screen.getByRole("button", { name: "참석", selected: false })).toBeTruthy();
   });
 
