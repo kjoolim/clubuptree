@@ -1158,6 +1158,19 @@
       "error": "Could not load events",
       "going": "{{count}} going"
     },
+    "facilitators": {
+      "title": "Assign host",
+      "back": "Back",
+      "hint": "Pick members who can make teams for this event",
+      "search": "Search members",
+      "searchClear": "Clear search",
+      "searchPlaceholder": "Search by name",
+      "empty": "No members match",
+      "save": "Save",
+      "saving": "Saving…",
+      "error": "Could not save hosts",
+      "loadError": "Could not load the event"
+    },
     "detail": {
       "error": "Could not save your RSVP",
       "queued": "We'll send your reply when you're back online",

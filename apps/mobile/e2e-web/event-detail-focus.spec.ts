@@ -50,7 +50,7 @@ test.describe("일정 상세 포커스 복귀 갱신 (SCR-102)", () => {
     await expect(page.getByText("진행자 박총무", { exact: true })).toBeVisible();
   });
 
-  // CLU-170 A1: 상세 [진행자 지정] → 저장 → 상세에 이름 (012는 시드에 진행자 없음, 재실행 대비 수정 경로도 허용)
+  // CLU-170 A2: 상세 [진행자 지정] → /facilitators → 저장 → 상세에 이름
   test("진행자 지정 버튼으로 저장하면 뒤로 온 상세에 이름이 보인다", async ({ page }) => {
     const JOKGU_EVENT = "e0000000-0000-4000-8000-000000000012";
     await signIn(page);
@@ -61,10 +61,13 @@ test.describe("일정 상세 포커스 복귀 갱신 (SCR-102)", () => {
     const assign = page.getByRole("button", { name: "진행자 지정" });
     if (await assign.isVisible()) {
       await assign.click();
+      await page.waitForURL(`**/event/${JOKGU_EVENT}/facilitators`);
+      await expect(page.getByRole("heading", { name: "진행자 지정" })).toBeVisible();
     } else {
-      await page.getByRole("button", { name: "일정 수정" }).click();
+      // 재실행으로 이미 진행자가 있으면 전용 화면으로 직접 연다
+      await navigateInApp(page, `/event/${JOKGU_EVENT}/facilitators`);
+      await expect(page.getByRole("heading", { name: "진행자 지정" })).toBeVisible();
     }
-    await expect(page.getByRole("heading", { name: "일정 수정" })).toBeVisible();
 
     const host = page.getByRole("button", { name: "정현우", exact: true });
     if ((await host.getAttribute("aria-pressed")) !== "true") await host.click();

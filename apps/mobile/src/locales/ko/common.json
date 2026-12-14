@@ -1158,6 +1158,19 @@
       "error": "일정을 불러오지 못했어요",
       "going": "참석 {{count}}"
     },
+    "facilitators": {
+      "title": "진행자 지정",
+      "back": "뒤로",
+      "hint": "이 일정의 편짜기·조편성을 맡길 회원을 골라요",
+      "search": "회원 검색",
+      "searchClear": "검색어 지우기",
+      "searchPlaceholder": "이름으로 찾기",
+      "empty": "찾는 회원이 없어요",
+      "save": "저장",
+      "saving": "저장 중…",
+      "error": "진행자를 저장하지 못했어요",
+      "loadError": "일정을 불러오지 못했어요"
+    },
     "detail": {
       "error": "참석 응답을 저장하지 못했어요",
       "queued": "연결되면 응답을 보낼게요",
