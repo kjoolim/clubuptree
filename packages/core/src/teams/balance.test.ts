@@ -410,8 +410,8 @@ describe('TC-CORE-GMX 골프 성별 구성 (T-055y)', () => {
       maxTeamSize: 4,
       constraints: [
         { type: 'gender_mix', mode: 'same' },
-        { type: 'form_team', playerId: 'A', teamIndex: 0 }, // 여
-        { type: 'form_team', playerId: 'E', teamIndex: 0 }, // 남 → 혼성 강제
+        { type: 'fix_team', playerId: 'A', teamIndex: 0 }, // 여
+        { type: 'fix_team', playerId: 'E', teamIndex: 0 }, // 남 → 혼성 강제
         { type: 'same', players: ['A', 'E'] },
       ],
     });

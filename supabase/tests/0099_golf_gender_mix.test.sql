@@ -1,7 +1,7 @@
 -- T-055y: 조편성 성별(gender)은 can_make_teams만, 일반 회원 FORBIDDEN
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values

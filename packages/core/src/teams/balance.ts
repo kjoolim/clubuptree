@@ -394,7 +394,7 @@ function snakeSeed(
     }
   }
 
-  // form_team 먼저
+  // fix_team 먼저
   for (const c of constraints) {
     if (c.type === 'fix_team') {
       const g = [...findGroup(c.playerId)];
@@ -478,7 +478,7 @@ function snakeSeed(
 }
 
 /**
- * 성별 구성 시드: 하드 고정(form_team·same 묶음)을 먼저 두고
+ * 성별 구성 시드: 하드 고정(fix_team·same 묶음)을 먼저 두고
  * 동성 우선은 남·여를 조 단위로 채운 뒤 나머지만 섞고,
  * 혼성 우선은 여성을 조마다 돌려 담는다.
  */
@@ -525,7 +525,7 @@ function genderAwareSeed(
   };
 
   for (const c of constraints) {
-    if (c.type === 'form_team') {
+    if (c.type === 'fix_team') {
       const g = [...findGroup(c.playerId)].filter((id) => !teamOf.has(id));
       placeGroup(g, c.teamIndex);
     }

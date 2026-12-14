@@ -20,7 +20,7 @@ const constraintSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('diff'), a: z.string().uuid(), b: z.string().uuid() }),
   z.object({ type: z.literal('together'), members: z.array(z.string().uuid()).min(2) }),
   z.object({
-    type: z.literal('form_team'),
+    type: z.literal('fix_team'),
     player_id: z.string().uuid(),
     team_index: z.number().int().min(0).max(MAX_GROUPS - 1),
   }),
@@ -43,8 +43,8 @@ function mapConstraints(raw: z.infer<typeof constraintSchema>[]): TeamConstraint
     if (c.type === 'same') return { type: 'same', players: [c.a, c.b] };
     if (c.type === 'diff') return { type: 'diff', players: [c.a, c.b] };
     if (c.type === 'together') return { type: 'together', members: c.members };
-    if (c.type === 'form_team') {
-      return { type: 'form_team', playerId: c.player_id, teamIndex: c.team_index };
+    if (c.type === 'fix_team') {
+      return { type: 'fix_team', playerId: c.player_id, teamIndex: c.team_index };
     }
     if (c.type === 'gender_mix') return { type: 'gender_mix', mode: c.mode };
     return { type: 'captain', playerId: c.player_id };
