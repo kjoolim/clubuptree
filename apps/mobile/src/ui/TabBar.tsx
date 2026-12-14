@@ -26,7 +26,8 @@ export function TabBar({ items, activeKey, onChange }: Props) {
       accessibilityLabel="하단 탭"
       style={{
         flexDirection: "row",
-        height: theme.size.tabBar + insets.bottom,
+        // 큰 글자(T-092)에서 라벨이 잘리지 않도록 고정 height 대신 minHeight
+        minHeight: theme.size.tabBar + insets.bottom,
         paddingBottom: insets.bottom,
         borderTopWidth: 1,
         borderTopColor: theme.colors.line,

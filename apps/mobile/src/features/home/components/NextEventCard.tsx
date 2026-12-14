@@ -193,10 +193,11 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
       >
         <Text
           accessibilityRole="header"
+          numberOfLines={theme.textScale > 1 ? 3 : 2}
           style={{
             ...theme.text.title,
-            fontSize: 24,
-            lineHeight: 32,
+            fontSize: Math.round(24 * theme.textScale),
+            lineHeight: Math.round(32 * theme.textScale),
             color: cancelled ? theme.colors.brandSoft : theme.colors.bg,
             textDecorationLine: cancelled ? "line-through" : "none",
           }}
@@ -239,7 +240,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
                 <Text
                   style={{
                     fontFamily: fontFamily.bold,
-                    fontSize: 11,
+                    fontSize: Math.round(11 * theme.textScale),
                     color: theme.colors.ink,
                   }}
                 >

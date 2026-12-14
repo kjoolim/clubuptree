@@ -81,4 +81,23 @@ describe("useTheme", () => {
     });
     expect(result.current.colors.bg).toBe("#f7f5f0");
   });
+
+  it("큰 글자(textSize=large)면 textScale 1.3이고 body가 커진다 (T-092)", async () => {
+    const { result } = await renderHook(() => useTheme(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ThemeProvider initialTextSize="large">{children}</ThemeProvider>
+      ),
+    });
+    await waitFor(() => {
+      expect(result.current.textScale).toBe(1.3);
+    });
+    expect(result.current.text.body.fontSize).toBe(Math.round(17 * 1.3));
+    await act(async () => {
+      result.current.setTextSize("normal");
+    });
+    await waitFor(() => {
+      expect(result.current.textScale).toBe(1);
+      expect(result.current.text.body.fontSize).toBe(17);
+    });
+  });
 });

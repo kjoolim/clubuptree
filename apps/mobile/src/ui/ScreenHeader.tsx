@@ -56,13 +56,16 @@ export function ScreenHeader({ title, leading, trailing, subtitle, aside }: Prop
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           accessibilityRole="header"
-          numberOfLines={1}
+          numberOfLines={theme.textScale > 1 ? 2 : 1}
           style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}
         >
           {title}
         </Text>
         {subtitle ? (
-          <Text numberOfLines={1} style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+          <Text
+            numberOfLines={theme.textScale > 1 ? 2 : 1}
+            style={{ ...theme.text.caption, color: theme.colors.inkMuted }}
+          >
             {subtitle}
           </Text>
         ) : null}

@@ -97,7 +97,12 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={color} />
       ) : (
-        <Text style={{ ...theme.text.label, color }}>{label}</Text>
+        <Text
+          numberOfLines={theme.textScale > 1 ? 2 : 1}
+          style={{ ...theme.text.label, color, textAlign: 'center' }}
+        >
+          {label}
+        </Text>
       )}
     </Pressable>
   );

@@ -223,6 +223,9 @@ export function MeScreen() {
     setPrefsError(false);
     try {
       await saveDisplayPrefs(next);
+      // T-092: 저장과 동시에 테마에 적용 (파일럿은 scheme light 고정)
+      if (patch.themeMode) theme.setMode(patch.themeMode);
+      if (patch.textSize) theme.setTextSize(patch.textSize);
       setNotice(t('me.settings.savedNote'));
     } catch {
       setPrefsError(true);

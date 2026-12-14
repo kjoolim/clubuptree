@@ -323,8 +323,8 @@ export function EventDetailScreen() {
         <Text
           style={{
             ...theme.text.label,
-            fontSize: 15,
-            lineHeight: 22,
+            fontSize: Math.round(15 * theme.textScale),
+            lineHeight: Math.round(22 * theme.textScale),
             color: opts.tone === 'warning' ? theme.colors.warning : theme.colors.ink,
           }}
         >
@@ -445,8 +445,8 @@ export function EventDetailScreen() {
             accessibilityRole="header"
             style={{
               fontFamily: fontFamily.bold,
-              fontSize: 28,
-              lineHeight: 34,
+              fontSize: Math.round(28 * theme.textScale),
+              lineHeight: Math.round(34 * theme.textScale),
               letterSpacing: -0.3,
               color: cancelled ? theme.colors.inkMuted : theme.colors.ink,
               textDecorationLine: cancelled ? 'line-through' : 'none',
@@ -529,7 +529,13 @@ export function EventDetailScreen() {
           >
             <Text style={{ ...theme.text.label, color: theme.colors.ink, flexShrink: 1 }}>
               {t('events.detail.goingLabel')}
-              <Text style={{ fontFamily: fontFamily.bold, fontSize: 22, ...tabularNums }}>
+              <Text
+                style={{
+                  fontFamily: fontFamily.bold,
+                  fontSize: Math.round(22 * theme.textScale),
+                  ...tabularNums,
+                }}
+              >
                 {` ${detail.going_count}`}
               </Text>
               <Text style={{ ...theme.text.body, color: theme.colors.lineStrong, fontWeight: '500' }}>

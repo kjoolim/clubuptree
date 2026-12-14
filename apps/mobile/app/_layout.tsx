@@ -11,6 +11,7 @@ import { AccountLinkGate } from '../src/features/account/AccountLinkGate';
 import { ActiveClubBootstrap } from '../src/features/club/ActiveClubBootstrap';
 import { ClubEntryGate } from '../src/features/club/ClubEntryGate';
 import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
+import { DisplayPrefsSync } from '../src/features/me/DisplayPrefsSync';
 import { LevelUpGate } from '../src/features/me/LevelUpGate';
 import { AuthProvider } from '../src/lib/auth/AuthContext';
 import '../src/lib/i18n';
@@ -53,6 +54,7 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
+        <DisplayPrefsSync />
         <AuthProvider>
           <ActiveClubBootstrap>
             <LevelUpGate />
