@@ -209,9 +209,9 @@ select ok(
 );
 
 -- 원가 집계
-select is(
+select ok(
   (public.aggregate_admin_cost_daily('2026-12-14'::date, now())->>'clubs')::int >= 1,
-  '원가 집계 clubs ≥ 1'
+  '원가 집계 clubs >= 1'
 );
 select ok(
   exists (
