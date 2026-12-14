@@ -67,4 +67,35 @@ describe("loginIntent (T-080a)", () => {
       }),
     ).toEqual({ kind: "redirect", href: "/" });
   });
+
+  it("안전한 returnTo는 그대로 리다이렉트한다", () => {
+    expect(
+      resolveSignedInLoginDestination({
+        intent: null,
+        needsProfileSetup: false,
+        storedReturnTo: "/events/1?x=1",
+      }),
+    ).toEqual({ kind: "redirect", href: "/events/1?x=1" });
+  });
+
+  it("위험한 returnTo는 홈으로 보낸다", () => {
+    for (const storedReturnTo of [
+      "//evil.example",
+      "/\\evil",
+      "https://evil",
+      "javascript:alert(1)",
+      "/%2Fevil",
+      "/%5Cevil",
+      "",
+      null,
+    ]) {
+      expect(
+        resolveSignedInLoginDestination({
+          intent: null,
+          needsProfileSetup: false,
+          storedReturnTo,
+        }),
+      ).toEqual({ kind: "redirect", href: "/" });
+    }
+  });
 });

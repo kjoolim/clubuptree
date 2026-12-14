@@ -43,4 +43,20 @@ describe('TC-APP-AUTH-03 returnTo', () => {
     clearReturnTo();
     expect(peekReturnTo()).toBeNull();
   });
+
+  it('위험한 returnTo는 저장하지 않고 peek도 무시한다', () => {
+    rememberReturnTo('//evil.example');
+    expect(peekReturnTo()).toBeNull();
+    expect(consumeReturnTo('/home')).toBe('/home');
+
+    rememberReturnTo('/\\evil');
+    expect(peekReturnTo()).toBeNull();
+
+    rememberReturnTo('/%2Fevil');
+    expect(peekReturnTo()).toBeNull();
+
+    rememberReturnTo('/club/new');
+    store.set('clubuptree:auth:returnTo', '//evil.example');
+    expect(peekReturnTo()).toBeNull();
+  });
 });

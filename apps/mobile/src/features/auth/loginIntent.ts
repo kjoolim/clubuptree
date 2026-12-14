@@ -3,6 +3,8 @@
  * `app…/login?intent=create-club|join`
  */
 
+import { isSafeAppPath } from "../../lib/auth/isSafeAppPath";
+
 export type LoginIntent = "create-club" | "join";
 
 export function parseLoginIntent(raw: string | string[] | undefined): LoginIntent | null {
@@ -47,7 +49,7 @@ export function resolveSignedInLoginDestination(input: {
     return { kind: "invite" };
   }
 
-  const dest = storedReturnTo && storedReturnTo.startsWith("/") ? storedReturnTo : "/";
+  const dest = isSafeAppPath(storedReturnTo) ? storedReturnTo : "/";
   if (dest.startsWith("/login?") && dest.includes("intent=join")) {
     return { kind: "invite" };
   }

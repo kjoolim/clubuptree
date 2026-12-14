@@ -60,4 +60,10 @@ describe('resolveSignedInEntryHref (SCR-005a)', () => {
     expect(isClubSwitchBypassPath('/home')).toBe(false);
     expect(isClubSwitchBypassPath('/club/switch')).toBe(false);
   });
+
+  it('위험한 경로는 클럽 선택 우회로 쓰지 않는다', () => {
+    expect(isClubSwitchBypassPath('//evil.example')).toBe(false);
+    expect(isClubSwitchBypassPath('/\\evil')).toBe(false);
+    expect(isClubSwitchBypassPath('/%2Finvite/AB12')).toBe(false);
+  });
 });
