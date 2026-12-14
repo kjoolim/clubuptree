@@ -122,7 +122,8 @@ select is(
   'set_by에 운영자 기록'
 );
 
--- 4) 가입 회원에게 알림
+-- 4) 가입 회원에게 알림 (notifications RLS는 본인만 → reset role)
+reset role;
 select isnt(
   (
     select id from notifications
@@ -133,6 +134,7 @@ select isnt(
   null,
   '가입 회원에게 운영자 변경 알림'
 );
+select test_as_user('a1111111-1111-4111-8111-111111111111');
 
 -- 5) 정원 초과 → 대기
 select is(
@@ -157,6 +159,7 @@ select is(
   '진행자가 명부 회원 미정으로 설정'
 );
 
+reset role;
 select is(
   (
     select count(*)::int from notifications
@@ -193,6 +196,7 @@ select public.set_member_rsvp(
   'b2222222-2222-4222-8222-222222222222',
   'not_going'
 );
+reset role;
 select is(
   (
     select count(*)::int from notifications
