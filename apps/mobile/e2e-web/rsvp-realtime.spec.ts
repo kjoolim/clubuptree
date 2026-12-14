@@ -32,12 +32,17 @@ test.describe("참석 인원 실시간 (private 채널)", () => {
     // 구독이 붙을 때까지 기다린다
     await page.waitForTimeout(2000);
 
-    // 서준호(13번)는 이 일정에 '미정'으로 응답해 두었다
+    // 서준호(13번)는 이 일정에 '미정'으로 응답해 두었다 → 접이식 바는 칩. 펼친 뒤 참석
     const other = await browser.newContext();
     const otherPage = await other.newPage();
     await signIn(otherPage, demoEmail(13));
     await pickClub(otherPage, JOKGU_CLUB);
     await navigateInApp(otherPage, `/event/${JOKGU_NEXT}`);
+    await expect(otherPage.getByRole("heading", { name: "목요 정기전" })).toBeVisible();
+    // CLU-163: 이미 응답이면 칩. getByRole로 펼친 뒤 참석 (대기 연장·단언 약화 금지)
+    await expect(otherPage.getByRole("button", { name: /내 응답 미정/ })).toBeVisible();
+    await otherPage.getByRole("button", { name: /내 응답 미정/ }).click();
+    await expect(otherPage.getByRole("button", { name: "참석", exact: true })).toBeVisible();
     // T-021c: 낙관 UI가 문장·진행 바를 먼저 올린다. RPC(rsvp)가 끝난 뒤에만 창을 닫는다.
     const rsvpRpc = otherPage.waitForResponse(
       (res) => res.url().includes("/rest/v1/rpc/rsvp") && res.ok(),

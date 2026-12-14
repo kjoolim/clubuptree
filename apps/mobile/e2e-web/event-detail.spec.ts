@@ -91,7 +91,15 @@ test.describe("일정 상세 (T-021a)", () => {
     const tabs = await top(tabsEl);
     expect(going).toBeLessThan(answer);
     expect(answer).toBeLessThan(tabs);
+    // #181 EventRsvpRoster와 본문 참석 여부 카드가 390px에서 겹치지 않는지
     await page.setViewportSize({ width: 390, height: 844 });
+    const rsvpCard = page.getByLabel("참석 여부");
+    const rosterRegion = page.getByLabel("참석자");
+    await rsvpCard.scrollIntoViewIfNeeded();
+    const rsvpBox = (await rsvpCard.boundingBox())!;
+    const rosterBox = (await rosterRegion.boundingBox())!;
+    expect(rsvpBox.y + rsvpBox.height).toBeLessThanOrEqual(rosterBox.y + 1);
+    await shot(page, "SCR-102-rsvp-roster-390.png");
     await captureFull(page, "SCR-102-full.png");
 
     await page.getByRole("button", { name: "참석", exact: true }).click();
