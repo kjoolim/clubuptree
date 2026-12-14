@@ -95,6 +95,11 @@ jest.mock('../../club/membersApi', () => ({
     ]),
 }));
 
+jest.mock('../../roster/api', () => ({
+  listRosterMembers: () => Promise.resolve([]),
+  createRosterLink: jest.fn(),
+}));
+
 function wrap(ui: React.ReactElement) {
   return (
     <SafeAreaProvider

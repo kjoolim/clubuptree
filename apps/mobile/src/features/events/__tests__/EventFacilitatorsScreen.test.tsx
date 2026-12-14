@@ -10,10 +10,14 @@ const CLUB = 'c1111111-1111-4111-8111-111111111111';
 const EVENT = 'e1111111-1111-4111-8111-111111111111';
 const HYUN = 'a0000000-0000-4000-8000-000000000001';
 const PARK = 'a0000000-0000-4000-8000-000000000002';
+const ROSTER = 'a0000000-0000-4000-8000-000000000099';
 
 const mockGetForEdit = jest.fn();
 const mockUpsert = jest.fn();
 const mockListMembers = jest.fn();
+const mockListRoster = jest.fn();
+const mockCreateLink = jest.fn();
+const mockShareText = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
 let mockCanGoBack = true;
@@ -35,6 +39,19 @@ jest.mock('../api', () => ({
 
 jest.mock('../../club/membersApi', () => ({
   listClubMembers: (...args: unknown[]) => mockListMembers(...args),
+}));
+
+jest.mock('../../roster/api', () => ({
+  listRosterMembers: (...args: unknown[]) => mockListRoster(...args),
+  createRosterLink: (...args: unknown[]) => mockCreateLink(...args),
+}));
+
+jest.mock('../../../lib/platform/shareImage', () => ({
+  shareText: (...args: unknown[]) => mockShareText(...args),
+}));
+
+jest.mock('../../../lib/env', () => ({
+  getSiteUrl: () => 'https://app.test',
 }));
 
 jest.mock('../../../lib/datetime', () => ({
@@ -81,7 +98,7 @@ async function renderScreen() {
   );
 }
 
-describe('EventFacilitatorsScreen (CLU-170 A2 · SCR-102)', () => {
+describe('EventFacilitatorsScreen (CLU-170 A2·A3 · SCR-102)', () => {
   beforeEach(async () => {
     await setLocale('ko');
     mockCanGoBack = true;
@@ -89,10 +106,14 @@ describe('EventFacilitatorsScreen (CLU-170 A2 · SCR-102)', () => {
     mockReplace.mockReset();
     mockUpsert.mockReset().mockResolvedValue(EVENT);
     mockGetForEdit.mockReset().mockResolvedValue(editable());
+    mockCreateLink.mockReset().mockResolvedValue({ id: 'l1', url: '/r/tok' });
+    mockShareText.mockReset().mockResolvedValue('copied');
     mockListMembers.mockReset().mockResolvedValue([
       { user_id: HYUN, role: 'member', level: 2, is_facilitator: false, name: '정현우' },
       { user_id: PARK, role: 'admin', level: 4, is_facilitator: true, name: '박총무' },
+      { user_id: ROSTER, role: 'member', level: 1, is_facilitator: false, name: '황명부' },
     ]);
+    mockListRoster.mockReset().mockResolvedValue([{ user_id: ROSTER, name: '황명부' }]);
     useClubStore.setState({
       activeClubId: CLUB,
       clubs: [{ id: CLUB, name: '위시티 족구', sport: 'jokgu', role: 'owner', level: 1 }],
@@ -133,5 +154,20 @@ describe('EventFacilitatorsScreen (CLU-170 A2 · SCR-102)', () => {
       expect(screen.getByRole('button', { name: '정현우' })).toBeTruthy();
       expect(screen.getByRole('button', { name: '박총무' })).toBeTruthy();
     });
+  });
+
+  it('명부(앱 미가입)는 회색·선택 불가이고 안내·초대가 있다 (CLU-170 A3)', async () => {
+    await renderScreen();
+    const rosterChip = await screen.findByRole('button', { name: '황명부, 앱 미가입' });
+    expect(rosterChip.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByText('앱에 가입해야 진행자가 될 수 있어요')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '황명부 초대 링크 보내기' })).toBeTruthy();
+
+    await fireEvent.press(rosterChip);
+    expect(rosterChip.props.accessibilityState.selected).toBeFalsy();
+
+    await fireEvent.press(screen.getByRole('button', { name: '황명부 초대 링크 보내기' }));
+    await waitFor(() => expect(mockCreateLink).toHaveBeenCalledWith(CLUB, ROSTER));
+    expect(mockShareText).toHaveBeenCalled();
   });
 });

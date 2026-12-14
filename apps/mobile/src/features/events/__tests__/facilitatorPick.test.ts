@@ -1,4 +1,9 @@
-import { filterFacilitatorCandidates, toggleFacilitatorId } from '../facilitatorPick';
+import {
+  filterFacilitatorCandidates,
+  placeholderUserIds,
+  selectableFacilitatorIds,
+  toggleFacilitatorId,
+} from '../facilitatorPick';
 
 const members = [
   { user_id: 'a', name: '정현우' },
@@ -6,7 +11,7 @@ const members = [
   { user_id: 'c', name: '이경기' },
 ];
 
-describe('facilitatorPick (CLU-170 A2)', () => {
+describe('facilitatorPick (CLU-170 A2·A3)', () => {
   it('검색어가 없으면 전원', () => {
     expect(filterFacilitatorCandidates(members, '', [])).toEqual(members);
     expect(filterFacilitatorCandidates(members, '  ', [])).toEqual(members);
@@ -23,5 +28,12 @@ describe('facilitatorPick (CLU-170 A2)', () => {
   it('선택 토글', () => {
     expect(toggleFacilitatorId([], 'a')).toEqual(['a']);
     expect(toggleFacilitatorId(['a', 'b'], 'a')).toEqual(['b']);
+  });
+
+  it('명부 user_id 집합으로 앱 미가입을 판정한다 (user_id 유무 아님)', () => {
+    const set = placeholderUserIds([{ user_id: 'c' }, { user_id: 'a' }]);
+    expect(set.has('a')).toBe(true);
+    expect(set.has('b')).toBe(false);
+    expect(selectableFacilitatorIds(['a', 'b', 'c'], set)).toEqual(['b']);
   });
 });

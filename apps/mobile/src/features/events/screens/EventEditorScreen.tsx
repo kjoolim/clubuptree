@@ -23,6 +23,7 @@ import { kakaoMapUrl, pickLabel } from '../../golfVenues/venueView';
 import { listPlaces, type Place } from '../../places/api';
 import { PlaceChips } from '../../places/components/PlaceChips';
 import { activePlaces, defaultPlace } from '../../places/placeView';
+import { listRosterMembers } from '../../roster/api';
 import {
   createSeries,
   getEventForEdit,
@@ -34,8 +35,14 @@ import {
   type ScopeEvent,
   type SeriesPatch,
 } from '../api';
+import {
+  FacilitatorMemberPicker,
+  facilitatorIdsForSave,
+  type FacilitatorPickMember,
+} from '../components/FacilitatorMemberPicker';
 import { RepeatSection } from '../components/RepeatSection';
 import { ScopeSheet, type SheetScope } from '../components/ScopeSheet';
+import { placeholderUserIds } from '../facilitatorPick';
 import {
   buildEventInput,
   emptyForm,
@@ -97,7 +104,6 @@ function SectionTitle({ children }: { children: string }) {
   );
 }
 
-type Member = Awaited<ReturnType<typeof listClubMembers>>[number];
 type Saved = { id: string; kind: EventKind; count: number };
 type ScopeAsk = { patch: SeriesPatch; items: ChangeItem[] };
 
@@ -109,6 +115,7 @@ export function EventEditorScreen() {
   const { id: editId } = useLocalSearchParams<{ id?: string }>();
   const activeClub = useClubStore((s) => s.clubs.find((c) => c.id === s.activeClubId));
   const clubId = activeClub?.id ?? null;
+  const clubName = activeClub?.name ?? '';
   const sport = activeClub?.sport ?? 'jokgu';
 
   const [timeZone] = useState(deviceTimeZone);
@@ -118,7 +125,7 @@ export function EventEditorScreen() {
   const [fieldError, setFieldError] = useState<EventFormError | RepeatError | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [members, setMembers] = useState<FacilitatorPickMember[]>([]);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [places, setPlaces] = useState<Place[]>([]);
   const [venueSheet, setVenueSheet] = useState(false);
@@ -152,8 +159,22 @@ export function EventEditorScreen() {
   useEffect(() => {
     if (!clubId) return;
     let alive = true;
-    listClubMembers(clubId)
-      .then((list) => alive && setMembers(list))
+    // 명부 자리 계정 = list_roster_members (is_placeholder). user_id 유무로 판정하지 않는다 (CLU-170 A3)
+    Promise.all([
+      listClubMembers(clubId),
+      listRosterMembers(clubId).catch(() => [] as Awaited<ReturnType<typeof listRosterMembers>>),
+    ])
+      .then(([list, roster]) => {
+        if (!alive) return;
+        const placeholders = placeholderUserIds(roster);
+        setMembers(
+          list.map((m) => ({
+            user_id: m.user_id,
+            name: m.name,
+            is_placeholder: placeholders.has(m.user_id),
+          })),
+        );
+      })
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -186,18 +207,13 @@ export function EventEditorScreen() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  function toggleFacilitator(userId: string) {
-    setForm((f) => ({
-      ...f,
-      facilitatorIds: f.facilitatorIds.includes(userId)
-        ? f.facilitatorIds.filter((x) => x !== userId)
-        : [...f.facilitatorIds, userId],
-    }));
-  }
-
   async function save() {
     if (!clubId) return;
-    const built = buildEventInput(form, { clubId, sport, timeZone, now: new Date(), id: editId });
+    const formToSave = {
+      ...form,
+      facilitatorIds: facilitatorIdsForSave(form.facilitatorIds, members),
+    };
+    const built = buildEventInput(formToSave, { clubId, sport, timeZone, now: new Date(), id: editId });
     if (!built.ok) {
       setFieldError(built.error);
       return;
@@ -216,7 +232,7 @@ export function EventEditorScreen() {
       const beforeBuilt = buildEventInput(beforeForm, ctx);
       if (beforeBuilt.ok) {
         const before: EditSnapshot = { form: beforeForm, input: beforeBuilt.input };
-        const after: EditSnapshot = { form, input: built.input };
+        const after: EditSnapshot = { form: formToSave, input: built.input };
         const patch = seriesPatchFrom(before, after);
         if (isEmptyPatch(patch)) {
           router.replace(`/event/${editId}` as Href);
@@ -270,13 +286,19 @@ export function EventEditorScreen() {
       // locked 등으로 0건이면 성공처럼 돌리지 않는다. '이 일정만'은 upsert로 보강.
       if (result.updated === 0 && result.recreated === 0) {
         if (scope === 'this') {
-          const built = buildEventInput(form, {
-            clubId,
-            sport,
-            timeZone,
-            now: new Date(),
-            id: editId,
-          });
+          const built = buildEventInput(
+            {
+              ...form,
+              facilitatorIds: facilitatorIdsForSave(form.facilitatorIds, members),
+            },
+            {
+              clubId,
+              sport,
+              timeZone,
+              now: new Date(),
+              id: editId,
+            },
+          );
           if (!built.ok) {
             setScopeAsk(null);
             setSaveError(true);
@@ -595,16 +617,15 @@ export function EventEditorScreen() {
               <View style={{ gap: theme.space[2] }}>
                 <SectionTitle>{t('events.editor.sectionFacilitators')}</SectionTitle>
                 <Text style={hintStyle}>{t('events.editor.facilitatorsHint')}</Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-                  {members.map((m) => (
-                    <Chip
-                      key={m.user_id}
-                      label={m.name}
-                      selected={form.facilitatorIds.includes(m.user_id)}
-                      onPress={() => toggleFacilitator(m.user_id)}
-                    />
-                  ))}
-                </View>
+                {clubId ? (
+                  <FacilitatorMemberPicker
+                    clubId={clubId}
+                    clubName={clubName}
+                    members={members}
+                    selectedIds={form.facilitatorIds}
+                    onChange={(ids) => set('facilitatorIds', ids)}
+                  />
+                ) : null}
               </View>
             </Card>
           </>
