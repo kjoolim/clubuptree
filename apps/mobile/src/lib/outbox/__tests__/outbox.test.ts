@@ -72,4 +72,31 @@ describe("Outbox", () => {
     await outbox.remove("a");
     expect((await outbox.list()).map((item) => item.id)).toEqual(["b"]);
   });
+
+  it("동시에 flush해도 진행 중 작업을 끝까지 기다린다", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let started!: () => void;
+    const sawTransport = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    let transports = 0;
+    const outbox = new Outbox(createMemoryStorage(), async () => {
+      transports += 1;
+      started();
+      await gate;
+    });
+    await outbox.enqueue({ id: "a", idempotencyKey: "k-a", type: "t", payload: {}, now: 1 });
+
+    const first = outbox.flush();
+    const second = outbox.flush();
+    await sawTransport;
+    expect(transports).toBe(1);
+    release();
+    await Promise.all([first, second]);
+    expect(transports).toBe(1);
+    expect(await outbox.list()).toHaveLength(0);
+  });
 });

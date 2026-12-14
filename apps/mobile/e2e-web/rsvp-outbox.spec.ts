@@ -47,10 +47,11 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
 
   await context.setOffline(false);
   await page.waitForFunction(() => navigator.onLine === true);
-  // 연결 후 flush·다시 불러오면 대기 안내가 사라지고, 응답 칩으로 접힌다 (#193)
+  // 연결 후 flush 완료·다시 불러오면 대기 안내가 사라지고, 불참 상태·칩으로 접힌다 (#193)
   await expect(page.getByText("연결되면 응답을 보낼게요")).toHaveCount(0, { timeout: 15_000 });
+  // 서버 반영 확인(상태 a11y) 뒤에 칩 — flush 경쟁으로 참석으로 돌아가면 여기서 실패
+  await expect(page.getByLabel("불참으로 응답했어요 · +5 XP")).toBeVisible({ timeout: 15_000 });
   await expect(rsvpChip(page, "불참")).toBeVisible();
-  await expect(page.getByLabel("불참으로 응답했어요 · +5 XP")).toBeVisible();
   await expect(rsvpAnswerButton(page, "불참")).toHaveCount(0);
 
   await page.getByRole("link", { name: "화요 스크린 라운드 일정 보기" }).click();
