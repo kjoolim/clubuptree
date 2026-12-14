@@ -52,6 +52,8 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
   await expect(page.getByLabel("참석 여부")).toContainText("참석으로 응답했어요");
   await expect(page.getByRole("button", { name: /내 응답 참석/ })).toBeVisible();
   await page.getByRole("button", { name: /내 응답 참석/ }).click();
-  await expect(page.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
+  // 홈 NextEventCard도 같은 XP label을 남겨 두므로 상세 응답 바로 한정
+  const detailRsvp = page.getByRole("region", { name: "참석 응답" });
+  await expect(detailRsvp.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
 });
