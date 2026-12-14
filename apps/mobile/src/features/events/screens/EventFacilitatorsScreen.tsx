@@ -96,8 +96,8 @@ export function EventFacilitatorsScreen() {
         subtitle={original?.title}
         leading={{ kind: 'back', label: t('events.facilitators.back'), onPress: goBack }}
       />
-      {loadError ? <Banner tone="danger" text={t('events.facilitators.loadError')} /> : null}
-      {saveError ? <Banner tone="danger" text={t('events.facilitators.error')} /> : null}
+      {loadError ? <Banner tone="danger" message={t('events.facilitators.loadError')} /> : null}
+      {saveError ? <Banner tone="danger" message={t('events.facilitators.error')} /> : null}
       <ScrollView
         contentContainerStyle={{
           padding: theme.space[4],
