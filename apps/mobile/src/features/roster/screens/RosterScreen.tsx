@@ -24,10 +24,16 @@ import {
   type RosterMember,
 } from '../api';
 import { MemberPrivateEditSheet } from '../components/MemberPrivateEditSheet';
+import {
+  applyRosterPrivateFields,
+  rosterRowMeta,
+  type RosterPrivateListFields,
+} from '../rosterView';
 
 /** SCR-431 명부 관리 · 계정 연결 링크 · 개인 항목 (T-019a, FR-A21·A22) */
 export function RosterScreen() {
   const { t } = useTranslation();
+  const tr = (key: string, opts?: Record<string, unknown>) => t(key, opts ?? {});
   const theme = useTheme();
   const params = useLocalSearchParams<{ genderMissing?: string }>();
   const { activeClubId, clubs } = useClubStore();
@@ -216,12 +222,7 @@ export function RosterScreen() {
       ) : (
         visibleMembers.map((row) => {
           const busyLink = linkBusyId === row.user_id;
-          const meta = [
-            row.birth_year != null ? String(row.birth_year) : null,
-            row.gender ? t(`roster.gender.${row.gender}`) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ');
+          const meta = rosterRowMeta(row, tr);
           return (
             <Card key={row.user_id} accessibilityLabel={t('roster.rowA11y', { name: row.name })}>
               <View style={{ gap: theme.space[3] }}>
@@ -243,7 +244,12 @@ export function RosterScreen() {
                   <Badge label={t('roster.badge')} />
                 </Pressable>
                 {meta ? (
-                  <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{meta}</Text>
+                  <Text
+                    accessibilityLabel={meta}
+                    style={{ ...theme.text.caption, color: theme.colors.inkMuted }}
+                  >
+                    {meta}
+                  </Text>
                 ) : null}
                 <Button
                   label={t('roster.sendLink')}
@@ -336,9 +342,15 @@ export function RosterScreen() {
             setEditMember(null);
             setEditInitial(null);
           }}
+          onLocalUpdate={(userId: string, fields: RosterPrivateListFields) => {
+            setMembers((rows) =>
+              rows.map((r) =>
+                r.user_id === userId ? applyRosterPrivateFields(r, fields) : r,
+              ),
+            );
+          }}
           onSaved={() => {
             setInfoKey('roster.edit.saved');
-            void reload();
           }}
         />
       ) : null}

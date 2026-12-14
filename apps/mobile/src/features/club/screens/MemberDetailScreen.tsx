@@ -13,6 +13,11 @@ import {
   type MemberPrivate,
 } from '../../roster/api';
 import { MemberPrivateEditSheet } from '../../roster/components/MemberPrivateEditSheet';
+import {
+  rosterPrivateListFieldsFrom,
+  rosterRowMeta,
+  type RosterPrivateListFields,
+} from '../../roster/rosterView';
 import { useClubStore } from '../clubStore';
 import { listClubMembers, setMemberRole, type ClubMember } from '../membersApi';
 import { removeMember } from '../membershipApi';
@@ -21,6 +26,7 @@ import { setDisplayName } from '../useMemberName';
 /** SCR-427 회원 상세(운영진): 표시 이름·역할·강퇴·개인 항목 (T-017a, FR-A03·A14·A15·A21) */
 export function MemberDetailScreen() {
   const { t } = useTranslation();
+  const tr = (key: string, opts?: Record<string, unknown>) => t(key, opts ?? {});
   const theme = useTheme();
   const { user } = useAuth();
   const params = useLocalSearchParams<{ userId: string }>();
@@ -49,12 +55,10 @@ export function MemberDetailScreen() {
     if (row) setDisplayNameInput(row.name);
     const priv = await getMemberPrivate(activeClubId, userId);
     setPrivateInitial(priv);
-    const parts = [
-      priv.birth_year != null ? String(priv.birth_year) : null,
-      priv.gender ? t(`roster.gender.${priv.gender}`) : null,
-      priv.joined_year != null ? t('roster.edit.joinedYearValue', { year: priv.joined_year }) : null,
-    ].filter(Boolean);
-    setPrivateSummary(parts.length > 0 ? parts.join(' · ') : null);
+    const summary = rosterRowMeta(rosterPrivateListFieldsFrom(priv), (key, opts) =>
+      t(key, opts ?? {}),
+    );
+    setPrivateSummary(summary || null);
   }, [activeClubId, userId, t]);
 
   useEffect(() => {
@@ -287,9 +291,19 @@ export function MemberDetailScreen() {
           member={{ user_id: member.user_id, name: member.name }}
           initial={privateInitial}
           onClose={() => setPrivateOpen(false)}
+          onLocalUpdate={(_userId: string, fields: RosterPrivateListFields) => {
+            setPrivateInitial((prev) => ({
+              tags: prev?.tags ?? [],
+              memo: prev?.memo ?? null,
+              birth_year: fields.birth_year,
+              gender: fields.gender,
+              joined_year: fields.joined_year,
+            }));
+            const summary = rosterRowMeta(fields, tr);
+            setPrivateSummary(summary || null);
+          }}
           onSaved={() => {
             setMessage(t('roster.edit.saved'));
-            void reload().catch(() => setError(true));
           }}
         />
       ) : null}

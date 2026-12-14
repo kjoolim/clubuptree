@@ -100,7 +100,7 @@ describe('SCR-431 RosterScreen (T-019a · 성별 입력)', () => {
     expect(await screen.findByRole('header', { name: '명부 회원 2명' })).toBeTruthy();
     expect(screen.getByText('권명부')).toBeTruthy();
     expect(screen.getAllByText('명부').length).toBeGreaterThan(0);
-    expect(screen.getByText('1962 · 남')).toBeTruthy();
+    expect(screen.getByText('1962 · 남 · 2010년 가입')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: '권명부 계정 연결 링크 보내기' }));
     await waitFor(() => expect(mockCreateLink).toHaveBeenCalledWith(CLUB, ROSTER));
@@ -113,14 +113,16 @@ describe('SCR-431 RosterScreen (T-019a · 성별 입력)', () => {
     expect(await screen.findByText('연결 링크를 복사했어요')).toBeTruthy();
   });
 
-  it('회원 행에서 성별을 저장하면 명부에 남이 보인다', async () => {
+  it('회원 행에서 성별을 저장하면 재조회 없이 명부에 바로 반영된다', async () => {
     setRole('owner');
     await renderScreen();
     await screen.findByRole('header', { name: '명부 회원 2명' });
+    const listCallsBefore = mockList.mock.calls.length;
 
     await fireEvent.press(screen.getByRole('button', { name: '황명부 성별·연도 수정' }));
     await waitFor(() => expect(mockGetPrivate).toHaveBeenCalledWith(CLUB, ROSTER2));
     const sheet = screen.getByLabelText('황명부 개인 정보');
+    expect(within(sheet).getByRole('header', { name: '기본 정보' })).toBeTruthy();
     await fireEvent.press(within(sheet).getByRole('tab', { name: '남' }));
     await fireEvent.changeText(within(sheet).getByLabelText('출생 연도'), '1965');
     await fireEvent.changeText(within(sheet).getByLabelText('가입 연도'), '2015');
@@ -136,6 +138,27 @@ describe('SCR-431 RosterScreen (T-019a · 성별 입력)', () => {
       }),
     );
     expect(await screen.findByText('개인 정보를 저장했어요')).toBeTruthy();
+    expect(screen.getByText('1965 · 남 · 2015년 가입')).toBeTruthy();
+    // 낙관적 갱신: 저장 후 listRosterMembers 재호출 없음
+    expect(mockList.mock.calls.length).toBe(listCallsBefore);
+  });
+
+  it('저장 실패 시 목록 행을 이전 값으로 되돌린다', async () => {
+    mockUpdatePrivate.mockRejectedValueOnce(new Error('fail'));
+    setRole('owner');
+    await renderScreen();
+    await screen.findByRole('header', { name: '명부 회원 2명' });
+
+    await fireEvent.press(screen.getByRole('button', { name: '황명부 성별·연도 수정' }));
+    await waitFor(() => expect(mockGetPrivate).toHaveBeenCalledWith(CLUB, ROSTER2));
+    const sheet = screen.getByLabelText('황명부 개인 정보');
+    await fireEvent.press(within(sheet).getByRole('tab', { name: '여' }));
+    await fireEvent.press(within(sheet).getByRole('button', { name: '저장' }));
+
+    expect(await within(sheet).findByText('개인 정보를 저장하지 못했어요')).toBeTruthy();
+    const hwangRow = screen.getByLabelText('명부 회원 황명부');
+    expect(within(hwangRow).queryByText('여')).toBeNull();
+    expect(screen.getByText('1962 · 남 · 2010년 가입')).toBeTruthy();
   });
 
   it('한 명 추가 시 성별을 함께 보낸다', async () => {

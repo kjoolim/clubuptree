@@ -529,6 +529,7 @@
     "edit": {
       "title": "{{name}} profile details",
       "section": "Gender & years",
+      "sectionBasics": "Basics",
       "open": "Edit gender & years",
       "openA11y": "Edit gender and years for {{name}}",
       "close": "Close",

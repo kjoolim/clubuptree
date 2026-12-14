@@ -5,6 +5,7 @@ import { Text, TextInput, View } from 'react-native';
 import { Banner } from '../../../ui/Banner';
 import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
+import { SectionLabel } from '../../../ui/SectionLabel';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import {
@@ -13,6 +14,10 @@ import {
   type MemberPrivate,
   type RosterMember,
 } from '../api';
+import {
+  rosterPrivateListFieldsFrom,
+  type RosterPrivateListFields,
+} from '../rosterView';
 
 type Props = {
   visible: boolean;
@@ -20,16 +25,23 @@ type Props = {
   member: Pick<RosterMember, 'user_id' | 'name'> | null;
   initial: MemberPrivate | null;
   onClose: () => void;
+  /** 저장 직후·실패 롤백 시 목록/요약 낙관적 반영 (재조회 없음) */
+  onLocalUpdate: (userId: string, fields: RosterPrivateListFields) => void;
   onSaved: () => void;
 };
 
-/** 운영진: 성별·출생연도·가입연도 (FR-A21, update_member_private). 미입력 되돌리기는 RPC coalesce로 불가 */
+/**
+ * 운영진: 성별·출생연도·가입연도 (FR-A21, update_member_private).
+ * 미입력 되돌리기는 RPC coalesce로 불가.
+ * 섹션 분리: 기본 정보 / (이후 E 골프 핸디 입력 섹션 추가 예정)
+ */
 export function MemberPrivateEditSheet({
   visible,
   clubId,
   member,
   initial,
   onClose,
+  onLocalUpdate,
   onSaved,
 }: Props) {
   const { t } = useTranslation();
@@ -64,8 +76,18 @@ export function MemberPrivateEditSheet({
       setError(true);
       return;
     }
+
+    const previous = rosterPrivateListFieldsFrom(initial);
+    const next: RosterPrivateListFields = {
+      birth_year: birth != null ? birth : previous.birth_year,
+      gender: gender ? gender : previous.gender,
+      joined_year: joined != null ? joined : previous.joined_year,
+    };
+
     setBusy(true);
     setError(false);
+    // 낙관적 갱신: API 전에 목록 행 반영
+    onLocalUpdate(member.user_id, next);
     try {
       // tags는 항상 포함 — 0009 RPC가 생략 시 []로 덮어씀
       await updateMemberPrivate(clubId, member.user_id, {
@@ -78,6 +100,7 @@ export function MemberPrivateEditSheet({
       onSaved();
       onClose();
     } catch {
+      onLocalUpdate(member.user_id, previous);
       setError(true);
     } finally {
       setBusy(false);
@@ -103,50 +126,60 @@ export function MemberPrivateEditSheet({
       onClose={onClose}
     >
       {member ? (
-        <View style={{ gap: theme.space[3] }}>
+        <View style={{ gap: theme.space[4] }}>
           {error ? <Banner tone="danger" message={t('roster.edit.error')} /> : null}
 
-          <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
-            {t('roster.edit.gender')}
-          </Text>
-          <SegmentedControl
-            value={gender}
-            accessibilityLabel={t('roster.edit.gender')}
-            onChange={(v) => setGender(v as MemberGender)}
-            options={[
-              { value: 'male', label: t('roster.gender.male') },
-              { value: 'female', label: t('roster.gender.female') },
-              { value: 'other', label: t('roster.gender.other') },
-            ]}
-          />
+          {/* 기본 정보 — 이후 핸디 등 섹션을 아래에 이어 붙이기 쉽게 분리 */}
+          <View
+            accessibilityLabel={t('roster.edit.sectionBasics')}
+            style={{ gap: theme.space[3] }}
+          >
+            <SectionLabel uppercase={false}>{t('roster.edit.sectionBasics')}</SectionLabel>
 
-          <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
-            {t('roster.edit.birthYear')}
-          </Text>
-          <TextInput
-            value={birthYear}
-            onChangeText={setBirthYear}
-            keyboardType="number-pad"
-            maxLength={4}
-            placeholder={t('roster.edit.yearPlaceholder')}
-            placeholderTextColor={theme.colors.inkMuted}
-            accessibilityLabel={t('roster.edit.birthYear')}
-            style={inputStyle}
-          />
+            <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+              {t('roster.edit.gender')}
+            </Text>
+            <SegmentedControl
+              value={gender}
+              accessibilityLabel={t('roster.edit.gender')}
+              onChange={(v) => setGender(v as MemberGender)}
+              options={[
+                { value: 'male', label: t('roster.gender.male') },
+                { value: 'female', label: t('roster.gender.female') },
+                { value: 'other', label: t('roster.gender.other') },
+              ]}
+            />
 
-          <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
-            {t('roster.edit.joinedYear')}
-          </Text>
-          <TextInput
-            value={joinedYear}
-            onChangeText={setJoinedYear}
-            keyboardType="number-pad"
-            maxLength={4}
-            placeholder={t('roster.edit.yearPlaceholder')}
-            placeholderTextColor={theme.colors.inkMuted}
-            accessibilityLabel={t('roster.edit.joinedYear')}
-            style={inputStyle}
-          />
+            <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+              {t('roster.edit.birthYear')}
+            </Text>
+            <TextInput
+              value={birthYear}
+              onChangeText={setBirthYear}
+              keyboardType="number-pad"
+              maxLength={4}
+              placeholder={t('roster.edit.yearPlaceholder')}
+              placeholderTextColor={theme.colors.inkMuted}
+              accessibilityLabel={t('roster.edit.birthYear')}
+              style={inputStyle}
+            />
+
+            <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+              {t('roster.edit.joinedYear')}
+            </Text>
+            <TextInput
+              value={joinedYear}
+              onChangeText={setJoinedYear}
+              keyboardType="number-pad"
+              maxLength={4}
+              placeholder={t('roster.edit.yearPlaceholder')}
+              placeholderTextColor={theme.colors.inkMuted}
+              accessibilityLabel={t('roster.edit.joinedYear')}
+              style={inputStyle}
+            />
+          </View>
+
+          {/* E 골프 핸디 입력: 이 아래에 sectionHandicap View를 추가하면 됨 */}
 
           <Button
             label={t('roster.edit.save')}

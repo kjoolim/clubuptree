@@ -135,5 +135,6 @@ describe('SCR-427 MemberDetailScreen (T-017a)', () => {
       }),
     );
     expect(await screen.findByText('개인 정보를 저장했어요')).toBeTruthy();
+    expect(screen.getByText('1990 · 남')).toBeTruthy();
   });
 });
