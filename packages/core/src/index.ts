@@ -354,3 +354,29 @@ export {
   magicMatchesMime,
 } from './media/magicBytes.js';
 export type { DetectedMediaMime, SupportedUploadMime } from './media/magicBytes.js';
+export {
+  kakaoOpenExternalUrl,
+  parseBrowserContext,
+  pushEntryFor,
+} from './platform/browserContext.js';
+export type {
+  BrowserContext,
+  BrowserSignals,
+  PushEntry,
+} from './platform/browserContext.js';
+export {
+  EMPTY_INSTALL_PROMPT_STATE,
+  INSTALL_PROMPT_DISMISS_MS,
+  INSTALL_PROMPT_INTERVAL_MS,
+  installPromptKind,
+  markFirstRsvp,
+  markInstallPromptDismissed,
+  markInstallPromptShown,
+  shouldShowInstallPrompt,
+} from './platform/installPromptPolicy.js';
+export type {
+  InstallPromptKind,
+  InstallPromptKindInput,
+  InstallPromptState,
+  ShouldShowInstallPromptInput,
+} from './platform/installPromptPolicy.js';

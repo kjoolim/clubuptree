@@ -74,6 +74,10 @@ jest.mock('../../../lib/datetime', () => ({
   deviceTimeZone: () => 'Asia/Seoul',
 }));
 
+jest.mock('../../install/installPromptStorage', () => ({
+  noteFirstRsvpCompleted: jest.fn().mockResolvedValue(undefined),
+}));
+
 const NAMES = ['민수', '성민', '정훈', '도윤', '현우', '지호', '태영', '준서', '상철', '영수', '동현', '재원'];
 const going = (n: number) =>
   Array.from({ length: n }, (_, i) => ({

@@ -38,6 +38,7 @@ import {
   timeRangeLabel,
   visibleAttendees,
 } from '../eventDetailView';
+import { noteFirstRsvpCompleted } from '../../install/installPromptStorage';
 import { getEventDetail, subscribeEventRsvps, type RsvpStatus } from '../rsvpApi';
 import { scopeCounts } from '../scopeForm';
 import { submitRsvpViaOutbox } from '../submitRsvp';
@@ -166,6 +167,8 @@ export function EventDetailScreen() {
             }
           : d,
       );
+      // FR-A17 / FLOW-16: 첫 참석 응답 직후 홈 화면 추가 안내 (SCR-508)
+      void noteFirstRsvpCompleted();
       try {
         await reload();
       } catch {
