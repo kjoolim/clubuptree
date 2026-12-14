@@ -613,6 +613,10 @@
         "title": "대기에서 참석으로",
         "body": "{{title}}"
       },
+      "rsvp_set_by_admin": {
+        "title": "운영자가 참석 여부를 변경했어요",
+        "body": "{{title}}"
+      },
       "updated": {
         "title": "일정 변경",
         "body": "{{title}}"
@@ -727,6 +731,7 @@
       "event.created": "일정 생성",
       "event.deadline": "참석 마감 임박",
       "event.waitlist_promoted": "대기 승격",
+      "event.rsvp_set_by_admin": "운영자 참석 변경",
       "notice.created": "공지",
       "match.confirm_request": "경기 확인 요청",
       "dues.reminder": "회비 리마인드",
@@ -1135,6 +1140,10 @@
       "infoCard": "일정 정보",
       "attendees": "참석자",
       "noAttendees": "아직 참석자가 없어요",
+      "adminSet": "운영자 입력",
+      "rosterRow": "{{name}} 참석 여부",
+      "rosterSegment": "{{name}} 참석·불참·미정",
+      "waitlistPos": "대기 {{pos}}번째",
       "going": "참석",
       "notGoing": "불참",
       "maybe": "미정",

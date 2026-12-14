@@ -29,6 +29,7 @@ const TOGGLE_KEYS = [
   'event.created',
   'event.deadline',
   'event.waitlist_promoted',
+  'event.rsvp_set_by_admin',
   'notice.created',
   'match.confirm_request',
   'dues.reminder',

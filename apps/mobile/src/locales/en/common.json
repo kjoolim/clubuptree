@@ -613,6 +613,10 @@
         "title": "Promoted from waitlist",
         "body": "{{title}}"
       },
+      "rsvp_set_by_admin": {
+        "title": "An organizer updated your RSVP",
+        "body": "{{title}}"
+      },
       "updated": {
         "title": "Event changed",
         "body": "{{title}}"
@@ -728,6 +732,7 @@
       "event.created": "New event",
       "event.deadline": "RSVP deadline soon",
       "event.waitlist_promoted": "Waitlist promoted",
+      "event.rsvp_set_by_admin": "Organizer RSVP change",
       "notice.created": "Notice",
       "match.confirm_request": "Match confirm request",
       "dues.reminder": "Dues reminder",
@@ -1136,6 +1141,10 @@
       "infoCard": "Event info",
       "attendees": "Attendees",
       "noAttendees": "No one has RSVP’d yet",
+      "adminSet": "Set by organizer",
+      "rosterRow": "{{name}} RSVP",
+      "rosterSegment": "{{name}} going, not going, or maybe",
+      "waitlistPos": "Waitlist #{{pos}}",
       "going": "Going",
       "notGoing": "Not going",
       "maybe": "Maybe",

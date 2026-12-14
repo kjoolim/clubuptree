@@ -39,7 +39,16 @@ import {
   visibleAttendees,
 } from '../eventDetailView';
 import { noteFirstRsvpCompleted } from '../../install/installPromptStorage';
-import { getEventDetail, subscribeEventRsvps, type RsvpStatus } from '../rsvpApi';
+import { EventRsvpRoster } from '../components/EventRsvpRoster';
+import {
+  canManageAttendance,
+  getEventDetail,
+  listEventRsvpRoster,
+  setMemberRsvp,
+  subscribeEventRsvps,
+  type EventRsvpRosterMember,
+  type RsvpStatus,
+} from '../rsvpApi';
 import { scopeCounts } from '../scopeForm';
 import { submitRsvpViaOutbox } from '../submitRsvp';
 
@@ -58,6 +67,9 @@ export function EventDetailScreen() {
   const clubs = useClubStore((s) => s.clubs);
   const activeClubId = useClubStore((s) => s.activeClubId);
   const [canPair, setCanPair] = useState(false);
+  /** CLU-162: 운영진·진행자만 회원별 대리 응답 명부 */
+  const [canManageRsvp, setCanManageRsvp] = useState(false);
+  const [rsvpRoster, setRsvpRoster] = useState<EventRsvpRosterMember[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -85,6 +97,14 @@ export function EventDetailScreen() {
     if (!id) return;
     const next = await getEventDetail(id);
     setDetail(next);
+    const manage = await canManageAttendance(id).catch(() => false);
+    setCanManageRsvp(manage);
+    if (manage) {
+      const roster = await listEventRsvpRoster(id).catch(() => [] as EventRsvpRosterMember[]);
+      setRsvpRoster(roster);
+    } else {
+      setRsvpRoster([]);
+    }
     const fromStore = useClubStore
       .getState()
       .clubs.find((c) => c.id === next.event.club_id)?.sport;
@@ -209,6 +229,21 @@ export function EventDetailScreen() {
       setError(true);
     }
     setBusy(false);
+  }
+
+  /** CLU-162: 참석자 목록에서 운영자가 회원 응답을 대신 고름 */
+  async function setMemberAnswer(memberId: string, status: Answer) {
+    if (!id) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await setMemberRsvp(id, memberId, status);
+      await reload();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function askCancel() {
@@ -596,7 +631,14 @@ export function EventDetailScreen() {
               {t('events.detail.waitlistCount', { count: detail.waitlist_count })}
             </Text>
           ) : null}
-          {detail.going.length === 0 ? (
+          {canManageRsvp ? (
+            <EventRsvpRoster
+              members={rsvpRoster}
+              busy={busy}
+              disabled={cancelled}
+              onChange={(memberId, status) => void setMemberAnswer(memberId, status)}
+            />
+          ) : detail.going.length === 0 ? (
             <Text style={{ ...theme.text.body, color: theme.colors.inkMuted, marginTop: theme.space[2] }}>
               {t('events.detail.noAttendees')}
             </Text>
@@ -644,7 +686,7 @@ export function EventDetailScreen() {
               ))}
             </View>
           )}
-          {more > 0 || expanded ? (
+          {!canManageRsvp && (more > 0 || expanded) ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={

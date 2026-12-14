@@ -34,6 +34,55 @@ export async function rsvpEvent(
   return rsvpResult.parse(data);
 }
 
+/** CLU-162 / FR-A05·A21: 운영진·진행자가 회원(명부 포함) 참석 응답을 대신 입력 */
+export async function setMemberRsvp(
+  eventId: string,
+  memberId: string,
+  status: Exclude<RsvpStatus, 'waitlist'>,
+): Promise<RsvpResult> {
+  const { data, error } = await getSupabase().rpc('set_member_rsvp', {
+    p_event_id: eventId,
+    p_member_id: memberId,
+    p_status: status,
+  });
+  if (error) {
+    const msg = error.message ?? '';
+    const code = PERMANENT_RSVP_ERRORS.find((c) => msg.includes(c));
+    const e = new Error(code ?? (msg || 'NETWORK'));
+    e.name = code ?? 'NETWORK';
+    throw e;
+  }
+  return rsvpResult.parse(data);
+}
+
+export async function canManageAttendance(eventId: string): Promise<boolean> {
+  const { data, error } = await getSupabase().rpc('can_manage_attendance', {
+    p_event: eventId,
+  });
+  if (error) throw error;
+  return Boolean(data);
+}
+
+const rosterMemberSchema = z.object({
+  user_id: z.string().uuid(),
+  name: z.string(),
+  is_placeholder: z.boolean(),
+  status: z.enum(['going', 'not_going', 'maybe', 'waitlist']).nullable().optional(),
+  waitlist_pos: z.number().nullable().optional(),
+  set_by_admin: z.boolean(),
+});
+
+export type EventRsvpRosterMember = z.infer<typeof rosterMemberSchema>;
+
+/** 운영자용 회원별 참석 응답 명부 (SCR-102 참석자 영역) */
+export async function listEventRsvpRoster(eventId: string): Promise<EventRsvpRosterMember[]> {
+  const { data, error } = await getSupabase().rpc('list_event_rsvp_roster', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+  return z.array(rosterMemberSchema).parse(data ?? []);
+}
+
 /** 참석 응답이 바뀌면 onChange (SCR-102 참석 인원 실시간). 돌려준 함수로 구독을 끊는다 */
 // 같은 일정 화면이 겹쳐 뜨면(수정 후 replace 등) supabase-js가 같은 topic의 구독된 채널을 돌려줘서
 // .on()을 더 붙일 수 없다. topic마다 채널 하나를 두고 화면들이 나눠 쓴다.
