@@ -37,6 +37,8 @@ npx playwright test e2e-web/home-next-event.spec.ts
 npx playwright test e2e-web/rsvp-outbox.spec.ts
 npx playwright test e2e-web/app-bars.spec.ts
 npx playwright test e2e-web/event-detail.spec.ts
+# CLU-170: 편집·진행자 지정·조편성 스택 복귀 시 상세 재조회 (SCR-102)
+npx playwright test e2e-web/event-detail-focus.spec.ts
 npx playwright test e2e-web/event-editor.spec.ts
 npx playwright test e2e-web/places.spec.ts
 npx playwright test e2e-web/terms.spec.ts

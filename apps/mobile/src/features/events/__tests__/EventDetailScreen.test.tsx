@@ -341,7 +341,7 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     await renderScreen();
     expect(screen.getByText('진행자를 정하지 않았어요')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: '진행자 지정' }));
-    expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}/edit`);
+    expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}/facilitators`);
   });
 
   it('다시 불러오면 진행자·조편성 버튼이 바뀐다 (포커스 복귀)', async () => {

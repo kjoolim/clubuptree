@@ -451,7 +451,7 @@ export function EventDetailScreen() {
     ...(!cancelled ? [{ label: t('events.detail.scanQr'), onPress: () => router.push('/scan' as Href) }] : []),
     ...(isAdmin && !cancelled ? [{ label: t('events.detail.edit'), onPress: () => go('/edit') }] : []),
     ...(isAdmin && !cancelled && !facilitator
-      ? [{ label: t('events.detail.assignFacilitator'), onPress: () => go('/edit') }]
+      ? [{ label: t('events.detail.assignFacilitator'), onPress: () => go('/facilitators') }]
       : []),
     ...(isAdmin && !cancelled && upcoming ? [{ label: t('events.detail.cancel'), onPress: askCancel }] : []),
   ];
