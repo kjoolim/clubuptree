@@ -255,7 +255,7 @@ export async function listClubMatches(clubId: string, limit = 30): Promise<Match
 export async function countMyPendingConfirmations(clubId: string, userId: string): Promise<number> {
   const { data, error } = await getSupabase()
     .from('matches')
-    .select('status,entered_by,match_participants(user_id,side)')
+    .select('status,entered_by,sport,match_participants(user_id,side)')
     .eq('club_id', clubId)
     .eq('status', 'pending');
   if (error) throw error;
@@ -264,6 +264,7 @@ export async function countMyPendingConfirmations(clubId: string, userId: string
       z.object({
         status: z.string(),
         entered_by: z.string().uuid(),
+        sport: z.string(),
         match_participants: z.array(z.object({ user_id: z.string().uuid(), side: z.number() })),
       }),
     )
@@ -275,6 +276,7 @@ export async function countMyPendingConfirmations(clubId: string, userId: string
       mySide: m.match_participants.find((p) => p.user_id === userId)?.side ?? null,
       enteredSide: m.match_participants.find((p) => p.user_id === m.entered_by)?.side ?? null,
       userId,
+      sport: m.sport,
     }),
   ).length;
 }

@@ -6,8 +6,11 @@ import { ThemeProvider } from "../../../ui/theme";
 import { InviteBylawsScreen } from "../screens/InviteBylawsScreen";
 
 const VERSION = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1";
+const CLUB = "c1111111-1111-4111-8111-111111111111";
+const USER = "u1111111-1111-4111-8111-111111111111";
 const mockPreview = jest.fn();
 const mockAccept = jest.fn();
+const mockActivate = jest.fn();
 const mockReplace = jest.fn();
 
 jest.mock("../api", () => ({
@@ -16,6 +19,14 @@ jest.mock("../api", () => ({
 
 jest.mock("../acceptApi", () => ({
   acceptInvite: (...args: unknown[]) => mockAccept(...args),
+}));
+
+jest.mock("../activateJoinedClub", () => ({
+  activateJoinedClub: (...args: unknown[]) => mockActivate(...args),
+}));
+
+jest.mock("../../../lib/auth/AuthContext", () => ({
+  useAuth: () => ({ user: { id: USER } }),
 }));
 
 jest.mock("expo-router", () => ({
@@ -53,7 +64,7 @@ describe("SCR-008 InviteBylawsScreen (T-065, FR-F06)", () => {
     jest.clearAllMocks();
     mockPreview.mockResolvedValue({
       code: "AB2CD3",
-      club: { id: "c1111111-1111-4111-8111-111111111111", name: "굿샷", sport: "golf" },
+      club: { id: CLUB, name: "굿샷", sport: "golf" },
       member_count: 3,
       requires_bylaw_consent: true,
       require_real_name: false,
@@ -65,7 +76,7 @@ describe("SCR-008 InviteBylawsScreen (T-065, FR-F06)", () => {
       },
     });
     mockAccept.mockResolvedValue({
-      club_id: "c1111111-1111-4111-8111-111111111111",
+      club_id: CLUB,
       status: "active",
       restored: false,
     });
@@ -83,6 +94,7 @@ describe("SCR-008 InviteBylawsScreen (T-065, FR-F06)", () => {
         bylawVersionId: VERSION,
       }),
     );
-    expect(mockReplace).toHaveBeenCalledWith("/home");
+    expect(mockActivate).toHaveBeenCalledWith(USER, CLUB);
+    expect(mockReplace).toHaveBeenCalledWith(`/home?clubId=${CLUB}`);
   });
 });

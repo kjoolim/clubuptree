@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text } from "react-native";
 
+import { useAuth } from "../../../lib/auth/AuthContext";
 import { Banner } from "../../../ui/Banner";
 import { BottomActionBar } from "../../../ui/BottomActionBar";
 import { Card } from "../../../ui/Card";
@@ -13,6 +14,7 @@ import { ScrollScreen } from "../../../ui/ScrollScreen";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
 import { acceptInvite } from "../acceptApi";
+import { activateJoinedClub } from "../activateJoinedClub";
 import { previewInvite, type InvitePreview } from "../api";
 import { inviteBlockReason } from "../errors";
 
@@ -21,6 +23,7 @@ type Props = { code: string; displayName: string };
 export function InviteBylawsScreen({ code, displayName }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { user } = useAuth();
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -65,7 +68,9 @@ export function InviteBylawsScreen({ code, displayName }: Props) {
         setPending(true);
         return;
       }
-      router.replace("/home" as Href);
+      // FLOW-01: 가입한 클럽을 활성으로 두고 홈으로 (T-015a)
+      if (user?.id) await activateJoinedClub(user.id, result.club_id);
+      router.replace(`/home?clubId=${result.club_id}` as Href);
     } catch (err: unknown) {
       const reason = inviteBlockReason(err);
       if (reason) {

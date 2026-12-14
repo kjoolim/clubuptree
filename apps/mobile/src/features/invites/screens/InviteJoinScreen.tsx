@@ -6,11 +6,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, TextInput, View } from "react-native";
 
+import { useAuth } from "../../../lib/auth/AuthContext";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
 import { useTheme } from "../../../ui/theme";
 import { fontFamily } from "../../../ui/tokens";
 import { acceptInvite } from "../acceptApi";
+import { activateJoinedClub } from "../activateJoinedClub";
 import { previewInvite } from "../api";
 import { inviteBlockReason } from "../errors";
 
@@ -20,6 +22,7 @@ export function InviteJoinScreen({ code }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
+  const { user } = useAuth();
   const [displayName, setDisplayName] = useState("");
   const [requireRealName, setRequireRealName] = useState(false);
   const [requireBylaw, setRequireBylaw] = useState(false);
@@ -56,7 +59,9 @@ export function InviteJoinScreen({ code }: Props) {
         setPending(true);
         return;
       }
-      router.replace("/home" as Href);
+      // FLOW-01: 가입한 클럽을 활성으로 두고 홈으로 (T-015a)
+      if (user?.id) await activateJoinedClub(user.id, result.club_id);
+      router.replace(`/home?clubId=${result.club_id}` as Href);
     } catch (err: unknown) {
       const reason = inviteBlockReason(err);
       if (reason) {

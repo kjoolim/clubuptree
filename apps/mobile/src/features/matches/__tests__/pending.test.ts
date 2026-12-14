@@ -22,6 +22,29 @@ describe("확인 요청 대상 (SCR-201, 하단 기록 탭 배지)", () => {
     expect(needsMyConfirmation({ ...base, mySide: null })).toBe(false);
   });
 
+  it("골프는 동반자 모두 side=1이어도 입력자가 아니면 확인한다 (FLOW-05)", () => {
+    expect(
+      needsMyConfirmation({
+        status: "pending",
+        enteredBy: OTHER,
+        mySide: 1,
+        enteredSide: 1,
+        userId: ME,
+        sport: "golf",
+      }),
+    ).toBe(true);
+    expect(
+      needsMyConfirmation({
+        status: "pending",
+        enteredBy: ME,
+        mySide: 1,
+        enteredSide: 1,
+        userId: ME,
+        sport: "golf",
+      }),
+    ).toBe(false);
+  });
+
   afterEach(() => __setSupabaseForTest(null));
 
   it("클럽의 확인 대기 경기를 한 번에 불러와 내가 확인할 것만 센다", async () => {
@@ -35,6 +58,7 @@ describe("확인 요청 대상 (SCR-201, 하단 기록 탭 배지)", () => {
             {
               status: "pending",
               entered_by: OTHER,
+              sport: "jokgu",
               match_participants: [
                 { user_id: OTHER, side: 1 },
                 { user_id: ME, side: 2 },
@@ -43,20 +67,36 @@ describe("확인 요청 대상 (SCR-201, 하단 기록 탭 배지)", () => {
             {
               status: "pending",
               entered_by: MATE,
+              sport: "jokgu",
               match_participants: [
                 { user_id: MATE, side: 2 },
                 { user_id: ME, side: 2 },
               ],
             },
-            { status: "pending", entered_by: OTHER, match_participants: [{ user_id: OTHER, side: 1 }] },
+            {
+              status: "pending",
+              entered_by: OTHER,
+              sport: "jokgu",
+              match_participants: [{ user_id: OTHER, side: 1 }],
+            },
+            {
+              status: "pending",
+              entered_by: OTHER,
+              sport: "golf",
+              match_participants: [
+                { user_id: OTHER, side: 1 },
+                { user_id: ME, side: 1 },
+              ],
+            },
           ],
           error: null,
         }),
     };
     __setSupabaseForTest({ from: () => query } as never);
-    await expect(countMyPendingConfirmations(CLUB, ME)).resolves.toBe(1);
+    // 족구 상대편 1 + 골프 동반자 1
+    await expect(countMyPendingConfirmations(CLUB, ME)).resolves.toBe(2);
     expect(calls).toEqual([
-      ["select", "status,entered_by,match_participants(user_id,side)"],
+      ["select", "status,entered_by,sport,match_participants(user_id,side)"],
       ["eq", "club_id", CLUB],
       ["eq", "status", "pending"],
     ]);
