@@ -529,6 +529,7 @@
     "edit": {
       "title": "{{name}} 개인 정보",
       "section": "성별·연도",
+      "sectionBasics": "기본 정보",
       "open": "성별·연도 수정",
       "openA11y": "{{name}} 성별·연도 수정",
       "close": "닫기",
