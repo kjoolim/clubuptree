@@ -1,7 +1,7 @@
 -- T-055y: 조편성 성별(gender)은 can_make_teams만, 일반 회원 FORBIDDEN
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -137,6 +137,44 @@ select throws_ok(
 select ok(
   has_function_privilege('authenticated', 'public.list_group_handicaps(uuid)', 'execute'),
   'authenticated에 list_group_handicaps EXECUTE'
+);
+
+-- 족구 all_members: 일반 회원이 핸디 목록은 볼 수 있어도 gender는 null
+select test_as_user('a1111111-1111-4111-8111-111111111111');
+select public.create_club('족구성별차단','jokgu',null,'KR','event_first',null);
+reset role;
+
+create temporary table tmp_j as
+select (select id from clubs where name='족구성별차단') as jokgu,
+       date_trunc('hour', now()) + interval '4 days' as s;
+grant select on tmp_j to authenticated;
+
+insert into club_members(club_id,user_id,role,status)
+select jokgu, 'b2222222-2222-4222-8222-222222222222', 'member', 'active' from tmp_j;
+
+update club_settings set team_making_policy = 'all_members'
+where club_id = (select jokgu from tmp_j);
+
+insert into events (id, club_id, kind, title, starts_at, created_by)
+select 'e8888888-8888-4888-8888-888888888888', jokgu, 'regular', '정모', s,
+       'a1111111-1111-4111-8111-111111111111' from tmp_j;
+
+insert into event_rsvps (event_id, user_id, status) values
+ ('e8888888-8888-4888-8888-888888888888','a1111111-1111-4111-8111-111111111111','going'),
+ ('e8888888-8888-4888-8888-888888888888','b2222222-2222-4222-8222-222222222222','going');
+
+insert into member_private(club_id,user_id,gender,updated_by)
+select jokgu, 'a1111111-1111-4111-8111-111111111111', 'male', 'a1111111-1111-4111-8111-111111111111' from tmp_j;
+insert into member_private(club_id,user_id,gender,updated_by)
+select jokgu, 'b2222222-2222-4222-8222-222222222222', 'female', 'a1111111-1111-4111-8111-111111111111' from tmp_j;
+
+select test_as_user('b2222222-2222-4222-8222-222222222222');
+select results_eq(
+  $$select user_id, gender from public.list_group_handicaps('e8888888-8888-4888-8888-888888888888') order by user_id$$,
+  $$values
+    ('a1111111-1111-4111-8111-111111111111'::uuid, null::text),
+    ('b2222222-2222-4222-8222-222222222222'::uuid, null::text)$$,
+  '족구 all_members 클럽 일반 회원: gender null'
 );
 
 select * from finish();

@@ -1,5 +1,5 @@
 -- T-055y: 골프 조편성 성별 구성 (soft gender_mix) + club_settings 기본값 + list_group_handicaps.gender
--- gender는 member_private(민감)이므로 can_make_teams 권한자만 list_group_handicaps로 본다
+-- gender는 member_private(민감)·골프 전용: v_sport='golf' 이고 can_make_teams 통과 시에만 반환, 비골프는 null
 
 alter table public.club_settings
   add column if not exists golf_gender_mix_default text not null default 'any'
@@ -75,6 +75,7 @@ begin
     select 1 from public.attendance a where a.event_id = p_event
   ) into v_has_attendance;
 
+  -- 비골프: gender는 절대 노출하지 않음 (team_making_policy=all_members 대비)
   if v_has_attendance then
     return query
     select a.user_id,
@@ -89,13 +90,11 @@ begin
              when pr.user_id is not null then pr.provisional
              else true
            end,
-           mp.gender
+           null::text
     from public.attendance a
     left join public.handicap_snapshots hs on hs.event_id = p_event and hs.user_id = a.user_id
     left join public.player_ratings pr
       on pr.club_id = v_club and pr.user_id = a.user_id and pr.metric = v_metric
-    left join public.member_private mp
-      on mp.club_id = v_club and mp.user_id = a.user_id
     where a.event_id = p_event;
     return;
   end if;
@@ -113,13 +112,11 @@ begin
            when pr.user_id is not null then pr.provisional
            else true
          end,
-         mp.gender
+         null::text
   from public.event_rsvps r
   left join public.handicap_snapshots hs on hs.event_id = p_event and hs.user_id = r.user_id
   left join public.player_ratings pr
     on pr.club_id = v_club and pr.user_id = r.user_id and pr.metric = v_metric
-  left join public.member_private mp
-    on mp.club_id = v_club and mp.user_id = r.user_id
   where r.event_id = p_event
     and r.status = 'going';
 end;
