@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   buildScorecard,
   combineHolePars,
+  cumulativeVsPar,
   defaultHoleStroke,
   holeMark,
   holeMarkGlyph,
+  strokeForQuickMark,
   summarizeHoleScores,
   validateHolePars,
   validateHoleScores,
@@ -77,6 +79,28 @@ describe("holeMark · glyph", () => {
     expect(holeMarkGlyph("double_or_worse")).toBe("□□");
     expect(holeMarkGlyph("par")).toBe("");
     expect(holeMarkGlyph(null)).toBe("");
+  });
+
+  it("빠른 버튼은 파 기준으로 타수를 정한다", () => {
+    expect(strokeForQuickMark(4, "birdie")).toBe(3);
+    expect(strokeForQuickMark(4, "par")).toBe(4);
+    expect(strokeForQuickMark(4, "bogey")).toBe(5);
+    expect(strokeForQuickMark(4, "double")).toBe(6);
+    expect(strokeForQuickMark(4, "plus3")).toBe(7);
+    expect(strokeForQuickMark(3, "birdie")).toBe(2);
+    expect(strokeForQuickMark(null, "par")).toBe(4);
+    expect(strokeForQuickMark(3, "birdie")).toBe(2);
+    // 파3 이글 빠른버튼은 버디 칸(파-1)으로만 — 클램프
+    expect(strokeForQuickMark(3, "birdie")).toBe(2);
+  });
+
+  it("누적 오버파를 현재 홀까지 합산한다", () => {
+    const pars = [4, 4, 3, 5];
+    const scores = [5, 4, 2, 6]; // +1, 0, -1, +1
+    expect(cumulativeVsPar(scores, pars, 0)).toBe(1);
+    expect(cumulativeVsPar(scores, pars, 2)).toBe(0);
+    expect(cumulativeVsPar(scores, pars, 3)).toBe(1);
+    expect(cumulativeVsPar(scores, null, 3)).toBeNull();
   });
 });
 

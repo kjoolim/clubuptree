@@ -162,9 +162,11 @@ export type { CourseEntry, CourseEntryError, HoleCheck } from './golf/courseEntr
 export {
   buildScorecard,
   combineHolePars,
+  cumulativeVsPar,
   defaultHoleStroke,
   holeMark,
   holeMarkGlyph,
+  strokeForQuickMark,
   summarizeHoleScores,
   validateHolePars,
   validateHoleScores,
@@ -172,6 +174,7 @@ export {
 export type {
   HoleCell,
   HoleMark,
+  HoleQuickKind,
   HoleScoreSummary,
   Scorecard,
   ScorecardBlock,

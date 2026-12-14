@@ -1,4 +1,5 @@
 import { OUTBOX_RSVP, rsvpPayloadSchema } from '../../events/rsvpPayload';
+import { OUTBOX_EDIT_GOLF_SCORES } from '../../matches/golfHolePayload';
 import {
   OUTBOX_SESSION_COURT_FINISH,
   OUTBOX_SESSION_UPDATE_SCORE,
@@ -10,6 +11,7 @@ import {
 
 const mockRsvp = jest.fn();
 const mockSubmit = jest.fn();
+const mockEditGolf = jest.fn();
 const mockUpdateScore = jest.fn();
 const mockCourtFinish = jest.fn();
 
@@ -20,6 +22,7 @@ jest.mock('../../events/rsvpApi', () => ({
 jest.mock('../../matches/api', () => ({
   jokguMatchPayloadSchema: { parse: (p: unknown) => p },
   submitJokguMatch: (...args: unknown[]) => mockSubmit(...args),
+  editGolfScores: (...args: unknown[]) => mockEditGolf(...args),
 }));
 
 jest.mock('../../session/api', () => ({
@@ -83,6 +86,29 @@ describe('T-021c appOutboxTransport', () => {
       createdAt: 1,
     });
     expect(mockSubmit).toHaveBeenCalled();
+  });
+
+  it('match.edit_golf_scores면 editGolfScores를 호출한다 (CLU-180)', async () => {
+    mockEditGolf.mockResolvedValue(undefined);
+    const matchId = '11111111-1111-4111-8111-111111111111';
+    const userId = 'a0000000-0000-4000-8000-000000000001';
+    const scores = [
+      {
+        user_id: userId,
+        gross: 36,
+        hole_scores: [4, 4, 4, 4, 4, 4, 4, 4, 4],
+      },
+    ];
+    await appOutboxTransport({
+      id: 'g',
+      idempotencyKey: 'g',
+      type: OUTBOX_EDIT_GOLF_SCORES,
+      payload: { match_id: matchId, scores, reason: null },
+      status: 'pending',
+      attempts: 0,
+      createdAt: 1,
+    });
+    expect(mockEditGolf).toHaveBeenCalledWith(matchId, scores, null);
   });
 
   it('session.update_score·court_finish를 해당 API로 보낸다 (T-134)', async () => {

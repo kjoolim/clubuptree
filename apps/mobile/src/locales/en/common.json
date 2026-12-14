@@ -1690,7 +1690,46 @@
       "backToDetail": "Back to match",
       "notGolf": "Hole-by-hole entry is only for golf matches",
       "waitForPars": "You can enter hole scores after pars are set",
-      "comingSoon": "Hole-by-hole entry opens soon"
+      "comingSoon": "Hole-by-hole entry opens soon",
+      "noScores": "No scores to edit for this match",
+      "forbidden": "You can’t enter hole scores for this match",
+      "halfLabel": "Front and back",
+      "half": {
+        "OUT": "Front",
+        "IN": "Back"
+      },
+      "stripLabel": "Hole picker",
+      "stripHole": "Hole {{n}}",
+      "holeHeading": "Hole {{n}}",
+      "playerCard": "{{name}} score",
+      "minus": "{{name}} minus one",
+      "plus": "{{name}} plus one",
+      "strokesA11y": "{{name}} {{strokes}} strokes",
+      "cumulative": "{{vs}}",
+      "cumulativeA11y": "{{name}} running {{vs}}",
+      "quick": {
+        "birdie": "{{name}} birdie",
+        "par": "{{name}} par",
+        "bogey": "{{name}} bogey",
+        "double": "{{name}} double",
+        "plus3": "{{name}} par+3"
+      },
+      "quickLabel": {
+        "birdie": "Birdie",
+        "par": "Par",
+        "bogey": "Bogey",
+        "double": "Double",
+        "plus3": "+3"
+      },
+      "prev": "Previous hole",
+      "next": "Next hole",
+      "done": "Done",
+      "saving": "Saving…",
+      "queued": "Will save when you’re back online",
+      "saveError": "Couldn’t save. Please try again",
+      "mismatch": "Hole total doesn’t match the recorded score",
+      "mismatchHint": "Saves when the totals match",
+      "autoSaveReason": "Hole-by-hole auto-save"
     },
     "scorecard": {
       "hole": "Hole",
