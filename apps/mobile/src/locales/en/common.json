@@ -1911,6 +1911,7 @@
       "recentRounds": "Last 5 rounds",
       "recentRoundsEmpty": "No confirmed rounds yet",
       "roundLine": "{{date}} · {{kind}} · {{gross}} strokes",
+      "openMatch": "Open {{line}}",
       "roundKind": {
         "screen": "Screen",
         "field": "Field"
@@ -2160,7 +2161,9 @@
       "rating": "My score",
       "winRate": "Win rate",
       "games": "{{count}} games",
-      "month": "{{month}}"
+      "month": "{{month}}",
+      "openRecord": "Open my record",
+      "openRecentMatch": "Open recent match"
     },
     "setup": {
       "title": "Let's get your club started",
