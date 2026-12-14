@@ -2,11 +2,13 @@ import {
   cellDisplayStrokes,
   cellLabel,
   markTone,
+  resolveDisplayHolePars,
   scorecardBlockTitle,
+  scorecardPlayersForSegment,
   summaryLine,
 } from '../scorecardView';
 
-describe('SCR-204 scorecardView (T-213)', () => {
+describe('SCR-204 scorecardView (T-213 · CLU-179)', () => {
   it('마크 톤을 분류한다', () => {
     expect(markTone('eagle_or_better')).toBe('eagle');
     expect(markTone('birdie')).toBe('birdie');
@@ -18,7 +20,9 @@ describe('SCR-204 scorecardView (T-213)', () => {
 
   it('셀 a11y는 기호+타수, 표시는 숫자만', () => {
     expect(cellLabel(3, 'birdie')).toBe('○3');
+    expect(cellLabel(2, 'eagle_or_better')).toBe('○○2');
     expect(cellLabel(5, 'bogey')).toBe('□5');
+    expect(cellLabel(6, 'double_or_worse')).toBe('□□6');
     expect(cellLabel(4, 'par')).toBe('4');
     expect(cellDisplayStrokes(7)).toBe('7');
   });
@@ -38,5 +42,23 @@ describe('SCR-204 scorecardView (T-213)', () => {
       bogeys: 0,
       doubles: 1,
     });
+  });
+
+  it('홀 파는 라운드 스냅샷을 코스 파보다 우선한다', () => {
+    const snap = [4, 4, 3, 5, 4, 4, 3, 4, 6];
+    const front = [4, 4, 4, 4, 4, 4, 4, 4, 4];
+    expect(resolveDisplayHolePars(9, snap, front, null)).toEqual(snap);
+    expect(resolveDisplayHolePars(9, null, front, null)).toEqual(front);
+    expect(resolveDisplayHolePars(9, [4, 4], front, null)).toEqual(front);
+  });
+
+  it('세그먼트에 따라 내 스코어만 또는 같은 조 전체를 고른다', () => {
+    const players = [
+      { userId: 'a', name: '나', holeScores: [4, 4, 4, 4, 4, 4, 4, 4, 4] },
+      { userId: 'b', name: '박', holeScores: [5, 5, 5, 5, 5, 5, 5, 5, 5] },
+    ];
+    expect(scorecardPlayersForSegment(players, 'mine', 'a')).toEqual([players[0]]);
+    expect(scorecardPlayersForSegment(players, 'group', 'a')).toEqual(players);
+    expect(scorecardPlayersForSegment(players, 'mine', 'z')).toEqual([players[0]]);
   });
 });

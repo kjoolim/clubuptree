@@ -296,6 +296,8 @@ const golfRoundSchema = z.object({
   course_name: z.string(),
   holes: z.number().int(),
   par: z.number().int(),
+  /** 저장 시점 홀 파 스냅샷 (0105). 표시 시 get_course_holes보다 우선 */
+  hole_pars: z.array(z.number().int()).nullable().optional(),
   front_course_id: z.string().uuid().nullable().optional(),
   back_course_id: z.string().uuid().nullable().optional(),
 });
@@ -314,7 +316,7 @@ export type GolfScoreRow = z.infer<typeof golfScoreSchema>;
 export async function getGolfRound(matchId: string): Promise<GolfRoundRow | null> {
   const { data, error } = await getSupabase()
     .from('golf_rounds')
-    .select('round_kind,course_name,holes,par,front_course_id,back_course_id')
+    .select('round_kind,course_name,holes,par,hole_pars,front_course_id,back_course_id')
     .eq('match_id', matchId)
     .maybeSingle();
   if (error) throw error;
@@ -331,17 +333,59 @@ export async function listGolfScores(matchId: string): Promise<GolfScoreRow[]> {
   return z.array(golfScoreSchema).parse(data ?? []);
 }
 
-const courseParsSchema = z.object({
+const courseNameSchema = z.object({
   id: z.string().uuid(),
   name: z.string().optional(),
-  holes: z.number().int(),
-  hole_pars: z.array(z.number().int()).nullable(),
 });
 
-/** 라운드에 연결된 코스의 hole_pars·이름 (없으면 null) */
+const courseHolesRpcSchema = z.object({
+  course_id: z.string().uuid(),
+  holes: z.number().int(),
+  par: z.number().int(),
+  hole_pars: z.array(z.number().int()).nullable(),
+  hole_handicaps: z.array(z.number().int()).nullable().optional(),
+  source: z.string(),
+  verified: z.boolean(),
+  hole_source: z.string().nullable().optional(),
+  hole_confidence: z.string().nullable().optional(),
+});
+
+export type CourseHolesRow = z.infer<typeof courseHolesRpcSchema>;
+
+/** 코스 홀 파·핸디 (get_course_holes · override 반영). CLU-177/179 */
+export async function getCourseHoles(
+  courseId: string,
+  clubId?: string | null,
+): Promise<CourseHolesRow | null> {
+  const { data, error } = await getSupabase().rpc('get_course_holes', {
+    p_course_id: courseId,
+    p_club_id: clubId ?? null,
+  });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) return null;
+  const parsed = courseHolesRpcSchema.safeParse(row);
+  return parsed.success ? parsed.data : null;
+}
+
+async function fetchCourseHolesSafe(
+  courseId: string | null | undefined,
+  clubId: string | null | undefined,
+): Promise<number[] | null> {
+  if (!courseId) return null;
+  try {
+    const row = await getCourseHoles(courseId, clubId);
+    return row?.hole_pars ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** 라운드에 연결된 코스의 hole_pars(RPC)·이름. 스냅샷이 없을 때 폴백 (SCR-204) */
 export async function getCourseHolePars(
   frontId: string | null | undefined,
   backId: string | null | undefined,
+  clubId?: string | null,
 ): Promise<{
   front: number[] | null;
   back: number[] | null;
@@ -351,18 +395,22 @@ export async function getCourseHolePars(
   const empty = { front: null, back: null, frontName: null, backName: null };
   const ids = [frontId, backId].filter((x): x is string => !!x);
   if (!ids.length) return empty;
-  const { data, error } = await getSupabase()
-    .from('golf_venue_courses')
-    .select('id,name,holes,hole_pars')
-    .in('id', ids);
-  if (error) throw error;
-  // 스키마 불일치·부분 행은 전체 경기 로드 실패로 올리지 않는다 (SCR-204)
-  const parsed = z.array(courseParsSchema).safeParse(data ?? []);
-  if (!parsed.success) return empty;
-  const byId = Object.fromEntries(parsed.data.map((r) => [r.id, r]));
+
+  const [frontPars, backPars, nameResult] = await Promise.all([
+    fetchCourseHolesSafe(frontId, clubId),
+    fetchCourseHolesSafe(backId, clubId),
+    getSupabase().from('golf_venue_courses').select('id,name').in('id', ids),
+  ]);
+  if (nameResult.error) throw nameResult.error;
+
+  const names = z.array(courseNameSchema).safeParse(nameResult.data ?? []);
+  const byId = names.success
+    ? Object.fromEntries(names.data.map((r) => [r.id, r]))
+    : ({} as Record<string, z.infer<typeof courseNameSchema>>);
+
   return {
-    front: frontId ? (byId[frontId]?.hole_pars ?? null) : null,
-    back: backId ? (byId[backId]?.hole_pars ?? null) : null,
+    front: frontPars,
+    back: backPars,
     frontName: frontId ? (byId[frontId]?.name ?? null) : null,
     backName: backId ? (byId[backId]?.name ?? null) : null,
   };

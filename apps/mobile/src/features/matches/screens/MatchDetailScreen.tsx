@@ -17,6 +17,7 @@ import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { SectionLabel } from '../../../ui/SectionLabel';
+import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily, tabularNums } from '../../../ui/tokens';
 import { listClubMembers } from '../../club/membersApi';
@@ -42,7 +43,11 @@ import {
 } from '../api';
 import { ScorecardTable } from '../components/ScorecardTable';
 import { golfKindLabel, golfRoundTitle, golfScoreLines } from '../matchDetailView';
-import { resolveRoundHolePars, summaryLine } from '../scorecardView';
+import {
+  resolveDisplayHolePars,
+  scorecardPlayersForSegment,
+  summaryLine,
+} from '../scorecardView';
 
 export function MatchDetailScreen() {
   const { t, i18n } = useTranslation();
@@ -76,6 +81,8 @@ export function MatchDetailScreen() {
   const [membersError, setMembersError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [openDisputeId, setOpenDisputeId] = useState<string | null>(null);
+  /** CLU-179: 내 스코어 | 같은 조 */
+  const [scoreSegment, setScoreSegment] = useState<'mine' | 'group'>('mine');
 
   const club = clubs.find((c) => c.id === match?.club_id);
   const isAdmin = club?.role === 'owner' || club?.role === 'admin';
@@ -115,14 +122,22 @@ export function MatchDetailScreen() {
     }
 
     if (round) {
+      const holes = (round.holes === 9 ? 9 : 18) as 9 | 18;
       try {
-        const pars = await getCourseHolePars(round.front_course_id, round.back_course_id);
+        // 스냅샷 우선. 이름·폴백 파는 get_course_holes(RPC) (CLU-179)
+        const pars = await getCourseHolePars(
+          round.front_course_id,
+          round.back_course_id,
+          m.club_id,
+        );
         setHolePars(
-          resolveRoundHolePars((round.holes === 9 ? 9 : 18) as 9 | 18, pars.front, pars.back),
+          resolveDisplayHolePars(holes, round.hole_pars, pars.front, pars.back),
         );
         setCourseNames({ out: pars.frontName ?? null, in: pars.backName ?? null });
       } catch {
-        setHolePars(null);
+        setHolePars(
+          resolveDisplayHolePars(holes, round.hole_pars, null, null),
+        );
         setCourseNames({ out: null, in: null });
         setCourseParsError(true);
       }
@@ -344,7 +359,7 @@ export function MatchDetailScreen() {
     );
   }
 
-  const scorecardPlayers =
+  const allScorecardPlayers =
     golfRound != null
       ? golfScores
           .filter((s) => (s.hole_scores?.length ?? 0) > 0)
@@ -357,6 +372,13 @@ export function MatchDetailScreen() {
             holeScores: s.hole_scores!,
           }))
       : [];
+  const scorecardPlayers = scorecardPlayersForSegment(
+    allScorecardPlayers,
+    scoreSegment,
+    user?.id,
+  );
+  const showHoleParsMissing =
+    isGolf && golfRound != null && !courseParsError && holePars == null;
 
   return (
     <ScrollScreen
@@ -364,7 +386,7 @@ export function MatchDetailScreen() {
       backLabel={t('match.detail.back')}
       fallbackHref="/record"
       trailing={
-        isGolf && canEditScorecard && mode === 'none' && !showDispute
+        isGolf && canEditScorecard && hasHoleScores && mode === 'none' && !showDispute
           ? {
               label: t('match.detail.editShort'),
               onPress: () => enterMode('scorecard'),
@@ -386,6 +408,16 @@ export function MatchDetailScreen() {
       {actionError ? <Banner tone="danger" message={t('match.detail.actionError')} /> : null}
       {courseParsError ? (
         <Banner tone="warning" message={t('match.detail.courseParsError')} />
+      ) : null}
+      {showHoleParsMissing ? (
+        <Banner
+          tone="warning"
+          message={
+            isAdmin
+              ? t('match.detail.holeParsMissingAdmin')
+              : t('match.detail.holeParsMissingMember')
+          }
+        />
       ) : null}
       {membersError ? <Banner tone="warning" message={t('match.detail.membersError')} /> : null}
 
@@ -555,23 +587,44 @@ export function MatchDetailScreen() {
           </Card>
 
           {hasHoleScores && golfRound ? (
-            <ScorecardTable
-              holes={(golfRound.holes === 9 ? 9 : 18) as 9 | 18}
-              holePars={holePars}
-              players={scorecardPlayers}
-              outCourse={courseNames.out}
-              inCourse={courseNames.in}
-            />
+            <>
+              <SegmentedControl
+                accessibilityLabel={t('match.detail.scoreSegmentLabel')}
+                value={scoreSegment}
+                onChange={(v) => setScoreSegment(v as 'mine' | 'group')}
+                options={[
+                  { value: 'mine', label: t('match.detail.scoreSegmentMine') },
+                  { value: 'group', label: t('match.detail.scoreSegmentGroup') },
+                ]}
+              />
+              <ScorecardTable
+                holes={(golfRound.holes === 9 ? 9 : 18) as 9 | 18}
+                holePars={holePars}
+                players={scorecardPlayers}
+                outCourse={courseNames.out}
+                inCourse={courseNames.in}
+              />
+            </>
           ) : null}
 
           {canEditScorecard && mode === 'none' && !showDispute ? (
             <View style={{ gap: theme.space[2] }}>
-              <Button
-                label={t('match.detail.editScorecard')}
-                variant="secondary"
-                size="lg"
-                onPress={() => enterMode('scorecard')}
-              />
+              {!hasHoleScores ? (
+                <Button
+                  label={t('match.detail.enterHoleScores')}
+                  // 확인 대기 시 하단 확인이 화면의 유일한 primary (브랜드 주 액션 1개)
+                  variant={canConfirm ? 'secondary' : 'primary'}
+                  size="lg"
+                  onPress={() => router.push(`/match/${id}/holes` as Href)}
+                />
+              ) : (
+                <Button
+                  label={t('match.detail.editScorecard')}
+                  variant="secondary"
+                  size="lg"
+                  onPress={() => enterMode('scorecard')}
+                />
+              )}
               <Text
                 style={{
                   ...theme.text.tabLabel,

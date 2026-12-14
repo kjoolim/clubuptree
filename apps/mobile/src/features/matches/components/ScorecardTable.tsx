@@ -259,7 +259,7 @@ export function ScorecardTable({ holes, holePars, players, outCourse, inCourse }
             { key: "birdie", shape: "circle" as const },
             { key: "eagle", shape: "doubleCircle" as const },
             { key: "bogey", shape: "square" as const },
-            { key: "double", shape: "filled" as const },
+            { key: "double", shape: "doubleSquare" as const },
           ] as const
         ).map((item) => (
           <View
@@ -308,15 +308,31 @@ export function ScorecardTable({ holes, holePars, players, outCourse, inCourse }
 function LegendSwatch({
   shape,
 }: {
-  shape: "circle" | "doubleCircle" | "square" | "filled";
+  shape: "circle" | "doubleCircle" | "square" | "doubleSquare";
 }) {
   const theme = useTheme();
   const s = 14;
-  if (shape === "filled") {
+  if (shape === "doubleSquare") {
     return (
       <View
-        style={{ width: s, height: s, backgroundColor: theme.colors.scoreDouble }}
-      />
+        style={{
+          width: s,
+          height: s,
+          borderWidth: 1.5,
+          borderColor: theme.colors.scoreDouble,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <View
+          style={{
+            width: s - 5,
+            height: s - 5,
+            borderWidth: 1.5,
+            borderColor: theme.colors.scoreDouble,
+          }}
+        />
+      </View>
     );
   }
   if (shape === "square") {

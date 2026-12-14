@@ -1,6 +1,6 @@
 /**
- * 골프 스코어카드 계산 (T-048a / FR-B10·B14, SCR-203·204).
- * OUT(1~9)·IN(10~18)·TOT, 파 대비, 홀 마크(버디↓○ / 이글↓◎ / 보기□ / 더블↑■).
+ * 골프 스코어카드 계산 (T-048a / FR-B10·B14, SCR-203·204, CLU-179).
+ * OUT(1~9)·IN(10~18)·TOT, 파 대비, 홀 마크(버디↓○ / 이글↓○○ / 보기□ / 더블↑□□).
  */
 
 export type HoleMark = "eagle_or_better" | "birdie" | "par" | "bogey" | "double_or_worse";
@@ -99,17 +99,17 @@ export function holeMark(strokes: number, par: number | null): HoleMark | null {
   return "double_or_worse";
 }
 
-/** 화면 표시용 기호 (색만으로 구분 금지 — 모양 필수) */
+/** 화면 표시용 기호 (색만으로 구분 금지 — 모양 필수). 이글·더블은 이중 기호 */
 export function holeMarkGlyph(mark: HoleMark | null): string {
   switch (mark) {
     case "eagle_or_better":
-      return "◎";
+      return "○○";
     case "birdie":
       return "○";
     case "bogey":
       return "□";
     case "double_or_worse":
-      return "■";
+      return "□□";
     default:
       return "";
   }

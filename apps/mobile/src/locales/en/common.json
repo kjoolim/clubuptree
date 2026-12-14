@@ -1676,7 +1676,21 @@
       "statBirdie": "Birdie",
       "statPar": "Par",
       "statBogey": "Bogey",
-      "statDouble": "Double+"
+      "statDouble": "Double+",
+      "scoreSegmentLabel": "Score view",
+      "scoreSegmentMine": "My score",
+      "scoreSegmentGroup": "Same group",
+      "enterHoleScores": "Enter hole scores",
+      "holeParsMissingAdmin": "Hole pars aren’t set. Enter them in course hole info",
+      "holeParsMissingMember": "Hole pars aren’t set. Ask an admin to add them"
+    },
+    "holes": {
+      "title": "Hole scores",
+      "back": "Back",
+      "backToDetail": "Back to match",
+      "notGolf": "Hole-by-hole entry is only for golf matches",
+      "waitForPars": "You can enter hole scores after pars are set",
+      "comingSoon": "Hole-by-hole entry opens soon"
     },
     "scorecard": {
       "hole": "Hole",

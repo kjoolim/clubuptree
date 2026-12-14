@@ -1676,7 +1676,21 @@
       "statBirdie": "버디",
       "statPar": "파",
       "statBogey": "보기",
-      "statDouble": "더블+"
+      "statDouble": "더블+",
+      "scoreSegmentLabel": "스코어 보기",
+      "scoreSegmentMine": "내 스코어",
+      "scoreSegmentGroup": "같은 조",
+      "enterHoleScores": "홀별 입력하기",
+      "holeParsMissingAdmin": "홀별 파가 없어요. 코스 홀 정보에서 입력해 주세요",
+      "holeParsMissingMember": "홀별 파가 없어요. 운영진에게 요청해 주세요"
+    },
+    "holes": {
+      "title": "홀별 입력",
+      "back": "뒤로",
+      "backToDetail": "경기 상세로",
+      "notGolf": "골프 경기만 홀별 입력을 쓸 수 있어요",
+      "waitForPars": "홀별 파가 정해진 뒤 입력할 수 있어요",
+      "comingSoon": "홀별 타수 입력 화면은 곧 열려요"
     },
     "scorecard": {
       "hole": "홀",
