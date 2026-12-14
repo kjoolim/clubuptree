@@ -49,6 +49,25 @@ describe('SCR-509 KakaoInAppBanner', () => {
     expect(mockOpenInExternalBrowser).toHaveBeenCalledTimes(1);
   });
 
+  it('주소 복사와 여는 방법을 보여 준다', async () => {
+    mockGetBrowserContext.mockReturnValue({ kakaoInApp: true, ios: true, standalone: false });
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(globalThis, 'window', {
+      value: { location: { href: 'https://app.test/home' } },
+      configurable: true,
+    });
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { clipboard: { writeText } },
+      configurable: true,
+    });
+    const { getByRole, getByText } = await renderBanner();
+    expect(getByText('install.kakao.howTo')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(getByRole('button', { name: 'install.kakao.copyUrl' }));
+    });
+    expect(writeText).toHaveBeenCalledWith('https://app.test/home');
+  });
+
   it('[닫기]를 누르면 안내가 사라진다', async () => {
     mockGetBrowserContext.mockReturnValue({ kakaoInApp: true, ios: false, standalone: false });
     const { getByRole, queryByRole } = await renderBanner();

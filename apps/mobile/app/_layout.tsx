@@ -10,6 +10,7 @@ import { AccountDeletionGate } from '../src/features/account/AccountDeletionGate
 import { AccountLinkGate } from '../src/features/account/AccountLinkGate';
 import { ActiveClubBootstrap } from '../src/features/club/ActiveClubBootstrap';
 import { ClubEntryGate } from '../src/features/club/ClubEntryGate';
+import { InstallPromptGate } from '../src/features/install/InstallPromptGate';
 import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
 import { DisplayPrefsSync } from '../src/features/me/DisplayPrefsSync';
 import { LevelUpGate } from '../src/features/me/LevelUpGate';
@@ -75,6 +76,7 @@ function RootNavigator() {
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <KakaoInAppBanner />
       <AppUpdateBanner />
+      <InstallPromptGate />
       <AccountLinkGate />
       <AccountDeletionGate />
       <ClubEntryGate />

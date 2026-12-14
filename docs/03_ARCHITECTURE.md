@@ -458,4 +458,4 @@ clubuptree/
 | iPhone, 홈 화면 미추가 | iPhone/iPad UA(터치되는 Mac UA 포함) + `display-mode: standalone`도 `navigator.standalone`도 아님 | 알림 설정 화면에서 웹 푸시 토글 대신 3단계 안내(공유 → 홈 화면에 추가 → 아이콘으로 열고 알림 켜기) |
 | 그 외 (Android Chrome, 홈 화면 아이콘으로 연 iPhone) | — | 웹 푸시 토글 |
 - 서비스 워커·푸시 초기화는 `'serviceWorker' in navigator`·`'PushManager' in window`로 감싼다(iOS 카카오톡은 WKWebView라 `serviceWorker`가 없음)
-- 노출 빈도 규칙(첫 참석 응답 직후 1회, 7일 간격, 닫으면 30일 숨김)과 Android 설치 버튼은 T-097에서 `InstallPrompt` 어댑터로 마무리한다
+- 노출 빈도 규칙(첫 참석 응답 직후 1회, 7일 간격, 닫으면 30일 숨김)과 Android 설치 버튼은 T-097 `InstallPrompt` 어댑터·`@clubuptree/core` `installPromptPolicy`로 처리한다. 새 버전 배너(`AppUpdateBanner`)와 동시에 띄우지 않는다

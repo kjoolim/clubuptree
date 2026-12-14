@@ -18,8 +18,10 @@
     "./tournament/*": "./src/tournament/*.ts",
     "./events/*": "./src/events/*.ts",
     "./badminton/*": "./src/badminton/*.ts",
-    "./analytics/*": "./src/analytics/*.ts"
+    "./analytics/*": "./src/analytics/*.ts",
+    "./platform/*": "./src/platform/*.ts"
   },
+
   "scripts": {
     "build:shared": "node ../../scripts/copy-core-to-shared.mjs",
     "lint": "eslint .",

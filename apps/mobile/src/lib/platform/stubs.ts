@@ -1,13 +1,12 @@
 import type {
   AuthProvider,
   ImageProcessor,
-  InstallPrompt,
   PushRegistrar,
   QrScanner,
   ShareAdapter,
 } from "./types";
 
-/** Stub adapters — real web/native implementations land in later tickets. */
+/** Stub adapters — remaining placeholders for later tickets. */
 
 export const pushRegistrar: PushRegistrar = {
   async register() {
@@ -47,14 +46,5 @@ export const shareAdapter: ShareAdapter = {
 export const qrScanner: QrScanner = {
   async scan() {
     return null;
-  },
-};
-
-export const installPrompt: InstallPrompt = {
-  async prompt() {
-    return "unavailable";
-  },
-  isInstallable() {
-    return false;
   },
 };

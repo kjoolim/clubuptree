@@ -678,7 +678,10 @@
   "install": {
     "kakao": {
       "message": "Opened inside KakaoTalk. Open in Safari or Chrome to get notifications",
+      "howTo": "Use the button below, or copy the link and paste it in Safari or Chrome",
       "open": "Open in browser",
+      "copyUrl": "Copy link",
+      "copied": "Link copied",
       "dismiss": "Close",
       "dismissLabel": "Close KakaoTalk notice",
       "pushBlocked": "Notifications can't be turned on inside KakaoTalk. Turn them on in your browser"
@@ -688,8 +691,21 @@
       "step1": "Tap the [Share] button at the bottom of Safari",
       "step2": "Tap [Add to Home Screen]",
       "step3": "Open ClubUpTree from the home screen icon and turn on notifications"
+    },
+    "prompt": {
+      "title": "Add to Home Screen to get notifications",
+      "notifyTitle": "Turn on notifications to hear updates sooner",
+      "androidBody": "Add to your home screen to open it like an app and get notifications",
+      "notifyBody": "Turn on notifications so you don’t miss events and match updates",
+      "notifyHint": "You can turn this on later in Settings. Skipping is fine",
+      "addHome": "Add to Home Screen",
+      "enableNotify": "Turn on notifications",
+      "later": "Not now",
+      "dismissScrim": "Dismiss notice",
+      "error": "Couldn’t do that right now. Try again in a moment"
     }
   },
+
   "notifications": {
     "inbox": {
       "title": "Notifications",

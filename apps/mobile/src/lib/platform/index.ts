@@ -28,3 +28,5 @@ export { blobDimensions, blobSha256Hex } from "./imageProcessor";
 export { useOnline } from "./useOnline";
 export { onlineMonitor } from "./online";
 export type { OnlineMonitor, OnlineStatus } from "./online.types";
+
+export { installPrompt } from "./installPrompt";
