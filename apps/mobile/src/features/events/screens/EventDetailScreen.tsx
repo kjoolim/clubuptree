@@ -83,6 +83,9 @@ export function EventDetailScreen() {
   // FR-A32 일정 취소 (SCR-403a 취소 범위)
   const [cancelAsk, setCancelAsk] = useState(false);
   const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
+  /** 연속 일정 이동 시 이전 reload 응답이 새 id를 덮지 않게 */
+  const idRef = useRef(id);
+  idRef.current = id;
 
   // 일정의 club_id 기준(활성 클럽과 어긋나도 게임판 링크가 보이게)
   const club =
@@ -95,12 +98,17 @@ export function EventDetailScreen() {
 
   const reload = useCallback(async () => {
     if (!id) return;
-    const next = await getEventDetail(id);
+    const eventId = id;
+    const next = await getEventDetail(eventId);
+    // 일정 id가 바뀌는 동안 이전 요청이 끝나면 덮어쓰지 않는다 (places E2E: A→B 연속 이동)
+    if (eventId !== idRef.current) return;
     setDetail(next);
-    const manage = await canManageAttendance(id).catch(() => false);
+    const manage = await canManageAttendance(eventId).catch(() => false);
+    if (eventId !== idRef.current) return;
     setCanManageRsvp(manage);
     if (manage) {
-      const roster = await listEventRsvpRoster(id).catch(() => [] as EventRsvpRosterMember[]);
+      const roster = await listEventRsvpRoster(eventId).catch(() => [] as EventRsvpRosterMember[]);
+      if (eventId !== idRef.current) return;
       setRsvpRoster(roster);
     } else {
       setRsvpRoster([]);
@@ -109,35 +117,40 @@ export function EventDetailScreen() {
       .getState()
       .clubs.find((c) => c.id === next.event.club_id)?.sport;
     const resolved = fromStore ?? (await getClubSport(next.event.club_id));
+    if (eventId !== idRef.current) return;
     setEventSport(resolved);
     if (resolved === 'badminton') {
-      const open = await getOpenSessionForEvent(id);
+      const open = await getOpenSessionForEvent(eventId);
+      if (eventId !== idRef.current) return;
       setSessionId(open?.id ?? null);
     } else {
       setSessionId(null);
     }
     // 편짜기 권한도 같이 맞춘다(진행자 지정 후 복귀)
     try {
-      setCanPair(await canMakeTeams(id));
+      const pair = await canMakeTeams(eventId);
+      if (eventId !== idRef.current) return;
+      setCanPair(pair);
     } catch {
-      setCanPair(false);
+      if (eventId === idRef.current) setCanPair(false);
     }
   }, [id]);
 
-  // 포커스·RSVP·아웃박스 flush가 겹쳐도 한 번만 조회 (편집·조편성에서 돌아올 때)
-  const reloadInFlight = useRef<Promise<void> | null>(null);
+  // 같은 일정에 대한 포커스·RSVP·flush 중복만 합친다. id가 바뀌면 새 조회를 시작한다.
+  const reloadInFlight = useRef<{ eventId: string; promise: Promise<void> } | null>(null);
   const reloadSafe = useCallback(() => {
     if (!id) return Promise.resolve();
-    if (reloadInFlight.current) return reloadInFlight.current;
+    if (reloadInFlight.current?.eventId === id) return reloadInFlight.current.promise;
+    const eventId = id;
     const pending = reload()
       .catch((err: unknown) => {
-        setError(true);
+        if (eventId === idRef.current) setError(true);
         throw err;
       })
       .finally(() => {
-        if (reloadInFlight.current === pending) reloadInFlight.current = null;
+        if (reloadInFlight.current?.promise === pending) reloadInFlight.current = null;
       });
-    reloadInFlight.current = pending;
+    reloadInFlight.current = { eventId, promise: pending };
     return pending;
   }, [id, reload]);
 

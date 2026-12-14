@@ -98,9 +98,12 @@ test.describe("장소 관리·기본 장소 (T-020b)", () => {
     await expect(page.getByRole("button", { name: /^레이크우드 컨트리클럽, 기본/ })).toBeVisible();
 
     await navigateInApp(page, `/event/${NEXT_TOURNAMENT}`);
-    await expect(page.getByText("레이크우드 컨트리클럽").first()).toBeVisible();
+    await expect(page.getByText("레이크우드 컨트리클럽").first()).toBeVisible({
+      timeout: 15_000,
+    });
     await navigateInApp(page, eventPath);
-    await expect(page.getByText("솔빛CC").first()).toBeVisible();
+    // 일정 id 연속 이동 후 포커스 reload가 끝날 때까지 (기본 5s로는 부족할 수 있음)
+    await expect(page.getByText("솔빛CC").first()).toBeVisible({ timeout: 15_000 });
 
     // 다음 E2E를 위해 데모 이름으로 되돌린다
     await renamePlace(page, "레이크우드 컨트리클럽", "레이크우드CC");
