@@ -472,9 +472,11 @@
     // The Deno major version to use.
     "deno_version": 2,
 
-    // "secrets": {
-    //   "secret_key": "env(SECRET_VALUE)"
-    // },
+    // 로컬·CI screens: R2 없이 memory:// PUT 생략 + complete trust (T-072·T-095 FLOW-10).
+    // 운영은 대시보드에서 STORAGE_PROVIDER=r2 + R2_* 를 넣는다.
+    "secrets": {
+      "STORAGE_PROVIDER": "memory"
+    },
   },
 
   // Per-function Edge settings. push-dispatch is called by pg_cron with

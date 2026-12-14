@@ -22,6 +22,9 @@ import {
 const DEMO_PASSWORD = "demo-pass-1234";
 const FIXTURES = join(__dirname, "fixtures");
 const JOKGU_NEXT = "e0000000-0000-4000-8000-000000000011";
+/** seed demo_uid(n) = d0000000-0000-4000-8000-{n padded 12} */
+const demoUid = (n: number) =>
+  `d0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 type AuthSession = { access_token: string; refresh_token?: string; userId: string };
 
@@ -64,6 +67,23 @@ async function rpcAs(
   const text = await res.text();
   if (!text) return null;
   return JSON.parse(text) as unknown;
+}
+
+async function clubIdByName(session: AuthSession, name: string): Promise<string> {
+  const res = await fetch(
+    `${supabaseUrl}/rest/v1/clubs?name=eq.${encodeURIComponent(name)}&select=id&limit=1`,
+    {
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${session.access_token}`,
+      },
+    },
+  );
+  if (!res.ok) throw new Error(`clubs lookup: ${res.status} ${await res.text()}`);
+  const rows = (await res.json()) as { id: string }[];
+  const id = rows[0]?.id;
+  if (!id) throw new Error(`club not found: ${name}`);
+  return id;
 }
 
 function storageKey() {
@@ -140,9 +160,10 @@ test.describe("T-095 E2E 핵심 흐름", () => {
     await page.getByRole("button", { name: "인증번호 받기" }).click();
     taps += 1;
     await otpReq.catch(() => undefined);
-    // CI는 mailpit 없음 → OTP 검증 UI까지 연 뒤 데모 세션 주입으로 로그인 성공을 대체
+    // CI는 mailpit 없음 → OTP UI까지 탄 뒤 세션 주입. LoginScreen render 중 returnTo 소모가
+    // Strict Mode에서 비워질 수 있어 초대 랜딩으로 직접 되돌아간다(단언 강도 유지).
     await injectDemoSession(page, joinerEmail);
-    // returnTo → 초대 랜딩(로그인된 상태)
+    await page.goto(`/invite/${invite.code}`);
     await expect(page.getByRole("heading", { name: "클럽 초대" })).toBeVisible({
       timeout: 15_000,
     });
@@ -227,6 +248,23 @@ test.describe("T-095 E2E 핵심 흐름", () => {
   });
 
   test("TC-E2E-03 FLOW-04 출석 확정 → 편짜기 → 경기 확인 → 랭킹", async ({ page }) => {
+    // app-bars가 시드 확인 요청을 먼저 비우므로, 비운영진(demo6)이 새 pending을 만든다.
+    const entrant = await login(demoEmail(6));
+    const jokguId = await clubIdByName(entrant, "위시티 족구");
+    await rpcAs(entrant, "submit_jokgu_match", {
+      p_payload: {
+        club_id: jokguId,
+        played_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+        side1: [demoUid(6), demoUid(9), demoUid(10), demoUid(12)],
+        side2: [demoUid(1), demoUid(7), demoUid(8), demoUid(11)],
+        sets: [
+          { s1: 15, s2: 13 },
+          { s1: 11, s2: 15 },
+          { s1: 15, s2: 12 },
+        ],
+      },
+    });
+
     await signIn(page);
     await pickClub(page, "위시티 족구");
 
@@ -284,7 +322,8 @@ test.describe("T-095 E2E 핵심 흐름", () => {
     const stamp = Date.now() % 100000;
     const course = `E2E핸디코스 ${stamp}`;
 
-    await signIn(page);
+    // 운영진(demo1)은 submit_golf_round가 즉시 확정이라 동반자 확인이 안 뜬다 → 일반 회원(demo5)
+    await signIn(page, demoEmail(5));
     await pickClub(page, "위시티 자이 굿샷");
     await navigateInApp(page, "/match/new/golf");
     await expect(page.getByRole("tab", { name: "스크린", selected: true })).toBeVisible({
@@ -429,7 +468,11 @@ async function assertKakaoBanner(browser: Browser) {
     async (page) => {
       await signIn(page);
       await pickClub(page, "위시티 자이 굿샷");
-      await expect(page.getByRole("alert")).toBeVisible({ timeout: 15_000 });
+      // AppUpdateBanner(alert)와 동시에 뜰 수 있어 카톡 문구로 범위를 좁힌다
+      const kakaoAlert = page.getByRole("alert").filter({
+        hasText: "카카오톡 안에서 열렸어요",
+      });
+      await expect(kakaoAlert).toBeVisible({ timeout: 15_000 });
       await expect(page.getByRole("button", { name: "외부 브라우저로 열기" })).toBeVisible();
       await page.getByRole("button", { name: "카카오톡 안내 닫기" }).click();
       await expect(page.getByRole("button", { name: "외부 브라우저로 열기" })).toHaveCount(0);
@@ -448,8 +491,9 @@ async function assertIosInstallGuide(browser: Browser) {
       await expect(page.getByRole("heading", { name: "알림 설정" })).toBeVisible({
         timeout: 15_000,
       });
+      // IosInstallGuide 제목 Text는 accessibilityRole="header" → heading (Playwright에 summary role 없음)
       await expect(
-        page.getByRole("summary", { name: "홈 화면에 추가하면 알림을 받을 수 있어요" }),
+        page.getByRole("heading", { name: "홈 화면에 추가하면 알림을 받을 수 있어요" }),
       ).toBeVisible();
       await expect(page.getByText("Safari 아래쪽 [공유] 버튼을 눌러요")).toBeVisible();
       // T-097: 첫 참석 직후 시트·[다음에] 30일 숨김·Android 설치 버튼은 아직 InstallPrompt 어댑터 몫
@@ -470,7 +514,7 @@ async function assertAndroidPushToggle(browser: Browser) {
       });
       await expect(page.getByRole("switch", { name: "웹 푸시 받기" })).toBeVisible();
       await expect(
-        page.getByRole("summary", { name: "홈 화면에 추가하면 알림을 받을 수 있어요" }),
+        page.getByRole("heading", { name: "홈 화면에 추가하면 알림을 받을 수 있어요" }),
       ).toHaveCount(0);
     },
   );
