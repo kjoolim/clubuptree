@@ -48,8 +48,10 @@ test("홈 다음 일정 카드에서 바로 참석 응답하고, 일정 상세�
 
   await page.getByRole("link", { name: "화요 스크린 라운드 일정 보기" }).click();
   await page.waitForURL(`**/event/${GOLF_REGULAR}`);
-  // 일정 상세 반영: 본문 카드·하단 바 각각 (CLU-163)
+  // 이미 응답한 채 들어오면 바는 칩으로 접힘 → 카드·칩 확인 후 펼쳐 XP까지 (약화 없음)
   await expect(page.getByLabel("참석 여부")).toContainText("참석으로 응답했어요");
+  await expect(page.getByRole("button", { name: /내 응답 참석/ })).toBeVisible();
+  await page.getByRole("button", { name: /내 응답 참석/ }).click();
   await expect(page.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
 });
