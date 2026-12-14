@@ -5,11 +5,13 @@
  * 초대·일정 공유·알림·returnTo 경로는 분기 없이 홈(호출 쪽이 그 화면으로 보냄).
  */
 
+import { isSafeAppPath } from '../../lib/auth/isSafeAppPath';
+
 /** 초대·일정 공유·알림 — `/e/`와 `/event/`가 서로 startsWith로 겹치지 않게 경로 세그먼트로 판정 */
 const DEEP_LINK_RE = /^\/(i|invite|e|event|notifications)(\/|$)/;
 
 export function isClubSwitchBypassPath(path: string | null | undefined): boolean {
-  if (!path || !path.startsWith('/')) return false;
+  if (!isSafeAppPath(path)) return false;
   return DEEP_LINK_RE.test(path);
 }
 

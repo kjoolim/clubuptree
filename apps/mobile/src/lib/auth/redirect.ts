@@ -2,6 +2,9 @@ import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 
 import { getSiteUrl } from '../env';
+import { isSafeAppPath } from './isSafeAppPath';
+
+export { isSafeAppPath } from './isSafeAppPath';
 
 const RETURN_TO_KEY = 'clubuptree:auth:returnTo';
 
@@ -17,7 +20,7 @@ export function getOAuthRedirectTo(): string {
 
 export function rememberReturnTo(path: string | null | undefined) {
   if (typeof sessionStorage === 'undefined') return;
-  if (!path || path === '/login' || path === '/onboarding') {
+  if (!path || path === '/login' || path === '/onboarding' || !isSafeAppPath(path)) {
     sessionStorage.removeItem(RETURN_TO_KEY);
     return;
   }
@@ -27,7 +30,7 @@ export function rememberReturnTo(path: string | null | undefined) {
 export function peekReturnTo(): string | null {
   if (typeof sessionStorage === 'undefined') return null;
   const value = sessionStorage.getItem(RETURN_TO_KEY);
-  return value && value.startsWith('/') ? value : null;
+  return value && isSafeAppPath(value) ? value : null;
 }
 
 export function clearReturnTo() {
