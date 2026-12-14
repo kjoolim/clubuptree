@@ -1,0 +1,104 @@
+{
+  "clubs": [
+    {
+      "slug": "pilot-wishcity-goodshot",
+      "name": "위시티 자이 굿샷",
+      "sport": "golf",
+      "region": "경기 의정부",
+      "owner_email": ":owner_email_golf",
+      "intro": "[초안] 매달 셋째 주 토요일 월례회 — 소개 문구는 챔피언이 확정",
+      "theme_color": "#1e7a4c",
+      "setup": {
+        "operation_mode": "invite",
+        "readonly_share": "none",
+        "template": "event_first",
+        "term_name": "파일럿 운영진"
+      },
+      "settings": {
+        "join_mode": "approval",
+        "require_real_name": true,
+        "invite_policy": "admins_only",
+        "team_making_policy": "admins_only",
+        "visibility": "private",
+        "operation_mode": "invite",
+        "readonly_share": "none",
+        "require_bylaw_consent": false
+      },
+      "local_rules": [
+        {
+          "template_code": "mulligan",
+          "title": "멀리건 허용 횟수",
+          "body": "[초안] 값·범위는 챔피언 확정 전 플레이스홀더입니다.",
+          "value": 1,
+          "scope": ["screen"]
+        },
+        {
+          "template_code": "concede_distance",
+          "title": "컨시드(OK) 거리",
+          "body": "[초안] 챔피언이 거리를 확정하면 본문을 바꿔 주세요.",
+          "value": 1,
+          "scope": ["screen", "field"]
+        }
+      ],
+      "bylaw_articles": [
+        {
+          "number": "1",
+          "title": "총칙",
+          "chapter": "총칙",
+          "body": "[초안] :bylaw_text_golf — 운영자가 회칙 원문을 붙여 넣으세요. 저장소·PR·채팅에 실문을 넣지 마세요."
+        }
+      ]
+    },
+    {
+      "slug": "pilot-wishcity-jokgu",
+      "name": "위시티 족구 동호회",
+      "sport": "jokgu",
+      "region": "경기 의정부",
+      "owner_email": ":owner_email_jokgu",
+      "intro": "[초안] 매주 정모 — 소개 문구는 챔피언이 확정",
+      "theme_color": "#1565c0",
+      "setup": {
+        "operation_mode": "invite",
+        "readonly_share": "none",
+        "template": "event_first",
+        "term_name": "파일럿 운영진"
+      },
+      "settings": {
+        "join_mode": "auto",
+        "require_real_name": false,
+        "invite_policy": "admins_only",
+        "team_making_policy": "admins_and_facilitators",
+        "visibility": "private",
+        "operation_mode": "invite",
+        "readonly_share": "none",
+        "jokgu_players": 4,
+        "jokgu_sets_to_win": 2,
+        "jokgu_points_per_set": 15
+      },
+      "local_rules": [
+        {
+          "template_code": "jokgu_set_points",
+          "title": "세트 점수",
+          "body": "[초안] 클럽 설정과 맞출 세트 점수 — 챔피언 확정 전 플레이스홀더.",
+          "value": 15,
+          "scope": ["all"]
+        },
+        {
+          "template_code": "jokgu_deuce_cap",
+          "title": "듀스 상한",
+          "body": "[초안] 듀스 상한은 챔피언이 확정합니다.",
+          "value": 2,
+          "scope": ["all"]
+        }
+      ],
+      "bylaw_articles": [
+        {
+          "number": "1",
+          "title": "총칙",
+          "chapter": "총칙",
+          "body": "[초안] :bylaw_text_jokgu — 운영자가 회칙 원문을 붙여 넣으세요. 저장소·PR·채팅에 실문을 넣지 마세요."
+        }
+      ]
+    }
+  ]
+}

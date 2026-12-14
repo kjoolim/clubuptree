@@ -29,6 +29,9 @@ artifacts/screens/*
 .env
 .env.*
 !.env.example
+# T-094: 실 Owner·회칙 주입 파일 (예시만 커밋)
+scripts/pilot-seed/pilot.env
+scripts/pilot-seed/config.json
 
 # OS / IDE
 .DS_Store

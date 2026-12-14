@@ -152,6 +152,9 @@ jobs:
       - name: Golf venues import idempotency (TC-GV-10)
         run: bash scripts/golf-venues/check-idempotent.sh
 
+      - name: Pilot clubs seed guard + idempotency (T-094)
+        run: bash scripts/pilot-seed/check-idempotent.sh
+
       - name: Stop Supabase
         if: always()
         run: supabase stop
