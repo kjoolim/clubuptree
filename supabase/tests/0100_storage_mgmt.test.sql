@@ -1,7 +1,7 @@
 -- T-073: 용량 대시보드·대사·원가·권한 (FR-G12·G13, NFR-11)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 insert into auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
