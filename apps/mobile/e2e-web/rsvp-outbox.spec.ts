@@ -21,7 +21,9 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
   await signIn(page);
   await pickClub(page, "위시티 자이 굿샷");
 
-  // CLU-172: 이미 참석이면 홈 칩 → 펼친 뒤 불참 버튼 확인 (미응답이면 버튼만)
+  // 홈 다음 일정 카드가 뜬 뒤 (home-next-event와 동일 앵커)
+  await expect(page.getByText("NEXT ROUND")).toBeVisible();
+  // CLU-172: 이미 참석이면 홈 칩 → 펼친 뒤 불참 (미응답이면 버튼만)
   await expandHomeRsvpChip(page, "참석");
   const notGoing = rsvpAnswerButton(page, "불참");
   await expect(notGoing).toBeVisible();
