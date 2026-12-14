@@ -196,7 +196,12 @@ export function AlbumDetailScreen() {
           <Banner tone="danger" message={t(errorKey)} />
         ) : null}
 
-        {isAdmin && usage ? <StorageQuotaBanner usage={usage} /> : null}
+        {isAdmin && usage ? (
+          <StorageQuotaBanner
+            usage={usage}
+            onPlans={() => router.push("/storage")}
+          />
+        ) : null}
 
         {progress && (uploading || failedPrep.length > 0) ? (
           <View

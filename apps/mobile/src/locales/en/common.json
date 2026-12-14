@@ -717,10 +717,17 @@
       "rules.changed": "Club rules",
       "team.revealed": "Groups published",
       "bylaws.vote_opened": "Bylaw amendment vote",
-      "bylaws.amended": "Bylaws updated"
+      "bylaws.amended": "Bylaws updated",
+      "storage.threshold": "Storage alerts"
     }
   },
   "notif": {
+    "storage": {
+      "threshold": {
+        "title": "Storage {{pct}}% used",
+        "body": "Free up space or check your plan"
+      }
+    },
     "bm": {
       "called": {
         "title": "Please go to court {{court_no}}",
@@ -2884,7 +2891,43 @@
   "storage": {
     "banner": "Club storage {{pct}}% used",
     "bannerDetail": "{{used}} / {{quota}} · Admins only",
-    "viewPlans": "View plans"
+    "viewPlans": "View plans",
+    "title": "Storage",
+    "adminOnly": "Only admins can manage storage",
+    "error": "Could not load storage info",
+    "usageTitle": "Club storage",
+    "pctUsed": "{{pct}}% used",
+    "gaugeA11y": "Storage {{pct}} percent used",
+    "usageDetail": "{{used}} / {{quota}} · {{files}} files",
+    "planLabel": "Current plan · {{plan}}",
+    "byAlbum": "Usage by album",
+    "albumRowA11y": "{{title}}, {{used}}",
+    "albumMeta": "{{files}} files · {{used}}",
+    "largeFiles": "Large files",
+    "largeEmpty": "No large files to clean up",
+    "largeMeta": "{{kind}} · {{size}}",
+    "unknownAlbum": "No album",
+    "cleanup": "Clean up",
+    "cleanupA11y": "Clean up {{size}} file",
+    "cleaned": "File cleaned up",
+    "plansTitle": "Storage plans",
+    "plansSoon": "Billing opens soon. You can check usage for now",
+    "kind": {
+      "image": "Photo",
+      "video": "Video"
+    },
+    "plans": {
+      "free": "Free",
+      "plus": "Plus",
+      "pro": "Pro",
+      "addon_50g": "+50GB add-on"
+    },
+    "planDesc": {
+      "free": "5GB base · short video",
+      "plus": "50GB · original quality",
+      "pro": "200GB · longer video"
+    },
+    "menu": "Storage"
   },
   "errors": {
     "storage": {

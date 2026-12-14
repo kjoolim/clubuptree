@@ -178,7 +178,8 @@ insert into allow_list(sig) values
   ('analytics_kpi_targets()'),
   ('set_club_analytics_settings(p_club_id uuid, p_chat_roster_size integer)'),
   ('set_weekly_satisfaction(p_club_id uuid, p_week_start date, p_positive integer, p_total integer)'),
-  ('get_club_weekly_kpis(p_club_id uuid, p_from date, p_to date)');
+  ('get_club_weekly_kpis(p_club_id uuid, p_from date, p_to date)'),
+  ('get_storage_dashboard(p_club_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

@@ -362,7 +362,8 @@ export function ClubSettingsScreen() {
           }
           onPress={go("/club/awards")}
         />
-        <MenuRow title={t("club.settings.localRules")} onPress={go("/rules/local/edit")} last />
+        <MenuRow title={t("club.settings.localRules")} onPress={go("/rules/local/edit")} />
+        <MenuRow title={t("storage.menu")} onPress={go("/storage")} last />
       </MenuSection>
 
       <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>

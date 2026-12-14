@@ -8,6 +8,8 @@ import {
   checkFileAgainstPlan,
   checkQuota,
   computeQuotaBytes,
+  effectiveAlertFloor,
+  estimateDailyStorageUsdMicros,
   isUploadBlocked,
   mediaKeyPrefix,
   mediaObjectKey,
@@ -53,6 +55,22 @@ describe('TC-CORE-Q 용량·플랜 (08 §3.5)', () => {
     expect(nextAlertPct(95, 80)).toBe(95);
     expect(nextAlertPct(100, 95)).toBe(100);
     expect(nextAlertPct(100, 100)).toBeNull();
+  });
+
+  it('T-073: 사용량 하락 시 effectiveAlertFloor로 last_alert 재설정', () => {
+    expect(effectiveAlertFloor(79)).toBe(0);
+    expect(effectiveAlertFloor(80)).toBe(80);
+    expect(effectiveAlertFloor(94.9)).toBe(80);
+    expect(effectiveAlertFloor(95)).toBe(95);
+    expect(effectiveAlertFloor(100)).toBe(100);
+    // 100 → 70 으로 내려가면 다시 80% 알림 가능
+    expect(nextAlertPct(80, effectiveAlertFloor(70))).toBe(80);
+  });
+
+  it('T-073: 일 원가 USD micros (R2 $0.015/GB·월)', () => {
+    expect(estimateDailyStorageUsdMicros(0)).toBe(0);
+    // 30 GiB → 30 * 0.015 / 30 = $0.015 → 15000 micros
+    expect(estimateDailyStorageUsdMicros(30 * GiB)).toBe(15_000);
   });
 
   it('TC-CORE-Q-04: 다운그레이드로 한도 < 사용량 → 업로드 차단·열람 허용 상태', () => {
