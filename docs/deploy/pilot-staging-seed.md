@@ -101,8 +101,8 @@ bash scripts/pilot-seed/cleanup.sh
 
 | 검증 | 명령 |
 |---|---|
-| pgTAP 가드·멱등 | `supabase test db` (파일 `t094_pilot_clubs.test.sql`) |
-| CI 스크립트 | `bash scripts/pilot-seed/check-idempotent.sh` (`supabase start` 후) |
+| pgTAP 가드 계약 | `supabase test db` (파일 `t094_pilot_clubs.test.sql` — allow/config 거절 메시지) |
+| CI 스크립트(적용·멱등) | `bash scripts/pilot-seed/check-idempotent.sh` (`supabase start` 후, 시드 파일 직접 적용) |
 | 수동 | apply 2회 → 클럽·규칙·draft 수 불변, Owner 역할 확인 |
 
 ---
