@@ -4,7 +4,11 @@ import { useOutbox, type OutboxItem } from '../../lib/outbox';
 import { useOnline } from '../../lib/platform';
 import { rsvpEvent } from '../events/rsvpApi';
 import { OUTBOX_RSVP, rsvpPayloadSchema } from '../events/rsvpPayload';
-import { jokguMatchPayloadSchema, submitJokguMatch } from '../matches/api';
+import { editGolfScores, jokguMatchPayloadSchema, submitJokguMatch } from '../matches/api';
+import {
+  editGolfScoresPayloadSchema,
+  OUTBOX_EDIT_GOLF_SCORES,
+} from '../matches/golfHolePayload';
 import {
   courtFinish,
   courtStart,
@@ -20,7 +24,7 @@ import {
 } from '../session/sessionPayload';
 
 export const OUTBOX_JOKGU_MATCH = 'match.jokgu.submit';
-export { OUTBOX_RSVP };
+export { OUTBOX_EDIT_GOLF_SCORES, OUTBOX_RSVP };
 export {
   OUTBOX_SESSION_COURT_FINISH,
   OUTBOX_SESSION_COURT_START,
@@ -33,6 +37,11 @@ export async function appOutboxTransport(item: OutboxItem): Promise<void> {
     case OUTBOX_JOKGU_MATCH:
       await submitJokguMatch(jokguMatchPayloadSchema.parse(item.payload));
       return;
+    case OUTBOX_EDIT_GOLF_SCORES: {
+      const p = editGolfScoresPayloadSchema.parse(item.payload);
+      await editGolfScores(p.match_id, p.scores, p.reason ?? null);
+      return;
+    }
     case OUTBOX_RSVP: {
       const payload = rsvpPayloadSchema.parse(item.payload);
       await rsvpEvent(payload.event_id, payload.status, payload.idempotency_key);

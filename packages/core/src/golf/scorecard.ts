@@ -88,6 +88,50 @@ export function defaultHoleStroke(par: number | null | undefined): number {
   return 4;
 }
 
+export type HoleQuickKind = "birdie" | "par" | "bogey" | "double" | "plus3";
+
+/** 빠른 버튼(파 기준). 파 미상이면 기본 4. 결과는 1~15로 클램프 */
+export function strokeForQuickMark(
+  par: number | null | undefined,
+  kind: HoleQuickKind,
+): number {
+  const base = defaultHoleStroke(par);
+  const raw =
+    kind === "birdie"
+      ? base - 1
+      : kind === "par"
+        ? base
+        : kind === "bogey"
+          ? base + 1
+          : kind === "double"
+            ? base + 2
+            : base + 3;
+  return Math.min(HOLE_STROKE_MAX, Math.max(HOLE_STROKE_MIN, raw));
+}
+
+/**
+ * 1홀~throughIndex(포함)까지 누적 오버파. 파 미상 홀은 건너뜀.
+ * 집계할 파가 하나도 없으면 null.
+ */
+export function cumulativeVsPar(
+  holeScores: readonly number[],
+  holePars: readonly number[] | null | undefined,
+  throughIndex: number,
+): number | null {
+  if (holePars == null) return null;
+  let sum = 0;
+  let counted = 0;
+  const end = Math.min(throughIndex, holeScores.length - 1, holePars.length - 1);
+  for (let i = 0; i <= end; i += 1) {
+    const par = holePars[i];
+    const strokes = holeScores[i];
+    if (par == null || strokes == null || !Number.isInteger(par)) continue;
+    sum += strokes - par;
+    counted += 1;
+  }
+  return counted === 0 ? null : sum;
+}
+
 /** 파 대비 타수 → 마크. 파 미상이면 null */
 export function holeMark(strokes: number, par: number | null): HoleMark | null {
   if (par == null || !Number.isInteger(par)) return null;

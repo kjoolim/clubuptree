@@ -1695,7 +1695,46 @@
       "backToDetail": "경기 상세로",
       "notGolf": "골프 경기만 홀별 입력을 쓸 수 있어요",
       "waitForPars": "홀별 파가 정해진 뒤 입력할 수 있어요",
-      "comingSoon": "홀별 타수 입력 화면은 곧 열려요"
+      "comingSoon": "홀별 타수 입력 화면은 곧 열려요",
+      "noScores": "이 경기에 넣을 스코어가 없어요",
+      "forbidden": "이 경기의 홀별 타수는 넣을 수 없어요",
+      "halfLabel": "전반·후반",
+      "half": {
+        "OUT": "전반",
+        "IN": "후반"
+      },
+      "stripLabel": "홀 선택",
+      "stripHole": "{{n}}홀",
+      "holeHeading": "{{n}}홀",
+      "playerCard": "{{name}} 타수",
+      "minus": "{{name}} 1타 빼기",
+      "plus": "{{name}} 1타 더하기",
+      "strokesA11y": "{{name}} {{strokes}}타",
+      "cumulative": "{{vs}}",
+      "cumulativeA11y": "{{name}} 누적 {{vs}}",
+      "quick": {
+        "birdie": "{{name}} 버디",
+        "par": "{{name}} 파",
+        "bogey": "{{name}} 보기",
+        "double": "{{name}} 더블",
+        "plus3": "{{name}} 파+3"
+      },
+      "quickLabel": {
+        "birdie": "버디",
+        "par": "파",
+        "bogey": "보기",
+        "double": "더블",
+        "plus3": "+3"
+      },
+      "prev": "이전 홀",
+      "next": "다음 홀",
+      "done": "완료",
+      "saving": "저장하는 중…",
+      "queued": "연결되면 자동으로 저장해요",
+      "saveError": "저장하지 못했어요. 다시 시도해 주세요",
+      "mismatch": "홀 합이 기록된 합계와 달라요. 맞춰 주세요",
+      "mismatchHint": "합계와 같아지면 저장돼요",
+      "autoSaveReason": "홀별 입력 자동 저장"
     },
     "scorecard": {
       "hole": "홀",
