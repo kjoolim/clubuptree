@@ -315,6 +315,46 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
       expect(mockUpdateSeries).not.toHaveBeenCalled();
       expect(mockReplace).toHaveBeenCalledWith(`/event/${EVENT}`);
     }, 15000);
+
+    it('진행자만 바꾸면 범위 시트 없이 upsert로 저장한다 (locked skip 회피)', async () => {
+      mockUpsert.mockResolvedValue(EVENT);
+      const screen = await render(wrap(<EventEditorScreen />));
+      await waitFor(() => expect(screen.getByDisplayValue('굿샷 월례회')).toBeTruthy());
+      await fireEvent.press(screen.getByRole('button', { name: '박정훈' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
+      expect(screen.queryByText('events.scope.editTitle')).toBeNull();
+      expect(mockUpdateSeries).not.toHaveBeenCalled();
+      expect(mockUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({ id: EVENT, facilitator_ids: [MEMBER] }),
+      );
+      expect(mockReplace).toHaveBeenCalledWith(`/event/${EVENT}`);
+    }, 15000);
+
+    it('이 일정만 저장이 0건이면 upsert로 보강한다', async () => {
+      mockUpdateSeries.mockResolvedValue({
+        updated: 0,
+        recreated: 0,
+        cancelled: 0,
+        skipped_with_records: 1,
+      });
+      mockUpsert.mockResolvedValue(EVENT);
+      const screen = await render(wrap(<EventEditorScreen />));
+      await waitFor(() => expect(screen.getByDisplayValue('굿샷 월례회')).toBeTruthy());
+      await fireEvent.press(screen.getByRole('button', { name: '하늘숲CC' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
+      expect(screen.getByText('events.scope.editTitle')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('radio', { name: /^events.scope.option.this, / }));
+      await fireEvent.press(screen.getByRole('button', { name: 'events.scope.save' }));
+      expect(mockUpdateSeries).toHaveBeenCalledWith(
+        EVENT,
+        'this',
+        expect.objectContaining({ place_id: SKY }),
+      );
+      expect(mockUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({ id: EVENT, place_id: SKY, place_name: '하늘숲CC' }),
+      );
+      expect(mockReplace).toHaveBeenCalledWith(`/event/${EVENT}`);
+    }, 15000);
   });
 
   it('새 일정은 기본 장소가 미리 골라지고, 다른 저장 장소나 직접 입력으로 바꿀 수 있다 (FR-A30)', async () => {

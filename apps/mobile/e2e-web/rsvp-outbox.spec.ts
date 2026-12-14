@@ -7,6 +7,7 @@ import {
   expectRsvpCardChipThenXp,
   expandHomeRsvpChip,
   rsvpAnswerButton,
+  rsvpChip,
 } from "./rsvpDetail";
 
 // T-021c: 참석 응답 아웃박스 (FR-A05, NFR-06, SCR-101)
@@ -35,7 +36,8 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
   await expect(page.getByText("연결되면 응답을 보낼게요")).toBeVisible();
   await expect(rsvpAnswerButton(page, "불참")).toBeVisible();
   await expect(notGoing).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("불참으로 응답했어요")).toBeVisible();
+  // 상태 문장은 a11y 라벨(XP 포함)로 — 칩·바 문구와 getByText 충돌 방지
+  await expect(page.getByLabel("불참으로 응답했어요 · +5 XP")).toBeVisible();
 
   await captureWithMockup(page, {
     name: "SCR-101-rsvp-queued",
@@ -45,10 +47,12 @@ test("오프라인에서 응답을 남겨 두고, 연결되면 서버에 반영�
 
   await context.setOffline(false);
   await page.waitForFunction(() => navigator.onLine === true);
-  // 연결 후 flush·다시 불러오기로 대기 안내가 사라진다
+  // 연결 후 flush 완료·다시 불러오면 대기 안내가 사라지고, 불참 상태·칩으로 접힌다 (#193)
   await expect(page.getByText("연결되면 응답을 보낼게요")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByText("불참으로 응답했어요")).toBeVisible({ timeout: 15_000 });
-  await expect(notGoing).toHaveAttribute("aria-pressed", "true");
+  // 서버 반영 확인(상태 a11y) 뒤에 칩 — flush 경쟁으로 참석으로 돌아가면 여기서 실패
+  await expect(page.getByLabel("불참으로 응답했어요 · +5 XP")).toBeVisible({ timeout: 15_000 });
+  await expect(rsvpChip(page, "불참")).toBeVisible();
+  await expect(rsvpAnswerButton(page, "불참")).toHaveCount(0);
 
   await page.getByRole("link", { name: "화요 스크린 라운드 일정 보기" }).click();
   await page.waitForURL("**/event/**");

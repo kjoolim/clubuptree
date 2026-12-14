@@ -54,6 +54,7 @@ import {
   allowedScopes,
   changeItems,
   isEmptyPatch,
+  isFacilitatorsOnlyPatch,
   scopeCounts,
   seriesPatchFrom,
   type ChangeItem,
@@ -221,6 +222,20 @@ export function EventEditorScreen() {
           router.replace(`/event/${editId}` as Href);
           return;
         }
+        // 진행자만 바꾼 경우: update_series는 출석·기록이 있으면 locked로 조용히 건너뛴다.
+        // 이 일정 upsert는 locked를 보지 않으므로 진행자 저장이 반영된다 (CLU-170 A1).
+        if (isFacilitatorsOnlyPatch(patch)) {
+          setBusy(true);
+          try {
+            const id = await upsertEvent(built.input);
+            router.replace(`/event/${id}` as Href);
+          } catch {
+            setSaveError(true);
+          } finally {
+            setBusy(false);
+          }
+          return;
+        }
         setScopeAsk({ patch, items: changeItems(before, after, patch) });
         return;
       }
@@ -248,10 +263,32 @@ export function EventEditorScreen() {
   }
 
   async function saveScope(scope: SheetScope) {
-    if (!editId || !scopeAsk || scope === 'cancelFollowing') return;
+    if (!editId || !scopeAsk || scope === 'cancelFollowing' || !clubId) return;
     setBusy(true);
     try {
-      await updateSeries(editId, scope, scopeAsk.patch);
+      const result = await updateSeries(editId, scope, scopeAsk.patch);
+      // locked 등으로 0건이면 성공처럼 돌리지 않는다. '이 일정만'은 upsert로 보강.
+      if (result.updated === 0 && result.recreated === 0) {
+        if (scope === 'this') {
+          const built = buildEventInput(form, {
+            clubId,
+            sport,
+            timeZone,
+            now: new Date(),
+            id: editId,
+          });
+          if (!built.ok) {
+            setScopeAsk(null);
+            setSaveError(true);
+            return;
+          }
+          await upsertEvent(built.input);
+        } else {
+          setScopeAsk(null);
+          setSaveError(true);
+          return;
+        }
+      }
       setScopeAsk(null);
       router.replace(`/event/${editId}` as Href);
     } catch {

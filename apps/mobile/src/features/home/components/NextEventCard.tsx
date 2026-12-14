@@ -53,17 +53,25 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
   }, [load]);
 
   // 연결되면 쌓인 응답을 보내고 화면을 맞춘다 (T-021c)
+  // flush 후에는 이미 응답한 상태이므로 칩으로 접는다 (CLU-172 · #193).
+  // setQueued(false)를 load보다 먼저 하면 queued deps cleanup이 cancelled=true가 되어
+  // setEditingRsvp(false)가 건너뛰어 버튼이 펼친 채로 남는다 (rsvp-outbox).
   useEffect(() => {
     if (!queued || !isOnline) return;
     let cancelled = false;
     void (async () => {
       await flush();
       if (cancelled) return;
-      setQueued(false);
       try {
         await load();
+        if (cancelled) return;
+        setEditingRsvp(false);
+        setQueued(false);
       } catch {
-        if (!cancelled) setError(true);
+        if (!cancelled) {
+          setQueued(false);
+          setError(true);
+        }
       }
     })();
     return () => {

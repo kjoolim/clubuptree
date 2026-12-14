@@ -4,6 +4,7 @@ import {
   allowedScopes,
   changeItems,
   isEmptyPatch,
+  isFacilitatorsOnlyPatch,
   scopeCounts,
   seriesPatchFrom,
   type EditSnapshot,
@@ -110,6 +111,14 @@ describe("seriesPatchFrom (FR-A32)", () => {
 
   it("날짜를 안 옮기면 세 범위 모두", () => {
     expect(allowedScopes({ time: "08:00" })).toEqual(["this", "following", "all"]);
+  });
+
+  it("진행자만 바뀌면 facilitators-only patch", () => {
+    const patch = seriesPatchFrom(snap({ facilitator_ids: [] }), snap({ facilitator_ids: [MEMBER] }));
+    expect(patch).toEqual({ facilitator_ids: [MEMBER] });
+    expect(isFacilitatorsOnlyPatch(patch)).toBe(true);
+    expect(isFacilitatorsOnlyPatch({ time: "08:00", facilitator_ids: [MEMBER] })).toBe(false);
+    expect(isFacilitatorsOnlyPatch({})).toBe(false);
   });
 });
 

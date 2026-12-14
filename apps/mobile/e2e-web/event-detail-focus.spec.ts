@@ -50,6 +50,36 @@ test.describe("일정 상세 포커스 복귀 갱신 (SCR-102)", () => {
     await expect(page.getByText("진행자 박총무", { exact: true })).toBeVisible();
   });
 
+  // CLU-170 A1: 상세 [진행자 지정] → 저장 → 상세에 이름 (012는 시드에 진행자 없음, 재실행 대비 수정 경로도 허용)
+  test("진행자 지정 버튼으로 저장하면 뒤로 온 상세에 이름이 보인다", async ({ page }) => {
+    const JOKGU_EVENT = "e0000000-0000-4000-8000-000000000012";
+    await signIn(page);
+    await pickClub(page, "위시티 족구");
+    await navigateInApp(page, `/event/${JOKGU_EVENT}`);
+    await expect(page.getByRole("heading", { name: "목요 정기전" })).toBeVisible();
+
+    const assign = page.getByRole("button", { name: "진행자 지정" });
+    if (await assign.isVisible()) {
+      await assign.click();
+    } else {
+      await page.getByRole("button", { name: "일정 수정" }).click();
+    }
+    await expect(page.getByRole("heading", { name: "일정 수정" })).toBeVisible();
+
+    const host = page.getByRole("button", { name: "정현우", exact: true });
+    if ((await host.getAttribute("aria-pressed")) !== "true") await host.click();
+    await expect(host).toHaveAttribute("aria-pressed", "true");
+
+    const reloaded = detailRpc(page);
+    await page.getByRole("button", { name: "저장", exact: true }).click();
+    await page.waitForURL((url) => url.pathname === `/event/${JOKGU_EVENT}`);
+    await reloaded;
+
+    await expect(page.getByRole("heading", { name: "목요 정기전" })).toBeVisible();
+    await expect(page.getByText("진행자 정현우", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "진행자 지정" })).toHaveCount(0);
+  });
+
   test("조편성 확정 후 뒤로 오면 상세 조편성 카드가 반영된다", async ({ page, browser }) => {
     await signIn(page);
     await pickClub(page, GOLF_CLUB);

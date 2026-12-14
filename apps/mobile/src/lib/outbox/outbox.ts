@@ -13,7 +13,8 @@ export type EnqueueInput = {
 };
 
 export class Outbox {
-  private processing = false;
+  /** 진행 중인 flush Promise. 동시 호출은 새 작업을 시작하지 않고 이 완료를 기다린다. */
+  private processing: Promise<void> | null = null;
 
   constructor(
     private readonly storage: OutboxStorage,
@@ -64,40 +65,43 @@ export class Outbox {
 
   /** 생성 시각 순으로 전송. 성공한 항목은 제거하고 실패는 failed로 남긴다 */
   async flush(): Promise<void> {
-    if (this.processing) return;
-    this.processing = true;
-    try {
-      let items = await this.list();
-      for (const item of items) {
-        if (item.status !== "pending" && item.status !== "failed") continue;
-        if (item.attempts >= this.maxAttempts) continue;
+    // 홈·상세·AppState가 동시에 flush해도 전송 전에 load하지 않게 완료를 공유한다 (rsvp-outbox)
+    if (this.processing) return this.processing;
+    this.processing = this.runFlush().finally(() => {
+      this.processing = null;
+    });
+    return this.processing;
+  }
 
+  private async runFlush(): Promise<void> {
+    let items = await this.list();
+    for (const item of items) {
+      if (item.status !== "pending" && item.status !== "failed") continue;
+      if (item.attempts >= this.maxAttempts) continue;
+
+      items = (await this.list()).map((row) =>
+        row.id === item.id ? { ...row, status: "sending" as const } : row,
+      );
+      await this.storage.write(items);
+
+      try {
+        await this.transport(item);
+        items = (await this.list()).filter((row) => row.id !== item.id);
+        await this.storage.write(items);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "unknown";
         items = (await this.list()).map((row) =>
-          row.id === item.id ? { ...row, status: "sending" as const } : row,
+          row.id === item.id
+            ? {
+                ...row,
+                status: "failed" as const,
+                attempts: row.attempts + 1,
+                lastError: message,
+              }
+            : row,
         );
         await this.storage.write(items);
-
-        try {
-          await this.transport(item);
-          items = (await this.list()).filter((row) => row.id !== item.id);
-          await this.storage.write(items);
-        } catch (error) {
-          const message = error instanceof Error ? error.message : "unknown";
-          items = (await this.list()).map((row) =>
-            row.id === item.id
-              ? {
-                  ...row,
-                  status: "failed" as const,
-                  attempts: row.attempts + 1,
-                  lastError: message,
-                }
-              : row,
-          );
-          await this.storage.write(items);
-        }
       }
-    } finally {
-      this.processing = false;
     }
   }
 }
