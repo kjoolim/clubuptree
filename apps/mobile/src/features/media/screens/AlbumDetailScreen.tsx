@@ -83,7 +83,7 @@ export function AlbumDetailScreen() {
     setAlbum(a);
     if (!a) return;
     const [media, c, u] = await Promise.all([
-      listAlbumMedia(id),
+      listAlbumMedia(id, { includeHidden: isAdmin }),
       countAlbumMedia(id),
       a.club_id ? getStorageUsage(a.club_id).catch(() => null) : Promise.resolve(null),
     ]);
@@ -345,6 +345,25 @@ export function AlbumDetailScreen() {
                     >
                       <Text style={{ ...theme.text.caption, color: theme.colors.onBrand }}>
                         {formatDurationMs(item.duration_ms)}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {item.status === "hidden" ? (
+                    <View
+                      style={{
+                        position: "absolute",
+                        left: theme.space[1],
+                        top: theme.space[1],
+                        paddingHorizontal: theme.space[1],
+                        borderRadius: theme.radius.sm,
+                        backgroundColor: theme.colors.ink,
+                      }}
+                    >
+                      <Text
+                        accessibilityLabel={t("album.viewer.hiddenBadge")}
+                        style={{ ...theme.text.caption, color: theme.colors.onBrand }}
+                      >
+                        {t("album.viewer.hiddenBadge")}
                       </Text>
                     </View>
                   ) : null}

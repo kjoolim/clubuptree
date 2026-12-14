@@ -92,6 +92,33 @@ Deno.test('read-urls UNAUTHENTICATED', async () => {
   assertEquals(res.status, 401);
 });
 
+Deno.test('숨긴 미디어는 일반 회원 URL 제외, 작성자·운영진은 포함', async () => {
+  const OTHER = '44444444-4444-4444-8444-444444444444';
+  const hidden = row(MID1, ALBUM_M);
+  hidden.status = 'hidden';
+  hidden.uploader_id = USER;
+
+  const make = (caller: string, admin: boolean) =>
+    createHandler({
+      getCaller: async () => caller,
+      isClubMember: async () => true,
+      isClubAdmin: async () => admin,
+      getMediaByIds: async () => [hidden],
+      getAlbumsByIds: async () => [{ id: ALBUM_M, club_id: CLUB, visibility: 'members' }],
+      storage: createMemoryStorage(),
+      nowMs: () => Date.parse('2026-06-01T00:00:00.000Z'),
+    });
+
+  const memberRes = await make(OTHER, false)(post({ media_ids: [MID1], variant: 'th' }));
+  assertEquals((await memberRes.json()).urls[MID1], undefined);
+
+  const ownerRes = await make(USER, false)(post({ media_ids: [MID1], variant: 'th' }));
+  assertEquals(typeof (await ownerRes.json()).urls[MID1].url, 'string');
+
+  const adminRes = await make(OTHER, true)(post({ media_ids: [MID1], variant: 'th' }));
+  assertEquals(typeof (await adminRes.json()).urls[MID1].url, 'string');
+});
+
 Deno.test('동시 요청: 회원·비회원 Authorization 교차해도 각각 올바른 결과', async () => {
   const MEMBER = USER;
   const OUTSIDER = '99999999-9999-4999-8999-999999999999';

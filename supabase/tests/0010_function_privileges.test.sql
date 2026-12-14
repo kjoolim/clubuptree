@@ -179,7 +179,13 @@ insert into allow_list(sig) values
   ('set_club_analytics_settings(p_club_id uuid, p_chat_roster_size integer)'),
   ('set_weekly_satisfaction(p_club_id uuid, p_week_start date, p_positive integer, p_total integer)'),
   ('get_club_weekly_kpis(p_club_id uuid, p_from date, p_to date)'),
-  ('get_storage_dashboard(p_club_id uuid)');
+  ('get_storage_dashboard(p_club_id uuid)'),
+  ('can_view_ready_media(p_media_id uuid)'),
+  ('report_media(p_media_id uuid, p_reason media_report_reason)'),
+  ('hide_media(p_media_id uuid)'),
+  ('unhide_media(p_media_id uuid)'),
+  ('list_media_reports(p_club_id uuid, p_status text, p_limit integer)'),
+  ('dismiss_media_report(p_report_id uuid)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)

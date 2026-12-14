@@ -208,7 +208,7 @@ insert into public.media (
     '11111111-1111-4111-8111-111111111101',
     (select club from tmp_g),
     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-    'b2222222-2222-4222-8222-222222222222',
+    'a1111111-1111-4111-8111-111111111111',
     'image', 'ready', 'clubs/g/albums/a/m1/', '{"orig":{"bytes":10}}'::jsonb, 'hash-ready-1', 10
   ),
   (
@@ -293,16 +293,14 @@ select throws_ok(
   'P6: storage_usage 클라이언트 update 거부'
 );
 
--- ── media_reports P7 ─────────────────────────────────────────
+-- ── media_reports P7 (쓰기는 T-075 report_media RPC) ─────────
 select test_as_user('b2222222-2222-4222-8222-222222222222');
 select lives_ok(
-  $$insert into public.media_reports (media_id, reporter, reason)
-    values (
-      '11111111-1111-4111-8111-111111111101',
-      'b2222222-2222-4222-8222-222222222222',
-      '부적절한 사진'
-    )$$,
-  '회원은 ready 미디어를 신고한다'
+  $$select public.report_media(
+    '11111111-1111-4111-8111-111111111101',
+    'inappropriate'
+  )$$,
+  '회원은 ready 미디어를 신고한다 (report_media)'
 );
 
 select test_as_user('c3333333-3333-4333-8333-333333333333');
@@ -312,12 +310,10 @@ select is(
   '다른 클럽 회원은 media_reports를 읽지 못한다'
 );
 select throws_ok(
-  $$insert into public.media_reports (media_id, reporter, reason)
-    values (
-      '11111111-1111-4111-8111-111111111101',
-      'c3333333-3333-4333-8333-333333333333',
-      '침입 신고'
-    )$$,
+  $$select public.report_media(
+    '11111111-1111-4111-8111-111111111101',
+    'other'
+  )$$,
   '42501',
   null,
   '다른 클럽 회원은 신고하지 못한다'
@@ -367,9 +363,9 @@ select ok(
 );
 select ok(
   has_table_privilege('authenticated', 'public.media_reports', 'SELECT')
-  and has_table_privilege('authenticated', 'public.media_reports', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.media_reports', 'INSERT')
   and not has_table_privilege('authenticated', 'public.media_reports', 'UPDATE'),
-  'media_reports grant: SELECT/INSERT'
+  'media_reports grant: SELECT만 (INSERT는 T-075 RPC)'
 );
 select ok(
   not has_table_privilege('anon', 'public.albums', 'SELECT')

@@ -28,6 +28,7 @@ function row(over: Partial<MediaRow> = {}): MediaRow {
 function setup(opts: {
   caller?: string | null;
   admin?: boolean;
+  serviceRole?: boolean;
   media?: MediaRow[];
 } = {}) {
   let snap: StorageSnapshot = {
@@ -40,11 +41,13 @@ function setup(opts: {
   const softDeleted: string[] = [];
   const deps: MediaDeleteDeps = {
     getCaller: async () => (opts.caller === undefined ? USER : opts.caller),
+    isServiceRole: () => opts.serviceRole ?? false,
     isClubAdmin: async () => opts.admin ?? false,
     getMediaByIds: async () => opts.media ?? [row()],
     softDeleteMedia: async (ids) => {
       softDeleted.push(...ids);
     },
+    markReportsRemoved: async () => {},
     deductUsage: async ({ bytes, files }) => {
       snap = {
         ...snap,
@@ -111,6 +114,43 @@ Deno.test('delete UNAUTHENTICATED', async () => {
   assertEquals(res.status, 401);
 });
 
+Deno.test('service_role은 업로더가 아니어도 삭제 (플랫폼 관리자)', async () => {
+  const reports: string[][] = [];
+  const softDeleted: string[] = [];
+  const handler = createHandler({
+    getCaller: async () => null,
+    isServiceRole: () => true,
+    isClubAdmin: async () => false,
+    getMediaByIds: async () => [row({ uploader_id: USER })],
+    softDeleteMedia: async (ids) => {
+      softDeleted.push(...ids);
+    },
+    markReportsRemoved: async (ids) => {
+      reports.push([...ids]);
+    },
+    deductUsage: async () => ({
+      used_bytes: 0,
+      reserved_bytes: 0,
+      quota_bytes: 10_000,
+      file_count: 0,
+      last_alert_pct: 0,
+    }),
+    nowMs: () => Date.parse('2026-06-01T00:00:00.000Z'),
+  });
+  const res = await handler(post({ media_ids: [MID] }));
+  assertEquals(res.status, 200);
+  assertEquals((await res.json()).deleted, [MID]);
+  assertEquals(softDeleted, [MID]);
+  assertEquals(reports, [[MID]]);
+});
+
+Deno.test('serviceRole Bearer 헬퍼', async () => {
+  const { isServiceRoleBearer } = await import('./serviceRole.ts');
+  assertEquals(isServiceRoleBearer('Bearer secret-key', 'secret-key'), true);
+  assertEquals(isServiceRoleBearer('Bearer wrong', 'secret-key'), false);
+  assertEquals(isServiceRoleBearer(null, 'secret-key'), false);
+});
+
 Deno.test('동시 요청: 작성자·타인 Authorization 교차해도 각각 올바른 결과', async () => {
   const OWNER = USER;
   const STRANGER = OTHER;
@@ -129,6 +169,7 @@ Deno.test('동시 요청: 작성자·타인 Authorization 교차해도 각각 �
       if (authorization === 'Bearer stranger') return STRANGER;
       return null;
     },
+    isServiceRole: () => false,
     isClubAdmin: async () => {
       await new Promise((r) => setTimeout(r, 20));
       // 둘 다 비운영진 — 작성자만 삭제 가능
@@ -138,6 +179,7 @@ Deno.test('동시 요청: 작성자·타인 Authorization 교차해도 각각 �
     softDeleteMedia: async (ids) => {
       softDeleted.push(...ids);
     },
+    markReportsRemoved: async () => {},
     deductUsage: async ({ bytes, files }) => {
       snap = {
         ...snap,

@@ -13,13 +13,16 @@ import { fontFamily } from "../../../ui/tokens";
 import { useClubStore } from "../../club/clubStore";
 import {
   getStorageDashboard,
+  listMediaReports,
   mediaDelete,
+  type MediaReport,
   type StorageDashboard,
 } from "../api";
 import { formatBytes } from "../format";
 
 /**
  * SCR-422 저장 공간 — 사용량 게이지·앨범별·큰 파일 정리 (FR-G12, FLOW-11).
+ * T-075: 열린 미디어 신고 목록(신고자 포함, 운영진 전용).
  * Brass(accent) 금지. 화면당 primary 버튼 1개(플랜 보기).
  */
 export function StorageScreen() {
@@ -30,6 +33,7 @@ export function StorageScreen() {
   const isAdmin = club?.role === "owner" || club?.role === "admin";
 
   const [dash, setDash] = useState<StorageDashboard | null>(null);
+  const [reports, setReports] = useState<MediaReport[]>([]);
   const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -37,10 +41,15 @@ export function StorageScreen() {
   const reload = useCallback(async () => {
     if (!activeClubId || !isAdmin) {
       setDash(null);
+      setReports([]);
       return;
     }
-    const d = await getStorageDashboard(activeClubId);
+    const [d, openReports] = await Promise.all([
+      getStorageDashboard(activeClubId),
+      listMediaReports(activeClubId, "open").catch(() => [] as MediaReport[]),
+    ]);
     setDash(d);
+    setReports(openReports);
   }, [activeClubId, isAdmin]);
 
   useEffect(() => {
@@ -136,6 +145,57 @@ export function StorageScreen() {
             onPress={() => router.push("/storage/plans" as Href)}
             accessibilityLabel={t("storage.viewPlans")}
           />
+        </View>
+      ) : null}
+
+      {reports.length > 0 ? (
+        <View style={{ gap: theme.space[2] }}>
+          <Text
+            style={{
+              ...theme.text.label,
+              fontFamily: fontFamily.semibold,
+              color: theme.colors.ink,
+            }}
+            accessibilityRole="header"
+          >
+            {t("storage.reportsTitle", { n: reports.length })}
+          </Text>
+          {reports.map((r) => (
+            <Pressable
+              key={r.id}
+              accessibilityRole="button"
+              accessibilityLabel={t("storage.reportRowA11y", {
+                reason: t(`album.viewer.reason.${r.reason}`, {
+                  defaultValue: r.reason,
+                }),
+              })}
+              onPress={() => router.push(`/media/${r.media_id}` as Href)}
+              style={{
+                minHeight: 48,
+                justifyContent: "center",
+                paddingVertical: theme.space[2],
+                borderBottomWidth: 1,
+                borderBottomColor: theme.colors.lineSoft,
+              }}
+            >
+              <Text
+                style={{
+                  ...theme.text.body,
+                  fontFamily: fontFamily.semibold,
+                  color: theme.colors.ink,
+                }}
+              >
+                {t(`album.viewer.reason.${r.reason}`, {
+                  defaultValue: r.reason,
+                })}
+              </Text>
+              <Text
+                style={{ ...theme.text.caption, color: theme.colors.inkMuted }}
+              >
+                {t("storage.reportOpen")}
+              </Text>
+            </Pressable>
+          ))}
         </View>
       ) : null}
 
