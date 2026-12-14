@@ -144,6 +144,15 @@ export function AlbumDetailScreen() {
       const code = e instanceof MediaApiError ? e.code : "NETWORK";
       setErrorKey(mediaErrorMessageKey(code));
       setFailedPrep(prep);
+      // init 단계 네트워크 실패 시 onProgress가 안 불려 progress가 null → 재시도 UI가 안 보임
+      setProgress((prev) =>
+        prev ?? {
+          done: 0,
+          total: prep.length,
+          failed: prep.length,
+          compressedBytes: prep.reduce((s, f) => s + f.variants.lg + f.variants.th, 0),
+        },
+      );
     } finally {
       setUploading(false);
       setPendingOverlay(0);
@@ -203,7 +212,7 @@ export function AlbumDetailScreen() {
           />
         ) : null}
 
-        {progress && (uploading || failedPrep.length > 0) ? (
+        {(uploading && progress) || failedPrep.length > 0 ? (
           <View
             accessibilityLiveRegion="polite"
             style={{
@@ -214,39 +223,43 @@ export function AlbumDetailScreen() {
               ...theme.shadow.card,
             }}
           >
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-              }}
-            >
-              <Text
-                style={{
-                  ...theme.text.label,
-                  fontFamily: fontFamily.semibold,
-                  color: theme.colors.ink,
-                }}
-              >
-                {t("album.uploading", {
-                  done: progress.done,
-                  total: progress.total,
-                })}
-              </Text>
-              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                {t("album.compressed", {
-                  size: formatBytes(progress.compressedBytes, i18n.language),
-                })}
-              </Text>
-            </View>
-            <ProgressBar
-              value={progress.total ? progress.done / progress.total : 0}
-              tone="brand"
-              accessibilityLabel={t("album.uploading", {
-                done: progress.done,
-                total: progress.total,
-              })}
-            />
+            {progress ? (
+              <>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "baseline",
+                  }}
+                >
+                  <Text
+                    style={{
+                      ...theme.text.label,
+                      fontFamily: fontFamily.semibold,
+                      color: theme.colors.ink,
+                    }}
+                  >
+                    {t("album.uploading", {
+                      done: progress.done,
+                      total: progress.total,
+                    })}
+                  </Text>
+                  <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                    {t("album.compressed", {
+                      size: formatBytes(progress.compressedBytes, i18n.language),
+                    })}
+                  </Text>
+                </View>
+                <ProgressBar
+                  value={progress.total ? progress.done / progress.total : 0}
+                  tone="brand"
+                  accessibilityLabel={t("album.uploading", {
+                    done: progress.done,
+                    total: progress.total,
+                  })}
+                />
+              </>
+            ) : null}
             {failedPrep.length > 0 ? (
               <View
                 style={{

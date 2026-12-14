@@ -92,6 +92,7 @@ export function RecordScreen() {
         mySide: side(user.id),
         enteredSide: side(m.entered_by),
         userId: user.id,
+        sport: m.sport,
       });
     });
     return {

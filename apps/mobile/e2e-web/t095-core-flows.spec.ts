@@ -28,25 +28,30 @@ const demoUid = (n: number) =>
 
 type AuthSession = { access_token: string; refresh_token?: string; userId: string };
 
-async function login(email: string): Promise<AuthSession> {
+/** password grant 전체 JSON (supabase-js localStorage 세션과 동일 형태) */
+async function authTokenResponse(email: string): Promise<Record<string, unknown>> {
   const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: { apikey: anonKey, "Content-Type": "application/json" },
     body: JSON.stringify({ email, password: DEMO_PASSWORD }),
   });
   if (!res.ok) throw new Error(`login ${email}: ${res.status} ${await res.text()}`);
-  const json = (await res.json()) as {
-    access_token: string;
-    refresh_token?: string;
-    user?: { id?: string };
-  };
-  let userId = json.user?.id;
+  return (await res.json()) as Record<string, unknown>;
+}
+
+async function login(email: string): Promise<AuthSession> {
+  const json = await authTokenResponse(email);
+  const access_token = String(json.access_token ?? "");
+  const refresh_token =
+    typeof json.refresh_token === "string" ? json.refresh_token : undefined;
+  const userObj = json.user as { id?: string } | undefined;
+  let userId = userObj?.id;
   if (!userId) {
-    const part = String(json.access_token).split(".")[1];
+    const part = access_token.split(".")[1];
     if (!part) throw new Error(`no uid for ${email}`);
     userId = (JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as { sub: string }).sub;
   }
-  return { access_token: json.access_token, refresh_token: json.refresh_token, userId };
+  return { access_token, refresh_token, userId };
 }
 
 async function rpcAs(
@@ -92,7 +97,8 @@ function storageKey() {
 
 /** 로그인 화면에 도착한 뒤 OTP 성공을 데모 세션으로 대체 (CI mailpit 없음) */
 async function injectDemoSession(page: Page, email: string) {
-  const session = await login(email);
+  // supabase-js가 읽는 전체 토큰 응답을 넣는다(access_token만 있으면 세션 복원 실패)
+  const session = await authTokenResponse(email);
   await page.evaluate(
     ([key, value]) => {
       localStorage.setItem(key, value);
@@ -160,18 +166,35 @@ test.describe("T-095 E2E 핵심 흐름", () => {
     await page.getByRole("button", { name: "인증번호 받기" }).click();
     taps += 1;
     await otpReq.catch(() => undefined);
-    // CI는 mailpit 없음 → OTP UI까지 탄 뒤 세션 주입. LoginScreen render 중 returnTo 소모가
-    // Strict Mode에서 비워질 수 있어 초대 랜딩으로 직접 되돌아간다(단언 강도 유지).
+    // CI는 mailpit 없음 → OTP UI까지 탄 뒤 세션 주입. returnTo Strict Mode 소모 회피 위해 초대 복귀.
     await injectDemoSession(page, joinerEmail);
     await page.goto(`/invite/${invite.code}`);
     await expect(page.getByRole("heading", { name: "클럽 초대" })).toBeVisible({
       timeout: 15_000,
     });
-    await page.getByRole("button", { name: "가입하기" }).click();
+    // 세션 hydrate 후 라벨이 "가입하기"로 바뀐다(비로그인이면 "로그인하고 가입")
+    const joinCta = page.getByRole("button", { name: "가입하기" });
+    await expect(joinCta).toBeVisible({ timeout: 15_000 });
+    await joinCta.click();
     taps += 1;
-    await expect(page.getByRole("heading", { name: "클럽 가입" })).toBeVisible();
-    await page.getByRole("button", { name: "가입 신청" }).click();
-    taps += 1;
+    await expect(page.getByRole("heading", { name: "클럽 가입" })).toBeVisible({
+      timeout: 15_000,
+    });
+    // 기본 require_bylaw_consent=false → "가입 신청". T-065로 켜진 클럽은 회칙 동의 단계.
+    const bylawsNext = page.getByRole("button", { name: "다음, 회칙 보기" });
+    if (await bylawsNext.isVisible().catch(() => false)) {
+      await bylawsNext.click();
+      taps += 1;
+      const agree = page.getByRole("button", { name: "동의하고 가입" });
+      await expect(agree).toBeVisible({ timeout: 15_000 });
+      await agree.click();
+      taps += 1;
+    } else {
+      const submit = page.getByRole("button", { name: "가입 신청" });
+      await expect(submit).toBeVisible();
+      await submit.click();
+      taps += 1;
+    }
 
     await page.waitForURL("**/home**", { timeout: 20_000 });
     await expect(page.getByRole("button", { name: "클럽 전환" })).toContainText(clubName);

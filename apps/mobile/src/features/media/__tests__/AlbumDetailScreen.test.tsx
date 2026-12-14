@@ -117,6 +117,30 @@ describe("AlbumDetailScreen (SCR-420 / T-072)", () => {
     );
   });
 
+  it("업로드 init 네트워크 실패 시에도 [다시 시도]가 보인다 (FLOW-10)", async () => {
+    const { MediaApiError } = jest.requireActual("../errors") as typeof import("../errors");
+    mockPick.mockResolvedValue([
+      { clientId: "1", mime: "image/jpeg", source: new Blob(["x"]) },
+    ]);
+    mockPrepare.mockResolvedValue([
+      {
+        clientId: "1",
+        mime: "image/jpeg",
+        sha256: "a".repeat(64),
+        width: 10,
+        height: 10,
+        lgBlob: new Blob(["x"]),
+        thBlob: new Blob(["y"]),
+        variants: { orig: 0, lg: 1, th: 1 },
+      },
+    ]);
+    mockUpload.mockRejectedValue(new MediaApiError("NETWORK"));
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole("button", { name: "첫 사진 올리기" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy());
+    expect(screen.getByText(/1장 실패/)).toBeTruthy();
+  });
+
   it("회원은 저장 공간 배너를 보지 못한다", async () => {
     useClubStore.setState({
       activeClubId: CLUB,
