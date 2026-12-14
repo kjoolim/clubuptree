@@ -66,7 +66,7 @@ export default function OgImage() {
             maxWidth: 820,
           }}
         >
-          골프·족구 일정, 조편성, 기록, 랭킹, 회비까지 한곳에
+          골프 · 족구 · 배드민턴 일정, 조편성, 기록, 랭킹, 회비까지 한곳에
         </div>
       </div>
     ),

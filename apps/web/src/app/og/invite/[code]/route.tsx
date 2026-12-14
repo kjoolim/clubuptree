@@ -21,7 +21,9 @@ export async function GET(_req: Request, { params }: Props) {
   const sport =
     preview.club.sport === "golf"
       ? messages.landingInvite.sportGolf
-      : messages.landingInvite.sportJokgu;
+      : preview.club.sport === "badminton"
+        ? messages.landingInvite.sportBadminton
+        : messages.landingInvite.sportJokgu;
   return renderOgCard({
     eyebrow: `${sport} · ${messages.landingInvite.members.replace("{{count}}", String(preview.member_count))}`,
     title: preview.club.name,

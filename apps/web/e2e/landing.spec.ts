@@ -4,6 +4,8 @@ test.describe("WEB-01 랜딩", () => {
   test("히어로·CTA·정책 링크가 보인다", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("동호회");
+    await expect(page.getByText("골프 · 족구 · 배드민턴 동호회 운영 앱")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "배드민턴" })).toBeVisible();
     await expect(page.getByRole("link", { name: "우리 클럽 시작하기" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "초대 링크를 받았어요" }).first()).toBeVisible();
     await expect(page.getByRole("navigation", { name: "주 메뉴" })).toBeVisible();

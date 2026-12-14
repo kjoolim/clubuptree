@@ -15,7 +15,9 @@ type Props = {
 };
 
 function sportMeta(messages: Messages, sport: string): string {
-  return sport === "golf" ? messages.landingInvite.sportMetaGolf : messages.landingInvite.sportMetaJokgu;
+  if (sport === "golf") return messages.landingInvite.sportMetaGolf;
+  if (sport === "badminton") return messages.landingInvite.sportMetaBadminton;
+  return messages.landingInvite.sportMetaJokgu;
 }
 
 function nextTitle(messages: Messages, event: NonNullable<InvitePreview["next_event"]>): string {
