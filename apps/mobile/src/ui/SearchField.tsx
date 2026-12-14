@@ -34,12 +34,15 @@ export function SearchField({
         flexDirection: "row",
         alignItems: "center",
         gap: theme.space[2],
-        minHeight: theme.size.buttonLg - theme.space[1],
-        paddingHorizontal: theme.space[3],
+        // 지우기 버튼 48dp가 들어가도록 (T-092, UX-05)
+        minHeight: Math.max(theme.size.buttonLg - theme.space[1], theme.size.touchMin),
+        paddingLeft: theme.space[3],
+        paddingRight: theme.space[1],
         borderWidth: 1.5,
         borderColor: focused ? theme.colors.brand : theme.colors.lineStrong,
         borderRadius: theme.radius.md,
         backgroundColor: theme.colors.surface,
+        overflow: "hidden",
       }}
     >
       <LineIcon name="search" color={theme.colors.inkMuted} />
@@ -58,6 +61,7 @@ export function SearchField({
         onBlur={() => setFocused(false)}
         style={{
           flex: 1,
+          minWidth: 0,
           ...theme.text.body,
           color: theme.colors.ink,
           paddingVertical: theme.space[3],
@@ -68,11 +72,13 @@ export function SearchField({
           accessibilityRole="button"
           accessibilityLabel={clearLabel}
           onPress={() => onChangeText("")}
+          hitSlop={4}
           style={{
-            minWidth: theme.size.touchMin - theme.space[3],
-            minHeight: theme.size.touchMin - theme.space[3],
+            minWidth: theme.size.touchMin,
+            minHeight: theme.size.touchMin,
             alignItems: "center",
             justifyContent: "center",
+            flexShrink: 0,
           }}
         >
           <LineIcon name="close" color={theme.colors.inkMuted} size={theme.space[4]} />

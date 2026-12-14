@@ -32,7 +32,7 @@ export function ListRow({
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        minHeight: 52,
+        minHeight: Math.max(52, theme.size.touchMin),
         paddingVertical: theme.space[3],
         paddingHorizontal: theme.space[4],
         flexDirection: 'row',
@@ -43,7 +43,7 @@ export function ListRow({
         backgroundColor: theme.colors.surface,
       }}
     >
-      <View style={{ flex: 1, paddingRight: theme.space[3] }}>
+      <View style={{ flex: 1, minWidth: 0, paddingRight: theme.space[3] }}>
         <Text
           style={{
             ...theme.text.bodyStrong,
@@ -58,7 +58,18 @@ export function ListRow({
         ) : null}
       </View>
       {value ? (
-        <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>{value}</Text>
+        <Text
+          numberOfLines={theme.textScale > 1 ? 2 : 1}
+          style={{
+            ...theme.text.body,
+            color: theme.colors.inkMuted,
+            flexShrink: 1,
+            maxWidth: '42%',
+            textAlign: 'right',
+          }}
+        >
+          {value}
+        </Text>
       ) : null}
     </Pressable>
   );

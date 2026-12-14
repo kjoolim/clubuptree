@@ -38,11 +38,11 @@ export function PinnedNoticeCard({ item }: { item: Pinned }) {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text
-          numberOfLines={2}
+          numberOfLines={theme.textScale > 1 ? 3 : 2}
           style={{
             ...theme.text.label,
-            fontSize: 15,
-            lineHeight: 22,
+            fontSize: Math.round(15 * theme.textScale),
+            lineHeight: Math.round(22 * theme.textScale),
             color: theme.colors.ink,
           }}
         >

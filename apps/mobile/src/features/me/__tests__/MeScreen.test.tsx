@@ -149,7 +149,7 @@ describe('SCR-502 내 정보 (T-010b, 목업 Me)', () => {
     expect(mockPush).toHaveBeenCalledWith('/notifications/settings');
   });
 
-  it('화면 모드는 고르면 저장만 한다', async () => {
+  it('화면 모드는 고르면 저장한다', async () => {
     const { getByRole, findByRole } = await renderMe();
     await fireEvent.press(getByRole('button', { name: '화면 모드, 시스템 설정 따름' }));
     await fireEvent.press(getByRole('button', { name: '어둡게' }));

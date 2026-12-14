@@ -176,6 +176,7 @@ export function ClubScreen() {
                     onPress={tile.href ? go(tile.href) : undefined}
                     style={{
                       flex: 1,
+                      minHeight: theme.size.touchMin,
                       alignItems: "center",
                       gap: theme.space[1],
                       paddingVertical: theme.space[3],
@@ -186,6 +187,8 @@ export function ClubScreen() {
                     }}
                   >
                     <View
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
                       style={{
                         width: theme.size.avatarMd,
                         height: theme.size.avatarMd,
@@ -207,10 +210,11 @@ export function ClubScreen() {
                       </Text>
                     </View>
                     <Text
-                      numberOfLines={1}
+                      numberOfLines={theme.textScale > 1 ? 2 : 1}
                       style={{
                         ...theme.text.caption,
                         fontFamily: theme.text.label.fontFamily,
+                        textAlign: "center",
                         color: tile.href ? theme.colors.ink : theme.colors.inkMuted,
                       }}
                     >

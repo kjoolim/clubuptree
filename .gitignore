@@ -16,9 +16,14 @@ dist-screens/
 test-results/
 playwright-report/
 
-# 화면 대조 캡처: 원본은 CI 아티팩트로만, 목업 합성본(compare/)은 바뀐 화면만 커밋한다
+# 화면 대조 캡처: 원본은 CI 아티팩트로만, 목업 합성본(compare/)·T-092 a11y 전/후는 커밋
 artifacts/screens/*
 !artifacts/screens/compare/
+!artifacts/screens/compare/**
+!artifacts/screens/a11y-before/
+!artifacts/screens/a11y-before/**
+!artifacts/screens/a11y-large/
+!artifacts/screens/a11y-large/**
 
 # Env
 .env

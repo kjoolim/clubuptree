@@ -323,6 +323,7 @@ export function RankScreen() {
         <View style={{ gap: theme.space[1], paddingTop: theme.space[2] }}>
           <Pressable
             accessibilityRole="link"
+            accessibilityLabel={t("rank.howItWorks")}
             onPress={() => router.push("/rank/how-it-works" as Href)}
             style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
           >
@@ -334,6 +335,7 @@ export function RankScreen() {
           </Pressable>
           <Pressable
             accessibilityRole="link"
+            accessibilityLabel={t("rank.seasonsTitle")}
             onPress={() => router.push("/rank/seasons" as Href)}
             style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
           >

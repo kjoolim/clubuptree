@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { keyValueStore } from '../../lib/platform/keyValueStore';
 
-// 화면 모드·글자 크기는 이 기기에만 저장한다. 실제 적용은 T-092 (07_BACKLOG T-010b)
+// 화면 모드·글자 크기는 이 기기에만 저장한다. 적용은 DisplayPrefsSync + ThemeProvider (T-092)
 export const THEME_MODES = ['system', 'light', 'dark'] as const;
 export const TEXT_SIZES = ['normal', 'large'] as const;
 

@@ -8,11 +8,17 @@ import {
 } from "react";
 import { useColorScheme as useSystemColorScheme } from "react-native";
 
-import { colors, radius, shadow, size, space, text, type ColorName } from "./tokens";
+import { colors, radius, shadow, size, space, type ColorName } from "./tokens";
+import {
+  resolveTextScale,
+  scaleTextTokens,
+  type TextSizePref,
+} from "./textScale";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type ResolvedScheme = "light" | "dark";
 export type ThemeColors = (typeof colors)[ResolvedScheme];
+export type { TextSizePref };
 
 /**
  * 파일럿 동안 라이트 고정 (06_DESIGN_SYSTEM §5, 2026-12-13).
@@ -24,11 +30,16 @@ export type Theme = {
   scheme: ResolvedScheme;
   mode: ThemeMode;
   setMode: (mode: ThemeMode) => void;
+  /** 글자 크기 설정 (T-092, UX-05) */
+  textSize: TextSizePref;
+  setTextSize: (size: TextSizePref) => void;
+  /** 적용 중인 글자 배율 (큰 글자·시스템 확대 반영) */
+  textScale: number;
   colors: ThemeColors;
   space: typeof space;
   size: typeof size;
   radius: typeof radius;
-  text: typeof text;
+  text: ReturnType<typeof scaleTextTokens>;
   shadow: {
     card: {
       shadowColor: string;
@@ -69,41 +80,52 @@ function defaultInitialMode(lockLight: boolean = PILOT_LOCK_LIGHT_THEME): ThemeM
 export function ThemeProvider({
   children,
   initialMode,
+  initialTextSize = "normal",
   /** 테스트·미리보기에서만 덮어쓴다. 기본은 PILOT_LOCK_LIGHT_THEME */
   lockLightTheme = PILOT_LOCK_LIGHT_THEME,
 }: {
   children: ReactNode;
   initialMode?: ThemeMode;
+  initialTextSize?: TextSizePref;
   lockLightTheme?: boolean;
 }) {
   const system = useSystemColorScheme();
   const [mode, setModeState] = useState<ThemeMode>(
     () => initialMode ?? defaultInitialMode(lockLightTheme),
   );
+  const [textSize, setTextSizeState] = useState<TextSizePref>(initialTextSize);
 
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
   }, []);
 
+  const setTextSize = useCallback((next: TextSizePref) => {
+    setTextSizeState(next);
+  }, []);
+
   const value = useMemo<Theme>(() => {
     const scheme = resolveScheme(mode, system, lockLightTheme);
     const palette: ThemeColors = colors[scheme];
+    const textScale = resolveTextScale(textSize);
     return {
       scheme,
       mode,
       setMode,
+      textSize,
+      setTextSize,
+      textScale,
       colors: palette,
       space,
       size,
       radius,
-      text,
+      text: scaleTextTokens(textScale),
       shadow: {
         card: shadow.card[scheme],
         float: shadow.float[scheme],
       },
       color: (name) => palette[name],
     };
-  }, [lockLightTheme, mode, setMode, system]);
+  }, [lockLightTheme, mode, setMode, setTextSize, system, textSize]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

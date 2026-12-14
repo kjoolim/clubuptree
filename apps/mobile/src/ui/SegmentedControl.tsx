@@ -40,7 +40,9 @@ export function SegmentedControl({ options, value, onChange, accessibilityLabel,
             onPress={() => onChange(option.value)}
             style={{
               flex: 1,
-              minHeight: theme.size.touchMin - theme.space[2],
+              // UX-05: 탭 영역 최소 48dp (T-092)
+              minHeight: theme.size.touchMin,
+              paddingHorizontal: theme.space[1],
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: theme.radius.sm + 2,
@@ -49,8 +51,10 @@ export function SegmentedControl({ options, value, onChange, accessibilityLabel,
             }}
           >
             <Text
+              numberOfLines={theme.textScale > 1 ? 2 : 1}
               style={{
                 ...theme.text.label,
+                textAlign: 'center',
                 color: selected ? theme.colors.ink : theme.colors.inkMuted,
               }}
             >

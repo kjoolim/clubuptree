@@ -133,8 +133,8 @@ export function MyStatsCards({ clubId, sport }: Props) {
       <Text
         style={{
           fontFamily: fontFamily.bold,
-          fontSize: 22,
-          lineHeight: 28,
+          fontSize: Math.round(22 * theme.textScale),
+          lineHeight: Math.round(28 * theme.textScale),
           color: theme.colors.ink,
           marginTop: 2,
           ...tabularNums,
@@ -145,7 +145,7 @@ export function MyStatsCards({ clubId, sport }: Props) {
           <Text
             style={{
               fontFamily: fontFamily.regular,
-              fontSize: 12,
+              fontSize: Math.round(12 * theme.textScale),
               color: theme.colors.inkMuted,
               fontWeight: "500",
             }}
@@ -157,7 +157,7 @@ export function MyStatsCards({ clubId, sport }: Props) {
           <Text
             style={{
               fontFamily: fontFamily.semibold,
-              fontSize: 12,
+              fontSize: Math.round(12 * theme.textScale),
               color: metaToneColor(meta.tone),
               ...tabularNums,
             }}
