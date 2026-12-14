@@ -27,6 +27,7 @@ type Props = {
 function sportMeta(messages: Messages, sport?: string): string {
   if (sport === "golf") return messages.landingInvite.sportMetaGolf;
   if (sport === "jokgu") return messages.landingInvite.sportMetaJokgu;
+  if (sport === "badminton") return messages.landingInvite.sportMetaBadminton;
   return kindLabelFallback(messages);
 }
 

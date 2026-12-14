@@ -102,6 +102,18 @@ export function LandingPage({ locale, messages }: Props) {
             </article>
             <article className={styles.featureCard}>
               <div className={styles.featureIcon}>
+                <BadmintonIcon />
+              </div>
+              <h3>{f.badmintonTitle}</h3>
+              <ul>
+                <li>· {f.badminton1}</li>
+                <li>· {f.badminton2}</li>
+                <li>· {f.badminton3}</li>
+                <li>· {f.badminton4}</li>
+              </ul>
+            </article>
+            <article className={styles.featureCard}>
+              <div className={styles.featureIcon}>
                 <OpsIcon />
               </div>
               <h3>{f.opsTitle}</h3>
@@ -228,6 +240,27 @@ function BallIcon() {
     >
       <circle cx="12" cy="12" r="9" />
       <path d="M3.5 9c5 1 12 1 17 0M3.5 15c5-1 12-1 17 0" />
+    </svg>
+  );
+}
+
+function BadmintonIcon() {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="var(--color-brand)"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M7 21l5-9 5 9" />
+      <path d="M9.5 15.5h5" />
+      <circle cx="12" cy="6" r="3" />
+      <path d="M12 9v3" />
     </svg>
   );
 }

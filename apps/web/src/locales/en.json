@@ -1,7 +1,7 @@
 {
   "meta": {
     "landingTitle": "ClubUpTree — Club records that grow, not chat noise",
-    "landingDescription": "Schedules, RSVPs, groupings, match records, rankings, and dues for golf and jokgu clubs—in one place. Start with Kakao; records stack year after year.",
+    "landingDescription": "Schedules, RSVPs, groupings, match records, rankings, and dues for golf · jokgu · badminton clubs—in one place. Start with Kakao; records stack year after year.",
     "termsTitle": "Terms of Service — ClubUpTree",
     "termsDescription": "ClubUpTree terms of service. Check the version and effective date.",
     "privacyTitle": "Privacy Policy — ClubUpTree",
@@ -42,8 +42,10 @@
     "backHome": "Back to intro",
     "sportGolf": "Golf",
     "sportJokgu": "Jokgu",
+    "sportBadminton": "Badminton",
     "sportMetaGolf": "Golf · screen & field",
     "sportMetaJokgu": "Jokgu",
+    "sportMetaBadminton": "Badminton",
     "roundScreen": "Screen",
     "roundField": "Field"
   },
@@ -80,7 +82,7 @@
     "langEn": "English"
   },
   "hero": {
-    "badge": "Golf & jokgu club ops app",
+    "badge": "Golf · jokgu · badminton club ops app",
     "titleBefore": "Skip the chat flood.",
     "titleMid": "Keep records that",
     "titleAccent": "grow",
@@ -144,10 +146,15 @@
     "jokgu2": "Set scores with opponent confirmation",
     "jokgu3": "Season skill rankings and personal history",
     "jokgu4": "Club set rules (points, deuce) applied as-is",
+    "badmintonTitle": "Badminton",
+    "badminton1": "Check in for today’s meetup and join the queue",
+    "badminton2": "Court board with doubles auto-matching",
+    "badminton3": "Court scores and game result history",
+    "badminton4": "Grade levels and match-format settings",
     "opsTitle": "Ops",
     "ops1": "Events, RSVP, attendance, dues and sponsorships",
     "ops2": "Roster-only mode without member sign-up",
-    "ops3": "Year-end admin handoff—records stay forever",
+    "ops3": "Admin term and role history—records stay forever",
     "ops4": "Notices, alerts, Kakao share cards"
   },
   "how": {
@@ -166,9 +173,9 @@
     "q2": "Must every member sign up?",
     "a2": "Roster mode lets admins run alone and share results on Kakao. Members can link an account later to keep history.",
     "q3": "How much does it cost?",
-    "a3": "[Pricing — to be confirmed]",
+    "a3": "Everything is free for the first year. Photo and video storage is free up to 5GB per club; add a storage pack if you need more.",
     "q4": "What happens when admins change?",
-    "a4": "Handoff moves permissions only. All records stay."
+    "a4": "Match, attendance, and dues records stay with the club. You can also keep term and role history."
   },
   "cta": {
     "title": "Start keeping records from the next meetup",

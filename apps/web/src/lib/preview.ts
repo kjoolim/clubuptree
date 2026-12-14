@@ -1,6 +1,6 @@
 import { getAnonClient } from "./supabase";
 
-export type Sport = "golf" | "jokgu";
+export type Sport = "golf" | "jokgu" | "badminton";
 
 export type ClubPreview = {
   id: string;
@@ -82,7 +82,8 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 }
 
 function asSport(v: unknown): Sport {
-  return v === "golf" ? "golf" : "jokgu";
+  if (v === "golf" || v === "jokgu" || v === "badminton") return v;
+  return "jokgu";
 }
 
 function parseClub(raw: unknown): ClubPreview | null {

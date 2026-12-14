@@ -46,3 +46,21 @@ test("WEB-01 목업 대조 캡처", async ({ page }) => {
   await sheet.screenshot({ path: join(compareDir, "WEB-01.png"), fullPage: true });
   await sheet.close();
 });
+
+/** 데스크톱 히어로·기능 4카드 (1280) */
+test("WEB-01 데스크톱 캡처 1280", async ({ page }) => {
+  mkdirSync(screensDir, { recursive: true });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "배드민턴" })).toBeVisible();
+
+  await page.screenshot({ path: join(screensDir, "WEB-01-1280.png"), fullPage: false });
+
+  await page.locator("#features").scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: join(screensDir, "WEB-01-1280-features.png"),
+    fullPage: false,
+  });
+});
