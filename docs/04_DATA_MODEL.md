@@ -1492,4 +1492,4 @@ create policy matches_update_pending on matches for update using (
 | `bylaw_templates.json` | 생활체육 동호회 표준 회칙 (총칙·회원·임원·회의·재정·징계·부칙) |
 | `badges.sql`, `titles.sql`, `xp_rules.sql`, `level_thresholds.sql` | 성장 시스템 기본값 |
 | `plans.sql` | Free / Plus / Pro / addon_50g (03_ARCHITECTURE 4.3) |
-| `pilot_clubs.sql` (staging 전용) | 위시티 자이 굿샷(골프), 위시티 족구 동호회 + 가상 회원 30명 |
+| `pilot_clubs.sql` (staging 전용) | 위시티 자이 굿샷(골프), 위시티 족구 동호회 — Owner·회칙·로컬규칙 초안은 플레이스홀더/주입 변수(실값은 git 금지). 적용·롤백: `docs/deploy/pilot-staging-seed.md`. 대량 가상 회원은 로컬 `demo.sql` 쪽(화면 데모) |
