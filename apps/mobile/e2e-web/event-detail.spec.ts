@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { anonKey, demoEmail, navigateInApp, pickClub, signIn } from "./demo";
 import {
   expectRsvpCardAndBarXp,
-  rsvpAnswerButton,
+  rsvpBarAnswerButton,
   rsvpCard,
   rsvpChip,
 } from "./rsvpDetail";
@@ -87,7 +87,7 @@ test.describe("일정 상세 (T-021a)", () => {
     const titleEl = page.getByRole("heading", { name: "목요 정기전" });
     const deadlineEl = page.getByText(/^응답 마감 /);
     const goingEl = page.getByRole("progressbar", { name: "참석 8명, 정원 12명" });
-    const answerEl = rsvpAnswerButton(page, "참석");
+    const answerEl = rsvpBarAnswerButton(page, "참석");
     const tabsEl = page.getByRole("tablist", { name: "하단 탭" });
     await titleEl.scrollIntoViewIfNeeded();
     expect(await top(titleEl)).toBeLessThan(await top(deadlineEl));
@@ -108,12 +108,12 @@ test.describe("일정 상세 (T-021a)", () => {
     await shot(page, "SCR-102-rsvp-roster-390.png");
     await captureFull(page, "SCR-102-full.png");
 
-    await rsvpAnswerButton(page, "참석").click();
+    await rsvpBarAnswerButton(page, "참석").click();
     await expectRsvpCardAndBarXp(page, "참석");
     await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
-    // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed)
-    await expect(rsvpAnswerButton(page, "참석")).toHaveAttribute("aria-pressed", "true");
-    await expect(rsvpAnswerButton(page, "불참")).toHaveAttribute("aria-pressed", "false");
+    // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed). 바 region만
+    await expect(rsvpBarAnswerButton(page, "참석")).toHaveAttribute("aria-pressed", "true");
+    await expect(rsvpBarAnswerButton(page, "불참")).toHaveAttribute("aria-pressed", "false");
     await page.getByRole("button", { name: "응답 바 접기" }).click();
     await expect(rsvpChip(page, "참석")).toBeVisible();
     await expect(page.getByRole("tablist", { name: "하단 탭" })).toBeVisible();
@@ -156,7 +156,7 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByText("응답 마감됨", { exact: false })).toBeVisible();
     // 지난 월례회: 이미 참석·마감 — 본문 카드와 하단 바(펼침 유지)를 각각 확인
     await expectRsvpCardAndBarXp(page, "참석");
-    await expect(rsvpAnswerButton(page, "참석")).toBeDisabled();
+    await expect(rsvpBarAnswerButton(page, "참석")).toBeDisabled();
     for (const entry of ["월례회 순위", "대회 핸디", "성적 일괄 입력", "시상 미리보기·확정"]) {
       await expect(page.getByRole("button", { name: entry })).toBeVisible();
     }

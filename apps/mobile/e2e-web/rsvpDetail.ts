@@ -1,12 +1,15 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * CLU-163 SCR-102: 일정 상세는 본문 「참석 여부」카드와 하단 응답 바(또는 칩)가 같이 있다.
  * getByText('…응답했어요') / getByLabel('참석 여부') 부분일치는 strict 충돌 → 표면별 헬퍼.
- * #181 명부 행 a11y는「{{name}} 참석 여부」이므로 카드는 exact.
+ * #181 명부 행 a11y는「{{name}} 참석 여부」·세그먼트「참석」과 겹칠 수 있어
+ * 상세의 응답 버튼은 반드시 `rsvpBarRegion` 안으로 한정한다.
  */
 
 export type RsvpAnswerLabel = "참석" | "불참" | "미정";
+
+type Root = Page | Locator;
 
 const cardPhrase: Record<RsvpAnswerLabel, string> = {
   참석: "참석으로 응답했어요",
@@ -26,8 +29,14 @@ export function rsvpChip(page: Page, answer: RsvpAnswerLabel) {
   return page.getByRole("button", { name: new RegExp(`내 응답 ${answer}`) });
 }
 
-export function rsvpAnswerButton(page: Page, answer: RsvpAnswerLabel) {
-  return page.getByRole("button", { name: answer, exact: true });
+/** 홈 NextEventCard 등 region이 없을 때. 상세에서는 `rsvpBarAnswerButton` 사용 */
+export function rsvpAnswerButton(root: Root, answer: RsvpAnswerLabel) {
+  return root.getByRole("button", { name: answer, exact: true });
+}
+
+/** 일정 상세 하단 바 안의 참석/불참/미정 (#181 명부와 분리) */
+export function rsvpBarAnswerButton(page: Page, answer: RsvpAnswerLabel) {
+  return rsvpAnswerButton(rsvpBarRegion(page), answer);
 }
 
 /** 접힌 칩을 getByRole로 펼친 뒤 응답 영역이 보이게 한다 */
@@ -57,7 +66,7 @@ export async function expectRsvpCardChipThenXp(page: Page, answer: RsvpAnswerLab
 }
 
 /**
- * 칩이면 펼친 뒤 참석/불참/미정 버튼을 누른다.
+ * 칩이면 펼친 뒤 바 안의 참석/불참/미정 버튼을 누른다.
  * @param expandFrom 시드가 이미 응답한 값(미정이면 '미정'). 미응답이면 생략.
  */
 export async function clickRsvpAnswer(
@@ -66,7 +75,7 @@ export async function clickRsvpAnswer(
   expandFrom?: RsvpAnswerLabel,
 ) {
   if (expandFrom) await expandRsvpChip(page, expandFrom);
-  const btn = rsvpAnswerButton(page, answer);
+  const btn = rsvpBarAnswerButton(page, answer);
   await expect(btn).toBeVisible();
   await btn.click();
 }
