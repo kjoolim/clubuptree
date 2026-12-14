@@ -14,6 +14,8 @@ const mockListMembers = jest.fn();
 const mockSetRole = jest.fn();
 const mockSetName = jest.fn();
 const mockRemove = jest.fn();
+const mockGetPrivate = jest.fn();
+const mockUpdatePrivate = jest.fn();
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ userId: TARGET }),
@@ -35,6 +37,11 @@ jest.mock('../useMemberName', () => ({
 
 jest.mock('../membershipApi', () => ({
   removeMember: (...args: unknown[]) => mockRemove(...args),
+}));
+
+jest.mock('../../roster/api', () => ({
+  getMemberPrivate: (...args: unknown[]) => mockGetPrivate(...args),
+  updateMemberPrivate: (...args: unknown[]) => mockUpdatePrivate(...args),
 }));
 
 function setRole(role: 'owner' | 'admin' | 'member') {
@@ -80,6 +87,8 @@ describe('SCR-427 MemberDetailScreen (T-017a)', () => {
     mockSetName.mockResolvedValue(undefined);
     mockSetRole.mockResolvedValue(undefined);
     mockRemove.mockResolvedValue(undefined);
+    mockGetPrivate.mockResolvedValue({ tags: [] });
+    mockUpdatePrivate.mockResolvedValue(undefined);
   });
 
   it('표시 이름을 저장한다', async () => {
@@ -108,5 +117,23 @@ describe('SCR-427 MemberDetailScreen (T-017a)', () => {
       expect(mockRemove).toHaveBeenCalledWith(CLUB, TARGET, '무단 결석', true),
     );
     expect(await screen.findByText('클럽에서 내보냈어요')).toBeTruthy();
+  });
+
+  it('성별·연도 시트에서 개인 정보를 저장한다', async () => {
+    setRole('admin');
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '정현우 성별·연도 수정' }));
+    await fireEvent.press(screen.getByRole('tab', { name: '남' }));
+    await fireEvent.changeText(screen.getByLabelText('출생 연도'), '1990');
+    await fireEvent.press(screen.getByRole('button', { name: '저장' }));
+    await waitFor(() =>
+      expect(mockUpdatePrivate).toHaveBeenCalledWith(CLUB, TARGET, {
+        tags: [],
+        memo: null,
+        gender: 'male',
+        birth_year: 1990,
+      }),
+    );
+    expect(await screen.findByText('개인 정보를 저장했어요')).toBeTruthy();
   });
 });

@@ -8,12 +8,17 @@ import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
+import {
+  getMemberPrivate,
+  type MemberPrivate,
+} from '../../roster/api';
+import { MemberPrivateEditSheet } from '../../roster/components/MemberPrivateEditSheet';
 import { useClubStore } from '../clubStore';
 import { listClubMembers, setMemberRole, type ClubMember } from '../membersApi';
 import { removeMember } from '../membershipApi';
 import { setDisplayName } from '../useMemberName';
 
-/** SCR-427 회원 상세(운영진): 표시 이름·역할·강퇴 (T-017a, FR-A03·A14·A15) */
+/** SCR-427 회원 상세(운영진): 표시 이름·역할·강퇴·개인 항목 (T-017a, FR-A03·A14·A15·A21) */
 export function MemberDetailScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -32,6 +37,9 @@ export function MemberDetailScreen() {
   const [error, setError] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [privateOpen, setPrivateOpen] = useState(false);
+  const [privateInitial, setPrivateInitial] = useState<MemberPrivate | null>(null);
+  const [privateSummary, setPrivateSummary] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     if (!activeClubId || !userId) return;
@@ -39,7 +47,15 @@ export function MemberDetailScreen() {
     const row = rows.find((r) => r.user_id === userId) ?? null;
     setMember(row);
     if (row) setDisplayNameInput(row.name);
-  }, [activeClubId, userId]);
+    const priv = await getMemberPrivate(activeClubId, userId);
+    setPrivateInitial(priv);
+    const parts = [
+      priv.birth_year != null ? String(priv.birth_year) : null,
+      priv.gender ? t(`roster.gender.${priv.gender}`) : null,
+      priv.joined_year != null ? t('roster.edit.joinedYearValue', { year: priv.joined_year }) : null,
+    ].filter(Boolean);
+    setPrivateSummary(parts.length > 0 ? parts.join(' · ') : null);
+  }, [activeClubId, userId, t]);
 
   useEffect(() => {
     void reload().catch(() => setError(true));
@@ -160,6 +176,20 @@ export function MemberDetailScreen() {
             accessibilityLabel={t('club.manage.saveName')}
           />
 
+          <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+            {t('roster.edit.section')}
+          </Text>
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {privateSummary ?? t('roster.edit.summaryEmpty')}
+          </Text>
+          <Button
+            label={t('roster.edit.open')}
+            variant="secondary"
+            disabled={busy}
+            onPress={() => setPrivateOpen(true)}
+            accessibilityLabel={t('roster.edit.openA11y', { name: member.name })}
+          />
+
           {isOwner && member.role !== 'owner' && member.user_id !== user?.id ? (
             <>
               <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
@@ -249,6 +279,20 @@ export function MemberDetailScreen() {
           ) : null}
         </>
       )}
+
+      {activeClubId && member ? (
+        <MemberPrivateEditSheet
+          visible={privateOpen}
+          clubId={activeClubId}
+          member={{ user_id: member.user_id, name: member.name }}
+          initial={privateInitial}
+          onClose={() => setPrivateOpen(false)}
+          onSaved={() => {
+            setMessage(t('roster.edit.saved'));
+            void reload().catch(() => setError(true));
+          }}
+        />
+      ) : null}
     </ScrollScreen>
   );
 }

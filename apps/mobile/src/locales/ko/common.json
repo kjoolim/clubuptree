@@ -522,6 +522,26 @@
       "female": "여",
       "other": "기타"
     },
+    "filter": {
+      "genderMissing": "성별 미입력만 보기",
+      "empty": "성별이 비어 있는 회원이 없어요"
+    },
+    "edit": {
+      "title": "{{name}} 개인 정보",
+      "section": "성별·연도",
+      "open": "성별·연도 수정",
+      "openA11y": "{{name}} 성별·연도 수정",
+      "close": "닫기",
+      "save": "저장",
+      "saved": "개인 정보를 저장했어요",
+      "error": "개인 정보를 저장하지 못했어요",
+      "gender": "성별",
+      "birthYear": "출생 연도",
+      "joinedYear": "가입 연도",
+      "joinedYearValue": "{{year}}년 가입",
+      "yearPlaceholder": "예: 1962",
+      "summaryEmpty": "아직 성별·연도가 없어요"
+    },
     "claimTitle": "명부 계정 연결",
     "claimConfirm": "이 기록이 내 것이 맞나요?",
     "claimBody": "{{club}}의 {{name}} 기록을 내 계정으로 이어받아요",

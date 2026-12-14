@@ -522,6 +522,26 @@
       "female": "F",
       "other": "Other"
     },
+    "filter": {
+      "genderMissing": "Missing gender only",
+      "empty": "Everyone has a gender set"
+    },
+    "edit": {
+      "title": "{{name}} profile details",
+      "section": "Gender & years",
+      "open": "Edit gender & years",
+      "openA11y": "Edit gender and years for {{name}}",
+      "close": "Close",
+      "save": "Save",
+      "saved": "Saved profile details",
+      "error": "Could not save profile details",
+      "gender": "Gender",
+      "birthYear": "Birth year",
+      "joinedYear": "Joined year",
+      "joinedYearValue": "Joined {{year}}",
+      "yearPlaceholder": "e.g. 1962",
+      "summaryEmpty": "No gender or years yet"
+    },
     "claimTitle": "Link roster account",
     "claimConfirm": "Is this your record?",
     "claimBody": "Merge {{name}} from {{club}} into your account",

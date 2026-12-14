@@ -3,16 +3,25 @@ import {
   listRosterMembers,
   previewRosterClaim,
   claimRosterMember,
+  getMemberPrivate,
+  updateMemberPrivate,
 } from '../api';
 
 const mockRpc = jest.fn();
+const mockFrom = jest.fn();
 
 jest.mock('../../../lib/supabase/client', () => ({
-  getSupabase: () => ({ rpc: (...args: unknown[]) => mockRpc(...args) }),
+  getSupabase: () => ({
+    rpc: (...args: unknown[]) => mockRpc(...args),
+    from: (...args: unknown[]) => mockFrom(...args),
+  }),
 }));
 
 describe('T-019a roster api', () => {
-  beforeEach(() => mockRpc.mockReset());
+  beforeEach(() => {
+    mockRpc.mockReset();
+    mockFrom.mockReset();
+  });
 
   it('listRosterMembers는 명부 회원 배열을 검증한다', async () => {
     mockRpc.mockResolvedValue({
@@ -83,6 +92,32 @@ describe('T-019a roster api', () => {
     await expect(claimRosterMember('tok')).resolves.toEqual({
       club_id: 'c1111111-1111-4111-8111-111111111111',
       merged: true,
+    });
+  });
+
+  it('getMemberPrivate는 행이 없으면 빈 tags를 준다', async () => {
+    const maybeSingle = jest.fn().mockResolvedValue({ data: null, error: null });
+    const eqUser = jest.fn(() => ({ maybeSingle }));
+    const eqClub = jest.fn(() => ({ eq: eqUser }));
+    const select = jest.fn(() => ({ eq: eqClub }));
+    mockFrom.mockReturnValue({ select });
+    await expect(
+      getMemberPrivate('c1111111-1111-4111-8111-111111111111', 'e5555555-5555-4555-8555-555555555555'),
+    ).resolves.toEqual({ tags: [] });
+    expect(mockFrom).toHaveBeenCalledWith('member_private');
+  });
+
+  it('updateMemberPrivate는 patch를 RPC로 보낸다', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    await updateMemberPrivate(
+      'c1111111-1111-4111-8111-111111111111',
+      'e5555555-5555-4555-8555-555555555555',
+      { gender: 'female', tags: ['신입'] },
+    );
+    expect(mockRpc).toHaveBeenCalledWith('update_member_private', {
+      p_club_id: 'c1111111-1111-4111-8111-111111111111',
+      p_user_id: 'e5555555-5555-4555-8555-555555555555',
+      p_patch: { gender: 'female', tags: ['신입'] },
     });
   });
 });

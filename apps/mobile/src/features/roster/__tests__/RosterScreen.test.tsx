@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { setLocale } from '../../../lib/i18n';
@@ -8,16 +8,20 @@ import { RosterScreen } from '../screens/RosterScreen';
 
 const CLUB = 'c1111111-1111-4111-8111-111111111111';
 const ROSTER = 'e5555555-5555-4555-8555-555555555555';
+const ROSTER2 = 'e5555555-5555-4555-8555-555555555556';
 
 const mockList = jest.fn();
 const mockCreateLink = jest.fn();
 const mockRosterAdd = jest.fn();
+const mockGetPrivate = jest.fn();
+const mockUpdatePrivate = jest.fn();
 
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {
     router: { canGoBack: () => true, back: jest.fn(), replace: jest.fn() },
     useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]),
+    useLocalSearchParams: () => ({}),
   };
 });
 
@@ -29,6 +33,8 @@ jest.mock('../api', () => ({
   listRosterMembers: (...args: unknown[]) => mockList(...args),
   createRosterLink: (...args: unknown[]) => mockCreateLink(...args),
   rosterAdd: (...args: unknown[]) => mockRosterAdd(...args),
+  getMemberPrivate: (...args: unknown[]) => mockGetPrivate(...args),
+  updateMemberPrivate: (...args: unknown[]) => mockUpdatePrivate(...args),
 }));
 
 const mockShare = jest.requireMock('../../../lib/platform/shareImage').shareText as jest.Mock;
@@ -55,7 +61,7 @@ async function renderScreen() {
   );
 }
 
-describe('SCR-431 RosterScreen (T-019a)', () => {
+describe('SCR-431 RosterScreen (T-019a · 성별 입력)', () => {
   beforeAll(async () => {
     await setLocale('ko');
   });
@@ -70,20 +76,31 @@ describe('SCR-431 RosterScreen (T-019a)', () => {
         gender: 'male',
         joined_year: 2010,
       },
+      {
+        user_id: ROSTER2,
+        name: '황명부',
+        birth_year: null,
+        gender: null,
+        joined_year: null,
+      },
     ]);
     mockCreateLink.mockResolvedValue({
       id: 'f6666666-6666-4666-8666-666666666666',
       url: '/roster/claim/tok123',
     });
     mockShare.mockResolvedValue('copied');
+    mockGetPrivate.mockResolvedValue({ tags: [], gender: null });
+    mockUpdatePrivate.mockResolvedValue(undefined);
+    mockRosterAdd.mockResolvedValue([{ user_id: ROSTER }]);
   });
 
   it('명부 회원 행에서 계정 연결 링크를 만들고 공유한다', async () => {
     setRole('owner');
     await renderScreen();
-    expect(await screen.findByRole('header', { name: '명부 회원 1명' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: '명부 회원 2명' })).toBeTruthy();
     expect(screen.getByText('권명부')).toBeTruthy();
-    expect(screen.getByText('명부')).toBeTruthy();
+    expect(screen.getAllByText('명부').length).toBeGreaterThan(0);
+    expect(screen.getByText('1962 · 남')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: '권명부 계정 연결 링크 보내기' }));
     await waitFor(() => expect(mockCreateLink).toHaveBeenCalledWith(CLUB, ROSTER));
@@ -94,6 +111,56 @@ describe('SCR-431 RosterScreen (T-019a)', () => {
       ),
     );
     expect(await screen.findByText('연결 링크를 복사했어요')).toBeTruthy();
+  });
+
+  it('회원 행에서 성별을 저장하면 명부에 남이 보인다', async () => {
+    setRole('owner');
+    await renderScreen();
+    await screen.findByRole('header', { name: '명부 회원 2명' });
+
+    await fireEvent.press(screen.getByRole('button', { name: '황명부 성별·연도 수정' }));
+    await waitFor(() => expect(mockGetPrivate).toHaveBeenCalledWith(CLUB, ROSTER2));
+    const sheet = screen.getByLabelText('황명부 개인 정보');
+    await fireEvent.press(within(sheet).getByRole('tab', { name: '남' }));
+    await fireEvent.changeText(within(sheet).getByLabelText('출생 연도'), '1965');
+    await fireEvent.changeText(within(sheet).getByLabelText('가입 연도'), '2015');
+    await fireEvent.press(within(sheet).getByRole('button', { name: '저장' }));
+
+    await waitFor(() =>
+      expect(mockUpdatePrivate).toHaveBeenCalledWith(CLUB, ROSTER2, {
+        tags: [],
+        memo: null,
+        gender: 'male',
+        birth_year: 1965,
+        joined_year: 2015,
+      }),
+    );
+    expect(await screen.findByText('개인 정보를 저장했어요')).toBeTruthy();
+  });
+
+  it('한 명 추가 시 성별을 함께 보낸다', async () => {
+    setRole('admin');
+    await renderScreen();
+    await screen.findByRole('header', { name: '명부 회원 2명' });
+    await fireEvent.changeText(screen.getByLabelText('이름'), '신규명부');
+    const addGender = screen.getByLabelText('성별');
+    await fireEvent.press(within(addGender).getByRole('tab', { name: '남' }));
+    await fireEvent.press(screen.getByRole('button', { name: '한 명 추가' }));
+    await waitFor(() =>
+      expect(mockRosterAdd).toHaveBeenCalledWith(CLUB, [
+        { display_name: '신규명부', gender: 'male' },
+      ]),
+    );
+  });
+
+  it('성별 미입력만 보기 필터를 켠다', async () => {
+    setRole('owner');
+    await renderScreen();
+    await screen.findByRole('header', { name: '명부 회원 2명' });
+    await fireEvent.press(screen.getByRole('button', { name: '성별 미입력만 보기' }));
+    expect(await screen.findByRole('header', { name: '명부 회원 1명' })).toBeTruthy();
+    expect(screen.getByText('황명부')).toBeTruthy();
+    expect(screen.queryByText('권명부')).toBeNull();
   });
 
   it('일반 회원에게는 권한 없음을 알린다', async () => {
