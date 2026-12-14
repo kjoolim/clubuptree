@@ -1,4 +1,4 @@
-import { consumeReturnTo, rememberReturnTo } from '../redirect';
+import { clearReturnTo, consumeReturnTo, peekReturnTo, rememberReturnTo } from '../redirect';
 
 describe('TC-APP-AUTH-03 returnTo', () => {
   const store = new Map<string, string>();
@@ -28,5 +28,19 @@ describe('TC-APP-AUTH-03 returnTo', () => {
   it('로그인·온보딩 경로는 저장하지 않는다', () => {
     rememberReturnTo('/login');
     expect(consumeReturnTo('/')).toBe('/');
+  });
+
+  it('intent=join 복귀 경로(/login?intent=join)는 저장한다 (T-080a)', () => {
+    rememberReturnTo('/login?intent=join');
+    expect(peekReturnTo()).toBe('/login?intent=join');
+    expect(consumeReturnTo('/')).toBe('/login?intent=join');
+  });
+
+  it('peek는 지우지 않고 clear만 지운다', () => {
+    rememberReturnTo('/club/new');
+    expect(peekReturnTo()).toBe('/club/new');
+    expect(peekReturnTo()).toBe('/club/new');
+    clearReturnTo();
+    expect(peekReturnTo()).toBeNull();
   });
 });

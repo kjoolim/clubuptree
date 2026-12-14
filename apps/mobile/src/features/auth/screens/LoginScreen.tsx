@@ -1,10 +1,11 @@
 import { Redirect, useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAuth } from "../../../lib/auth/AuthContext";
+import { clearReturnTo, peekReturnTo } from "../../../lib/auth/redirect";
 import type { AuthProviderId } from "../../../lib/auth/types";
 import { Banner } from "../../../ui/Banner";
 import { BottomSheet } from "../../../ui/BottomSheet";
@@ -13,43 +14,124 @@ import { LineIcon } from "../../../ui/LineIcon";
 import { useTheme } from "../../../ui/theme";
 import { GoogleLoginButton, KakaoLoginButton } from "../components/SocialLoginButton";
 import { parseInviteCode } from "../inviteCode";
+import {
+  parseLoginIntent,
+  resolveSignedInLoginDestination,
+  returnPathForLoginIntent,
+  type LoginIntent,
+  type SignedInLoginDestination,
+} from "../loginIntent";
+
+/** Strict Mode 이중 effect에서도 returnTo를 한 번만 소비하기 위한 모듈 캐시 */
+const signedInDestCache = new Map<string, SignedInLoginDestination>();
 
 /** SCR-003 로그인 — 목업 Login (T-010c, FR-A00). 온보딩 3장 대신 이 한 화면 */
 export function LoginScreen() {
+  const { ready, session, needsProfileSetup, rememberReturnTo } = useAuth();
+  const params = useLocalSearchParams<{ email?: string; intent?: string }>();
+  const intent = parseLoginIntent(params.intent);
+  const [signedInDest, setSignedInDest] = useState<SignedInLoginDestination | null>(null);
+
+  // OAuth·이메일 OTP는 /login으로만 돌아오므로, 로그인 전에 intent를 returnTo에 남긴다
+  useEffect(() => {
+    if (session || !intent) return;
+    rememberReturnTo(returnPathForLoginIntent(intent));
+  }, [intent, session, rememberReturnTo]);
+
+  // returnTo 소비·intent 유지는 effect에서 (렌더 중 부작용·Strict Mode 이중 consume 방지)
+  useEffect(() => {
+    if (!ready || !session) {
+      signedInDestCache.clear();
+      setSignedInDest(null);
+      return;
+    }
+    const cacheKey = `${session.user.id}:${intent ?? ""}:${needsProfileSetup ? 1 : 0}`;
+    const cached = signedInDestCache.get(cacheKey);
+    if (cached) {
+      setSignedInDest(cached);
+      return;
+    }
+
+    // 프로필 설정 중에는 returnTo를 지우지 않는다. intent만 있으면 덮어쓴다.
+    let dest: SignedInLoginDestination;
+    if (needsProfileSetup) {
+      if (intent) rememberReturnTo(returnPathForLoginIntent(intent));
+      dest = { kind: "redirect", href: "/setup-profile" };
+    } else {
+      const stored = peekReturnTo();
+      dest = resolveSignedInLoginDestination({
+        intent,
+        needsProfileSetup: false,
+        storedReturnTo: stored,
+      });
+      clearReturnTo();
+    }
+    signedInDestCache.set(cacheKey, dest);
+    setSignedInDest(dest);
+  }, [ready, session, intent, needsProfileSetup, rememberReturnTo]);
+
+  if (ready && session) {
+    if (!signedInDest) {
+      return <LoginBootSplash />;
+    }
+    if (signedInDest.kind === "redirect") {
+      return <Redirect href={signedInDest.href as Href} />;
+    }
+    return <LoginForm initialEmail={params.email} forceInvite intent={intent} />;
+  }
+
+  return <LoginForm initialEmail={params.email} intent={intent} />;
+}
+
+function LoginBootSplash() {
+  const theme = useTheme();
+  return (
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: theme.colors.bg,
+      }}
+    >
+      <ActivityIndicator color={theme.colors.brand} accessibilityLabel="loading" />
+    </View>
+  );
+}
+
+type LoginFormProps = {
+  initialEmail?: string | string[];
+  intent: LoginIntent | null;
+  /** 로그인된 상태에서 intent=join → 초대 코드 입력만 */
+  forceInvite?: boolean;
+};
+
+function LoginForm({ initialEmail, intent, forceInvite = false }: LoginFormProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const {
-    ready,
-    session,
-    needsProfileSetup,
     signInWithOAuth,
     requestEmailOtp,
     verifyEmailOtp,
-    consumeReturnTo,
     authProviders,
   } = useAuth();
 
-  // Google OAuth·이메일 OTP 후 /login에 세션이 잡히면 진입 분기(index)로
-  if (ready && session) {
-    return (
-      <Redirect
-        href={(needsProfileSetup ? "/setup-profile" : consumeReturnTo("/")) as Href}
-      />
-    );
-  }
-  // '이미 가입된 이메일'(SCR-012b)에서 이메일 인증번호로 로그인하러 오면 이메일을 채워 둔다
-  const params = useLocalSearchParams<{ email?: string }>();
-  const [email, setEmail] = useState(typeof params.email === "string" ? params.email : "");
+  const emailSeed = typeof initialEmail === "string" ? initialEmail : "";
+  const [email, setEmail] = useState(emailSeed);
   const show = (p: AuthProviderId) => authProviders.includes(p);
   const [otp, setOtp] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(forceInvite || intent === "join");
   const [invite, setInvite] = useState("");
   const [inviteError, setInviteError] = useState(false);
+
+  useEffect(() => {
+    if (forceInvite) setInviteOpen(true);
+  }, [forceInvite]);
 
   async function onOAuth(provider: "kakao" | "google" | "apple") {
     setErrorKey(null);
@@ -87,7 +169,7 @@ export function LoginScreen() {
         setErrorKey(result.messageKey);
         return;
       }
-      // 세션은 onAuthStateChange로 잡히고, 위 Redirect가 진입 화면으로 보낸다
+      // 세션은 onAuthStateChange로 잡히고, LoginGate Redirect가 진입 화면으로 보낸다
     } finally {
       setBusy(false);
     }
@@ -101,6 +183,13 @@ export function LoginScreen() {
     }
     setInviteOpen(false);
     router.push(`/invite/${code}` as Href);
+  }
+
+  function closeInvite() {
+    setInviteOpen(false);
+    if (forceInvite) {
+      router.replace("/" as Href);
+    }
   }
 
   const inputStyle = {
@@ -201,32 +290,34 @@ export function LoginScreen() {
           </View>
         ) : null}
 
-        <View style={{ marginTop: theme.space[8], gap: theme.space[3] }}>
-          {show("kakao") ? (
-            <KakaoLoginButton
-              label={t("auth.login.kakao")}
-              onPress={() => void onOAuth("kakao")}
-              loading={busy}
-            />
-          ) : null}
-          {show("google") ? (
-            <GoogleLoginButton
-              label={t("auth.login.google")}
-              onPress={() => void onOAuth("google")}
-              loading={busy}
-            />
-          ) : null}
-          {show("apple") ? (
-            <Button
-              label={t("auth.login.apple")}
-              onPress={() => void onOAuth("apple")}
-              loading={busy}
-              variant="secondary"
-            />
-          ) : null}
-        </View>
+        {!forceInvite ? (
+          <View style={{ marginTop: theme.space[8], gap: theme.space[3] }}>
+            {show("kakao") ? (
+              <KakaoLoginButton
+                label={t("auth.login.kakao")}
+                onPress={() => void onOAuth("kakao")}
+                loading={busy}
+              />
+            ) : null}
+            {show("google") ? (
+              <GoogleLoginButton
+                label={t("auth.login.google")}
+                onPress={() => void onOAuth("google")}
+                loading={busy}
+              />
+            ) : null}
+            {show("apple") ? (
+              <Button
+                label={t("auth.login.apple")}
+                onPress={() => void onOAuth("apple")}
+                loading={busy}
+                variant="secondary"
+              />
+            ) : null}
+          </View>
+        ) : null}
 
-        {show("email") ? (
+        {!forceInvite && show("email") ? (
           <>
             <View
               style={{
@@ -287,9 +378,11 @@ export function LoginScreen() {
         ) : null}
 
         <View style={{ marginTop: "auto", paddingTop: theme.space[8], gap: theme.space[1] }}>
-          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-            {t("auth.login.terms")}
-          </Text>
+          {!forceInvite ? (
+            <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+              {t("auth.login.terms")}
+            </Text>
+          ) : null}
           <Pressable
             accessibilityRole="link"
             accessibilityLabel={t("auth.login.inviteA11y")}
@@ -321,7 +414,7 @@ export function LoginScreen() {
         visible={inviteOpen}
         title={t("auth.login.inviteTitle")}
         closeLabel={t("auth.login.close")}
-        onClose={() => setInviteOpen(false)}
+        onClose={closeInvite}
       >
         <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
           {t("auth.login.inviteHint")}
