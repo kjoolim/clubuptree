@@ -52,6 +52,12 @@ export function isEmptyPatch(patch: SeriesPatch) {
   return Object.keys(patch).length === 0;
 }
 
+/** 진행자만 바뀌면 시리즈 범위 시트·locked skip 없이 이 일정 upsert로 저장한다 */
+export function isFacilitatorsOnlyPatch(patch: SeriesPatch) {
+  const keys = Object.keys(patch);
+  return keys.length === 1 && keys[0] === "facilitator_ids";
+}
+
 /** 날짜를 옮기는 건 '이 일정만' (회차 날짜는 규칙이 정한다) */
 export function allowedScopes(patch: SeriesPatch): SeriesScope[] {
   return patch.date !== undefined ? ["this"] : ["this", "following", "all"];

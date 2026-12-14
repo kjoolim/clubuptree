@@ -86,6 +86,8 @@ export function EventDetailScreen() {
   /** 연속 일정 이동 시 이전 reload 응답이 새 id를 덮지 않게 (#181) */
   const idRef = useRef(id);
   idRef.current = id;
+  /** 포커스 세대: 블러·재포커스 시 이전 in-flight 응답이 새 상세를 덮지 않게 (CLU-170 A1) */
+  const reloadGenRef = useRef(0);
   /** 본문 [응답 수정] → 하단 바 다시 펼침 (CLU-163) */
   const [rsvpExpandToken, setRsvpExpandToken] = useState(0);
 
@@ -98,19 +100,21 @@ export function EventDetailScreen() {
   const tz = deviceTimeZone();
   const locale = i18n?.language ?? 'ko';
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (gen?: number) => {
     if (!id) return;
     const eventId = id;
+    const runGen = gen ?? reloadGenRef.current;
+    const stillCurrent = () => eventId === idRef.current && runGen === reloadGenRef.current;
     const next = await getEventDetail(eventId);
-    // 일정 id가 바뀌는 동안 이전 요청이 끝나면 덮어쓰지 않는다 (places E2E: A→B 연속 이동)
-    if (eventId !== idRef.current) return;
+    // 일정 id·포커스 세대가 바뀌는 동안 이전 요청이 끝나면 덮어쓰지 않는다
+    if (!stillCurrent()) return;
     setDetail(next);
     const manage = await canManageAttendance(eventId).catch(() => false);
-    if (eventId !== idRef.current) return;
+    if (!stillCurrent()) return;
     setCanManageRsvp(manage);
     if (manage) {
       const roster = await listEventRsvpRoster(eventId).catch(() => [] as EventRsvpRosterMember[]);
-      if (eventId !== idRef.current) return;
+      if (!stillCurrent()) return;
       setRsvpRoster(roster);
     } else {
       setRsvpRoster([]);
@@ -119,11 +123,11 @@ export function EventDetailScreen() {
       .getState()
       .clubs.find((c) => c.id === next.event.club_id)?.sport;
     const resolved = fromStore ?? (await getClubSport(next.event.club_id));
-    if (eventId !== idRef.current) return;
+    if (!stillCurrent()) return;
     setEventSport(resolved);
     if (resolved === 'badminton') {
       const open = await getOpenSessionForEvent(eventId);
-      if (eventId !== idRef.current) return;
+      if (!stillCurrent()) return;
       setSessionId(open?.id ?? null);
     } else {
       setSessionId(null);
@@ -131,43 +135,53 @@ export function EventDetailScreen() {
     // 편짜기 권한도 같이 맞춘다(진행자 지정 후 복귀)
     try {
       const pair = await canMakeTeams(eventId);
-      if (eventId !== idRef.current) return;
+      if (!stillCurrent()) return;
       setCanPair(pair);
     } catch {
-      if (eventId === idRef.current) setCanPair(false);
+      if (stillCurrent()) setCanPair(false);
     }
   }, [id]);
 
-  // 같은 일정에 대한 포커스·RSVP·flush 중복만 합친다. id가 바뀌면 새 조회를 시작한다.
-  const reloadInFlight = useRef<{ eventId: string; promise: Promise<void> } | null>(null);
+  // 같은 포커스 세대·일정에 대한 RSVP·flush 중복만 합친다. 포커스가 바뀌면 새 조회.
+  const reloadInFlight = useRef<{ eventId: string; gen: number; promise: Promise<void> } | null>(
+    null,
+  );
   const reloadSafe = useCallback(() => {
     if (!id) return Promise.resolve();
-    if (reloadInFlight.current?.eventId === id) return reloadInFlight.current.promise;
     const eventId = id;
-    const pending = reload()
+    const gen = reloadGenRef.current;
+    if (reloadInFlight.current?.eventId === eventId && reloadInFlight.current.gen === gen) {
+      return reloadInFlight.current.promise;
+    }
+    const pending = reload(gen)
       .catch((err: unknown) => {
-        if (eventId === idRef.current) setError(true);
+        if (eventId === idRef.current && gen === reloadGenRef.current) setError(true);
         throw err;
       })
       .finally(() => {
         if (reloadInFlight.current?.promise === pending) reloadInFlight.current = null;
       });
-    reloadInFlight.current = { eventId, promise: pending };
+    reloadInFlight.current = { eventId, gen, promise: pending };
     return pending;
   }, [id, reload]);
 
   // Expo Router 스택: /edit·/groups·/teams·/attendance 갔다 와도 마운트는 유지되므로
   // 포커스 복귀마다 다시 불러온다 (진행자·조편성 상태). team_sheets·event_facilitators
   // 전용 realtime 채널은 마이그레이션이 필요해 이 PR에서는 만들지 않는다.
+  // 블러 시 세대를 올려, 편집 중 시작된 in-flight가 저장 후 새 조회를 덮지 않게 한다.
   useFocusEffect(
     useCallback(() => {
       let alive = true;
+      reloadGenRef.current += 1;
+      reloadInFlight.current = null;
       setError(false);
       void reloadSafe().catch(() => {
         if (alive) setError(true);
       });
       return () => {
         alive = false;
+        reloadGenRef.current += 1;
+        reloadInFlight.current = null;
       };
     }, [reloadSafe]),
   );
