@@ -718,10 +718,17 @@
       "team.revealed": "조편성 공개",
       "bylaws.vote_opened": "회칙 개정 투표",
       "bylaws.amended": "회칙 개정",
-      "storage.threshold": "저장 공간 알림"
+      "storage.threshold": "저장 공간 알림",
+      "media.reported": "사진 신고"
     }
   },
   "notif": {
+    "media": {
+      "reported": {
+        "title": "사진 신고가 들어왔어요",
+        "body": "운영진이 확인하고 숨길 수 있어요"
+      }
+    },
     "storage": {
       "threshold": {
         "title": "저장 공간 {{pct}}% 사용 중",
@@ -2877,6 +2884,27 @@
       "delete": "삭제",
       "report": "신고",
       "reportSoon": "신고는 곧 열려요",
+      "reportTitle": "이 사진을 신고할까요?",
+      "reportHint": "이유를 골라 주세요. 운영진에게만 알려요",
+      "reportDone": "신고를 접수했어요",
+      "reportDuplicate": "이미 신고한 사진이에요",
+      "reportSelf": "내가 올린 사진은 신고할 수 없어요",
+      "reportFailed": "신고하지 못했어요",
+      "hide": "숨기기",
+      "unhide": "숨김 해제",
+      "hidden": "사진을 숨겼어요",
+      "unhidden": "숨김을 해제했어요",
+      "hideFailed": "숨김을 바꾸지 못했어요",
+      "hiddenBadge": "숨김",
+      "reportsTitle": "신고 {{n}}건",
+      "dismissReport": "기각",
+      "reason": {
+        "inappropriate": "부적절한 내용",
+        "spam": "스팸·광고",
+        "harassment": "괴롭힘·혐오",
+        "privacy": "개인정보 노출",
+        "other": "기타"
+      },
       "error": "사진을 불러오지 못했어요",
       "noPreview": "미리보기를 아직 준비하지 못했어요",
       "saveFailed": "저장하지 못했어요"
@@ -2903,6 +2931,9 @@
     "byAlbum": "앨범별 사용량",
     "albumRowA11y": "{{title}}, {{used}}",
     "albumMeta": "파일 {{files}}개 · {{used}}",
+    "reportsTitle": "사진 신고 {{n}}건",
+    "reportOpen": "확인 대기",
+    "reportRowA11y": "신고 {{reason}}",
     "largeFiles": "큰 파일",
     "largeEmpty": "정리할 큰 파일이 없어요",
     "largeMeta": "{{kind}} · {{size}}",

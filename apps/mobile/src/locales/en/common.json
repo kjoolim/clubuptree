@@ -718,10 +718,17 @@
       "team.revealed": "Groups published",
       "bylaws.vote_opened": "Bylaw amendment vote",
       "bylaws.amended": "Bylaws updated",
-      "storage.threshold": "Storage alerts"
+      "storage.threshold": "Storage alerts",
+      "media.reported": "Photo reports"
     }
   },
   "notif": {
+    "media": {
+      "reported": {
+        "title": "A photo was reported",
+        "body": "Admins can review and hide it"
+      }
+    },
     "storage": {
       "threshold": {
         "title": "Storage {{pct}}% used",
@@ -2877,6 +2884,27 @@
       "delete": "Delete",
       "report": "Report",
       "reportSoon": "Reporting is coming soon",
+      "reportTitle": "Report this photo?",
+      "reportHint": "Pick a reason. Only admins will see it",
+      "reportDone": "Report submitted",
+      "reportDuplicate": "You already reported this photo",
+      "reportSelf": "You can't report your own photo",
+      "reportFailed": "Couldn't submit the report",
+      "hide": "Hide",
+      "unhide": "Unhide",
+      "hidden": "Photo hidden",
+      "unhidden": "Photo unhidden",
+      "hideFailed": "Couldn't change visibility",
+      "hiddenBadge": "Hidden",
+      "reportsTitle": "{{n}} reports",
+      "dismissReport": "Dismiss",
+      "reason": {
+        "inappropriate": "Inappropriate",
+        "spam": "Spam",
+        "harassment": "Harassment",
+        "privacy": "Privacy",
+        "other": "Other"
+      },
       "error": "Couldn't load photo",
       "noPreview": "Preview isn't ready yet",
       "saveFailed": "Couldn't save"
@@ -2903,6 +2931,9 @@
     "byAlbum": "Usage by album",
     "albumRowA11y": "{{title}}, {{used}}",
     "albumMeta": "{{files}} files · {{used}}",
+    "reportsTitle": "{{n}} photo reports",
+    "reportOpen": "Needs review",
+    "reportRowA11y": "Report: {{reason}}",
     "largeFiles": "Large files",
     "largeEmpty": "No large files to clean up",
     "largeMeta": "{{kind}} · {{size}}",

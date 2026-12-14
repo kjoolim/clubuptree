@@ -209,16 +209,25 @@ export async function countAlbumMedia(
   return { images, videos };
 }
 
-export async function listAlbumMedia(albumId: string): Promise<MediaItem[]> {
-  const { data, error } = await getSupabase()
+/** 앨범 미디어. 운영진·작성자 화면에서는 hidden 포함(T-075). 회원 그리드는 ready만. */
+export async function listAlbumMedia(
+  albumId: string,
+  opts?: { includeHidden?: boolean },
+): Promise<MediaItem[]> {
+  let q = getSupabase()
     .from("media")
     .select(
       "id, club_id, album_id, uploader_id, kind, status, total_bytes, width, height, duration_ms, created_at, deleted_at",
     )
     .eq("album_id", albumId)
-    .eq("status", "ready")
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
+  if (opts?.includeHidden) {
+    q = q.in("status", ["ready", "hidden"]);
+  } else {
+    q = q.eq("status", "ready");
+  }
+  const { data, error } = await q;
   if (error) throw error;
   return z.array(mediaRow).parse(data ?? []);
 }
@@ -327,6 +336,86 @@ export async function mediaDelete(mediaIds: string[]): Promise<void> {
     { media_ids: mediaIds },
     z.object({ deleted: z.array(z.string()).optional() }).passthrough(),
   );
+}
+
+export const mediaReportReasons = [
+  "inappropriate",
+  "spam",
+  "harassment",
+  "privacy",
+  "other",
+] as const;
+
+export type MediaReportReason = (typeof mediaReportReasons)[number];
+
+const reportResult = z.object({
+  media_id: z.string().uuid(),
+  created: z.boolean(),
+});
+
+const mediaReportRow = z.object({
+  id: z.string().uuid(),
+  media_id: z.string().uuid(),
+  reporter: z.string().uuid(),
+  reason: z.string(),
+  status: z.string(),
+  created_at: z.string(),
+  uploader_id: z.string().uuid().optional(),
+  album_id: z.string().uuid().nullable().optional(),
+  kind: z.string().optional(),
+  media_status: z.string().optional(),
+});
+
+export type MediaReport = z.infer<typeof mediaReportRow>;
+
+/** FR-G07 — 회원 신고 (자기 미디어·중복은 서버에서 처리) */
+export async function reportMedia(
+  mediaId: string,
+  reason: MediaReportReason,
+): Promise<{ media_id: string; created: boolean }> {
+  const { data, error } = await getSupabase().rpc("report_media", {
+    p_media_id: mediaId,
+    p_reason: reason,
+  });
+  if (error) throw error;
+  return reportResult.parse(data);
+}
+
+/** FR-G07 — 운영진 숨김 */
+export async function hideMedia(mediaId: string): Promise<void> {
+  const { error } = await getSupabase().rpc("hide_media", {
+    p_media_id: mediaId,
+  });
+  if (error) throw error;
+}
+
+/** FR-G07 — 운영진 숨김 해제 */
+export async function unhideMedia(mediaId: string): Promise<void> {
+  const { error } = await getSupabase().rpc("unhide_media", {
+    p_media_id: mediaId,
+  });
+  if (error) throw error;
+}
+
+/** FR-G07 — 운영진 신고 목록 (신고자 포함) */
+export async function listMediaReports(
+  clubId: string,
+  status: "open" | "hidden" | "dismissed" | "removed" = "open",
+): Promise<MediaReport[]> {
+  const { data, error } = await getSupabase().rpc("list_media_reports", {
+    p_club_id: clubId,
+    p_status: status,
+    p_limit: 50,
+  });
+  if (error) throw error;
+  return z.array(mediaReportRow).parse(data ?? []);
+}
+
+export async function dismissMediaReport(reportId: string): Promise<void> {
+  const { error } = await getSupabase().rpc("dismiss_media_report", {
+    p_report_id: reportId,
+  });
+  if (error) throw error;
 }
 
 /** 홈 갤러리: 최근 ready 이미지 (클럽 단위) */

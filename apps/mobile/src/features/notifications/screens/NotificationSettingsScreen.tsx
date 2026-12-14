@@ -43,6 +43,7 @@ const TOGGLE_KEYS = [
   'bylaws.vote_opened',
   'bylaws.amended',
   'storage.threshold',
+  'media.reported',
 ] as const;
 
 export function NotificationSettingsScreen() {

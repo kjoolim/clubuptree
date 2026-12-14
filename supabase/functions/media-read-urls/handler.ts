@@ -78,13 +78,21 @@ export function createHandler(deps: MediaReadUrlsDeps) {
     const expiresAt = new Date(deps.nowMs() + expiresIn * 1000).toISOString();
 
     for (const row of rows) {
-      if (row.status !== 'ready') continue;
-      if (!(await memberOf(row.club_id))) continue;
+      // T-075: ready는 회원, hidden은 작성자·운영진만 (일반 회원·앨범·홈에서는 제외)
+      const isAdmin = await adminOf(row.club_id);
+      if (row.status === 'ready') {
+        if (!(await memberOf(row.club_id))) continue;
+      } else if (row.status === 'hidden') {
+        if (!(await memberOf(row.club_id))) continue;
+        if (row.uploader_id !== userId && !isAdmin) continue;
+      } else {
+        continue;
+      }
 
       if (row.album_id) {
         const album = albumMap.get(row.album_id);
         if (!album) continue;
-        if (album.visibility === 'admins' && !(await adminOf(row.club_id))) {
+        if (album.visibility === 'admins' && !isAdmin) {
           // 운영진 전용 앨범 — 일반 회원 요청 시 해당 항목 제외 (08_TEST_PLAN)
           continue;
         }

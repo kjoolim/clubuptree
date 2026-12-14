@@ -21,9 +21,12 @@ jest.mock("expo-router", () => ({
   },
 }));
 
+const mockListReports = jest.fn();
+
 jest.mock("../api", () => ({
   getStorageDashboard: (...a: unknown[]) => mockDashboard(...a),
   mediaDelete: (...a: unknown[]) => mockDelete(...a),
+  listMediaReports: (...a: unknown[]) => mockListReports(...a),
 }));
 
 const dash = {
@@ -81,6 +84,7 @@ describe("StorageScreen (SCR-422 / T-073)", () => {
     });
     mockDashboard.mockResolvedValue(dash);
     mockDelete.mockResolvedValue(undefined);
+    mockListReports.mockResolvedValue([]);
   });
 
   it("운영진에게 게이지·큰 파일·정리하기를 보여 준다", async () => {
