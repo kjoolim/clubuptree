@@ -356,8 +356,10 @@ export async function getCourseHolePars(
     .select('id,name,holes,hole_pars')
     .in('id', ids);
   if (error) throw error;
-  const rows = z.array(courseParsSchema).parse(data ?? []);
-  const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+  // 스키마 불일치·부분 행은 전체 경기 로드 실패로 올리지 않는다 (SCR-204)
+  const parsed = z.array(courseParsSchema).safeParse(data ?? []);
+  if (!parsed.success) return empty;
+  const byId = Object.fromEntries(parsed.data.map((r) => [r.id, r]));
   return {
     front: frontId ? (byId[frontId]?.hole_pars ?? null) : null,
     back: backId ? (byId[backId]?.hole_pars ?? null) : null,

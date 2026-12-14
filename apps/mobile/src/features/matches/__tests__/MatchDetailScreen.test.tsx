@@ -17,6 +17,7 @@ const mockParts = jest.fn();
 const mockSets = jest.fn();
 const mockGolfRound = jest.fn();
 const mockGolfScores = jest.fn();
+const mockCoursePars = jest.fn();
 const mockDispute = jest.fn();
 const mockMembers = jest.fn();
 
@@ -36,7 +37,7 @@ jest.mock('../api', () => ({
   listJokguSets: (...a: unknown[]) => mockSets(...a),
   getGolfRound: (...a: unknown[]) => mockGolfRound(...a),
   listGolfScores: (...a: unknown[]) => mockGolfScores(...a),
-  getCourseHolePars: () => Promise.resolve({ front: null, back: null }),
+  getCourseHolePars: (...a: unknown[]) => mockCoursePars(...a),
   getOpenDispute: (...a: unknown[]) => mockDispute(...a),
   confirmMatch: jest.fn(),
   disputeMatch: jest.fn(),
@@ -84,6 +85,12 @@ describe('SCR-204 경기 상세', () => {
     mockSets.mockReset().mockResolvedValue([]);
     mockGolfRound.mockReset().mockResolvedValue(null);
     mockGolfScores.mockReset().mockResolvedValue([]);
+    mockCoursePars.mockReset().mockResolvedValue({
+      front: null,
+      back: null,
+      frontName: null,
+      backName: null,
+    });
     mockDispute.mockReset().mockResolvedValue(null);
     mockMembers.mockReset().mockResolvedValue([
       { user_id: ME, role: 'member', level: 1, is_facilitator: false, name: '김운영' },
@@ -157,5 +164,62 @@ describe('SCR-204 경기 상세', () => {
     expect(screen.getByText(/1팀 1명/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: '뒤로' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  });
+
+  it('필드 18홀 확정: 코스 파 조회 실패해도 전체 에러 배너 없이 내용·수정 진입이 된다', async () => {
+    useClubStore.setState({
+      activeClubId: CLUB,
+      clubs: [{ id: CLUB, name: '굿샷', sport: 'golf', role: 'admin', level: 1 }],
+    });
+    mockGetMatch.mockResolvedValue({
+      id: MATCH,
+      club_id: CLUB,
+      sport: 'golf',
+      status: 'confirmed',
+      played_at: '2026-12-19T22:30:00.000Z',
+      entered_by: ME,
+      auto_confirm_at: null,
+      confirmed_at: '2026-12-19T23:00:00.000Z',
+    });
+    mockParts.mockResolvedValue([{ match_id: MATCH, user_id: ME, side: 1, result: null }]);
+    mockGolfRound.mockResolvedValue({
+      round_kind: 'field',
+      course_name: '세종레이캐슬골프&리조트 · 테스트A/테스트B',
+      holes: 18,
+      par: 72,
+      front_course_id: '3e4fe0c3-9488-46dd-bed9-6d2ac6ffa3bb',
+      back_course_id: '6a6532e6-718c-4bf3-8eac-02916dfad799',
+    });
+    mockGolfScores.mockResolvedValue([{ user_id: ME, gross: 88 }]);
+    mockCoursePars.mockRejectedValue(new Error('course pars'));
+
+    await render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 0, left: 0, right: 0, bottom: 0 },
+        }}
+      >
+        <ThemeProvider>
+          <MatchDetailScreen />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+
+    expect(await screen.findByRole('header', { name: '세종레이캐슬골프&리조트 · 테스트A/테스트B' })).toBeTruthy();
+    expect(screen.getByText('필드 · 12월 20일 (일)')).toBeTruthy();
+    expect(screen.queryByText('경기를 불러오지 못했어요')).toBeNull();
+    expect(await screen.findByText('코스 파 정보를 불러오지 못했어요. 스코어는 그대로 볼 수 있어요')).toBeTruthy();
+
+    const editButtons = screen.getAllByRole('button', { name: '스코어카드 수정' });
+    await fireEvent.press(editButtons[0]!);
+    expect(screen.queryByText('경기를 불러오지 못했어요')).toBeNull();
+    expect(screen.getByLabelText('수정 사유')).toBeTruthy();
+  });
+
+  it('경기 본체 로드 실패 시에만 전체 에러 배너를 보인다', async () => {
+    mockGetMatch.mockRejectedValue(new Error('gone'));
+    await renderScreen();
+    expect(await screen.findByText('경기를 불러오지 못했어요')).toBeTruthy();
   });
 });
