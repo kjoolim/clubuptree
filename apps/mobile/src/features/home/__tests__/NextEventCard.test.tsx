@@ -192,9 +192,10 @@ describe("TC-APP-HOME-01 SCR-101 다음 일정 카드 (T-021b)", () => {
     mockOnline = true;
     view.rerender(cardUi());
     await waitFor(() => expect(mockFlush).toHaveBeenCalled());
+    // queued를 먼저 끄면 effect cleanup이 칩 접기를 막는다 → 칩·대기 안내가 같이 맞아야 한다
     expect(await screen.findByRole("button", { name: /내 응답 불참/ })).toBeTruthy();
     expect(screen.getByLabelText("불참으로 응답했어요 · +5 XP")).toBeTruthy();
-    expect(screen.queryByText("연결되면 응답을 보낼게요")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("연결되면 응답을 보낼게요")).toBeNull());
     expect(screen.queryByRole("button", { name: "미정" })).toBeNull();
   });
 
