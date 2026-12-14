@@ -49,6 +49,8 @@ insert into allow_list(sig) values
   ('update_series_plan(p_series_id uuid, p_items jsonb)'),
   ('copy_series_next_year(p_series_id uuid, p_carry_month_places boolean)'),
   ('rsvp(p_event_id uuid, p_status rsvp_status, p_idempotency_key text)'),
+  ('set_member_rsvp(p_event_id uuid, p_member_id uuid, p_status rsvp_status)'),
+  ('list_event_rsvp_roster(p_event_id uuid)'),
   ('list_club_events(p_club_id uuid, p_from timestamp with time zone, p_to timestamp with time zone)'),
   ('get_event_detail(p_event_id uuid)'),
   ('issue_attendance_qr(p_event_id uuid)'),

@@ -39,7 +39,16 @@ import {
   visibleAttendees,
 } from '../eventDetailView';
 import { noteFirstRsvpCompleted } from '../../install/installPromptStorage';
-import { getEventDetail, subscribeEventRsvps, type RsvpStatus } from '../rsvpApi';
+import { EventRsvpRoster } from '../components/EventRsvpRoster';
+import {
+  canManageAttendance,
+  getEventDetail,
+  listEventRsvpRoster,
+  setMemberRsvp,
+  subscribeEventRsvps,
+  type EventRsvpRosterMember,
+  type RsvpStatus,
+} from '../rsvpApi';
 import { scopeCounts } from '../scopeForm';
 import { submitRsvpViaOutbox } from '../submitRsvp';
 
@@ -58,6 +67,9 @@ export function EventDetailScreen() {
   const clubs = useClubStore((s) => s.clubs);
   const activeClubId = useClubStore((s) => s.activeClubId);
   const [canPair, setCanPair] = useState(false);
+  /** CLU-162: 운영진·진행자만 회원별 대리 응답 명부 */
+  const [canManageRsvp, setCanManageRsvp] = useState(false);
+  const [rsvpRoster, setRsvpRoster] = useState<EventRsvpRosterMember[]>([]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,6 +83,9 @@ export function EventDetailScreen() {
   // FR-A32 일정 취소 (SCR-403a 취소 범위)
   const [cancelAsk, setCancelAsk] = useState(false);
   const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
+  /** 연속 일정 이동 시 이전 reload 응답이 새 id를 덮지 않게 */
+  const idRef = useRef(id);
+  idRef.current = id;
 
   // 일정의 club_id 기준(활성 클럽과 어긋나도 게임판 링크가 보이게)
   const club =
@@ -83,41 +98,59 @@ export function EventDetailScreen() {
 
   const reload = useCallback(async () => {
     if (!id) return;
-    const next = await getEventDetail(id);
+    const eventId = id;
+    const next = await getEventDetail(eventId);
+    // 일정 id가 바뀌는 동안 이전 요청이 끝나면 덮어쓰지 않는다 (places E2E: A→B 연속 이동)
+    if (eventId !== idRef.current) return;
     setDetail(next);
+    const manage = await canManageAttendance(eventId).catch(() => false);
+    if (eventId !== idRef.current) return;
+    setCanManageRsvp(manage);
+    if (manage) {
+      const roster = await listEventRsvpRoster(eventId).catch(() => [] as EventRsvpRosterMember[]);
+      if (eventId !== idRef.current) return;
+      setRsvpRoster(roster);
+    } else {
+      setRsvpRoster([]);
+    }
     const fromStore = useClubStore
       .getState()
       .clubs.find((c) => c.id === next.event.club_id)?.sport;
     const resolved = fromStore ?? (await getClubSport(next.event.club_id));
+    if (eventId !== idRef.current) return;
     setEventSport(resolved);
     if (resolved === 'badminton') {
-      const open = await getOpenSessionForEvent(id);
+      const open = await getOpenSessionForEvent(eventId);
+      if (eventId !== idRef.current) return;
       setSessionId(open?.id ?? null);
     } else {
       setSessionId(null);
     }
     // 편짜기 권한도 같이 맞춘다(진행자 지정 후 복귀)
     try {
-      setCanPair(await canMakeTeams(id));
+      const pair = await canMakeTeams(eventId);
+      if (eventId !== idRef.current) return;
+      setCanPair(pair);
     } catch {
-      setCanPair(false);
+      if (eventId === idRef.current) setCanPair(false);
     }
   }, [id]);
 
-  // 포커스·RSVP·아웃박스 flush가 겹쳐도 한 번만 조회 (편집·조편성에서 돌아올 때)
-  const reloadInFlight = useRef<Promise<void> | null>(null);
+  // 같은 일정에 대한 포커스·RSVP·flush 중복만 합친다. id가 바뀌면 새 조회를 시작한다.
+  const reloadInFlight = useRef<{ eventId: string; promise: Promise<void> } | null>(null);
   const reloadSafe = useCallback(() => {
     if (!id) return Promise.resolve();
-    if (reloadInFlight.current) return reloadInFlight.current;
+    if (reloadInFlight.current?.eventId === id) return reloadInFlight.current.promise;
+    const eventId = id;
     const pending = reload()
       .catch((err: unknown) => {
-        setError(true);
+        if (eventId === idRef.current) setError(true);
         throw err;
       })
       .finally(() => {
-        if (reloadInFlight.current === pending) reloadInFlight.current = null;
+        if (reloadInFlight.current?.promise === pending) reloadInFlight.current = null;
       });
-    reloadInFlight.current = pending;
+    reloadInFlight.current = { eventId, promise: pending };
     return pending;
   }, [id, reload]);
 
@@ -209,6 +242,21 @@ export function EventDetailScreen() {
       setError(true);
     }
     setBusy(false);
+  }
+
+  /** CLU-162: 참석자 목록에서 운영자가 회원 응답을 대신 고름 */
+  async function setMemberAnswer(memberId: string, status: Answer) {
+    if (!id) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await setMemberRsvp(id, memberId, status);
+      await reload();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function askCancel() {
@@ -596,7 +644,14 @@ export function EventDetailScreen() {
               {t('events.detail.waitlistCount', { count: detail.waitlist_count })}
             </Text>
           ) : null}
-          {detail.going.length === 0 ? (
+          {canManageRsvp ? (
+            <EventRsvpRoster
+              members={rsvpRoster}
+              busy={busy}
+              disabled={cancelled}
+              onChange={(memberId, status) => void setMemberAnswer(memberId, status)}
+            />
+          ) : detail.going.length === 0 ? (
             <Text style={{ ...theme.text.body, color: theme.colors.inkMuted, marginTop: theme.space[2] }}>
               {t('events.detail.noAttendees')}
             </Text>
@@ -644,7 +699,7 @@ export function EventDetailScreen() {
               ))}
             </View>
           )}
-          {more > 0 || expanded ? (
+          {!canManageRsvp && (more > 0 || expanded) ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={

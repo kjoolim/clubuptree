@@ -40,9 +40,16 @@ jest.mock('expo-router', () => {
   };
 });
 
+const mockCanManage = jest.fn();
+const mockListRoster = jest.fn();
+const mockSetMember = jest.fn();
+
 jest.mock('../rsvpApi', () => ({
   getEventDetail: (...args: unknown[]) => mockGet(...args),
   subscribeEventRsvps: () => () => undefined,
+  canManageAttendance: (...args: unknown[]) => mockCanManage(...args),
+  listEventRsvpRoster: (...args: unknown[]) => mockListRoster(...args),
+  setMemberRsvp: (...args: unknown[]) => mockSetMember(...args),
 }));
 
 jest.mock('../submitRsvp', () => ({
@@ -156,6 +163,9 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     mockOnline = true;
     setClub('jokgu');
     mockCanMake.mockResolvedValue(false);
+    mockCanManage.mockResolvedValue(false);
+    mockListRoster.mockResolvedValue([]);
+    mockSetMember.mockResolvedValue({ status: 'going', waitlist_pos: null });
     mockGet.mockResolvedValue(detail());
     mockShareText.mockResolvedValue('copied');
   });
@@ -483,5 +493,37 @@ describe('일정 취소 (T-020d, FR-A32 ④)', () => {
     mockGet.mockResolvedValue(detail());
     await renderScreen();
     expect(screen.queryByRole('button', { name: '일정 취소' })).toBeNull();
+  });
+
+  it('운영자는 참석자 명부에서 세그먼트로 대신 응답하고 운영자 입력을 본다 (CLU-162)', async () => {
+    const memberId = 'b2222222-2222-4222-8222-222222222222';
+    setClub('jokgu', 'owner');
+    mockCanManage.mockResolvedValue(true);
+    mockListRoster.mockResolvedValue([
+      {
+        user_id: memberId,
+        name: '김민수',
+        is_placeholder: false,
+        status: 'maybe',
+        waitlist_pos: null,
+        set_by_admin: true,
+      },
+      {
+        user_id: 'e5555555-5555-4555-8555-555555555555',
+        name: '명부회원',
+        is_placeholder: true,
+        status: null,
+        waitlist_pos: null,
+        set_by_admin: false,
+      },
+    ]);
+    await renderScreen();
+    expect(screen.getByText('운영자 입력')).toBeTruthy();
+    expect(screen.getByLabelText('김민수 참석·불참·미정')).toBeTruthy();
+    expect(screen.getByLabelText('명부회원, 명부 참석·불참·미정')).toBeTruthy();
+    await fireEvent.press(screen.getAllByRole('tab', { name: '참석' })[0]!);
+    await waitFor(() =>
+      expect(mockSetMember).toHaveBeenCalledWith(EVENT, memberId, 'going'),
+    );
   });
 });

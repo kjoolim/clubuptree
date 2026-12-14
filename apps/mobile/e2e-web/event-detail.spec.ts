@@ -65,6 +65,9 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByText(/\/ 12명/)).toBeVisible();
     await expect(page.getByText("미정 1 · 불참 1")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" })).toBeVisible();
+    // CLU-162: 운영자·진행자는 참석자 명부(세그먼트). getByRole 우선
+    await expect(page.getByLabel("참석자")).toBeVisible();
+    await expect(page.getByRole("tablist").first()).toBeVisible();
 
     // 영역 순서: 정보 카드 → 참석 현황 → 하단 응답
     const top = async (locator: ReturnType<Page["getByText"]> | ReturnType<Page["getByRole"]>) =>
@@ -91,6 +94,16 @@ test.describe("일정 상세 (T-021a)", () => {
       "false",
     );
     await shot(page, "SCR-102-responded.png");
+
+    // CLU-162: 명부 세그먼트로 다른 회원 응답을 대신 고른다 (이름 고정·정렬 변동에 안 묶임)
+    const memberSegment = page.getByRole("tablist", { name: "정현우 참석·불참·미정" });
+    await expect(memberSegment).toBeVisible();
+    await memberSegment.getByRole("tab", { name: "불참" }).click();
+    await expect(
+      page.getByRole("tablist", { name: "정현우 참석·불참·미정" }).getByRole("tab", { name: "불참" }),
+    ).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+    await expect(page.getByText("운영자 입력").first()).toBeVisible({ timeout: 15_000 });
+    await shot(page, "SCR-102-admin-rsvp.png");
 
     await page.getByRole("button", { name: "카카오톡으로 공유" }).click();
     await expect(page.getByText("글을 복사했어요. 단톡방에 붙여 넣으세요")).toBeVisible();

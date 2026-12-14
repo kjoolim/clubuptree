@@ -86,6 +86,12 @@ describe('SCR-508 알림 켜기 진입점', () => {
     expect(getByRole('switch', { name: 'notifications.keys.level.up' })).toBeTruthy();
   });
 
+  it('운영자 참석 변경 알림 토글을 보여준다 (CLU-162)', async () => {
+    mockGetBrowserContext.mockReturnValue({ kakaoInApp: false, ios: false, standalone: true });
+    const { getByRole } = await renderScreen();
+    expect(getByRole('switch', { name: 'notifications.keys.event.rsvp_set_by_admin' })).toBeTruthy();
+  });
+
   it('배지 알림 토글을 보여준다 (T-051)', async () => {
     mockGetBrowserContext.mockReturnValue({ kakaoInApp: false, ios: false, standalone: true });
     const { getByRole } = await renderScreen();
