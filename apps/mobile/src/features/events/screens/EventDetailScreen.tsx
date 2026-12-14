@@ -1,9 +1,9 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { deviceTimeZone, formatTimeLabel, utcToZoned } from '../../../lib/datetime';
+import { deviceTimeZone, utcToZoned } from '../../../lib/datetime';
 import { getSiteUrl, getWebSiteUrl } from '../../../lib/env';
 import { useOnline } from '../../../lib/platform';
 import { shareText } from '../../../lib/platform/shareImage';
@@ -96,11 +96,46 @@ export function EventDetailScreen() {
     } else {
       setSessionId(null);
     }
+    // 편짜기 권한도 같이 맞춘다(진행자 지정 후 복귀)
+    try {
+      setCanPair(await canMakeTeams(id));
+    } catch {
+      setCanPair(false);
+    }
   }, [id]);
 
-  useEffect(() => {
-    void reload().catch(() => setError(true));
-  }, [reload]);
+  // 포커스·RSVP·아웃박스 flush가 겹쳐도 한 번만 조회 (편집·조편성에서 돌아올 때)
+  const reloadInFlight = useRef<Promise<void> | null>(null);
+  const reloadSafe = useCallback(() => {
+    if (!id) return Promise.resolve();
+    if (reloadInFlight.current) return reloadInFlight.current;
+    const pending = reload()
+      .catch((err: unknown) => {
+        setError(true);
+        throw err;
+      })
+      .finally(() => {
+        if (reloadInFlight.current === pending) reloadInFlight.current = null;
+      });
+    reloadInFlight.current = pending;
+    return pending;
+  }, [id, reload]);
+
+  // Expo Router 스택: /edit·/groups·/teams·/attendance 갔다 와도 마운트는 유지되므로
+  // 포커스 복귀마다 다시 불러온다 (진행자·조편성 상태). team_sheets·event_facilitators
+  // 전용 realtime 채널은 마이그레이션이 필요해 이 PR에서는 만들지 않는다.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      setError(false);
+      void reloadSafe().catch(() => {
+        if (alive) setError(true);
+      });
+      return () => {
+        alive = false;
+      };
+    }, [reloadSafe]),
+  );
 
   // 연결되면 쌓인 응답을 보내고 상세를 맞춘다 (T-021c)
   useEffect(() => {
@@ -111,7 +146,7 @@ export function EventDetailScreen() {
       if (cancelled) return;
       setQueued(false);
       try {
-        await reload();
+        await reloadSafe();
       } catch {
         if (!cancelled) setError(true);
       }
@@ -119,21 +154,14 @@ export function EventDetailScreen() {
     return () => {
       cancelled = true;
     };
-  }, [queued, isOnline, flush, reload]);
-
-  useEffect(() => {
-    if (!id) return;
-    void canMakeTeams(id)
-      .then(setCanPair)
-      .catch(() => setCanPair(false));
-  }, [id]);
+  }, [queued, isOnline, flush, reloadSafe]);
 
   useEffect(() => {
     if (!id) return;
     return subscribeEventRsvps(id, () => {
-      void reload().catch(() => setError(true));
+      void reloadSafe().catch(() => setError(true));
     });
-  }, [id, reload]);
+  }, [id, reloadSafe]);
 
   function back() {
     if (router.canGoBack?.()) router.back();

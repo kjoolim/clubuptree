@@ -20,15 +20,25 @@ const mockCancel = jest.fn();
 const mockListScope = jest.fn();
 let mockOnline = true;
 
-jest.mock('expo-router', () => ({
-  router: {
-    push: (...args: unknown[]) => mockPush(...args),
-    back: jest.fn(),
-    canGoBack: () => true,
-    replace: jest.fn(),
-  },
-  useLocalSearchParams: () => ({ id: 'e1111111-1111-4111-8111-111111111111' }),
-}));
+jest.mock('expo-router', () => {
+  const React = require('react') as typeof import('react');
+  return {
+    router: {
+      push: (...args: unknown[]) => mockPush(...args),
+      back: jest.fn(),
+      canGoBack: () => true,
+      replace: jest.fn(),
+    },
+    useLocalSearchParams: () => ({ id: 'e1111111-1111-4111-8111-111111111111' }),
+    // Expo Router 스택 복귀와 같이, 콜백이 바뀌면 다시 불러온다
+    useFocusEffect: (cb: () => void | (() => void)) => {
+      React.useEffect(() => {
+        const cleanup = cb();
+        return typeof cleanup === 'function' ? cleanup : undefined;
+      }, [cb]);
+    },
+  };
+});
 
 jest.mock('../rsvpApi', () => ({
   getEventDetail: (...args: unknown[]) => mockGet(...args),
@@ -313,6 +323,39 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     expect(screen.getByText('진행자를 정하지 않았어요')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: '진행자 지정' }));
     expect(mockPush).toHaveBeenCalledWith(`/event/${EVENT}/edit`);
+  });
+
+  it('다시 불러오면 진행자·조편성 버튼이 바뀐다 (포커스 복귀)', async () => {
+    setClub('golf', 'owner');
+    mockCanMake.mockResolvedValue(true);
+    mockGet.mockResolvedValue(
+      detail({ facilitators: [], team_sheet_status: null }, { kind: 'tournament' }),
+    );
+    await renderScreen();
+    expect(screen.getByText('진행자를 정하지 않았어요')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '조편성 하기' })).toBeTruthy();
+
+    mockGet.mockResolvedValue(
+      detail(
+        {
+          facilitators: [{ user_id: 'a0000000-0000-4000-8000-000000000002', name: '박총무' }],
+          team_sheet_status: 'final',
+          my_rsvp: { status: 'going', waitlist_pos: null },
+          going_count: 13,
+        },
+        { kind: 'tournament' },
+      ),
+    );
+    mockCanMake.mockResolvedValue(false);
+    // 참석 응답 후 reload와 같이, 포커스 복귀 시에도 같은 reload 경로를 탄다
+    mockSubmitRsvp.mockResolvedValue({
+      outcome: 'sent',
+      result: { status: 'going', waitlist_pos: null },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: '참석' }));
+    expect(await screen.findByText('진행자 박총무')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '조편성 하기' })).toBeNull();
+    expect(screen.getByRole('button', { name: '내 조 보기' })).toBeTruthy();
   });
 
   it('골프 일정은 장소 자막에 코스·티오프를 묶는다', async () => {
