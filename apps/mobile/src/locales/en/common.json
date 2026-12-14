@@ -225,6 +225,10 @@
         "courses": "Course names",
         "course1": "First course name",
         "course2": "Second course name",
+        "genderMix": "Default gender mix",
+        "genderMixAny": "Any",
+        "genderMixSame": "Same first",
+        "genderMixMixed": "Mixed first",
         "summary": "{{n}} min apart · {{out}}/{{in}}"
       },
       "visibilityValue": {
@@ -1692,6 +1696,14 @@
         "fix_team": "{{name}} → group {{n}}",
         "captain": "Captain: {{name}}"
       }
+    },
+    "gender": {
+      "title": "Gender mix",
+      "any": "Any",
+      "same": "Same first",
+      "mixed": "Mixed first",
+      "chip": "M{{male}}·W{{female}}",
+      "unknownHint": "{{count}} without gender"
     },
     "back": "Back",
     "loadError": "Couldn't load the groups",

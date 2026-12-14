@@ -14,7 +14,7 @@ jest.mock("../api", () => ({
   updateGolfStartDefaults: (...args: unknown[]) => mockUpdate(...args),
 }));
 
-const base = { teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ["OUT", "IN"] as const };
+const base = { teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ["OUT", "IN"] as const, genderMixDefault: "any" as const };
 
 async function renderIt(onError = jest.fn(), onChange = jest.fn()) {
   await render(

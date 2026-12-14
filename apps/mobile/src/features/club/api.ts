@@ -42,17 +42,21 @@ export async function createClub(input: {
   return clubIdSchema.parse(data);
 }
 
-/** FR-B18 골프 출발 기본값 (club_settings) */
+/** FR-B18 골프 출발 기본값 + T-055y 성별 구성 기본값 (club_settings) */
+export type GolfGenderMixDefault = 'any' | 'same' | 'mixed';
+
 export type GolfStartDefaults = {
   teeIntervalMin: number;
   splitMinGroups: number;
   courseLabels: readonly [string, string];
+  genderMixDefault: GolfGenderMixDefault;
 };
 
 export const GOLF_START_DEFAULTS: GolfStartDefaults = {
   teeIntervalMin: 7,
   splitMinGroups: 5,
   courseLabels: ['OUT', 'IN'],
+  genderMixDefault: 'any',
 };
 
 export const GOLF_TEE_INTERVAL_RANGE = { min: 5, max: 15 } as const;
@@ -63,6 +67,7 @@ const golfDefaultsRow = z.object({
   golf_tee_interval_min: z.number().int(),
   golf_split_min_groups: z.number().int(),
   golf_course_labels: z.tuple([z.string(), z.string()]),
+  golf_gender_mix_default: z.enum(['any', 'same', 'mixed']).optional().default('any'),
 });
 
 function toGolfDefaults(row: z.infer<typeof golfDefaultsRow>): GolfStartDefaults {
@@ -70,13 +75,16 @@ function toGolfDefaults(row: z.infer<typeof golfDefaultsRow>): GolfStartDefaults
     teeIntervalMin: row.golf_tee_interval_min,
     splitMinGroups: row.golf_split_min_groups,
     courseLabels: row.golf_course_labels,
+    genderMixDefault: row.golf_gender_mix_default,
   };
 }
 
 export async function getGolfStartDefaults(clubId: string): Promise<GolfStartDefaults> {
   const { data, error } = await getSupabase()
     .from('club_settings')
-    .select('golf_tee_interval_min,golf_split_min_groups,golf_course_labels')
+    .select(
+      'golf_tee_interval_min,golf_split_min_groups,golf_course_labels,golf_gender_mix_default',
+    )
     .eq('club_id', clubId)
     .maybeSingle();
   if (error) throw error;
@@ -92,6 +100,7 @@ export async function updateGolfStartDefaults(
   if (patch.teeIntervalMin != null) body.golf_tee_interval_min = patch.teeIntervalMin;
   if (patch.splitMinGroups != null) body.golf_split_min_groups = patch.splitMinGroups;
   if (patch.courseLabels) body.golf_course_labels = patch.courseLabels.map((s) => s.trim());
+  if (patch.genderMixDefault != null) body.golf_gender_mix_default = patch.genderMixDefault;
   const { data, error } = await getSupabase().rpc('update_club_settings', {
     p_club_id: clubId,
     p_patch: body,

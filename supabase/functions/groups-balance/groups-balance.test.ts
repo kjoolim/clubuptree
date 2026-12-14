@@ -72,6 +72,25 @@ Deno.test('groups-balance: 조 수·인원이 맞지 않으면 groupsFit false (
   assertEquals(groupsFit(40, 10, 4), true);
 });
 
+Deno.test('groups-balance: gender_mix 동성 우선이면 혼성 조를 줄인다 (T-055y)', () => {
+  const players = Array.from({ length: 8 }, (_, i) => ({
+    id: String.fromCharCode(65 + i),
+    rating: 36 - i * 2,
+    gender: (i < 4 ? 'female' : 'male') as 'female' | 'male',
+  }));
+  const r = balanceTeams({
+    players,
+    teamCount: 2,
+    seed: 11,
+    maxTeamSize: 4,
+    constraints: [{ type: 'gender_mix', mode: 'same' }],
+  });
+  assertEquals(r.genderMixMode, 'same');
+  const mixed = r.teams.filter((t) => (t.gender?.male ?? 0) > 0 && (t.gender?.female ?? 0) > 0);
+  assertEquals(mixed.length, 0);
+  assertEquals(r.constraintViolations, 0);
+});
+
 Deno.test('POST 외 메서드는 METHOD_NOT_ALLOWED, OPTIONS는 CORS 응답', async () => {
   // handler.ts가 쓰는 gateBrowserPost(supabase-js 타입체크를 피하려 직접 검증)
   const get = gateBrowserPost(new Request('http://localhost/groups-balance'));

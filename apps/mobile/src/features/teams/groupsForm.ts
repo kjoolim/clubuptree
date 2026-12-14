@@ -5,12 +5,31 @@ import { startSlots, type StartMode } from '@clubuptree/core';
 import { addMinutesSameDay, isTime } from '../../lib/datetime';
 import type { GroupCardModel } from '../share/groupCard';
 
+export type GroupPlayerGender = 'male' | 'female' | 'other' | null;
+
 export type GroupPlayer = {
   user_id: string;
   name: string;
   /** 확정 핸디. 배치 중이거나 기록이 없으면 null */
   handicap: number | null;
+  /** 조편성 권한자만. 미입력·other는 null로 중립 */
+  gender?: GroupPlayerGender;
 };
+
+export type GroupGenderSummary = { male: number; female: number; unknown: number };
+
+/** 조 카드용 남·여·미입력 수 (권한자 화면) */
+export function summarizeGroupGender(members: { gender?: GroupPlayerGender }[]): GroupGenderSummary {
+  let male = 0;
+  let female = 0;
+  let unknown = 0;
+  for (const m of members) {
+    if (m.gender === 'male') male += 1;
+    else if (m.gender === 'female') female += 1;
+    else unknown += 1;
+  }
+  return { male, female, unknown };
+}
 
 export type GroupMeta = { tee: string; course: string };
 

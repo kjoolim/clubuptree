@@ -25,6 +25,7 @@ const constraintSchema = z.discriminatedUnion('type', [
     team_index: z.number().int().min(0).max(MAX_GROUPS - 1),
   }),
   z.object({ type: z.literal('captain'), player_id: z.string().uuid() }),
+  z.object({ type: z.literal('gender_mix'), mode: z.enum(['same', 'mixed']) }),
 ]);
 
 const bodySchema = z.object({
@@ -45,6 +46,7 @@ function mapConstraints(raw: z.infer<typeof constraintSchema>[]): TeamConstraint
     if (c.type === 'fix_team') {
       return { type: 'fix_team', playerId: c.player_id, teamIndex: c.team_index };
     }
+    if (c.type === 'gender_mix') return { type: 'gender_mix', mode: c.mode };
     return { type: 'captain', playerId: c.player_id };
   });
 }
@@ -79,7 +81,7 @@ export async function handler(req: Request): Promise<Response> {
     return jsonResponse(403, { error: 'FORBIDDEN' });
   }
 
-  // 대회 고정 핸디 → 일정의 스크린/필드 클럽 핸디캡 (0055 list_group_handicaps)
+  // 대회 고정 핸디 → 일정의 스크린/필드 클럽 핸디캡 (0055·0099 list_group_handicaps)
   const { data: handicapRows, error: handicapErr } = await userClient.rpc('list_group_handicaps', {
     p_event: body.event_id,
   });
@@ -91,11 +93,14 @@ export async function handler(req: Request): Promise<Response> {
     return jsonResponse(403, { error: 'FORBIDDEN' });
   }
   const byUser = new Map(
-    ((handicapRows ?? []) as { user_id: string; handicap: number | null; provisional: boolean }[]).map(
-      (r) => [r.user_id, r],
-    ),
+    ((handicapRows ?? []) as {
+      user_id: string;
+      handicap: number | null;
+      provisional: boolean;
+      gender?: string | null;
+    }[]).map((r) => [r.user_id, r]),
   );
-  const { players, clubAverage } = resolveGroupHandicaps(
+  const resolved = resolveGroupHandicaps(
     body.player_ids.map((id) => {
       const r = byUser.get(id);
       return {
@@ -105,6 +110,12 @@ export async function handler(req: Request): Promise<Response> {
       };
     }),
   );
+  const players = resolved.players.map((p) => {
+    const g = byUser.get(p.id)?.gender;
+    const gender = g === 'male' || g === 'female' || g === 'other' ? g : null;
+    return { ...p, gender };
+  });
+  const clubAverage = resolved.clubAverage;
   const groupCount = body.group_count ?? defaultGroupCount(players.length, body.group_size);
   if (!groupsFit(players.length, groupCount, body.group_size)) {
     return jsonResponse(400, { error: 'VALIDATION_FAILED' });
@@ -128,10 +139,13 @@ export async function handler(req: Request): Promise<Response> {
         player_ids: t.playerIds,
         avg_handicap: Math.round(t.average * 10) / 10,
         captain_id: result.captainsByTeam[t.index] ?? null,
+        gender: t.gender ?? null,
       })),
       spread: Math.round(result.spread * 10) / 10,
       repeat_pairs: result.recentPairHits,
       constraint_violations: result.constraintViolations,
+      unknown_gender_count: result.unknownGenderCount,
+      gender_mix_mode: result.genderMixMode,
     });
   } catch (e) {
     if (e instanceof ConstraintConflictError) {
