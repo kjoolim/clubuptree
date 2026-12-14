@@ -64,6 +64,7 @@ create temporary table tmp_c as
 select
   (select id from clubs where name='홀마스터A') as club_a,
   (select id from clubs where name='홀마스터B') as club_b;
+grant select on tmp_c to authenticated;
 
 set local role postgres;
 insert into club_members(club_id,user_id,role,status) values
@@ -258,6 +259,7 @@ create temporary table tmp_m as
   select id from matches
   where club_id = (select club_a from tmp_c)
   order by created_at desc limit 1;
+grant select on tmp_m to authenticated;
 
 select is(
   (select hole_pars from golf_rounds where match_id = (select id from tmp_m)),
@@ -277,7 +279,7 @@ select public.upsert_club_course_override(
 -- 마스터도 service_role로 변경
 reset role;
 update golf_venue_courses
-set hole_pars = array[3,3,3,3,3,3,3,3,12]
+set hole_pars = array[4,4,4,4,4,4,4,3,5]
 where id = 'b1050000-0000-4000-8000-000000000001';
 
 select is(
@@ -293,6 +295,7 @@ create temporary table tmp_s as
     and (payload ->> 'course_id') = 'b1050000-0000-4000-8000-000000000001'
     and payload -> 'hole_pars' = '[4,4,4,4,4,4,4,4,4]'::jsonb
   order by created_at desc limit 1;
+grant select on tmp_s to authenticated;
 
 -- 클럽 A override를 승인값과 같게 맞춤(이미 위 upsert로 동일)
 select public.review_golf_suggestion((select id from tmp_s), true);
