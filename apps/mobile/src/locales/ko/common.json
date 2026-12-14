@@ -530,6 +530,7 @@
       "title": "{{name}} 개인 정보",
       "section": "성별·연도",
       "sectionBasics": "기본 정보",
+      "sectionHandicap": "핸디 입력",
       "open": "성별·연도 수정",
       "openA11y": "{{name}} 성별·연도 수정",
       "close": "닫기",
@@ -541,6 +542,9 @@
       "joinedYear": "가입 연도",
       "joinedYearValue": "{{year}}년 가입",
       "yearPlaceholder": "예: 1962",
+      "handicap": "핸디",
+      "handicapPlaceholder": "예: 12.5",
+      "handicapHint": "0~54, 소수 한 자리. 비우면 계산한 핸디를 써요.",
       "summaryEmpty": "아직 성별·연도가 없어요"
     },
     "claimTitle": "명부 계정 연결",

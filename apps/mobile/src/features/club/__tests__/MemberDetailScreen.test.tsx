@@ -44,6 +44,12 @@ jest.mock('../../roster/api', () => ({
   updateMemberPrivate: (...args: unknown[]) => mockUpdatePrivate(...args),
 }));
 
+jest.mock('../../handicap/api', () => ({
+  getMemberFixedHandicap: jest.fn().mockResolvedValue(null),
+  setMemberFixedHandicap: jest.fn().mockResolvedValue(undefined),
+  parseHandicapInput: jest.requireActual('../../handicap/api').parseHandicapInput,
+}));
+
 function setRole(role: 'owner' | 'admin' | 'member') {
   useClubStore.setState({
     activeClubId: CLUB,

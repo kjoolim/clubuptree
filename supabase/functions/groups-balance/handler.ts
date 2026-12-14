@@ -81,7 +81,7 @@ export async function handler(req: Request): Promise<Response> {
     return jsonResponse(403, { error: 'FORBIDDEN' });
   }
 
-  // 대회 고정 핸디 → 일정의 스크린/필드 클럽 핸디캡 (0055·0099 list_group_handicaps)
+  // 대회 스냅샷 > 수동(fixed) > 스크린/필드 클럽 핸디캡 (0055·0099·0104 list_group_handicaps)
   const { data: handicapRows, error: handicapErr } = await userClient.rpc('list_group_handicaps', {
     p_event: body.event_id,
   });

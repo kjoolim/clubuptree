@@ -226,9 +226,11 @@
 | `accept_handover` | handover_id | void | 지정된 새 회장만. 권한 이관 트랜잭션, 감사 로그 | A24 |
 | `revert_handover` | handover_id | void | 7일 이내, 이전·새 Owner 모두 동의 시 | A24 |
 | `upsert_handicap_policy` | club_id, policy | policy_id | 운영진. 규칙 zod 검증 | B16 |
+| `set_member_fixed_handicap` | club_id, user_id, value(numeric\|null) | void | 운영진·골프 클럽만. 값 0~54·소수 1자리. null이면 수동 핸디 삭제. 비골프·범위 위반 `VALIDATION_FAILED`, 비운영진 `FORBIDDEN` | B12, B17, CLU-174 |
 | `preview_event_handicaps` | event_id, policy_id | [{user_id, base, applied[], final}] | 운영진. core `handicap/policy.ts`와 같은 계산 | B16 |
 | `freeze_event_handicaps` | event_id, policy_id, overrides[{user_id, value, reason}] | void | 운영진. 스냅샷 저장, 이후 순위는 스냅샷 기준 | B16 |
-| Edge `groups-balance` | event_id, player_ids, group_size, group_count?, constraints[], seed | {groups[], spread, conflicts[]} | core `teams/balance.ts`(핸디 스냅샷 또는 클럽 핸디캡 기준), 모순 시 `CONSTRAINT_CONFLICT` | B17 |
+| `list_group_handicaps` | event_id | [{user_id, handicap, source, provisional, gender?}] | 조편성 권한. **우선순위: 스냅샷 > 수동(fixed) > 클럽 핸디캡(계산)**. source=`snapshot`\|`fixed`\|`handicap_screen`\|`handicap_field` | B17, CLU-174 |
+| Edge `groups-balance` | event_id, player_ids, group_size, group_count?, constraints[], seed | {groups[], spread, conflicts[]} | core `teams/balance.ts`(`list_group_handicaps` 결과: 스냅샷·수동·계산 순), 모순 시 `CONSTRAINT_CONFLICT` | B17 |
 | `save_group_constraint` / `delete_group_constraint` | club_id, label, constraint_def | id | 운영진 | B17 |
 | `upsert_award_type` | club_id, award_type | id | 운영진 | H01, H02 |
 | `preview_awards` | event_id, manual[{award_type_id, user_id}] | [{award_type_id, user_id, basis, skipped[]}] | 운영진. core `awards/assign.ts`, 수상 이력 기준 | H02, H03 |

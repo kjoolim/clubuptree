@@ -530,6 +530,7 @@
       "title": "{{name}} profile details",
       "section": "Gender & years",
       "sectionBasics": "Basics",
+      "sectionHandicap": "Handicap entry",
       "open": "Edit gender & years",
       "openA11y": "Edit gender and years for {{name}}",
       "close": "Close",
@@ -541,6 +542,9 @@
       "joinedYear": "Joined year",
       "joinedYearValue": "Joined {{year}}",
       "yearPlaceholder": "e.g. 1962",
+      "handicap": "Handicap",
+      "handicapPlaceholder": "e.g. 12.5",
+      "handicapHint": "0–54, one decimal. Leave blank to use the calculated handicap.",
       "summaryEmpty": "No gender or years yet"
     },
     "claimTitle": "Link roster account",

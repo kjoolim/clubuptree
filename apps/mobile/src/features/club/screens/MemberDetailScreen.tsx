@@ -288,6 +288,7 @@ export function MemberDetailScreen() {
         <MemberPrivateEditSheet
           visible={privateOpen}
           clubId={activeClubId}
+          sport={me?.sport}
           member={{ user_id: member.user_id, name: member.name }}
           initial={privateInitial}
           onClose={() => setPrivateOpen(false)}
