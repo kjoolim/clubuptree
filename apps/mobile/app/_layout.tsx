@@ -13,6 +13,7 @@ import { ClubEntryGate } from '../src/features/club/ClubEntryGate';
 import { KakaoInAppBanner } from '../src/features/install/KakaoInAppBanner';
 import { DisplayPrefsSync } from '../src/features/me/DisplayPrefsSync';
 import { LevelUpGate } from '../src/features/me/LevelUpGate';
+import { AppUpdateBanner } from '../src/features/pwa/AppUpdateBanner';
 import { AuthProvider } from '../src/lib/auth/AuthContext';
 import '../src/lib/i18n';
 import { initSentry } from '../src/lib/sentry';
@@ -73,6 +74,7 @@ function RootNavigator() {
     <>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
       <KakaoInAppBanner />
+      <AppUpdateBanner />
       <AccountLinkGate />
       <AccountDeletionGate />
       <ClubEntryGate />
