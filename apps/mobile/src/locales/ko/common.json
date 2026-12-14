@@ -4,7 +4,8 @@
     "record": "기록",
     "rank": "랭킹",
     "club": "클럽",
-    "recordPending": "기록, 확인 요청 {{count}}건"
+    "recordPending": "기록, 확인 요청 {{count}}건",
+    "bar": "하단 탭"
   },
   "topBar": {
     "clubPlaceholder": "클럽 선택",
@@ -1200,7 +1201,26 @@
       "cancelledDone": "일정을 취소했어요",
       "cancelledMany": "일정 {{count}}개를 취소했어요",
       "sessionCreate": "게임판 열기",
-      "sessionOpen": "게임판"
+      "sessionOpen": "게임판",
+      "rsvpBar": {
+        "region": "참석 응답",
+        "prompt": "참석할지 알려 주세요",
+        "chip": "내 응답: {{answer}} · 수정",
+        "chipA11y": "내 응답 {{answer}}, 수정하려면 두 번 탭하세요",
+"collapse": "응답 바 접기",
+      "hide": "응답 바 숨기기",
+        "waitlistChip": "대기"
+      },
+      "rsvpCard": {
+        "label": "참석 여부",
+        "title": "참석 여부",
+        "none": "아직 응답하지 않았어요",
+        "going": "참석으로 응답했어요",
+        "notGoing": "불참으로 응답했어요",
+        "maybe": "미정으로 응답했어요",
+        "waitlist": "대기 {{pos}}번째예요",
+        "edit": "응답 수정"
+      }
     },
     "attendance": {
       "title": "출석 체크",

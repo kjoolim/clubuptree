@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "./Button";
 import { LineIcon } from "./LineIcon";
+import { useStackBottomNav } from "./StackBottomNavContext";
 import { useTheme } from "./theme";
 
 type Action = {
@@ -32,6 +33,8 @@ type Props = {
 export function BottomActionBar({ hint, status, actions, children }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  // 스택 공통 BottomNav가 아래에 있으면 안전영역은 탭 바가 담당 (중복 패딩 금지)
+  const aboveTabBar = useStackBottomNav();
   const statusA11y = status
     ? status.xpLabel
       ? `${status.text} · ${status.xpLabel}`
@@ -45,7 +48,7 @@ export function BottomActionBar({ hint, status, actions, children }: Props) {
       style={{
         paddingHorizontal: theme.space[4],
         paddingTop: theme.space[3],
-        paddingBottom: Math.max(insets.bottom, theme.space[3]),
+        paddingBottom: aboveTabBar ? theme.space[3] : Math.max(insets.bottom, theme.space[3]),
         backgroundColor: theme.colors.surface,
         borderTopWidth: 1,
         borderTopColor: theme.colors.line,

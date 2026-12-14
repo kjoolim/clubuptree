@@ -69,16 +69,25 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByLabel("참석자")).toBeVisible();
     await expect(page.getByRole("tablist").first()).toBeVisible();
 
-    // 영역 순서: 정보 카드 → 참석 현황 → 하단 응답
+    // 참석 여부 카드 → 참석 현황 → 하단 응답 → 탭 바 (CLU-163)
+    await expect(page.getByLabel("참석 여부")).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "하단 탭" })).toBeVisible();
+    for (const name of ["홈", "기록", "랭킹", "클럽"]) {
+      await expect(page.getByRole("tab", { name, exact: true })).toBeVisible();
+    }
+    // 영역 순서: 정보 카드 → 참석 현황 → 하단 응답 → 탭
     const top = async (locator: ReturnType<Page["getByText"]> | ReturnType<Page["getByRole"]>) =>
       (await locator.boundingBox())!.y;
     const title = await top(page.getByRole("heading", { name: "목요 정기전" }));
     const deadline = await top(page.getByText(/^응답 마감 /));
     const going = await top(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" }));
     const answer = await top(page.getByRole("button", { name: "참석", exact: true }));
+    const tabs = await top(page.getByRole("tablist", { name: "하단 탭" }));
     expect(title).toBeLessThan(deadline);
     expect(deadline).toBeLessThan(going);
     expect(going).toBeLessThan(answer);
+    expect(answer).toBeLessThan(tabs);
+    await page.setViewportSize({ width: 390, height: 844 });
     await captureFull(page, "SCR-102-full.png");
 
     await page.getByRole("button", { name: "참석", exact: true }).click();
@@ -93,6 +102,9 @@ test.describe("일정 상세 (T-021a)", () => {
       "aria-pressed",
       "false",
     );
+    await page.getByRole("button", { name: "응답 바 접기" }).click();
+    await expect(page.getByRole("button", { name: /내 응답 참석/ })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "하단 탭" })).toBeVisible();
     await shot(page, "SCR-102-responded.png");
 
     // CLU-162: 명부 세그먼트로 다른 회원 응답을 대신 고른다 (이름 고정·정렬 변동에 안 묶임)

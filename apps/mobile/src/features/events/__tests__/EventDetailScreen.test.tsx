@@ -95,6 +95,12 @@ jest.mock('../../install/installPromptStorage', () => ({
   noteFirstRsvpCompleted: jest.fn().mockResolvedValue(undefined),
 }));
 
+jest.mock('../rsvpBarPrefs', () => ({
+  loadRsvpBarPrefs: jest.fn(async () => ({ hidden: false })),
+  saveRsvpBarPrefs: jest.fn(async () => undefined),
+  DEFAULT_RSVP_BAR_PREFS: { hidden: false },
+}));
+
 const NAMES = ['민수', '성민', '정훈', '도윤', '현우', '지호', '태영', '준서', '상철', '영수', '동현', '재원'];
 const going = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
@@ -150,6 +156,8 @@ async function renderScreen() {
     </SafeAreaProvider>,
   );
   await screen.findByText('토요일 정기 모임');
+  // 응답 바 prefs 로드 후 버튼·칩이 뜬다 (이벤트 기반 대기)
+  await screen.findByLabelText('참석 여부');
 }
 
 describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
@@ -412,6 +420,29 @@ describe('TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)', () => {
     );
     await screen.findByText('일정을 불러오지 못했어요');
     expect(screen.getByRole('button', { name: '뒤로' })).toBeTruthy();
+  });
+
+  it('이미 응답했으면 하단은 칩으로 접히고, 칩에서 다시 펼친다', async () => {
+    mockGet.mockResolvedValue(detail({ my_rsvp: { status: 'going', waitlist_pos: null } }));
+    await renderScreen();
+    const chip = await screen.findByRole('button', { name: /내 응답 참석/ });
+    expect(screen.queryByRole('button', { name: '불참' })).toBeNull();
+    await fireEvent.press(chip);
+    expect(await screen.findByRole('button', { name: '참석', selected: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '응답 바 접기' })).toBeTruthy();
+  });
+
+  it('응답 바를 숨기면 본문 참석 여부에서 다시 고칠 수 있다', async () => {
+    const { saveRsvpBarPrefs } = jest.requireMock('../rsvpBarPrefs') as {
+      saveRsvpBarPrefs: jest.Mock;
+    };
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: '응답 바 숨기기' }));
+    expect(saveRsvpBarPrefs).toHaveBeenCalledWith({ hidden: true });
+    expect(screen.queryByRole('button', { name: '참석' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '응답 수정' }));
+    expect(await screen.findByRole('button', { name: '참석' })).toBeTruthy();
+    expect(saveRsvpBarPrefs).toHaveBeenCalledWith({ hidden: false });
   });
 });
 
