@@ -172,7 +172,13 @@ insert into allow_list(sig) values
   ('get_home_layout(p_club_id uuid)'),
   ('save_home_layout_draft(p_club_id uuid, p_blocks jsonb, p_template text, p_expected_version uuid)'),
   ('publish_home_layout(p_layout_id uuid)'),
-  ('revert_home_layout(p_club_id uuid)');
+  ('revert_home_layout(p_club_id uuid)'),
+  ('analytics_week_start(p_at timestamp with time zone)'),
+  ('analytics_safe_rate(p_num numeric, p_den numeric)'),
+  ('analytics_kpi_targets()'),
+  ('set_club_analytics_settings(p_club_id uuid, p_chat_roster_size integer)'),
+  ('set_weekly_satisfaction(p_club_id uuid, p_week_start date, p_positive integer, p_total integer)'),
+  ('get_club_weekly_kpis(p_club_id uuid, p_from date, p_to date)');
 
 create temporary table actual_auth_exec (sig text primary key);
 insert into actual_auth_exec(sig)
