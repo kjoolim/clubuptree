@@ -1,4 +1,5 @@
 -- CLU-174: set_member_fixed_handicap 권한·범위·종목 가드 + list_group_handicaps 수동>계산
+-- 단언 14: throws×6 + lives×2 + is×1 + results_eq×2 + ok×2 + 명부(placeholder) lives×1
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(14);
@@ -10,14 +11,16 @@ from (values
   ('a1111111-1111-4111-8111-111111111111'::uuid, 'owner@ex.com'),
   ('b2222222-2222-4222-8222-222222222222'::uuid, 'member@ex.com'),
   ('c3333333-3333-4333-8333-333333333333'::uuid, 'jokgu@ex.com'),
-  ('d4444444-4444-4444-8444-444444444444'::uuid, 'other@ex.com')
+  ('d4444444-4444-4444-8444-444444444444'::uuid, 'other@ex.com'),
+  ('e5555555-5555-4555-8555-555555555555'::uuid, 'roster@ex.com')
 ) as x(id, email);
 
-insert into public.profiles(id, nickname) values
- ('a1111111-1111-4111-8111-111111111111','owner'),
- ('b2222222-2222-4222-8222-222222222222','member'),
- ('c3333333-3333-4333-8333-333333333333','jokgu_owner'),
- ('d4444444-4444-4444-8444-444444444444','outsider');
+insert into public.profiles(id, nickname, is_placeholder) values
+ ('a1111111-1111-4111-8111-111111111111','owner', false),
+ ('b2222222-2222-4222-8222-222222222222','member', false),
+ ('c3333333-3333-4333-8333-333333333333','jokgu_owner', false),
+ ('d4444444-4444-4444-8444-444444444444','outsider', false),
+ ('e5555555-5555-4555-8555-555555555555','roster', true);
 
 create or replace function test_as_user(p_uid uuid) returns void language plpgsql as $$
 begin
@@ -33,7 +36,15 @@ create temporary table tmp_golf as select id as club_id from clubs where name = 
 
 reset role;
 insert into club_members(club_id, user_id, role, status)
-select club_id, 'b2222222-2222-4222-8222-222222222222', 'member', 'active' from tmp_golf;
+select club_id, uid, 'member', 'active'
+from tmp_golf, (values
+  ('b2222222-2222-4222-8222-222222222222'::uuid),
+  ('e5555555-5555-4555-8555-555555555555'::uuid)
+) u(uid);
+
+update public.profiles
+set placeholder_club_id = (select club_id from tmp_golf)
+where id = 'e5555555-5555-4555-8555-555555555555';
 
 insert into player_ratings(club_id, user_id, metric, value, provisional, updated_at)
 select club_id, 'b2222222-2222-4222-8222-222222222222', 'handicap_screen', 18.0, false, now()
@@ -184,7 +195,18 @@ select results_eq(
   '수동 삭제 후 클럽 핸디캡(계산) 사용'
 );
 
--- 9) grant
+-- 9) 명부(자리계정·is_placeholder)도 profiles.id(=user_id)가 있어 수동 핸디 저장 가능
+--    → 앱 미가입이어도 편집 시트에서 바로 입력 (가입 후 안내 UI 불필요)
+select lives_ok(
+  format(
+    $q$select public.set_member_fixed_handicap(%L::uuid, %L::uuid, 20.0)$q$,
+    (select club_id from tmp_golf),
+    'e5555555-5555-4555-8555-555555555555'
+  ),
+  '명부(placeholder) 회원도 수동 핸디를 넣을 수 있다'
+);
+
+-- 10) grant
 select ok(
   has_function_privilege('authenticated', 'public.set_member_fixed_handicap(uuid,uuid,numeric)', 'execute'),
   'authenticated에 set_member_fixed_handicap EXECUTE'
