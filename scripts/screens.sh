@@ -88,6 +88,8 @@ npx playwright test e2e-web/roster-claim.spec.ts
 npx playwright test e2e-web/attendance-roster.spec.ts
 # T-013 초대 만료·재가입 불가(SCR-011). 로그인 불필요
 npx playwright test e2e-web/invite-blocked.spec.ts
+# T-095 E2E 핵심 흐름 (FLOW-01·02·04·05·10·16 / TC-E2E-01~05·09). 전용 클럽·업로드로 시간이 늘어남
+npx playwright test e2e-web/t095-core-flows.spec.ts
 # 데모 사용자의 서버 세션을 모두 끊으므로 맨 마지막
 npx playwright test e2e-web/me-logout.spec.ts
 popd > /dev/null
