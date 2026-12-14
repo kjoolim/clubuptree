@@ -95,7 +95,8 @@ test.describe("일정 상세 (T-021a)", () => {
     await captureFull(page, "SCR-102-full.png");
 
     await page.getByRole("button", { name: "참석", exact: true }).click();
-    await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
+    // 본문 카드·하단 바에 같은 문장이 있어 label(XP 포함)로 단언 (CLU-163)
+    await expect(page.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
     // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed)
     await expect(page.getByRole("button", { name: "참석", exact: true })).toHaveAttribute(
@@ -147,7 +148,7 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByRole("heading", { name: /^\d+월 월례회$/ })).toBeVisible();
     await expect(page.getByText("응답 마감됨", { exact: false })).toBeVisible();
     // 지난 월례회: 이미 참석으로 응답했고, 마감이라 바꿀 수 없다
-    await expect(page.getByText("참석으로 응답했어요")).toBeVisible();
+    await expect(page.getByLabel("참석 여부")).toContainText("참석으로 응답했어요");
     await expect(page.getByRole("button", { name: "참석", exact: true })).toBeDisabled();
     for (const entry of ["월례회 순위", "대회 핸디", "성적 일괄 입력", "시상 미리보기·확정"]) {
       await expect(page.getByRole("button", { name: entry })).toBeVisible();

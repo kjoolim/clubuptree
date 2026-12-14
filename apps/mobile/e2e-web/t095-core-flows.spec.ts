@@ -262,7 +262,7 @@ test.describe("T-095 E2E 핵심 흐름", () => {
     );
     await otherPage.getByRole("button", { name: "참석", exact: true }).click();
     await rsvpRpc;
-    await expect(otherPage.getByText("참석으로 응답했어요").filter({ visible: true })).toBeVisible();
+    await expect(otherPage.getByLabel("참석으로 응답했어요 · +5 XP")).toBeVisible();
     await other.close();
 
     await expect(
