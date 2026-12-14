@@ -24,10 +24,16 @@ export type PlanDef = {
   maxVideoBytes: number;
   originalQuality: boolean;
   priceMinor: number;
+  /** 연 결제 가격. 0이면 연 상품 없음 */
+  priceAnnualMinor: number;
   currency: string;
+  active: boolean;
 };
 
-/** 03 §4.3 플랜 초안 — DB `plans` 시드와 동일 */
+/**
+ * T-074 확정 시드 — DB `plans` 와 동일.
+ * 클럽 한도 = free 5GB + 활성 용량 팩 합. plus/pro 는 레거시(비활성).
+ */
 export const DEFAULT_PLANS: readonly PlanDef[] = [
   {
     code: 'free',
@@ -37,7 +43,9 @@ export const DEFAULT_PLANS: readonly PlanDef[] = [
     maxVideoBytes: 200 * MiB,
     originalQuality: false,
     priceMinor: 0,
+    priceAnnualMinor: 0,
     currency: 'KRW',
+    active: true,
   },
   {
     code: 'plus',
@@ -47,7 +55,9 @@ export const DEFAULT_PLANS: readonly PlanDef[] = [
     maxVideoBytes: 500 * MiB,
     originalQuality: true,
     priceMinor: 2900,
+    priceAnnualMinor: 0,
     currency: 'KRW',
+    active: false,
   },
   {
     code: 'pro',
@@ -57,7 +67,21 @@ export const DEFAULT_PLANS: readonly PlanDef[] = [
     maxVideoBytes: 1024 * MiB,
     originalQuality: true,
     priceMinor: 7900,
+    priceAnnualMinor: 0,
     currency: 'KRW',
+    active: false,
+  },
+  {
+    code: 'addon_20g',
+    kind: 'addon',
+    quotaBytes: 20 * GiB,
+    maxVideoSec: 0,
+    maxVideoBytes: 0,
+    originalQuality: false,
+    priceMinor: 1900,
+    priceAnnualMinor: 19_000,
+    currency: 'KRW',
+    active: true,
   },
   {
     code: 'addon_50g',
@@ -66,14 +90,33 @@ export const DEFAULT_PLANS: readonly PlanDef[] = [
     maxVideoSec: 0,
     maxVideoBytes: 0,
     originalQuality: false,
-    priceMinor: 1900,
+    priceMinor: 3900,
+    priceAnnualMinor: 39_000,
     currency: 'KRW',
+    active: true,
+  },
+  {
+    code: 'addon_100g',
+    kind: 'addon',
+    quotaBytes: 100 * GiB,
+    maxVideoSec: 0,
+    maxVideoBytes: 0,
+    originalQuality: false,
+    priceMinor: 6900,
+    priceAnnualMinor: 69_000,
+    currency: 'KRW',
+    active: true,
   },
 ] as const;
 
 export type AddonQty = { code: string; qty: number };
 
-/** 기본 플랜 + 애드온 합계 한도 (TC-CORE-Q-06) */
+/** 활성 플랜만 (시드·UI 목록) */
+export function activePlans(plans: readonly PlanDef[] = DEFAULT_PLANS): PlanDef[] {
+  return plans.filter((p) => p.active);
+}
+
+/** 기본 플랜 + 애드온 합계 한도 (TC-CORE-Q-06). 비활성 팩 코드는 거부. */
 export function computeQuotaBytes(
   planCode: string,
   addons: readonly AddonQty[],
@@ -84,7 +127,7 @@ export function computeQuotaBytes(
   let total = base.quotaBytes;
   for (const a of addons) {
     if (!Number.isFinite(a.qty) || a.qty <= 0) continue;
-    const def = plans.find((p) => p.code === a.code && p.kind === 'addon');
+    const def = plans.find((p) => p.code === a.code && p.kind === 'addon' && p.active);
     if (!def) throw new Error(`unknown addon: ${a.code}`);
     total += def.quotaBytes * Math.floor(a.qty);
   }

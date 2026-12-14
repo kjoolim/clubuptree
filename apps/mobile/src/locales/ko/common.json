@@ -2993,21 +2993,23 @@
     "cleanupA11y": "{{size}} 파일 정리하기",
     "cleaned": "파일을 정리했어요",
     "plansTitle": "용량 플랜",
-    "plansSoon": "결제는 곧 열려요. 지금은 사용량만 확인할 수 있어요",
+    "plansSoon": "결제는 파일럿 이후에 열려요. 지금은 기본 5GB와 운영자가 켠 용량 팩만 적용돼요",
+    "planPrice": "월 {{monthly}}원 · 연 {{annual}}원",
     "kind": {
       "image": "사진",
       "video": "영상"
     },
     "plans": {
       "free": "무료",
-      "plus": "플러스",
-      "pro": "프로",
-      "addon_50g": "추가 50GB"
+      "addon_20g": "추가 20GB",
+      "addon_50g": "추가 50GB",
+      "addon_100g": "추가 100GB"
     },
     "planDesc": {
-      "free": "기본 5GB · 짧은 영상",
-      "plus": "50GB · 원본 화질",
-      "pro": "200GB · 긴 영상"
+      "free": "기본 5GB · 첫 1년 모든 기능 무료 · 짧은 영상",
+      "addon_20g": "클럽 저장 공간 +20GB",
+      "addon_50g": "클럽 저장 공간 +50GB",
+      "addon_100g": "클럽 저장 공간 +100GB"
     },
     "menu": "저장 공간"
   },

@@ -122,10 +122,13 @@ export async function lockStorage(
   };
 }
 
-/** quota_bytes에 맞는 base 플랜 (없으면 free) */
+/**
+ * quota_bytes에 맞는 활성 base 플랜 (없으면 free).
+ * T-074 이후 활성 base는 free만 — 용량 팩은 영상 한도를 바꾸지 않는다.
+ */
 export function planLimitsFromQuota(quotaBytes: number): PlanLimits {
   const match = [...DEFAULT_PLANS]
-    .filter((p) => p.kind === 'base')
+    .filter((p) => p.kind === 'base' && p.active)
     .sort((a, b) => b.quotaBytes - a.quotaBytes)
     .find((p) => p.quotaBytes <= quotaBytes);
   const plan = match ?? resolveBasePlan('free');

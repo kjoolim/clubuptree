@@ -4,6 +4,7 @@ import {
   DEFAULT_PLANS,
   GiB,
   MiB,
+  activePlans,
   checkDailyUploadLimit,
   checkFileAgainstPlan,
   checkQuota,
@@ -116,20 +117,32 @@ describe('TC-CORE-Q 용량·플랜 (08 §3.5)', () => {
     expect(computeQuotaBytes('free', [{ code: 'addon_50g', qty: 2 }])).toBe(
       5 * GiB + 50 * GiB * 2,
     );
-    expect(computeQuotaBytes('plus', [])).toBe(50 * GiB);
-    expect(computeQuotaBytes('pro', [{ code: 'addon_50g', qty: 1 }])).toBe(250 * GiB);
+    expect(computeQuotaBytes('free', [{ code: 'addon_20g', qty: 1 }])).toBe(25 * GiB);
+    expect(computeQuotaBytes('free', [{ code: 'addon_100g', qty: 1 }])).toBe(105 * GiB);
+    expect(() => computeQuotaBytes('free', [{ code: 'plus', qty: 1 }])).toThrow(/unknown addon/);
   });
 
-  it('시드 플랜이 03 §4.3 과 같다', () => {
+  it('시드 플랜이 T-074 확정값과 같다', () => {
     const byCode = new Map(DEFAULT_PLANS.map((p) => [p.code, p]));
     expect(byCode.get('free')?.quotaBytes).toBe(5 * GiB);
     expect(byCode.get('free')?.maxVideoSec).toBe(60);
     expect(byCode.get('free')?.maxVideoBytes).toBe(200 * MiB);
     expect(byCode.get('free')?.originalQuality).toBe(false);
-    expect(byCode.get('plus')?.priceMinor).toBe(2900);
-    expect(byCode.get('pro')?.quotaBytes).toBe(200 * GiB);
+    expect(byCode.get('plus')?.active).toBe(false);
+    expect(byCode.get('pro')?.active).toBe(false);
+    expect(byCode.get('addon_20g')?.priceMinor).toBe(1900);
+    expect(byCode.get('addon_20g')?.priceAnnualMinor).toBe(19_000);
     expect(byCode.get('addon_50g')?.kind).toBe('addon');
     expect(byCode.get('addon_50g')?.quotaBytes).toBe(50 * GiB);
+    expect(byCode.get('addon_50g')?.priceMinor).toBe(3900);
+    expect(byCode.get('addon_100g')?.priceMinor).toBe(6900);
+    expect(byCode.get('addon_100g')?.priceAnnualMinor).toBe(69_000);
+    expect(activePlans().map((p) => p.code).sort()).toEqual([
+      'addon_100g',
+      'addon_20g',
+      'addon_50g',
+      'free',
+    ]);
   });
 
   it('1인 일일 업로드 한도 (FR-G17)', () => {

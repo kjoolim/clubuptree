@@ -47,6 +47,11 @@ const storageDashboard = z.object({
   reconciled_at: z.string().nullable().optional(),
   usage_pct: z.number(),
   plan_code: z.string(),
+  addons: z
+    .array(z.object({ code: z.string(), qty: z.number() }))
+    .optional()
+    .default([]),
+  billing_enabled: z.boolean().optional().default(false),
   albums: z.array(
     z.object({
       album_id: z.string().uuid(),

@@ -318,6 +318,7 @@ export {
   GiB,
   MiB,
   QUOTA_ALERT_THRESHOLDS,
+  activePlans,
   checkDailyUploadLimit,
   checkFileAgainstPlan,
   checkQuota,
