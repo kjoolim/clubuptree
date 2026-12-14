@@ -862,11 +862,16 @@ alter table events add constraint events_handicap_policy_fk foreign key (handica
 create table member_fixed_handicaps (           -- base='fixed' 또는 규칙 op='set'에서 회원별 고정값
   club_id  uuid references clubs on delete cascade,
   user_id  uuid references profiles,
-  value    numeric not null,
+  value    numeric not null check (value >= 0 and value <= 54 and value = round(value, 1)),  -- 수동 핸디 0~54·소수 1자리 (CLU-174)
   set_by   uuid references profiles,
   set_at   timestamptz not null default now(),
   primary key (club_id, user_id)
 );
+-- 조편성 list_group_handicaps 우선순위 (CLU-174 / FR-B17):
+--   1) handicap_snapshots.final_value (대회 고정, source=snapshot)
+--   2) member_fixed_handicaps.value   (운영진 수동, source=fixed)  ← 계산보다 우선
+--   3) player_ratings (클럽 핸디캡 스크린/필드, source=handicap_screen|handicap_field)
+-- set_member_fixed_handicap: 골프 클럽·운영진만. null이면 행 삭제.
 
 create table handicap_snapshots (               -- 대회 시작 시 고정 (결과 재현성)
   event_id    uuid references events on delete cascade,
