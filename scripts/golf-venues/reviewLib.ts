@@ -17,7 +17,7 @@ export function parseCourseSpec(spec: string): CourseSpec[] {
     const holes = Number(rawHoles);
     if (holes !== 9 && holes !== 18) throw new Error(`홀은 9 또는 18: ${part}`);
     const par = rawPar ? Number(rawPar) : holes === 9 ? 36 : 72;
-    const [min, max] = holes === 9 ? [27, 40] : [54, 80];
+    const [min, max] = holes === 9 ? [27, 45] : [54, 80];
     if (name.length < 1 || name.length > 20) throw new Error(`코스 이름은 1–20자: ${part}`);
     if (!Number.isInteger(par) || par < min || par > max) throw new Error(`파 범위 밖: ${part}`);
     if (out.some((c) => c.name.toLowerCase() === name.toLowerCase())) throw new Error(`같은 이름: ${name}`);
@@ -35,6 +35,35 @@ export type PendingSuggestion = {
   venue: { name: string } | null;
 };
 
+/** 같은 hole_pars 제안을 묶어 보여줄 때 쓰는 키 (course_id + hole_pars JSON) */
+export function holeParsGroupKey(s: PendingSuggestion): string | null {
+  if (s.kind !== "hole_pars") return null;
+  const courseId = typeof s.payload.course_id === "string" ? s.payload.course_id : "";
+  const pars = s.payload.hole_pars;
+  return `${courseId}|${JSON.stringify(pars ?? null)}`;
+}
+
+/** pending hole_pars를 course_id+값으로 묶는다. 그 외 kind는 단독 그룹 */
+export function groupPendingSuggestions(items: PendingSuggestion[]): PendingSuggestion[][] {
+  const groups: PendingSuggestion[][] = [];
+  const holeParsIndex = new Map<string, number>();
+  for (const s of items) {
+    const key = holeParsGroupKey(s);
+    if (key == null) {
+      groups.push([s]);
+      continue;
+    }
+    const idx = holeParsIndex.get(key);
+    if (idx == null) {
+      holeParsIndex.set(key, groups.length);
+      groups.push([s]);
+    } else {
+      groups[idx]!.push(s);
+    }
+  }
+  return groups;
+}
+
 /** 제안 한 줄 요약. 개인정보(작성자)는 쓰지 않는다 */
 export function describeSuggestion(s: PendingSuggestion): string {
   const p = s.payload;
@@ -45,11 +74,13 @@ export function describeSuggestion(s: PendingSuggestion): string {
         ? `이름 ${String(p.from)} → ${String(p.name)}`
         : s.kind === "par"
           ? `파 ${String(p.from)} → ${String(p.par)}`
-          : s.kind === "archive"
-            ? `코스 닫기 ${String(p.name)}`
-            : s.kind === "close_venue"
-              ? "폐업"
-              : `골프장 정보 ${JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k]) => k !== "note")))}`;
+          : s.kind === "hole_pars"
+            ? `홀 파 ${JSON.stringify(p.from ?? null)} → ${JSON.stringify(p.hole_pars ?? null)}`
+            : s.kind === "archive"
+              ? `코스 닫기 ${String(p.name)}`
+              : s.kind === "close_venue"
+                ? "폐업"
+                : `골프장 정보 ${JSON.stringify(Object.fromEntries(Object.entries(p).filter(([k]) => k !== "note")))}`;
   const note = typeof p.note === "string" ? ` (메모: ${p.note})` : "";
   return `${s.id}  ${s.created_at.slice(0, 10)}  ${s.venue?.name ?? "?"}  ${what}${note}`;
 }

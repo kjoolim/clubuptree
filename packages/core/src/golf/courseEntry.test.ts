@@ -32,10 +32,11 @@ describe("코스 정보 등록 검증 (FR-B29 ①)", () => {
     expect(courseEntryErrors([lake, { ...hill, name: "레이크" }])).toEqual([null, "duplicate"]);
   });
 
-  it("홀은 9·18만, 파는 9홀 27–40·18홀 54–80", () => {
+  it("홀은 9·18만, 파는 9홀 27–45·18홀 54–80", () => {
     expect(courseEntryError({ ...lake, holes: 6 })).toBe("holes");
     expect(courseEntryError({ ...lake, par: 26 })).toBe("par");
-    expect(courseEntryError({ ...lake, par: 41 })).toBe("par");
+    expect(courseEntryError({ ...lake, par: 45 })).toBeNull();
+    expect(courseEntryError({ ...lake, par: 46 })).toBe("par");
     expect(courseEntryError({ ...lake, par: 35.5 })).toBe("par");
     expect(courseEntryError({ name: "전체", holes: 18, par: 53 })).toBe("par");
     expect(courseEntryError({ name: "전체", holes: 18, par: 80 })).toBeNull();

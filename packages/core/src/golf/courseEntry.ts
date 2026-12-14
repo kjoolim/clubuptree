@@ -12,7 +12,8 @@ export type CourseEntry = {
 export const COURSE_NAME_MAX = 20;
 export const COURSE_ENTRY_MAX = 8;
 
-const PAR_RANGE: Record<9 | 18, readonly [number, number]> = { 9: [27, 40], 18: [54, 80] };
+/** 9홀 상한 45: 파6 홀이 있어도 golf_course_valid와 맞춤 (기존 40 → 45) */
+const PAR_RANGE: Record<9 | 18, readonly [number, number]> = { 9: [27, 45], 18: [54, 80] };
 
 /** 홀 수에 맞는 기본 파 (9홀 36, 18홀 72) */
 export function defaultPar(holes: 9 | 18): number {
@@ -21,7 +22,7 @@ export function defaultPar(holes: 9 | 18): number {
 
 export type CourseEntryError = "name" | "duplicate" | "holes" | "par";
 
-/** 한 줄 검증. 이름은 앞뒤 공백을 빼고 1–20자, 홀은 9·18, 파는 9홀 27–40·18홀 54–80 */
+/** 한 줄 검증. 이름은 앞뒤 공백을 빼고 1–20자, 홀은 9·18, 파는 9홀 27–45·18홀 54–80 */
 export function courseEntryError(
   entry: CourseEntry,
   others: readonly CourseEntry[] = [],

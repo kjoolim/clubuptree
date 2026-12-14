@@ -126,6 +126,8 @@ insert into allow_list(sig) values
   ('add_golf_courses(p_venue_id uuid, p_courses jsonb)'),
   ('add_golf_venue(p_venue jsonb)'),
   ('suggest_golf_course_change(p_venue_id uuid, p_kind text, p_payload jsonb)'),
+  ('get_course_holes(p_course_id uuid, p_club_id uuid)'),
+  ('upsert_club_course_override(p_club_id uuid, p_course_id uuid, p_hole_pars integer[], p_hole_handicaps integer[])'),
   ('is_club_sport_locked(p_club_id uuid)'),
   ('app_now()'),
   ('withdrawn_member_label()'),
