@@ -681,6 +681,18 @@
       "payment_unconfirmed": {
         "title": "Payment confirmation was canceled",
         "body": "Please check your settlement amount again."
+      },
+      "prepaid_unconfirmed": {
+        "title": "Entry fee confirmation was canceled",
+        "body": "Please check your entry fee again."
+      },
+      "prepaid_reminder": {
+        "title": "Entry fee still pending",
+        "body": "Please send your entry fee."
+      },
+      "substitute_needed": {
+        "title": "Looking for a substitute",
+        "body": "A spot opened up. Let us know if you can join."
       }
     }
   },
