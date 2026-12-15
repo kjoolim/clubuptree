@@ -36,6 +36,7 @@ import {
 } from '../api';
 import { formatAmountComma, formatAmountInput, parseAmountDigits } from '../amountFormat';
 import { CollectionPanel } from '../components/CollectionPanel';
+import { ReceiptPanel } from '../components/ReceiptPanel';
 import {
   applySplitResult,
   linesFromApi,
@@ -490,6 +491,23 @@ export function SettlementScreen() {
         {notice ? <Banner tone="info" message={notice} /> : null}
         {overTotalWarn ? (
           <Banner tone="warning" message={t('settlement.amounts.overTotal')} />
+        ) : null}
+
+        {itemId && eventId && activeClubId ? (
+          <ReceiptPanel
+            itemId={itemId}
+            eventId={eventId}
+            clubId={activeClubId}
+            canEdit={isAdmin || isCollector}
+            busy={busy}
+            onApplyTotal={(total) => {
+              setTotalAmount(total);
+              recomputeLocal(lines, total, splitType);
+              setNotice(t('settlement.receipt.totalUpdated'));
+            }}
+            onNotice={setNotice}
+            onError={() => setError(true)}
+          />
         ) : null}
 
         {showMemberPay || (!isAdmin && !isCollector) ? (

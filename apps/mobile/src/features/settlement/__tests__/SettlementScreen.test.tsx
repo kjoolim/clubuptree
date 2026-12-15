@@ -46,6 +46,10 @@ jest.mock('../submitConfirmPayment', () => ({
   submitConfirmPaymentViaOutbox: (...a: unknown[]) => mockConfirmPayOutbox(...a),
 }));
 
+jest.mock('../components/ReceiptPanel', () => ({
+  ReceiptPanel: () => null,
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, opts?: Record<string, string | number>) => {

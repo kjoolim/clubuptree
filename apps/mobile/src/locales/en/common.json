@@ -3439,6 +3439,31 @@
       "waiting": "Awaiting confirmation",
       "done": "Paid",
       "open": "View my settlement"
+    },
+    "receipt": {
+      "title": "Receipts",
+      "hint": "Up to 3 photos. Review the total after recognition",
+      "empty": "No receipts yet",
+      "thumb": "Receipt {{n}}",
+      "scan": "Scan receipt",
+      "attachOnly": "Attach photo only",
+      "attachedOnly": "Receipt attached",
+      "ocrUnavailable": "OCR is not configured; photo attached only",
+      "confirmTitle": "Confirm receipt",
+      "cancel": "Close",
+      "store": "Store {{name}}",
+      "date": "Date {{date}}",
+      "unknown": "Needs check",
+      "total": "Total",
+      "applyTotal": "Apply to total",
+      "applied": "Receipt applied",
+      "totalUpdated": "Total updated from receipt",
+      "needsReview": "Please double-check the fields",
+      "albumTitle": "Receipts",
+      "quality": {
+        "standard": "Standard",
+        "high": "High quality"
+      }
     }
   }
 }

@@ -3439,6 +3439,31 @@
       "waiting": "확인 대기",
       "done": "입금 완료",
       "open": "내 정산 보기"
+    },
+    "receipt": {
+      "title": "영수증",
+      "hint": "최대 3장까지 올릴 수 있어요. 인식 후 총액을 확인할 수 있어요",
+      "empty": "아직 영수증이 없어요",
+      "thumb": "영수증 {{n}}",
+      "scan": "영수증 찍고 인식",
+      "attachOnly": "사진만 첨부",
+      "attachedOnly": "영수증을 첨부했어요",
+      "ocrUnavailable": "인식 설정이 없어 사진만 첨부했어요",
+      "confirmTitle": "영수증 확인",
+      "cancel": "닫기",
+      "store": "가게 {{name}}",
+      "date": "날짜 {{date}}",
+      "unknown": "확인 필요",
+      "total": "총액",
+      "applyTotal": "총액에 반영",
+      "applied": "영수증을 반영했어요",
+      "totalUpdated": "총액을 영수증에 맞춰 바꿨어요",
+      "needsReview": "확인이 필요할 수 있어요",
+      "albumTitle": "영수증",
+      "quality": {
+        "standard": "표준",
+        "high": "고화질"
+      }
     }
   }
 }
