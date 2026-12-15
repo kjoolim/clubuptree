@@ -1287,7 +1287,8 @@
         "edit": "응답 수정"
       },
       "items": "구성·식사",
-      "itemSummary": "{{summary}} 참석"
+      "itemSummary": "참석 · {{summary}}",
+      "itemSummaryEdit": "구성·식사 수정"
     },
     "attendance": {
       "title": "출석 체크",
@@ -3250,15 +3251,50 @@
       "addDinner": "저녁 추가",
       "attending": "참석",
       "notAttending": "불참",
+      "optedOut": "빠짐",
       "guests": "게스트 {{count}}명",
+      "headCount": "참석 {{members}}명 · 게스트 {{guests}}명",
+      "toggleMine": "{{title}} 참석",
+      "guestLabel": "게스트",
+      "guestDec": "게스트 줄이기",
+      "guestInc": "게스트 늘리기",
+      "guestNames": "게스트 이름",
+      "guestNamesPlaceholder": "이름, 이름",
+      "showRoster": "회원 대신 체크",
+      "hideRoster": "명단 접기",
+      "adminRoster": "{{title}} 회원 대신 체크",
+      "adminHint": "일정에 참석한 회원·명부를 대신 체크할 수 있어요",
+      "rosterEmpty": "아직 일정 참석자가 없어요",
+      "toggleMember": "{{name}} · {{title}} 참석",
       "loadError": "구성을 불러오지 못했어요",
-      "saved": "저장했어요"
+      "saved": "저장했어요",
+      "deleted": "항목을 지웠어요",
+      "queued": "연결되면 응답을 보낼게요",
+      "locked": "응답 마감이 지나 바꿀 수 없어요",
+      "deadline": "마감 {{when}}",
+      "edit": "{{title}} 수정",
+      "editAction": "수정",
+      "delete": "{{title}} 삭제",
+      "deleteAction": "삭제",
+      "editTitle": "항목 이름",
+      "editPlace": "장소",
+      "placePlaceholder": "장소 (선택)",
+      "saveEdit": "저장",
+      "cancelEdit": "취소",
+      "sheetTitle": "구성·식사",
+      "sheetClose": "닫기"
     },
     "kind": {
       "round": "라운드",
       "lunch": "점심",
       "dinner": "저녁",
       "other": "기타"
+    },
+    "editor": {
+      "meals": "식사 구성",
+      "mealsHint": "라운드는 자동으로 들어가요. 점심·저녁을 골라 추가해요",
+      "addLunch": "점심",
+      "addDinner": "저녁"
     }
   }
 }

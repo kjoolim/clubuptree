@@ -100,6 +100,11 @@ jest.mock('../../roster/api', () => ({
   createRosterLink: jest.fn(),
 }));
 
+const mockUpsertItem = jest.fn();
+jest.mock('../../settlement/api', () => ({
+  upsertEventItem: (...args: unknown[]) => mockUpsertItem(...args),
+}));
+
 function wrap(ui: React.ReactElement) {
   return (
     <SafeAreaProvider
@@ -130,6 +135,8 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
     mockReplace.mockReset();
     mockListPlaces.mockReset();
     mockListPlaces.mockResolvedValue([]);
+    mockUpsertItem.mockReset();
+    mockUpsertItem.mockResolvedValue('a1090000-0000-4000-8000-000000000001');
     mockParams = {};
   });
 
@@ -142,6 +149,35 @@ describe('SCR-403 EventEditorScreen (T-020a)', () => {
       { selected: true },
     );
   });
+
+  it('월례회에서 점심·저녁 칩을 고르면 저장 후 항목을 만든다', async () => {
+    setClub('golf');
+    mockUpsert.mockResolvedValue(EVENT);
+    const screen = await render(wrap(<EventEditorScreen />));
+    await fireEvent.press(screen.getByRole('tab', { name: 'events.kind.tournament' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'events.repeat.freq.none' }));
+    expect(screen.getByRole('button', { name: 'settlement.editor.addLunch' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'settlement.editor.addLunch' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'settlement.editor.addDinner' }));
+    await fireEvent.changeText(screen.getByLabelText('events.editor.name'), '12월 월례회');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.startDate'), '2099-12-19');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.startTime'), '07:00');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.placeUrl'), 'https://naver.me/x');
+    await fireEvent.press(screen.getByRole('button', { name: 'events.editor.round.field' }));
+    await fireEvent.changeText(screen.getByLabelText('events.editor.course'), '자이 CC');
+    await fireEvent.changeText(screen.getByLabelText('events.editor.teeTime'), '07:12');
+    await waitFor(() => expect(screen.getByRole('button', { name: '박정훈' })).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: '박정훈' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'events.editor.save' }));
+    await waitFor(() => {
+      expect(mockUpsertItem).toHaveBeenCalledWith(
+        expect.objectContaining({ event_id: EVENT, kind: 'lunch' }),
+      );
+      expect(mockUpsertItem).toHaveBeenCalledWith(
+        expect.objectContaining({ event_id: EVENT, kind: 'dinner' }),
+      );
+    });
+  }, 15000);
 
   it('월례회를 만들면 조편성 하러 가기를 안내한다', async () => {
     setClub('golf');

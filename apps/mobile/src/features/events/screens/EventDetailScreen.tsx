@@ -656,6 +656,37 @@ export function EventDetailScreen() {
               </Text>
             </Pressable>
           ) : null}
+          {detail.my_item_summary ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('events.detail.itemSummary', {
+                summary: detail.my_item_summary,
+              })}
+              onPress={() => go('/items')}
+              style={{
+                minHeight: theme.size.touchMin,
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                {t('events.detail.itemSummary', { summary: detail.my_item_summary })}
+              </Text>
+            </Pressable>
+          ) : (detail.items?.length ?? 0) > 0 && !cancelled ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('events.detail.items')}
+              onPress={() => go('/items')}
+              style={{
+                minHeight: theme.size.touchMin,
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ ...theme.text.caption, color: theme.colors.brandText }}>
+                {t('events.detail.items')}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         <View style={{ ...card, padding: theme.space[4], gap: theme.space[2] }}>

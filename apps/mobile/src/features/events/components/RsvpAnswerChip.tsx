@@ -18,6 +18,8 @@ type Props = {
    * onBrand: 홈 다음 일정 카드(면=brand)
    */
   tone?: 'default' | 'onBrand';
+  /** CLU-186: 구성 항목 요약(예: 라운드·저녁) — 칩 한 줄에 붙인다 */
+  itemSummary?: string | null;
 };
 
 /** 응답 상태 → i18n 짧은 라벨 (참석/불참/미정/대기) */
@@ -41,16 +43,20 @@ export function RsvpAnswerChip({
   onPress,
   showCheck = false,
   tone = 'default',
+  itemSummary = null,
 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const answerLabel = rsvpChipAnswerLabel(t, status);
   const onBrand = tone === 'onBrand';
+  const answerWithItems = itemSummary
+    ? `${answerLabel} · ${itemSummary}`
+    : answerLabel;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('events.detail.rsvpBar.chipA11y', { answer: answerLabel })}
+      accessibilityLabel={t('events.detail.rsvpBar.chipA11y', { answer: answerWithItems })}
       onPress={onPress}
       style={{
         flex: onBrand ? undefined : 1,
@@ -77,7 +83,7 @@ export function RsvpAnswerChip({
         }}
         numberOfLines={1}
       >
-        {t('events.detail.rsvpBar.chip', { answer: answerLabel })}
+        {t('events.detail.rsvpBar.chip', { answer: answerWithItems })}
       </Text>
     </Pressable>
   );
