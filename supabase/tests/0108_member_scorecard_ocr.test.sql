@@ -1,7 +1,7 @@
 -- CLU-183: 회원 스코어 사진 OCR
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(22);
 
 select has_table('public', 'member_scorecard_ocr_usage', 'member_scorecard_ocr_usage');
 select has_table('public', 'golf_score_entry_logs', 'golf_score_entry_logs');
@@ -267,6 +267,35 @@ select is(
       and key = 'match.score_entered'),
   0,
   '본인 입력은 알림 없음'
+);
+
+-- 회원 병합: 같은 club_id·usage_date면 count 합산 후 from 행 삭제
+set local role postgres;
+delete from member_scorecard_ocr_usage
+where club_id = (select club_id from tmp_c)
+  and usage_date = date '2099-01-15'
+  and user_id in (
+    'e1080000-0000-4000-8000-000000000002',
+    'e1080000-0000-4000-8000-000000000003'
+  );
+
+insert into member_scorecard_ocr_usage (club_id, user_id, usage_date, count)
+values
+ ((select club_id from tmp_c),'e1080000-0000-4000-8000-000000000002',date '2099-01-15',2),
+ ((select club_id from tmp_c),'e1080000-0000-4000-8000-000000000003',date '2099-01-15',3);
+
+select public.merge_member_references(
+  'e1080000-0000-4000-8000-000000000003'::uuid,
+  'e1080000-0000-4000-8000-000000000002'::uuid
+);
+
+select is(
+  (select count from member_scorecard_ocr_usage
+    where club_id = (select club_id from tmp_c)
+      and user_id = 'e1080000-0000-4000-8000-000000000002'
+      and usage_date = date '2099-01-15'),
+  5,
+  '회원 병합 시 OCR usage count 합산'
 );
 
 select * from finish();
