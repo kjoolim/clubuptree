@@ -66,6 +66,64 @@ export async function submitBulkResults(
   return idListSchema.parse(data ?? []);
 }
 
+const bulkScorecardResultSchema = z.object({
+  match_ids: z.array(z.string().uuid()),
+  created: z.number(),
+  overwritten: z.number(),
+});
+
+export type BulkScorecardPayload = {
+  round_kind: 'screen' | 'field';
+  course_name: string;
+  holes: 9 | 18;
+  par: number;
+  overwrite?: boolean;
+  played_at?: string;
+  venue_id?: string | null;
+  front_course_id?: string | null;
+  back_course_id?: string | null;
+  rows: {
+    user_id: string;
+    gross: number;
+    hole_scores?: number[] | null;
+  }[];
+};
+
+export type BulkScorecardResult = z.infer<typeof bulkScorecardResultSchema>;
+
+function mapBulkRpcError(error: { message?: string }): never {
+  const msg = error.message ?? '';
+  if (msg.includes('NEED_OVERWRITE')) {
+    const e = new Error('NEED_OVERWRITE');
+    e.name = 'NEED_OVERWRITE';
+    throw e;
+  }
+  if (msg.includes('VALIDATION_FAILED')) {
+    const e = new Error('VALIDATION_FAILED');
+    e.name = 'VALIDATION_FAILED';
+    throw e;
+  }
+  if (msg.includes('FORBIDDEN')) {
+    const e = new Error('FORBIDDEN');
+    e.name = 'FORBIDDEN';
+    throw e;
+  }
+  throw error;
+}
+
+/** 엑셀/홀별 일괄 저장 (CLU-181 · submit_bulk_scorecard) */
+export async function submitBulkScorecard(
+  eventId: string,
+  payload: BulkScorecardPayload,
+): Promise<BulkScorecardResult> {
+  const { data, error } = await getSupabase().rpc('submit_bulk_scorecard', {
+    p_event_id: eventId,
+    p_payload: payload,
+  });
+  if (error) mapBulkRpcError(error);
+  return bulkScorecardResultSchema.parse(data);
+}
+
 export async function getTournamentStandings(
   eventId: string,
   mode: 'gross' | 'net',

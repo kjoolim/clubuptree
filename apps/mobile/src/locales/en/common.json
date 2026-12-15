@@ -2051,6 +2051,42 @@
       "title": "Bulk score entry",
       "hint": "Enter gross scores per attendee; each round is confirmed immediately.",
       "adminOnly": "Only admins can enter bulk scores.",
+      "tabsLabel": "Entry method",
+      "tabExcel": "Excel",
+      "tabPhoto": "Scorecard photo",
+      "tabTotals": "Totals",
+      "excelHint": "Download the template, fill it in, then upload for a preview.",
+      "downloadTemplate": "Download template",
+      "uploadFile": "Upload file",
+      "photoSoon": "Coming soon",
+      "photoSoonHint": "Photo recognition is not ready yet. Use Excel or totals for now.",
+      "missing": "{{count}} not entered",
+      "missingLabel": "missing",
+      "colOut": "OUT",
+      "colIn": "IN",
+      "colStatus": "Status",
+      "excelSavable": "{{ok}} ready / {{total}} total — only confirmed rows are saved",
+      "overwriteTitle": "Scores already saved",
+      "overwriteBody": "Overwrite will replace existing scores. Continue?",
+      "overwriteCancel": "Cancel",
+      "overwriteConfirm": "Overwrite",
+      "status": {
+        "ok": "OK",
+        "name_confirm": "Name check",
+        "sum_mismatch": "Sum mismatch",
+        "range_error": "Out of range"
+      },
+      "parseError": {
+        "empty": "File is empty",
+        "header": "Could not read the template header",
+        "holes": "Hole count does not match",
+        "too_large": "File is too large (max 2MB)",
+        "too_many_sheets": "Only one sheet is allowed",
+        "too_many_rows": "Too many rows (max 200)",
+        "too_many_cols": "Too many columns (max 40)",
+        "cell_too_long": "A cell value is too long",
+        "unreadable": "Could not read the file"
+      },
       "roundKind": "Round type",
       "course": "Course",
       "coursePlaceholder": "e.g. Oak Valley",
@@ -2065,7 +2101,8 @@
         "load": "Could not load event",
         "save": "Could not save",
         "validation": "Check your inputs",
-        "forbidden": "Not allowed"
+        "forbidden": "Not allowed",
+        "webOnly": "Excel templates are available on web only"
       }
     },
     "standings": {

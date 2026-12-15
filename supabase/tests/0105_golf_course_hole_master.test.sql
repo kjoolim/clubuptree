@@ -25,11 +25,11 @@ select ok(
   'authenticated get_course_holes'
 );
 select ok(
-  has_function_privilege('authenticated', 'public.upsert_club_course_override(uuid,uuid,int[],int[])', 'EXECUTE'),
+  has_function_privilege('authenticated', 'public.upsert_club_course_override(uuid,uuid,int[],int[],int)', 'EXECUTE'),
   'authenticated upsert_club_course_override'
 );
 select ok(
-  has_function_privilege('authenticated', 'public.confirm_course_holes(uuid,uuid,int[],int[])', 'EXECUTE'),
+  has_function_privilege('authenticated', 'public.confirm_course_holes(uuid,uuid,int[],int[],int)', 'EXECUTE'),
   'authenticated confirm_course_holes'
 );
 

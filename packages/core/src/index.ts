@@ -180,6 +180,28 @@ export type {
   ScorecardBlock,
 } from './golf/scorecard.js';
 export {
+  BULK_EXCEL_HEADERS,
+  BULK_EXCEL_MAX_BYTES,
+  BULK_EXCEL_MAX_CELL_CHARS,
+  BULK_EXCEL_MAX_COLS,
+  BULK_EXCEL_MAX_ROWS,
+  BULK_EXCEL_MAX_SHEETS,
+  buildBulkExcelSheetRows,
+  bulkExcelSavableRows,
+  parseBulkExcelSheet,
+  validateBulkExcelByteSize,
+  validateBulkExcelGrid,
+  validateBulkExcelSheetCount,
+} from './golf/bulkExcel.js';
+export type {
+  BulkExcelFailReason,
+  BulkExcelMeta,
+  BulkExcelParseResult,
+  BulkExcelPreviewRow,
+  BulkExcelRosterMember,
+  BulkExcelRowStatus,
+} from './golf/bulkExcel.js';
+export {
   gradeIndexOf,
   matchBadmintonGames,
   partitionsOfFour,

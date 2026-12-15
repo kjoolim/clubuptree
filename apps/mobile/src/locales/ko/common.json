@@ -2051,6 +2051,42 @@
       "title": "성적 일괄 입력",
       "hint": "참석자별 그로스 타수를 입력하면 경기가 확정됩니다.",
       "adminOnly": "운영진만 일괄 입력할 수 있어요.",
+      "tabsLabel": "등록 방식",
+      "tabExcel": "엑셀 파일",
+      "tabPhoto": "출력물 사진",
+      "tabTotals": "합계 입력",
+      "excelHint": "양식을 받아 채운 뒤 올리면 미리보기로 확인할 수 있어요.",
+      "downloadTemplate": "양식 받기",
+      "uploadFile": "파일 올리기",
+      "photoSoon": "준비 중",
+      "photoSoonHint": "출력물 사진 인식은 곧 열려요. 지금은 엑셀이나 합계 입력을 이용해 주세요.",
+      "missing": "미입력 {{count}}명",
+      "missingLabel": "미입력",
+      "colOut": "전반",
+      "colIn": "후반",
+      "colStatus": "상태",
+      "excelSavable": "확인 {{ok}} / 전체 {{total}} — 확인된 행만 저장해요",
+      "overwriteTitle": "이미 저장된 성적이 있어요",
+      "overwriteBody": "덮어쓰면 기존 타수가 바뀌어요. 계속할까요?",
+      "overwriteCancel": "취소",
+      "overwriteConfirm": "덮어쓰기",
+      "status": {
+        "ok": "확인",
+        "name_confirm": "이름 확인",
+        "sum_mismatch": "합계 다름",
+        "range_error": "범위 오류"
+      },
+      "parseError": {
+        "empty": "파일이 비어 있어요",
+        "header": "양식 헤더를 읽지 못했어요",
+        "holes": "홀 수가 맞지 않아요",
+        "too_large": "파일이 너무 커요 (최대 2MB)",
+        "too_many_sheets": "시트는 1개만 올릴 수 있어요",
+        "too_many_rows": "행이 너무 많아요 (최대 200행)",
+        "too_many_cols": "열이 너무 많아요 (최대 40열)",
+        "cell_too_long": "셀 글자가 너무 길어요",
+        "unreadable": "파일을 읽지 못했어요"
+      },
       "roundKind": "라운드 유형",
       "course": "코스명",
       "coursePlaceholder": "예: OO CC",
@@ -2065,7 +2101,8 @@
         "load": "일정을 불러오지 못했어요",
         "save": "저장하지 못했어요",
         "validation": "입력값을 확인해 주세요",
-        "forbidden": "권한이 없어요"
+        "forbidden": "권한이 없어요",
+        "webOnly": "엑셀 양식은 웹에서만 받을 수 있어요"
       }
     },
     "standings": {
