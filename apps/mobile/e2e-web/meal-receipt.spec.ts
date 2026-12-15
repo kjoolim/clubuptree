@@ -2,12 +2,13 @@ import { expect, test } from "@playwright/test";
 
 import { anonKey, demoRest, navigateInApp, pickClub, signIn } from "./demo";
 
-// CLU-186 PR5: 목 OCR → 업로드 → 총액 반영
+// CLU-186 PR5: 목 OCR → 확인 시트 → 총액 반영(업로드+attach)
 
 const GOLF_CLUB = "위시티 자이 굿샷";
 const DECEMBER_TOURNAMENT = "e0000000-0000-4000-8000-000000000003";
 const DEMO1 = "d0000000-0000-4000-8000-000000000001";
 const MEDIA = "m1090000-0000-4000-8000-0000000000aa";
+const ALBUM = "a1090000-0000-4000-8000-0000000000ab";
 
 const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -66,6 +67,36 @@ test.describe("월례회 영수증 OCR (CLU-186)", () => {
           remaining: 19,
         }),
       });
+    });
+
+    await page.route("**/rest/v1/albums**", async (route) => {
+      const method = route.request().method();
+      if (method === "GET") {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify([]),
+        });
+        return;
+      }
+      if (method === "POST") {
+        await route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify({
+            id: ALBUM,
+            club_id: "c0000000-0000-4000-8000-000000000001",
+            event_id: DECEMBER_TOURNAMENT,
+            title: "영수증",
+            cover_media_id: null,
+            visibility: "members",
+            created_by: DEMO1,
+            created_at: new Date().toISOString(),
+          }),
+        });
+        return;
+      }
+      await route.continue();
     });
 
     await page.route("**/functions/v1/media-upload-init", async (route) => {
@@ -138,15 +169,20 @@ test.describe("월례회 영수증 OCR (CLU-186)", () => {
     await expect(page.getByRole("heading", { name: "영수증" })).toBeVisible({ timeout: 10_000 });
 
     const scan = page.getByRole("button", { name: "영수증 찍고 인식" });
+    const ocrResp = page.waitForResponse(
+      (r) => r.url().includes("/functions/v1/receipt-ocr") && r.request().method() === "POST",
+      { timeout: 45_000 },
+    );
     const [chooser] = await Promise.all([page.waitForEvent("filechooser"), scan.click()]);
     await chooser.setFiles({
       name: "receipt.png",
       mimeType: "image/png",
       buffer: TINY_PNG,
     });
+    await ocrResp;
 
     await expect(page.getByRole("heading", { name: "영수증 확인" })).toBeVisible({
-      timeout: 30_000,
+      timeout: 15_000,
     });
     await expect(page.getByText(/목 식당/)).toBeVisible();
     await page.getByRole("button", { name: "총액에 반영" }).click();

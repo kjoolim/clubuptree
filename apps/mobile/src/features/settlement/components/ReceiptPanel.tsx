@@ -4,6 +4,7 @@ import { Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { imagePicker } from '../../../lib/platform';
+import type { PickedImage } from '../../../lib/platform';
 import { Banner } from '../../../ui/Banner';
 import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
@@ -54,7 +55,7 @@ export function ReceiptPanel({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [preview, setPreview] = useState<ReceiptOcrResult | null>(null);
   const [editTotal, setEditTotal] = useState('');
-  const [pendingMediaIds, setPendingMediaIds] = useState<string[]>([]);
+  const [pendingPicked, setPendingPicked] = useState<PickedImage[]>([]);
   const [pendingOcr, setPendingOcr] = useState<ReceiptOcrResult | null>(null);
 
   const load = useCallback(async () => {
@@ -83,6 +84,22 @@ export function ReceiptPanel({
     });
   }
 
+  async function blobFromPicked(picked: PickedImage): Promise<Blob> {
+    if (typeof picked.source === 'string') {
+      return (await fetch(picked.source)).blob();
+    }
+    return picked.source;
+  }
+
+  /** 사진만 첨부(증빙) — OCR 없음 */
+  async function attachPhotosOnly(picked: PickedImage[]) {
+    const albumId = await ensureAlbum();
+    const mediaIds = await uploadReceiptProofs({ clubId, albumId, picked });
+    for (const mid of mediaIds) {
+      await attachEventItemReceipt(itemId, mid, null);
+    }
+  }
+
   async function pickAndAttach(opts: { withOcr: boolean }) {
     if (!canEdit || slotsLeft <= 0) return;
     setLocalBusy(true);
@@ -90,41 +107,31 @@ export function ReceiptPanel({
       const picked = await imagePicker.pickImages(slotsLeft);
       if (!picked.length) return;
 
-      const albumId = await ensureAlbum();
-      const mediaIds = await uploadReceiptProofs({ clubId, albumId, picked });
-
       if (!opts.withOcr) {
-        for (const mid of mediaIds) {
-          await attachEventItemReceipt(itemId, mid, null);
-        }
+        await attachPhotosOnly(picked);
         onNotice(t('settlement.receipt.attachedOnly'));
         await load();
         return;
       }
 
+      // 스펙: 선택 → 인식 확인 시트 → 총액 반영 시 업로드+attach
       const first = picked[0];
       if (!first) return;
-      const blob =
-        typeof first.source === 'string'
-          ? await (await fetch(first.source)).blob()
-          : first.source;
-      const image = await prepareReceiptOcrImage(blob, quality);
+      const image = await prepareReceiptOcrImage(await blobFromPicked(first), quality);
       try {
         const result = await recognizeReceipt({
           itemId,
           clubId,
           images: [image],
         });
-        setPendingMediaIds(mediaIds);
+        setPendingPicked(picked);
         setPendingOcr(result);
         setPreview(result);
         setEditTotal(result.total != null ? formatAmountComma(result.total) : '');
         setSheetOpen(true);
       } catch (e) {
         if (e instanceof ReceiptOcrError && e.code === 'OCR_NOT_CONFIGURED') {
-          for (const mid of mediaIds) {
-            await attachEventItemReceipt(itemId, mid, null);
-          }
+          await attachPhotosOnly(picked);
           onNotice(t('settlement.receipt.ocrUnavailable'));
           await load();
           return;
@@ -145,14 +152,22 @@ export function ReceiptPanel({
       const ocr = pendingOcr
         ? { ...pendingOcr, total: total || pendingOcr.total }
         : null;
-      for (const mid of pendingMediaIds) {
-        await attachEventItemReceipt(itemId, mid, ocr);
+      if (pendingPicked.length > 0) {
+        const albumId = await ensureAlbum();
+        const mediaIds = await uploadReceiptProofs({
+          clubId,
+          albumId,
+          picked: pendingPicked,
+        });
+        for (const mid of mediaIds) {
+          await attachEventItemReceipt(itemId, mid, ocr);
+        }
       }
       if (total > 0) onApplyTotal(total);
       onNotice(t('settlement.receipt.applied'));
       setSheetOpen(false);
       setPreview(null);
-      setPendingMediaIds([]);
+      setPendingPicked([]);
       setPendingOcr(null);
       await load();
     } catch {
@@ -224,6 +239,8 @@ export function ReceiptPanel({
           onClose={() => {
             setSheetOpen(false);
             setPreview(null);
+            setPendingPicked([]);
+            setPendingOcr(null);
           }}
         >
           <View style={{ gap: theme.space[3] }}>

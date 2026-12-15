@@ -106,7 +106,11 @@ describe('ReceiptPanel (CLU-186 PR5)', () => {
       data_base64: 'abc',
     });
     mockPickImages.mockReset().mockResolvedValue([
-      { source: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }) },
+      {
+        clientId: 'c1',
+        mime: 'image/jpeg',
+        source: new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }),
+      },
     ]);
     mockApply.mockReset();
     mockNotice.mockReset();
