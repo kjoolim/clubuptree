@@ -177,10 +177,16 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     const prepaidDetail = (await demoRest("rpc/get_event_prepaid_detail", {
       p_event_id: eventId,
     })) as {
-      payments: Array<{ user_id: string; balance_amount: number | null }>;
+      payments: Array<{
+        user_id: string;
+        balance_amount: number | null;
+        refund_status: string | null;
+      }>;
     };
-    const demo5Bal = prepaidDetail.payments.find((p) => p.user_id === DEMO5)?.balance_amount;
-    expect(demo5Bal).toBe(BALANCE_REFUND);
+    const demo5Pay = prepaidDetail.payments.find((p) => p.user_id === DEMO5);
+    expect(demo5Pay?.balance_amount).toBe(BALANCE_REFUND);
+    // 0113: 잔액 계산(refund) → refund_status=pending (불참 없이도 환급 대기)
+    expect(demo5Pay?.refund_status).toBe("pending");
 
     // 직전 「확인 대기」필터가 같은 라우트에 남으면 확인된 줄이 숨겨짐 → 확인됨으로 전환
     await page.getByRole("button", { name: "확인됨", exact: true }).click();
@@ -188,23 +194,18 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
       page.getByText(`환급 ${BALANCE_REFUND.toLocaleString("ko-KR")}원`, { exact: true }),
     ).toBeVisible({ timeout: 10_000 });
 
-    // 불참 → 환급 대기(confirmed 유지) 후 환급 완료 · 되돌리기 · 재저장
-    await demoRest("rpc/set_member_rsvp", {
-      p_event_id: eventId,
-      p_member_id: DEMO5,
-      p_status: "not_going",
-    });
-    await demoRest("rpc/sync_event_prepaid_payments", { p_event_id: eventId });
-
-    await navigateInApp(page, `/event/${eventId}/prepaid`);
+    // 환급 대기 → 환급 완료 · 되돌리기 · 재저장
     await page.getByRole("button", { name: "환급 대기", exact: true }).click();
+    await expect(page.getByRole("button", { name: /환급 처리|환급했어요/ }).first()).toBeVisible({
+      timeout: 15_000,
+    });
     await page.getByRole("button", { name: /환급 처리|환급했어요/ }).first().click();
     await expect(page.getByRole("heading", { name: "환급 완료" })).toBeVisible({
       timeout: 10_000,
     });
     const amountBox = page.getByLabel("환급 금액");
     await expect(amountBox).toBeVisible();
-    await amountBox.fill(String(BALANCE_REFUND));
+    await expect(amountBox).toHaveValue(String(BALANCE_REFUND));
     await page.getByRole("button", { name: "환급 완료로 저장" }).click();
     await expect(page.getByText("환급 완료로 저장했어요")).toBeVisible({ timeout: 15_000 });
 
@@ -215,7 +216,7 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     await expect(page.getByRole("heading", { name: "환급 완료" })).toBeVisible({
       timeout: 10_000,
     });
-    await page.getByLabel("환급 금액").fill(String(BALANCE_REFUND));
+    await expect(page.getByLabel("환급 금액")).toHaveValue(String(BALANCE_REFUND));
     await page.getByRole("button", { name: "환급 완료로 저장" }).click();
     await expect(page.getByText("환급 완료로 저장했어요")).toBeVisible({ timeout: 15_000 });
 

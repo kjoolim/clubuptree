@@ -1,0 +1,160 @@
+-- CLU-186 0113: 잔액 계산 시 refund 정책이면 refund_status=pending
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(10);
+
+select ok(
+  has_function_privilege(
+    'authenticated',
+    'public.compute_prepaid_balances(uuid)',
+    'EXECUTE'
+  ),
+  'authenticated compute_prepaid_balances'
+);
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values
+ ('e1130000-0000-4000-8000-000000000001','00000000-0000-0000-0000-000000000000','authenticated','authenticated','a113@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
+ ('e1130000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','m113@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now()),
+ ('e1130000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','t113@ex.com',crypt('pw',gen_salt('bf')),now(),'{"provider":"email"}'::jsonb,'{}'::jsonb,now(),now());
+
+insert into public.profiles(id, nickname, is_placeholder) values
+ ('e1130000-0000-4000-8000-000000000001','admin',false),
+ ('e1130000-0000-4000-8000-000000000002','member',false),
+ ('e1130000-0000-4000-8000-000000000003','treasurer',false);
+
+create or replace function test_as_user_113(p_uid uuid) returns void language plpgsql as $$
+begin
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claim.sub', p_uid::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+end; $$;
+
+select test_as_user_113('e1130000-0000-4000-8000-000000000001');
+select public.create_club('잔액환급클럽','golf',null,'KR','event_first',null);
+reset role;
+
+create temporary table tmp_c113 as select id as club_id from clubs where name='잔액환급클럽';
+grant select on tmp_c113 to authenticated;
+
+set local role postgres;
+insert into club_members(club_id,user_id,role,status) values
+ ((select club_id from tmp_c113),'e1130000-0000-4000-8000-000000000002','member','active'),
+ ((select club_id from tmp_c113),'e1130000-0000-4000-8000-000000000003','member','active');
+update club_settings
+set payer_user_id = 'e1130000-0000-4000-8000-000000000003'
+where club_id = (select club_id from tmp_c113);
+
+select test_as_user_113('e1130000-0000-4000-8000-000000000001');
+create temporary table tmp_e113 as
+select public.upsert_event(jsonb_build_object(
+  'club_id', (select club_id from tmp_c113),
+  'title', '잔액 환급 일정',
+  'kind', 'tournament',
+  'starts_at', '2032-06-01T01:00:00Z'
+)) as event_id;
+grant select on tmp_e113 to authenticated;
+
+select lives_ok(
+  $$select public.upsert_event_prepaid(
+    (select event_id from tmp_e113),
+    jsonb_build_object(
+      'amount_per_person', 50000,
+      'currency', 'KRW',
+      'included_kinds', '["dinner"]'::jsonb,
+      'balance_policy', 'refund'
+    )
+  )$$,
+  '선입금 refund 정책'
+);
+
+select test_as_user_113('e1130000-0000-4000-8000-000000000002');
+select lives_ok(
+  $$select public.rsvp((select event_id from tmp_e113), 'going')$$,
+  '회원 참석'
+);
+
+select test_as_user_113('e1130000-0000-4000-8000-000000000003');
+select lives_ok(
+  $$select public.sync_event_prepaid_payments((select event_id from tmp_e113))$$,
+  '선입금 sync'
+);
+select lives_ok(
+  $$select public.confirm_prepaid_payment(
+    (select event_id from tmp_e113), 'e1130000-0000-4000-8000-000000000002')$$,
+  '선입금 확인'
+);
+
+select test_as_user_113('e1130000-0000-4000-8000-000000000001');
+create temporary table tmp_i113 as
+select public.upsert_event_item(jsonb_build_object(
+  'event_id', (select event_id from tmp_e113),
+  'kind', 'dinner',
+  'title', '저녁',
+  'sort_order', 2
+)) as item_id;
+grant select on tmp_i113 to authenticated;
+
+select lives_ok(
+  $$select public.upsert_event_item_settlement(
+    (select item_id from tmp_i113),
+    jsonb_build_object(
+      'payer_type', 'treasurer',
+      'payer_user_id', 'e1130000-0000-4000-8000-000000000003',
+      'subsidy_type', 'none',
+      'split_type', 'manual',
+      'total_amount', 30000
+    )
+  )$$,
+  '저녁 정산 설정'
+);
+
+select lives_ok(
+  $$select public.save_settlement_lines(
+    (select item_id from tmp_i113),
+    jsonb_build_array(jsonb_build_object(
+      'user_id', 'e1130000-0000-4000-8000-000000000002',
+      'included', true,
+      'amount', 30000,
+      'amount_fixed', true,
+      'tier', 'member',
+      'guest_count', 0
+    )),
+    0
+  )$$,
+  '저녁 줄'
+);
+
+select lives_ok(
+  $$select public.confirm_event_item_settlement((select item_id from tmp_i113))$$,
+  '저녁 확정'
+);
+
+select test_as_user_113('e1130000-0000-4000-8000-000000000003');
+select lives_ok(
+  $$select public.compute_prepaid_balances((select event_id from tmp_e113))$$,
+  '잔액 계산'
+);
+
+select is(
+  (
+    select balance_amount from public.event_prepaid_payments
+    where event_id = (select event_id from tmp_e113)
+      and user_id = 'e1130000-0000-4000-8000-000000000002'
+  ),
+  20000::bigint,
+  '잔액 2만원'
+);
+
+select is(
+  (
+    select refund_status from public.event_prepaid_payments
+    where event_id = (select event_id from tmp_e113)
+      and user_id = 'e1130000-0000-4000-8000-000000000002'
+  ),
+  'pending',
+  '환급 정책이면 pending'
+);
+
+select * from finish();
+rollback;
