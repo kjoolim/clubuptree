@@ -34,7 +34,8 @@ type ChoiceKey =
   | "require_real_name"
   | "require_bylaw_consent"
   | "team_making_policy"
-  | "group_reveal_default";
+  | "group_reveal_default"
+  | "member_scorecard_ocr_enabled";
 
 /** 줄을 누르면 고르는 설정과 선택지 (값 → 문구 키) */
 const CHOICES: { [K in ChoiceKey]: { title: string; options: ClubSettingsRow[K][] } } = {
@@ -52,7 +53,11 @@ const CHOICES: { [K in ChoiceKey]: { title: string; options: ClubSettingsRow[K][
     title: "groupReveal",
     options: ["on_finalize", "scheduled", "manual"],
   },
-};
+  member_scorecard_ocr_enabled: {
+    title: "memberScorecardOcr",
+    options: [true, false],
+  },
+} as { [K in ChoiceKey]: { title: string; options: ClubSettingsRow[K][] } };
 
 type Extras = {
   places: string | null;
@@ -278,20 +283,22 @@ export function ClubSettingsScreen() {
           last={!isGolf}
         />
         {isGolf ? (
-          <MenuRow
-            title={t("club.settings.golfStart.title")}
-            value={
-              golf
-                ? t("club.settings.golfStart.summary", {
-                    n: golf.teeIntervalMin,
-                    out: golf.courseLabels[0],
-                    in: golf.courseLabels[1],
-                  })
-                : undefined
-            }
-            onPress={() => setSheet("golfStart")}
-            last
-          />
+          <>
+            <MenuRow
+              title={t("club.settings.golfStart.title")}
+              value={
+                golf
+                  ? t("club.settings.golfStart.summary", {
+                      n: golf.teeIntervalMin,
+                      out: golf.courseLabels[0],
+                      in: golf.courseLabels[1],
+                    })
+                  : undefined
+              }
+              onPress={() => setSheet("golfStart")}
+            />
+            {choiceRow("member_scorecard_ocr_enabled", true)}
+          </>
         ) : null}
       </MenuSection>
 

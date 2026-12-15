@@ -341,7 +341,7 @@
 응답 `{ "plan": "plus", "status": "active", "current_period_end": "…", "quota_bytes": …, "used_bytes": …, "can_pay": true, "offerings": [{ "code": "pro", "price_minor": 7900, "currency": "KRW", "store_product_id": "…" }] }`
 - 앱은 RevenueCat SDK로 구매 → 구매 직후 이 API를 다시 불러 서버 상태 반영 확인
 
-### 3.8b `POST /scorecard-ocr` (CLU-182, FR-B13)
+### 3.8b `POST /scorecard-ocr` (CLU-182·CLU-183, FR-B13)
 요청(JSON, 사진 미저장):
 ```json
 {
@@ -350,12 +350,15 @@
   "hole_pars": [4,4,...] | null,
   "course_name": "…",
   "attendees": [{ "user_id": "uuid", "name": "…" }],
-  "images": [{ "mime": "image/jpeg|image/png", "data_base64": "…" }]
+  "images": [{ "mime": "image/jpeg|image/png", "data_base64": "…" }],
+  "mode": "admin" | "member"
 }
 ```
-- 운영진만. 이미지 최대 3장·장당 8MB. 클라이언트 축소 옵션: 표준(긴 변 2000·JPEG 0.8, 권장) / 고화질(3200·0.9, 8MB 초과 시 품질 낮춤 재시도). EXIF 제거는 공통. Secrets(이름만, 값 금지): `OCR_PROVIDER`(anthropic|openai|mock), `OCR_API_KEY`, `OCR_MODEL`(미설정 시 anthropic=`claude-haiku-5-5` / openai=`gpt-5.4-nano`), `OCR_FALLBACK_MODEL`(선택; 확인 필요 칸 비율 높을 때 1회 재시도, 미설정 시 생략). 로컬·CI는 mock.
-- 클럽당 일 20회(`consume_scorecard_ocr_quota`). 초과 `429 RATE_LIMITED`.
-- 응답 `{ rows: [{ name, holes, out?, in?, total?, confidence? }], remaining }`만(모델명·토큰 usage 없음). 서버 로그는 호출 개수만. 클라이언트는 미리보기 후 `submit_bulk_scorecard`로만 저장(자동 저장 없음). 동일 축소본 SHA-256+옵션은 화면 세션 캐시로 재사용해 쿼터 미소모.
+- `mode` 기본 `admin`(운영진만, 클럽 일 20회 `consume_scorecard_ocr_quota`). `member`: 활성 회원·해당 일정 참석(going)·`member_scorecard_ocr_enabled`·같은 조(`list_member_ocr_group`)만. 프롬프트·응답은 같은 조 이름만. 한도 회원 1인 3회/일·클럽 합산 60회/일(`consume_member_scorecard_ocr_quota`, 운영진 20회와 별개). Edge 고정값 3/60.
+- 이미지 최대 3장·장당 8MB. 클라이언트 축소 옵션: 표준(긴 변 2000·JPEG 0.8, 권장) / 고화질(3200·0.9, 8MB 초과 시 품질 낮춤 재시도). EXIF 제거는 공통. Secrets(이름만, 값 금지): `OCR_PROVIDER`(anthropic|openai|mock), `OCR_API_KEY`, `OCR_MODEL`(미설정 시 anthropic=`claude-haiku-5-5` / openai=`gpt-5.4-nano`), `OCR_FALLBACK_MODEL`(선택; 확인 필요 칸 비율 높을 때 1회 재시도, 미설정 시 생략). 로컬·CI는 mock.
+- 초과 `429 RATE_LIMITED`. 비허용 `403 FORBIDDEN`.
+- 응답 `{ rows: [{ name, holes, out?, in?, total?, confidence? }], remaining }`만(모델명·토큰 usage 없음). 서버 로그는 호출 개수만. admin은 미리보기 후 `submit_bulk_scorecard`; member는 홀별 입력에서 이름 연결 확인 후 `edit_golf_scores`(아웃박스). 동일 축소본 SHA-256+화질+mode는 화면 세션 캐시로 재사용해 쿼터 미소모.
+- 스코어 저장 시 `golf_score_entry_logs` 기록. 다른 사람이 내 스코어를 바꾸면 `match.score_entered` 알림(본인 입력은 없음).
 - CORS: OPTIONS 204 + 모든 응답에 CORS 헤더.
 
 ### 3.9 `POST /guest-rsvp` (인증 없음, FR-A06)

@@ -109,8 +109,9 @@ export function __resetScorecardOcrCachesForTest(): void {
 export function ocrResultCacheKey(
   images: { sha256: string }[],
   quality: OcrQualityOption,
+  mode: 'admin' | 'member' = 'admin',
 ): string {
-  return `${quality}|${[...images.map((i) => i.sha256)].sort().join('|')}`;
+  return `${mode}|${quality}|${[...images.map((i) => i.sha256)].sort().join('|')}`;
 }
 
 function mapInvokeError(payload: unknown, httpStatus?: number): never {
@@ -198,8 +199,10 @@ export async function recognizeScorecardPhotos(input: {
   attendees: { user_id: string; name: string }[];
   images: ScorecardOcrImage[];
   quality: OcrQualityOption;
+  mode?: 'admin' | 'member';
 }): Promise<ScorecardOcrResult> {
-  const key = ocrResultCacheKey(input.images, input.quality);
+  const mode = input.mode ?? 'admin';
+  const key = ocrResultCacheKey(input.images, input.quality, mode);
   const cached = ocrResultCache.get(key);
   if (cached) {
     return {
@@ -211,6 +214,7 @@ export async function recognizeScorecardPhotos(input: {
   const { data, error } = await getSupabase().functions.invoke('scorecard-ocr', {
     body: {
       event_id: input.eventId,
+      mode,
       holes: input.holes,
       hole_pars: input.holePars ?? null,
       course_name: input.courseName,

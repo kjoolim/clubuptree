@@ -21,6 +21,7 @@ const mockGolfScores = jest.fn();
 const mockCoursePars = jest.fn();
 const mockDispute = jest.fn();
 const mockMembers = jest.fn();
+const mockEntryLogs = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: {
@@ -44,6 +45,7 @@ jest.mock('../api', () => ({
   listGolfScores: (...a: unknown[]) => mockGolfScores(...a),
   getCourseHolePars: (...a: unknown[]) => mockCoursePars(...a),
   getOpenDispute: (...a: unknown[]) => mockDispute(...a),
+  listMyGolfScoreEntryLogs: (...a: unknown[]) => mockEntryLogs(...a),
   confirmMatch: jest.fn(),
   disputeMatch: jest.fn(),
   editConfirmedMatch: jest.fn(),
@@ -98,6 +100,7 @@ describe('SCR-204 경기 상세', () => {
       backName: null,
     });
     mockDispute.mockReset().mockResolvedValue(null);
+    mockEntryLogs.mockReset().mockResolvedValue([]);
     mockMembers.mockReset().mockResolvedValue([
       { user_id: ME, role: 'member', level: 1, is_facilitator: false, name: '김운영' },
       { user_id: U2, role: 'member', level: 1, is_facilitator: false, name: '박정훈' },
@@ -218,6 +221,47 @@ describe('SCR-204 경기 상세', () => {
     expect(await screen.findByText('코스 파 정보를 불러오지 못했어요. 스코어는 그대로 볼 수 있어요')).toBeTruthy();
     expect(screen.getByRole('button', { name: '홀별 입력하기' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '스코어카드 수정' })).toBeNull();
+  });
+
+  it('다른 사람이 내 스코어를 넣으면 입력한 사람과 시각을 보인다', async () => {
+    mockGetMatch.mockResolvedValue({
+      id: MATCH,
+      club_id: CLUB,
+      sport: 'golf',
+      status: 'pending',
+      played_at: '2026-12-19T22:30:00.000Z',
+      entered_by: U2,
+      auto_confirm_at: null,
+      confirmed_at: null,
+    });
+    mockParts.mockResolvedValue([
+      { match_id: MATCH, user_id: ME, side: 1, result: null },
+      { match_id: MATCH, user_id: U2, side: 1, result: null },
+    ]);
+    mockGolfRound.mockResolvedValue({
+      round_kind: 'screen',
+      course_name: '골프존',
+      holes: 18,
+      par: 72,
+    });
+    mockGolfScores.mockResolvedValue([
+      { user_id: ME, gross: 90 },
+      { user_id: U2, gross: 82 },
+    ]);
+    mockEntryLogs.mockResolvedValue([
+      {
+        id: 'l1111111-1111-4111-8111-111111111111',
+        target_user_id: ME,
+        entered_by: U2,
+        entered_by_name: '박정훈',
+        before_gross: null,
+        after_gross: 90,
+        created_at: '2026-12-20T03:00:00.000Z',
+      },
+    ]);
+
+    await renderScreen();
+    expect(await screen.findByLabelText(/박정훈님이 입력함/)).toBeTruthy();
   });
 
   it('홀별 없으면 합계만 보이고 홀별 입력하기로 이동한다', async () => {

@@ -18,6 +18,7 @@ const settingsSchema = z.object({
   jokgu_sets_to_win: z.number().int(),
   jokgu_points_per_set: z.number().int(),
   jokgu_deuce_cap: z.number().int().nullable(),
+  member_scorecard_ocr_enabled: z.boolean().optional().default(true),
 });
 
 export type ClubSettingsRow = z.infer<typeof settingsSchema>;
@@ -33,6 +34,7 @@ export type ClubSettingsPatch = Partial<
     | "team_making_policy"
     | "group_reveal_default"
     | "group_makers"
+    | "member_scorecard_ocr_enabled"
   >
 > & { match_chair_ids?: string[] };
 

@@ -9,10 +9,12 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
-import { useOnline } from '../../../lib/platform';
+import { imagePicker, useOnline } from '../../../lib/platform';
 import { newUuid } from '../../../lib/uuid';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { BottomSheet } from '../../../ui/BottomSheet';
+import { Button } from '../../../ui/Button';
 import { EmptyState } from '../../../ui/EmptyState';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
@@ -20,13 +22,23 @@ import { useTheme } from '../../../ui/theme';
 import { listClubMembers } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
 import { useAppOutbox } from '../../sync/appOutbox';
+import { loadOcrQualityOption, saveOcrQualityOption } from '../../tournament/ocrQualityPrefs';
+import {
+  prepareOcrImage,
+  recognizeScorecardPhotos,
+  ScorecardOcrError,
+  type OcrQualityOption,
+  type ScorecardOcrApiRow,
+} from '../../tournament/scorecardOcrApi';
 import {
   editGolfScores,
   getCourseHolePars,
   getGolfRound,
   getMatch,
+  getMemberScorecardOcrEnabled,
   listGolfScores,
   listMatchParticipants,
+  listMemberOcrGroup,
   type GolfRoundRow,
   type GolfScoreRow,
   type MatchRow,
@@ -84,6 +96,15 @@ export function HoleByHoleScreen() {
   const [forbidden, setForbidden] = useState(false);
   const [queued, setQueued] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [ocrEnabled, setOcrEnabled] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [ocrErrorKey, setOcrErrorKey] = useState<string | null>(null);
+  const [ocrQuality, setOcrQuality] = useState<OcrQualityOption>('standard');
+  const [pendingPhotos, setPendingPhotos] = useState<Blob[]>([]);
+  const [reviewByUser, setReviewByUser] = useState<Record<string, number[]>>({});
+  /** OCR 이름 → 같은 조 회원 연결 (웹 Alert 미지원 → BottomSheet) */
+  const [ocrMapRows, setOcrMapRows] = useState<ScorecardOcrApiRow[] | null>(null);
+  const [ocrMapIndex, setOcrMapIndex] = useState(0);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playersRef = useRef(players);
@@ -175,6 +196,20 @@ export function HoleByHoleScreen() {
   useEffect(() => {
     void reload().catch(() => setLoadError(true));
   }, [reload]);
+
+  useEffect(() => {
+    void loadOcrQualityOption().then(setOcrQuality);
+  }, []);
+
+  useEffect(() => {
+    if (!match?.club_id) {
+      setOcrEnabled(false);
+      return;
+    }
+    void getMemberScorecardOcrEnabled(match.club_id)
+      .then(setOcrEnabled)
+      .catch(() => setOcrEnabled(false));
+  }, [match?.club_id]);
 
   useEffect(() => {
     return () => {
@@ -289,6 +324,125 @@ export function HoleByHoleScreen() {
     if (next < 0 || next >= holes) return;
     setHoleIndex(next);
     setHalf(halfForIndex(next));
+  }
+
+  function applyOcrRowToPlayer(row: ScorecardOcrApiRow, userId: string) {
+    const h = holes;
+    const nextScores = Array.from({ length: h }, (_, i) => {
+      const v = row.holes[i];
+      return v != null && Number.isInteger(v) ? v : 4;
+    });
+    const review: number[] = [];
+    const holeConf = row.confidence?.holes ?? [];
+    for (let i = 0; i < h; i++) {
+      const conf = holeConf[i];
+      if (row.holes[i] == null || (conf != null && conf < 0.7)) review.push(i);
+    }
+    setReviewByUser((prev) => ({ ...prev, [userId]: review }));
+    updatePlayer(userId, nextScores);
+  }
+
+  function confirmOcrRows(rows: ScorecardOcrApiRow[]) {
+    if (!rows.length || !players.length) return;
+    setOcrMapRows(rows);
+    setOcrMapIndex(0);
+  }
+
+  function finishOrAdvanceOcrMap(fromIndex: number, rows: ScorecardOcrApiRow[]) {
+    const next = fromIndex + 1;
+    if (next >= rows.length) {
+      setOcrMapRows(null);
+      setOcrMapIndex(0);
+      return;
+    }
+    setOcrMapIndex(next);
+  }
+
+  function onMapOcrToPlayer(userId: string) {
+    if (!ocrMapRows) return;
+    const row = ocrMapRows[ocrMapIndex];
+    if (!row) return;
+    applyOcrRowToPlayer(row, userId);
+    finishOrAdvanceOcrMap(ocrMapIndex, ocrMapRows);
+  }
+
+  function onSkipOcrMap() {
+    if (!ocrMapRows) return;
+    finishOrAdvanceOcrMap(ocrMapIndex, ocrMapRows);
+  }
+
+  function onCloseOcrMap() {
+    setOcrMapRows(null);
+    setOcrMapIndex(0);
+  }
+
+  async function runMemberOcr(blobs: Blob[], quality: OcrQualityOption) {
+    if (!match?.event_id || !canEdit) return;
+    setOcrBusy(true);
+    setOcrErrorKey(null);
+    try {
+      const group = await listMemberOcrGroup(match.event_id);
+      const images = [];
+      for (const blob of blobs) {
+        images.push(await prepareOcrImage(blob, quality));
+      }
+      const result = await recognizeScorecardPhotos({
+        eventId: match.event_id,
+        holes,
+        holePars,
+        courseName: round?.course_name,
+        attendees: group.attendees,
+        images,
+        quality,
+        mode: 'member',
+      });
+      confirmOcrRows(result.rows);
+    } catch (e) {
+      if (e instanceof ScorecardOcrError) {
+        if (e.name === 'RATE_LIMITED') setOcrErrorKey('rateLimited');
+        else if (e.name === 'TIMEOUT') setOcrErrorKey('timeout');
+        else if (e.name === 'FORBIDDEN' || e.name === 'UNAUTHORIZED') setOcrErrorKey('forbidden');
+        else if (e.message?.includes('tooLarge')) setOcrErrorKey('tooLarge');
+        else setOcrErrorKey('failed');
+      } else {
+        setOcrErrorKey('failed');
+      }
+    } finally {
+      setOcrBusy(false);
+    }
+  }
+
+  async function onPickOcrPhotos() {
+    if (!match?.event_id || !canEdit) return;
+    setOcrErrorKey(null);
+    try {
+      const picked = await imagePicker.pickImages(3);
+      if (!picked.length) return;
+      const blobs: Blob[] = [];
+      for (const p of picked) {
+        const source = p.source;
+        const isBlob =
+          typeof source === 'object' &&
+          source != null &&
+          typeof (source as Blob).arrayBuffer === 'function';
+        if (!isBlob) {
+          setOcrErrorKey('webOnly');
+          return;
+        }
+        blobs.push(source as Blob);
+      }
+      setPendingPhotos(blobs);
+      await runMemberOcr(blobs, ocrQuality);
+    } catch {
+      setOcrErrorKey('failed');
+    }
+  }
+
+  function onOcrQualityChange(value: string) {
+    const next = value === 'high' ? 'high' : 'standard';
+    setOcrQuality(next);
+    void saveOcrQualityOption(next);
+    if (pendingPhotos.length) void runMemberOcr(pendingPhotos, next);
   }
 
   const primaryAction =
@@ -411,6 +565,12 @@ export function HoleByHoleScreen() {
       {saveError ? <Banner tone="danger" message={t('match.holes.saveError')} /> : null}
       {mismatch ? <Banner tone="warning" message={t('match.holes.mismatch')} /> : null}
       {queued ? <Banner tone="info" message={t('match.holes.queued')} /> : null}
+      {ocrErrorKey ? (
+        <Banner
+          tone="danger"
+          message={t(`match.holes.ocr.error.${ocrErrorKey}` as const)}
+        />
+      ) : null}
 
       <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
         {round.course_name}
@@ -418,6 +578,35 @@ export function HoleByHoleScreen() {
           ? ` · ${courseNames.out}${courseNames.in ? `/${courseNames.in}` : ''}`
           : ''}
       </Text>
+
+      {canEdit && ocrEnabled && match?.event_id ? (
+        <View style={{ gap: theme.space[2] }}>
+          <Button
+            label={t('match.holes.ocr.pickPhotos')}
+            onPress={() => void onPickOcrPhotos()}
+            variant="secondary"
+            disabled={ocrBusy}
+            loading={ocrBusy}
+          />
+          {pendingPhotos.length > 0 ? (
+            <>
+              <SegmentedControl
+                accessibilityLabel={t('match.holes.ocr.qualitySegmentLabel')}
+                value={ocrQuality}
+                onChange={onOcrQualityChange}
+                disabled={ocrBusy}
+                options={[
+                  { value: 'standard', label: t('match.holes.ocr.qualityStandard') },
+                  { value: 'high', label: t('match.holes.ocr.qualityHigh') },
+                ]}
+              />
+              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                {t('match.holes.ocr.qualityHint')}
+              </Text>
+            </>
+          ) : null}
+        </View>
+      ) : null}
 
       {holes === 18 ? (
         <SegmentedControl
@@ -443,6 +632,7 @@ export function HoleByHoleScreen() {
         }}
         holeLabel={(n) => t('match.holes.stripHole', { n })}
         stripLabel={t('match.holes.stripLabel')}
+        reviewIndexes={players[0] ? reviewByUser[players[0].userId] ?? [] : []}
       />
 
       <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
@@ -462,6 +652,36 @@ export function HoleByHoleScreen() {
           />
         ))}
       </View>
+
+      <BottomSheet
+        visible={ocrMapRows != null && ocrMapRows.length > 0}
+        title={t('match.holes.ocr.mapTitle')}
+        closeLabel={t('match.holes.ocr.cancelMap')}
+        onClose={onCloseOcrMap}
+      >
+        {ocrMapRows?.[ocrMapIndex] ? (
+          <View style={{ gap: theme.space[3] }}>
+            <Text style={{ ...theme.text.body, color: theme.colors.ink }}>
+              {t('match.holes.ocr.mapHint', { name: ocrMapRows[ocrMapIndex]!.name })}
+            </Text>
+            <View style={{ gap: theme.space[2] }}>
+              {players.map((p) => (
+                <Button
+                  key={p.userId}
+                  label={p.name}
+                  variant="secondary"
+                  onPress={() => onMapOcrToPlayer(p.userId)}
+                />
+              ))}
+              <Button
+                label={t('match.holes.ocr.skip')}
+                variant="soft"
+                onPress={onSkipOcrMap}
+              />
+            </View>
+          </View>
+        ) : null}
+      </BottomSheet>
     </ScrollScreen>
   );
 }

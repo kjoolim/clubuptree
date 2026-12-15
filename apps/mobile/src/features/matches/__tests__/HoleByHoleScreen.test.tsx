@@ -12,6 +12,7 @@ const ME = 'a0000000-0000-4000-8000-000000000001';
 const U2 = 'a0000000-0000-4000-8000-000000000002';
 const FRONT = '3e4fe0c3-9488-46dd-bed9-6d2ac6ffa3bb';
 
+const EVENT = 'e1111111-1111-4111-8111-111111111111';
 const mockGetMatch = jest.fn();
 const mockGolfRound = jest.fn();
 const mockCoursePars = jest.fn();
@@ -22,6 +23,11 @@ const mockEdit = jest.fn();
 const mockEnqueue = jest.fn();
 const mockRemove = jest.fn();
 const mockFlush = jest.fn();
+const mockOcrEnabled = jest.fn();
+const mockOcrGroup = jest.fn();
+const mockPickImages = jest.fn();
+const mockPrepareOcr = jest.fn();
+const mockRecognizeOcr = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), canGoBack: () => true, back: jest.fn() },
@@ -32,9 +38,14 @@ jest.mock('../../../lib/auth/AuthContext', () => ({
   useAuth: () => ({ user: { id: ME } }),
 }));
 
-jest.mock('../../../lib/platform', () => ({
-  useOnline: () => ({ isOnline: true }),
-}));
+jest.mock('../../../lib/platform', () => {
+  const actual = jest.requireActual('../../../lib/platform') as Record<string, unknown>;
+  return {
+    ...actual,
+    useOnline: () => ({ isOnline: true }),
+    imagePicker: { pickImages: (...a: unknown[]) => mockPickImages(...a) },
+  };
+});
 
 jest.mock('../../sync/appOutbox', () => ({
   useAppOutbox: () => ({
@@ -51,11 +62,27 @@ jest.mock('../api', () => ({
   listGolfScores: (...a: unknown[]) => mockGolfScores(...a),
   listMatchParticipants: (...a: unknown[]) => mockParts(...a),
   editGolfScores: (...a: unknown[]) => mockEdit(...a),
+  getMemberScorecardOcrEnabled: (...a: unknown[]) => mockOcrEnabled(...a),
+  listMemberOcrGroup: (...a: unknown[]) => mockOcrGroup(...a),
 }));
 
 jest.mock('../../club/membersApi', () => ({
   listClubMembers: (...a: unknown[]) => mockMembers(...a),
 }));
+
+jest.mock('../../tournament/ocrQualityPrefs', () => ({
+  loadOcrQualityOption: async () => 'standard',
+  saveOcrQualityOption: jest.fn(async () => {}),
+}));
+
+jest.mock('../../tournament/scorecardOcrApi', () => {
+  const actual = jest.requireActual('../../tournament/scorecardOcrApi') as Record<string, unknown>;
+  return {
+    ...actual,
+    prepareOcrImage: (...a: unknown[]) => mockPrepareOcr(...a),
+    recognizeScorecardPhotos: (...a: unknown[]) => mockRecognizeOcr(...a),
+  };
+});
 
 const PARS9 = [4, 4, 3, 5, 4, 4, 3, 4, 5];
 
@@ -95,6 +122,22 @@ describe('CLU-180 홀별 입력', () => {
     mockEnqueue.mockReset().mockResolvedValue({ id: 'k' });
     mockRemove.mockReset().mockResolvedValue(undefined);
     mockFlush.mockReset().mockResolvedValue(undefined);
+    mockOcrEnabled.mockReset().mockResolvedValue(true);
+    mockOcrGroup.mockReset().mockResolvedValue({
+      clubId: CLUB,
+      enabled: true,
+      attendees: [
+        { user_id: ME, name: '김운영' },
+        { user_id: U2, name: '박정훈' },
+      ],
+    });
+    mockPickImages.mockReset();
+    mockPrepareOcr.mockReset().mockResolvedValue({
+      mime: 'image/jpeg',
+      data_base64: 'aaaa',
+      sha256: 'sha',
+    });
+    mockRecognizeOcr.mockReset();
     mockMembers.mockResolvedValue([
       { user_id: ME, role: 'member', level: 1, is_facilitator: false, name: '김운영' },
       { user_id: U2, role: 'member', level: 1, is_facilitator: false, name: '박정훈' },
@@ -232,5 +275,107 @@ describe('CLU-180 홀별 입력', () => {
       jest.advanceTimersByTime(500);
     });
     expect(mockEdit).not.toHaveBeenCalled();
+  });
+
+  it('사진으로 입력 → 이름 연결 → 홀에 채우고 저장한다', async () => {
+    const mine = [4, 4, 3, 5, 4, 4, 3, 4, 5];
+    mockGetMatch.mockResolvedValue({
+      id: MATCH,
+      club_id: CLUB,
+      sport: 'golf',
+      status: 'pending',
+      played_at: '2026-12-19T22:30:00.000Z',
+      entered_by: ME,
+      auto_confirm_at: null,
+      confirmed_at: null,
+      event_id: EVENT,
+    });
+    mockGolfRound.mockResolvedValue({
+      round_kind: 'field',
+      course_name: '레이크',
+      holes: 9,
+      par: 36,
+      hole_pars: PARS9,
+      front_course_id: FRONT,
+    });
+    mockGolfScores.mockResolvedValue([
+      { user_id: ME, gross: 36, hole_scores: mine },
+      { user_id: U2, gross: 40, hole_scores: [5, 5, 4, 5, 4, 5, 4, 4, 4] },
+    ]);
+    mockCoursePars.mockResolvedValue({
+      front: PARS9,
+      back: null,
+      frontName: '레이크',
+      backName: null,
+    });
+    const blob = {
+      arrayBuffer: async () => new ArrayBuffer(8),
+    } as Blob;
+    mockPickImages.mockResolvedValue([
+      { clientId: 'c1', mime: 'image/jpeg', source: blob, name: 'card.jpg' },
+    ]);
+    mockRecognizeOcr.mockResolvedValue({
+      rows: [
+        {
+          name: '김민수',
+          holes: [5, 5, 4, 5, 4, 4, 3, 4, 5],
+          confidence: { name: 0.9, holes: [0.9, 0.9, 0.5, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9] },
+        },
+      ],
+      remaining: 2,
+    });
+
+    await renderScreen();
+    expect(await screen.findByRole('button', { name: '사진으로 입력' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '사진으로 입력' }));
+
+    expect(await screen.findByRole('header', { name: '누구 스코어예요?' })).toBeTruthy();
+    expect(screen.getByText(/김민수/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '나' }));
+
+    await waitFor(() => expect(mockRecognizeOcr).toHaveBeenCalled());
+    expect(mockRecognizeOcr.mock.calls[0]![0]).toMatchObject({ mode: 'member', eventId: EVENT });
+
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    await waitFor(() => expect(mockEdit).toHaveBeenCalled());
+    const scores = mockEdit.mock.calls[0]![1] as { user_id: string; hole_scores: number[] }[];
+    const meRow = scores.find((s) => s.user_id === ME)!;
+    expect(meRow.hole_scores[0]).toBe(5);
+  });
+
+  it('설정이 꺼지면 사진으로 입력 버튼을 숨긴다', async () => {
+    mockOcrEnabled.mockResolvedValue(false);
+    mockGetMatch.mockResolvedValue({
+      id: MATCH,
+      club_id: CLUB,
+      sport: 'golf',
+      status: 'pending',
+      played_at: '2026-12-19T22:30:00.000Z',
+      entered_by: ME,
+      auto_confirm_at: null,
+      confirmed_at: null,
+      event_id: EVENT,
+    });
+    mockGolfRound.mockResolvedValue({
+      round_kind: 'field',
+      course_name: '레이크',
+      holes: 9,
+      par: 36,
+      hole_pars: PARS9,
+      front_course_id: FRONT,
+    });
+    mockGolfScores.mockResolvedValue([{ user_id: ME, gross: 36, hole_scores: PARS9 }]);
+    mockCoursePars.mockResolvedValue({
+      front: PARS9,
+      back: null,
+      frontName: '레이크',
+      backName: null,
+    });
+
+    await renderScreen();
+    expect(await screen.findByRole('tab', { name: '1홀' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '사진으로 입력' })).toBeNull();
   });
 });

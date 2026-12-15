@@ -87,6 +87,7 @@ const settings: ClubSettingsOverview["settings"] = {
   jokgu_sets_to_win: 2,
   jokgu_points_per_set: 15,
   jokgu_deuce_cap: null,
+  member_scorecard_ocr_enabled: true,
 };
 
 function overview(sport: "golf" | "jokgu", patch: Partial<typeof settings> = {}) {
