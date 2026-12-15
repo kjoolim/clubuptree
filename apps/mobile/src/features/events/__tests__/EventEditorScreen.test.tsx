@@ -103,6 +103,15 @@ jest.mock('../../roster/api', () => ({
 const mockUpsertItem = jest.fn();
 jest.mock('../../settlement/api', () => ({
   upsertEventItem: (...args: unknown[]) => mockUpsertItem(...args),
+  getClubSettlementSettings: () =>
+    Promise.resolve({
+      settlement_preset: null,
+      settlement_preset_config: {},
+      cancel_deadline_days: null,
+      late_cancel_policy: null,
+      late_cancel_percent: null,
+    }),
+  applyEventSettlementPreset: jest.fn().mockResolvedValue(undefined),
 }));
 
 function wrap(ui: React.ReactElement) {

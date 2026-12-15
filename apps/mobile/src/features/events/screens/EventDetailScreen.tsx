@@ -51,12 +51,16 @@ import {
 } from '../rsvpApi';
 import { scopeCounts } from '../scopeForm';
 import { submitRsvpViaOutbox } from '../submitRsvp';
+import { lateCancelMemberNotice } from '@clubuptree/core';
+
 import { formatAmountComma } from '../../settlement/amountFormat';
 import {
   getClubLateCancelSettings,
+  getClubSettlementSettings,
   getEventPrepaidDetail,
   requestLateCancelSubstitute,
   type ClubLateCancelSettings,
+  type ClubSettlementSettingsRow,
   type MyPrepaidPayment,
 } from '../../settlement/api';
 import { LateCancelConfirmSheet } from '../../settlement/components/LateCancelConfirmSheet';
@@ -108,6 +112,7 @@ export function EventDetailScreen() {
   /** CLU-186 PR2: 선입금 칩 · 임박 취소 확인 시트 */
   const [myPrepaid, setMyPrepaid] = useState<MyPrepaidPayment | null>(null);
   const [lateSettings, setLateSettings] = useState<ClubLateCancelSettings | null>(null);
+  const [clubSettlement, setClubSettlement] = useState<ClubSettlementSettingsRow | null>(null);
   const [lateGate, setLateGate] = useState<Extract<LateCancelGateResult, { needed: true }> | null>(
     null,
   );
@@ -131,13 +136,15 @@ export function EventDetailScreen() {
     // 일정 id·포커스 세대가 바뀌는 동안 이전 요청이 끝나면 덮어쓰지 않는다
     if (!stillCurrent()) return;
     setDetail(next);
-    const [prepaidDetail, cancelSettings] = await Promise.all([
+    const [prepaidDetail, cancelSettings, settlementSettings] = await Promise.all([
       getEventPrepaidDetail(eventId).catch(() => null),
       getClubLateCancelSettings(next.event.club_id).catch(() => null),
+      getClubSettlementSettings(next.event.club_id).catch(() => null),
     ]);
     if (!stillCurrent()) return;
     setMyPrepaid(prepaidDetail?.my_payment ?? null);
     setLateSettings(cancelSettings);
+    setClubSettlement(settlementSettings);
     const manage = await canManageAttendance(eventId).catch(() => false);
     if (!stillCurrent()) return;
     setCanManageRsvp(manage);
@@ -706,6 +713,56 @@ export function EventDetailScreen() {
               </Text>
             </Pressable>
           ) : null}
+          {clubSettlement?.settlement_preset ? (
+            <View style={{ gap: theme.space[1] }}>
+              <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+                {t('club.settings.settlement.event.summary', {
+                  preset: t(
+                    `club.settings.settlement.preset.${clubSettlement.settlement_preset}.title`,
+                  ),
+                })}
+              </Text>
+              {isAdmin && !cancelled ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('club.settings.settlement.event.override')}
+                  onPress={() => go('/items')}
+                  style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                >
+                  <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                    {t('club.settings.settlement.event.override')}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+          {(() => {
+            const notice = lateCancelMemberNotice({
+              cancelDeadlineDays: lateSettings?.cancel_deadline_days,
+              policy: lateSettings?.late_cancel_policy,
+              percent: lateSettings?.late_cancel_percent,
+            });
+            if (!notice) return null;
+            const message =
+              notice.kind === 'full_charge'
+                ? t('club.settings.settlement.event.memberNoticeFull', { days: notice.days })
+                : notice.kind === 'percent_charge'
+                  ? t('club.settings.settlement.event.memberNoticePercent', {
+                      days: notice.days,
+                      percent: notice.percent,
+                    })
+                  : t('club.settings.settlement.event.memberNoticeSubstitute', {
+                      days: notice.days,
+                    });
+            return (
+              <Text
+                style={{ ...theme.text.caption, color: theme.colors.inkMuted }}
+                accessibilityLabel={message}
+              >
+                {message}
+              </Text>
+            );
+          })()}
           {myPrepaid ? (
             <Pressable
               accessibilityRole="link"

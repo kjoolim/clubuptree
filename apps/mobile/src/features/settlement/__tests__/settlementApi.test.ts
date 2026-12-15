@@ -9,18 +9,22 @@ import {
   setPrepaidRefundStatus,
   unconfirmSettlementPayment,
   getEventItemSettlement,
+  getClubSettlementSettings,
+  updateClubSettlementSettings,
+  applyEventSettlementPreset,
   saveSettlementLines,
   sendSettlementReminders,
   upsertEventItemSettlement,
 } from '../api';
 
 const mockRpc = jest.fn();
+const mockMaybeSingle = jest.fn();
 jest.mock('../../../lib/supabase/client', () => ({
   getSupabase: () => ({
     rpc: (...args: unknown[]) => mockRpc(...args),
     from: () => ({
       select: () => ({
-        eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
+        eq: () => ({ maybeSingle: (...args: unknown[]) => mockMaybeSingle(...args) }),
         in: () => ({ eq: () => ({ gt: async () => ({ data: [], error: null }) }) }),
       }),
     }),
@@ -33,6 +37,8 @@ const USER = 'a1090000-0000-4000-8000-000000000002';
 describe('settlement api (CLU-186 PR3·PR4)', () => {
   beforeEach(() => {
     mockRpc.mockReset();
+    mockMaybeSingle.mockReset();
+    mockMaybeSingle.mockResolvedValue({ data: null, error: null });
   });
 
   it('getEventItemSettlement는 zod로 검증한다', async () => {
@@ -164,6 +170,54 @@ describe('settlement api (CLU-186 PR3·PR4)', () => {
       p_status: 'refunded',
       p_amount: 40000,
       p_method: 'transfer',
+    });
+  });
+
+  it('클럽 정산 설정 읽기·저장·일정 프리셋 적용 (CLU-186 PR3)', async () => {
+    const CLUB = 'a1110000-0000-4000-8000-000000000099';
+    const EVENT_ID = 'a1110000-0000-4000-8000-000000000001';
+    mockMaybeSingle.mockResolvedValue({
+      data: {
+        settlement_preset: 'golf_monthly',
+        settlement_preset_config: { prepaidAmount: 50000 },
+        cancel_deadline_days: 3,
+        late_cancel_policy: 'substitute_first',
+        late_cancel_percent: null,
+      },
+      error: null,
+    });
+    await expect(getClubSettlementSettings(CLUB)).resolves.toMatchObject({
+      settlement_preset: 'golf_monthly',
+      cancel_deadline_days: 3,
+    });
+
+    mockRpc.mockResolvedValue({
+      data: {
+        settlement_preset: 'flat_cash',
+        settlement_preset_config: { flatAmount: 20000, defaultMethod: 'cash' },
+        cancel_deadline_days: 2,
+        late_cancel_policy: 'full_charge',
+        late_cancel_percent: null,
+      },
+      error: null,
+    });
+    await expect(
+      updateClubSettlementSettings(CLUB, {
+        settlement_preset: 'flat_cash',
+        settlement_preset_config: { flatAmount: 20000, defaultMethod: 'cash' },
+        cancel_deadline_days: 2,
+        late_cancel_policy: 'full_charge',
+      }),
+    ).resolves.toMatchObject({ settlement_preset: 'flat_cash' });
+    expect(mockRpc).toHaveBeenCalledWith(
+      'update_club_settings',
+      expect.objectContaining({ p_club_id: CLUB }),
+    );
+
+    mockRpc.mockResolvedValue({ data: { ok: true }, error: null });
+    await applyEventSettlementPreset(EVENT_ID);
+    expect(mockRpc).toHaveBeenCalledWith('apply_event_settlement_preset', {
+      p_event_id: EVENT_ID,
     });
   });
 });

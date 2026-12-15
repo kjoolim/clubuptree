@@ -15,7 +15,17 @@ export type SettlementPresetConfig = {
   /** golf_monthly 기본 참가비 */
   prepaidAmount?: number;
   prepaidBalancePolicy?: 'to_dues' | 'refund' | 'extra_charge';
+  /** 납부 방법 기본(없으면 프리셋 기본) */
+  defaultMethod?: 'transfer' | 'cash';
 };
+
+export const SETTLEMENT_PRESETS: readonly SettlementPreset[] = [
+  'golf_monthly',
+  'flat_cash',
+  'split_transfer',
+  'dues_all',
+  'self_pay',
+] as const;
 
 export type AppliedSettlementDefaults = {
   payerType: 'club_dues' | 'treasurer' | 'member' | 'self_pay' | 'sponsor';
@@ -40,7 +50,7 @@ export function applySettlementPreset(
         enablePrepaid: true,
         prepaidAmount: config.prepaidAmount ?? 0,
         prepaidBalancePolicy: config.prepaidBalancePolicy ?? 'to_dues',
-        defaultMethod: 'transfer',
+        defaultMethod: config.defaultMethod ?? 'transfer',
         flatAmount: null,
       };
     case 'flat_cash':
@@ -50,7 +60,7 @@ export function applySettlementPreset(
         enablePrepaid: false,
         prepaidAmount: 0,
         prepaidBalancePolicy: 'to_dues',
-        defaultMethod: 'cash',
+        defaultMethod: config.defaultMethod ?? 'cash',
         flatAmount: config.flatAmount ?? 0,
       };
     case 'split_transfer':
@@ -60,7 +70,7 @@ export function applySettlementPreset(
         enablePrepaid: false,
         prepaidAmount: 0,
         prepaidBalancePolicy: 'to_dues',
-        defaultMethod: 'transfer',
+        defaultMethod: config.defaultMethod ?? 'transfer',
         flatAmount: null,
       };
     case 'dues_all':
@@ -70,7 +80,7 @@ export function applySettlementPreset(
         enablePrepaid: false,
         prepaidAmount: 0,
         prepaidBalancePolicy: 'to_dues',
-        defaultMethod: 'transfer',
+        defaultMethod: config.defaultMethod ?? 'transfer',
         flatAmount: null,
       };
     case 'self_pay':
@@ -80,7 +90,7 @@ export function applySettlementPreset(
         enablePrepaid: false,
         prepaidAmount: 0,
         prepaidBalancePolicy: 'to_dues',
-        defaultMethod: 'cash',
+        defaultMethod: config.defaultMethod ?? 'cash',
         flatAmount: null,
       };
     default: {

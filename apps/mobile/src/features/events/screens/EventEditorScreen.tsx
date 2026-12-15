@@ -67,7 +67,12 @@ import {
   type ChangeItem,
   type EditSnapshot,
 } from '../scopeForm';
-import { upsertEventItem } from '../../settlement/api';
+import {
+  applyEventSettlementPreset,
+  getClubSettlementSettings,
+  upsertEventItem,
+  type ClubSettlementSettingsRow,
+} from '../../settlement/api';
 
 function Field({
   label,
@@ -138,6 +143,8 @@ export function EventEditorScreen() {
   /** CLU-186: 월례회 생성 시 점심·저녁 빠른 추가 */
   const [addLunch, setAddLunch] = useState(false);
   const [addDinner, setAddDinner] = useState(false);
+  const [clubSettlement, setClubSettlement] = useState<ClubSettlementSettingsRow | null>(null);
+  const isAdmin = activeClub?.role === 'owner' || activeClub?.role === 'admin';
 
   useEffect(() => {
     if (!editId) return;
@@ -163,6 +170,11 @@ export function EventEditorScreen() {
   useEffect(() => {
     if (!clubId) return;
     let alive = true;
+    getClubSettlementSettings(clubId)
+      .then((s) => {
+        if (alive) setClubSettlement(s);
+      })
+      .catch(() => undefined);
     // 명부 자리 계정 = list_roster_members (is_placeholder). user_id 유무로 판정하지 않는다 (CLU-170 A3)
     Promise.all([
       listClubMembers(clubId),
@@ -287,12 +299,22 @@ export function EventEditorScreen() {
           buildSeriesInput(built.input, form.repeat, { startDate: form.startDate, startTime: form.startTime }),
         );
         const firstId = res.event_ids[0] as string;
-        if (!editId) await ensureMealItems(firstId);
+        if (!editId) {
+          await ensureMealItems(firstId);
+          if (clubSettlement?.settlement_preset) {
+            await applyEventSettlementPreset(firstId).catch(() => undefined);
+          }
+        }
         setSaved({ id: firstId, kind: form.kind, count: res.event_ids.length });
         return;
       }
       const id = await upsertEvent(built.input);
-      if (!editId) await ensureMealItems(id);
+      if (!editId) {
+        await ensureMealItems(id);
+        if (clubSettlement?.settlement_preset) {
+          await applyEventSettlementPreset(id).catch(() => undefined);
+        }
+      }
       if (editId) {
         router.replace(`/event/${id}` as Href);
       } else {
@@ -455,6 +477,36 @@ export function EventEditorScreen() {
               />
               <Text style={hintStyle}>{t(`events.editor.kindHint.${form.kind}`)}</Text>
             </View>
+
+            {clubSettlement?.settlement_preset ? (
+              <View style={{ gap: theme.space[2] }}>
+                <Text
+                  style={{ ...theme.text.label, color: theme.colors.ink }}
+                  accessibilityLabel={t('club.settings.settlement.event.badge', {
+                    preset: t(
+                      `club.settings.settlement.preset.${clubSettlement.settlement_preset}.title`,
+                    ),
+                  })}
+                >
+                  {t('club.settings.settlement.event.badge', {
+                    preset: t(
+                      `club.settings.settlement.preset.${clubSettlement.settlement_preset}.title`,
+                    ),
+                  })}
+                </Text>
+                {isAdmin && editId ? (
+                  <Button
+                    label={t('club.settings.settlement.event.override')}
+                    variant="soft"
+                    onPress={() => router.push(`/event/${editId}/items` as Href)}
+                    accessibilityLabel={t('club.settings.settlement.event.override')}
+                  />
+                ) : null}
+                {!editId ? (
+                  <Text style={hintStyle}>{t('club.settings.settlement.presetHint')}</Text>
+                ) : null}
+              </View>
+            ) : null}
 
             {!editId && form.kind === 'tournament' ? (
               <View style={{ gap: theme.space[2] }}>

@@ -21,6 +21,35 @@ function assertNonNegInt(n: number, label: string): void {
   }
 }
 
+/** 회원 안내용 임박 취소 요약 (i18n 키·파라미터) */
+export type LateCancelMemberNotice =
+  | { kind: 'full_charge'; days: number }
+  | { kind: 'percent_charge'; days: number; percent: number }
+  | { kind: 'substitute_first'; days: number };
+
+export function lateCancelMemberNotice(input: {
+  cancelDeadlineDays: number | null | undefined;
+  policy: LateCancelPolicy | null | undefined;
+  percent?: number | null;
+}): LateCancelMemberNotice | null {
+  if (
+    input.cancelDeadlineDays == null ||
+    !Number.isInteger(input.cancelDeadlineDays) ||
+    input.cancelDeadlineDays < 0 ||
+    input.policy == null
+  ) {
+    return null;
+  }
+  const days = input.cancelDeadlineDays;
+  if (input.policy === 'full_charge') return { kind: 'full_charge', days };
+  if (input.policy === 'percent_charge') {
+    const percent = input.percent ?? 0;
+    if (!Number.isInteger(percent) || percent < 0 || percent > 100) return null;
+    return { kind: 'percent_charge', days, percent };
+  }
+  return { kind: 'substitute_first', days };
+}
+
 /** 임박 취소 위약금 */
 export function computeLateCancelFee(input: LateCancelFeeInput): number {
   assertNonNegInt(input.baseAmount, 'baseAmount');

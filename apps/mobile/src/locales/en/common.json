@@ -278,7 +278,90 @@
         "operation": "Operation",
         "join": "Joining · invites",
         "events": "Events",
+        "settlement": "Settlement",
         "games": "Games · awards"
+      },
+      "settlement": {
+        "menu": "Settlement · late cancel",
+        "menuSummary": "{{preset}} · {{days}} days before",
+        "presetSection": "Settlement style",
+        "presetHint": "Applied to new events by default. You can change each event.",
+        "lateCancelSection": "Late cancel rules",
+        "lateCancelHint": "After the cancel deadline, no-shows follow the club policy.",
+        "details": "Details",
+        "saveDetails": "Save details",
+        "saveLateCancel": "Save late cancel rules",
+        "readOnly": "Only admins can edit. You're viewing only.",
+        "fields": {
+          "prepaidAmount": "Default prepaid per person",
+          "balancePolicy": "Balance handling",
+          "flatAmount": "Flat amount",
+          "defaultMethod": "Default payment method",
+          "deadlineDays": "Cancel deadline (N days before start)",
+          "policy": "Late cancel policy",
+          "percent": "Percent charge (%)"
+        },
+        "validation": {
+          "deadline": "Deadline days must be 0–30",
+          "percent": "Percent must be 0–100",
+          "prepaid": "Check the prepaid amount",
+          "flat": "Check the flat amount",
+          "method": "Check the payment method",
+          "policy": "Check the policy"
+        },
+        "preset": {
+          "none": "Not set yet",
+          "golf_monthly": {
+            "title": "Golf monthly",
+            "desc": "Collect prepaid fees, treasurer pays, then settle the balance",
+            "flow": "e.g. prepaid → confirm → post-event balance"
+          },
+          "flat_cash": {
+            "title": "Flat cash",
+            "desc": "Collect a flat cash amount per attendee on site",
+            "flow": "e.g. ₩20,000 cash → dues cover the difference"
+          },
+          "split_transfer": {
+            "title": "Equal split transfer",
+            "desc": "Split actual costs and collect by transfer",
+            "flow": "e.g. receipt → equal split → confirm transfers"
+          },
+          "dues_all": {
+            "title": "All from dues",
+            "desc": "Pay everything from club dues",
+            "flow": "e.g. record as dues expense"
+          },
+          "self_pay": {
+            "title": "Pay yourself",
+            "desc": "Everyone pays on their own",
+            "flow": "e.g. no in-app settlement"
+          }
+        },
+        "lateCancel": {
+          "policy": {
+            "full_charge": "Full charge",
+            "percent_charge": "Percent charge",
+            "substitute_first": "Find a substitute first"
+          },
+          "summary": {
+            "full": "{{days}} days before · full charge",
+            "percent": "{{days}} days before · {{percent}}%",
+            "substitute": "{{days}} days before · substitute first"
+          },
+          "preview": {
+            "full_charge": "If still unresolved, the member owes the full fee.",
+            "percent_charge": "If still unresolved, the member owes the set percent.",
+            "substitute_first": "If no substitute by event start, the canceling member owes the fee."
+          }
+        },
+        "event": {
+          "badge": "Club default: {{preset}}",
+          "override": "Change for this event only",
+          "summary": "Settlement: {{preset}}",
+          "memberNoticeFull": "This club charges the fee if you cancel within {{days}} days of the start",
+          "memberNoticePercent": "This club charges {{percent}}% of the fee if you cancel within {{days}} days of the start",
+          "memberNoticeSubstitute": "This club needs a substitute if you cancel within {{days}} days of the start"
+        }
       },
       "values": {
         "operation_mode": {

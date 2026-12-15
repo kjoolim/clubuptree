@@ -707,6 +707,99 @@ export async function getClubLateCancelSettings(clubId: string): Promise<ClubLat
     .parse(data);
 }
 
+const settlementPresetSchema = z.enum([
+  'golf_monthly',
+  'flat_cash',
+  'split_transfer',
+  'dues_all',
+  'self_pay',
+]);
+
+const settlementPresetConfigSchema = z
+  .object({
+    flatAmount: z.number().int().nonnegative().optional(),
+    prepaidAmount: z.number().int().nonnegative().optional(),
+    prepaidBalancePolicy: z.enum(['to_dues', 'refund', 'extra_charge']).optional(),
+    defaultMethod: paymentMethodSchema.optional(),
+  })
+  .passthrough();
+
+const clubSettlementSettingsSchema = z.object({
+  settlement_preset: settlementPresetSchema.nullable(),
+  settlement_preset_config: settlementPresetConfigSchema.default({}),
+  cancel_deadline_days: z.number().int().nullable(),
+  late_cancel_policy: lateCancelPolicySchema.nullable(),
+  late_cancel_percent: z.number().int().nullable(),
+});
+
+export type ClubSettlementSettingsRow = z.infer<typeof clubSettlementSettingsSchema>;
+
+/** CLU-186 PR3: 클럽 정산 프리셋·임박 취소 설정 */
+export async function getClubSettlementSettings(
+  clubId: string,
+): Promise<ClubSettlementSettingsRow> {
+  const { data, error } = await getSupabase()
+    .from('club_settings')
+    .select(
+      'settlement_preset, settlement_preset_config, cancel_deadline_days, late_cancel_policy, late_cancel_percent',
+    )
+    .eq('club_id', clubId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    return {
+      settlement_preset: null,
+      settlement_preset_config: {},
+      cancel_deadline_days: null,
+      late_cancel_policy: null,
+      late_cancel_percent: null,
+    };
+  }
+  return clubSettlementSettingsSchema.parse({
+    ...data,
+    settlement_preset_config: data.settlement_preset_config ?? {},
+  });
+}
+
+export async function updateClubSettlementSettings(
+  clubId: string,
+  patch: {
+    settlement_preset?: z.infer<typeof settlementPresetSchema> | null;
+    settlement_preset_config?: z.infer<typeof settlementPresetConfigSchema>;
+    cancel_deadline_days?: number | null;
+    late_cancel_policy?: z.infer<typeof lateCancelPolicySchema> | null;
+    late_cancel_percent?: number | null;
+  },
+): Promise<ClubSettlementSettingsRow> {
+  const body: Record<string, unknown> = {};
+  if ('settlement_preset' in patch) body.settlement_preset = patch.settlement_preset;
+  if ('settlement_preset_config' in patch) {
+    body.settlement_preset_config = patch.settlement_preset_config ?? {};
+  }
+  if ('cancel_deadline_days' in patch) body.cancel_deadline_days = patch.cancel_deadline_days;
+  if ('late_cancel_policy' in patch) body.late_cancel_policy = patch.late_cancel_policy;
+  if ('late_cancel_percent' in patch) body.late_cancel_percent = patch.late_cancel_percent;
+  const { data, error } = await getSupabase().rpc('update_club_settings', {
+    p_club_id: clubId,
+    p_patch: body,
+  });
+  if (error) throw error;
+  return clubSettlementSettingsSchema.parse({
+    settlement_preset: data?.settlement_preset ?? null,
+    settlement_preset_config: data?.settlement_preset_config ?? {},
+    cancel_deadline_days: data?.cancel_deadline_days ?? null,
+    late_cancel_policy: data?.late_cancel_policy ?? null,
+    late_cancel_percent: data?.late_cancel_percent ?? null,
+  });
+}
+
+export async function applyEventSettlementPreset(eventId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('apply_event_settlement_preset', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+}
+
 const lateCancelSummarySchema = z.object({
   late_cancel: z.number().int(),
   substituted: z.number().int(),

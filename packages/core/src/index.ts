@@ -434,9 +434,13 @@ export type {
 } from './settlement/prepaidBalance.js';
 export { computeFlatCashLedger } from './settlement/flatCash.js';
 export type { FlatCashLedgerInput, FlatCashLedgerResult } from './settlement/flatCash.js';
-export { computeLateCancelFee } from './settlement/lateCancel.js';
-export type { LateCancelFeeInput, LateCancelPolicy } from './settlement/lateCancel.js';
-export { applySettlementPreset } from './settlement/preset.js';
+export { computeLateCancelFee, lateCancelMemberNotice } from './settlement/lateCancel.js';
+export type {
+  LateCancelFeeInput,
+  LateCancelMemberNotice,
+  LateCancelPolicy,
+} from './settlement/lateCancel.js';
+export { applySettlementPreset, SETTLEMENT_PRESETS } from './settlement/preset.js';
 export type {
   AppliedSettlementDefaults,
   SettlementPreset,
