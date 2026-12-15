@@ -227,10 +227,11 @@ test.describe("월례회 전체 흐름 (CLU-186 PR6)", () => {
     await page.getByRole("button", { name: "설정 저장" }).click();
     await expect(page.getByText("설정을 저장했어요")).toBeVisible({ timeout: 10_000 });
 
-    // DEMO5 포함·고정, DEMO6 제외, 나머지 포함(재배분)
+    // 확정 조건: included 금액 합 = total_amount(5만). DEMO5 고정 1.5만, DEMO6 제외, 나머지 재배분.
     const detail = (await demoRest("rpc/get_event_item_settlement", {
       p_item_id: dinnerId,
     })) as { lines: Array<{ user_id: string; amount: number }> };
+    const TOTAL = 50_000;
     const lines = (detail.lines ?? []).map((l) => {
       if (l.user_id === DEMO6) {
         return {
@@ -246,7 +247,7 @@ test.describe("월례회 전체 흐름 (CLU-186 PR6)", () => {
         return {
           user_id: l.user_id,
           included: true,
-          amount: 15000,
+          amount: 15_000,
           amount_fixed: true,
           tier: "member" as const,
           guest_count: 1,
@@ -255,18 +256,17 @@ test.describe("월례회 전체 흐름 (CLU-186 PR6)", () => {
       return {
         user_id: l.user_id,
         included: true,
-        amount: l.amount,
+        amount: 0,
         amount_fixed: false,
         tier: "member" as const,
         guest_count: 0,
       };
     });
-    // 총액 5만 − 지원 1만 = 배분 대상 4만. DEMO5 고정 1.5만 → 나머지를 포함·비고정끼리
     const flexible = lines.filter((l) => l.included && !l.amount_fixed);
     const fixedSum = lines
       .filter((l) => l.included && l.amount_fixed)
       .reduce((s, l) => s + l.amount, 0);
-    const pool = Math.max(0, 40000 - fixedSum);
+    const pool = Math.max(0, TOTAL - fixedSum);
     const each = flexible.length ? Math.floor(pool / flexible.length) : 0;
     let rem = pool - each * flexible.length;
     for (const l of lines) {
@@ -275,6 +275,11 @@ test.describe("월례회 전체 흐름 (CLU-186 PR6)", () => {
         if (rem > 0) rem -= 1;
       }
     }
+    const includedSum = lines
+      .filter((l) => l.included)
+      .reduce((s, l) => s + l.amount, 0);
+    expect(includedSum).toBe(TOTAL);
+
     await demoRest("rpc/save_settlement_lines", {
       p_item_id: dinnerId,
       p_lines: lines,
