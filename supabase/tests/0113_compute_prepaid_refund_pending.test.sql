@@ -1,7 +1,7 @@
 -- CLU-186 0113: 잔액 계산 시 refund 정책이면 refund_status=pending
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(18);
 
 select ok(
   has_function_privilege(
@@ -170,6 +170,81 @@ select is(
   ),
   'pending',
   'going+balance>0 pending은 sync가 지우지 않음'
+);
+
+-- flat_cash: 정액합 ≠ 실비여도 확정, 차액은 회비 장부
+set local role postgres;
+update public.club_settings
+set settlement_preset = 'flat_cash',
+    settlement_preset_config = '{"flatAmount":20000,"defaultMethod":"cash"}'::jsonb
+where club_id = (select club_id from tmp_c113);
+
+select test_as_user_113('e1130000-0000-4000-8000-000000000001');
+create temporary table tmp_flat113 as
+select public.upsert_event_item(jsonb_build_object(
+  'event_id', (select event_id from tmp_e113),
+  'kind', 'other',
+  'title', '정액 코트비',
+  'sort_order', 9
+)) as item_id;
+grant select on tmp_flat113 to authenticated;
+
+select lives_ok(
+  $$select public.upsert_event_item_settlement(
+    (select item_id from tmp_flat113),
+    jsonb_build_object(
+      'payer_type', 'treasurer',
+      'payer_user_id', 'e1130000-0000-4000-8000-000000000003',
+      'subsidy_type', 'none',
+      'split_type', 'manual',
+      'total_amount', 30000
+    )
+  )$$,
+  'flat_cash 실비 3만'
+);
+
+select lives_ok(
+  $$select public.save_settlement_lines(
+    (select item_id from tmp_flat113),
+    jsonb_build_array(
+      jsonb_build_object(
+        'user_id', 'e1130000-0000-4000-8000-000000000002',
+        'included', true,
+        'amount', 20000,
+        'amount_fixed', true,
+        'tier', 'member',
+        'guest_count', 0
+      )
+    ),
+    0
+  )$$,
+  'flat_cash 정액 2만'
+);
+
+select lives_ok(
+  $$select public.confirm_event_item_settlement((select item_id from tmp_flat113))$$,
+  'flat_cash 실비≠정액합 확정'
+);
+
+select is(
+  (
+    select remainder_amount from public.event_item_settlements
+    where item_id = (select item_id from tmp_flat113)
+  ),
+  10000::bigint,
+  'flat_cash remainder = 실비−정액합'
+);
+
+reset role;
+select ok(
+  exists (
+    select 1 from public.club_ledger_entries
+    where item_id = (select item_id from tmp_flat113)
+      and entry_type = 'dues_expense'
+      and amount = 10000
+      and reverses_id is null
+  ),
+  'flat_cash 부족분은 dues_expense'
 );
 
 select * from finish();

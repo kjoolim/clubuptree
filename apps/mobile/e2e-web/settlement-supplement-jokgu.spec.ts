@@ -11,6 +11,7 @@ const DEMO5 = "d0000000-0000-4000-8000-000000000005";
 const DEMO6 = "d0000000-0000-4000-8000-000000000006";
 const FLAT = 20_000;
 const ACTUAL = 30_000; // 2명 × 2만 = 4만 수금, 실비 3만 → 잉여 1만
+const SURPLUS = FLAT * 2 - ACTUAL;
 
 test.beforeAll(() => {
   if (!anonKey) throw new Error("SUPABASE_ANON_KEY가 필요해요 (scripts/screens.sh 참고)");
@@ -30,6 +31,15 @@ test.describe("정산 보완 족구형 (CLU-186 PR4)", () => {
         settlement_preset_config: { flatAmount: FLAT, defaultMethod: "cash" },
       },
     });
+
+    // 참석자 명시: 다른 spec·시드 순서와 무관하게 DEMO5·DEMO6만 정액 대상
+    for (const uid of [DEMO5, DEMO6]) {
+      await demoRest("rpc/set_member_rsvp", {
+        p_event_id: JOKGU_NEXT,
+        p_member_id: uid,
+        p_status: "going",
+      });
+    }
 
     const itemId = (await demoRest("rpc/upsert_event_item", {
       p_item: {
@@ -54,8 +64,14 @@ test.describe("정산 보완 족구형 (CLU-186 PR4)", () => {
     const detail = (await demoRest("rpc/get_event_item_settlement", {
       p_item_id: itemId,
     })) as { lines: Array<{ user_id: string }> };
-    const lines = (detail.lines ?? []).map((l) => {
-      const included = l.user_id === DEMO5 || l.user_id === DEMO6;
+    const target = new Set([DEMO5, DEMO6]);
+    // 시드에 없는 경우에도 두 명을 강제 포함
+    const byId = new Map((detail.lines ?? []).map((l) => [l.user_id, l]));
+    for (const uid of [DEMO5, DEMO6]) {
+      if (!byId.has(uid)) byId.set(uid, { user_id: uid });
+    }
+    const lines = [...byId.values()].map((l) => {
+      const included = target.has(l.user_id);
       return {
         user_id: l.user_id,
         included,
@@ -65,11 +81,16 @@ test.describe("정산 보완 족구형 (CLU-186 PR4)", () => {
         guest_count: 0,
       };
     });
+    expect(lines.filter((l) => l.included).map((l) => l.user_id).sort()).toEqual(
+      [DEMO5, DEMO6].sort(),
+    );
+
     await demoRest("rpc/save_settlement_lines", {
       p_item_id: itemId,
       p_lines: lines,
       p_remainder_amount: 0,
     });
+    // 0113: flat_cash 확정은 실비≠정액합이어도 통과, 차액은 장부
     await demoRest("rpc/confirm_event_item_settlement", { p_item_id: itemId });
 
     for (const uid of [DEMO5, DEMO6]) {
@@ -94,7 +115,7 @@ test.describe("정산 보완 족구형 (CLU-186 PR4)", () => {
     await batch.click();
     await expect(page.getByText("현금 2명 확인했어요")).toBeVisible({ timeout: 15_000 });
 
-    // 정액 수금 vs 실비 차액 → 장부 (flat_cash_surplus)
+    // 확정 시 이미 잉여 장부가 있으면 record는 already; 없으면 삽입
     await demoRest("rpc/record_flat_cash_diff", {
       p_item_id: itemId,
       p_flat_per_person: FLAT,
@@ -106,6 +127,6 @@ test.describe("정산 보완 족구형 (CLU-186 PR4)", () => {
       (e) => e.item_id === itemId && e.entry_type === "flat_cash_surplus",
     );
     expect(surplus.length).toBeGreaterThanOrEqual(1);
-    expect(surplus.some((e) => e.amount === FLAT * 2 - ACTUAL)).toBeTruthy();
+    expect(surplus.some((e) => e.amount === SURPLUS)).toBeTruthy();
   });
 });

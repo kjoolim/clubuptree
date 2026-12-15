@@ -3467,6 +3467,7 @@
       "save": "금액 저장",
       "saved": "금액을 저장했어요",
       "diffWarn": "차액이 있어요. 끝전 처리를 골라 주세요",
+      "flatCashDiff": "차액 {{amount}}원은 회비로",
       "overTotal": "한 사람 금액이 총액보다 커요",
       "ledgerCorrected": "장부 정정 기록됨"
     },

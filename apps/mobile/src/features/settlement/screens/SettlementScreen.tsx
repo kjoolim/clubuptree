@@ -29,6 +29,7 @@ import { useAppOutbox } from '../../sync/appOutbox';
 import {
   confirmCashPayments,
   confirmEventItemSettlement,
+  getClubSettlementSettings,
   getEventItemSettlement,
   saveSettlementLines,
   sendSettlementReminders,
@@ -104,6 +105,8 @@ export function SettlementScreen() {
   const [collectorName, setCollectorName] = useState<string | null>(null);
   const [overTotalWarn, setOverTotalWarn] = useState(false);
   const [showRemainder, setShowRemainder] = useState(false);
+  /** 클럽 정액 현금형: 실비≠정액합은 회비 차액 안내 (CLU-186 0113) */
+  const [isFlatCash, setIsFlatCash] = useState(false);
   /** 웹에서는 Alert.alert가 동작하지 않아 시트로 확인 (CLU-186) */
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sponsorShareOpen, setSponsorShareOpen] = useState(false);
@@ -155,14 +158,20 @@ export function SettlementScreen() {
       );
       setMyDelta(detail.my_line?.delta ?? null);
       setCollectorName(detail.my_line?.collector_name ?? null);
-      if (activeClubId && (detail.is_admin || storeAdmin)) {
-        const list = await listClubMembers(activeClubId).catch(() => [] as ClubMember[]);
-        setMembers(list);
-        if (!s?.payer_user_id) {
-          const treasurer =
-            list.find((m) => m.role === 'owner') ?? list.find((m) => m.role === 'admin');
-          if (treasurer) setPayerUserId((prev) => prev ?? treasurer.user_id);
+      if (activeClubId) {
+        const settings = await getClubSettlementSettings(activeClubId).catch(() => null);
+        setIsFlatCash(settings?.settlement_preset === 'flat_cash');
+        if (detail.is_admin || storeAdmin) {
+          const list = await listClubMembers(activeClubId).catch(() => [] as ClubMember[]);
+          setMembers(list);
+          if (!s?.payer_user_id) {
+            const treasurer =
+              list.find((m) => m.role === 'owner') ?? list.find((m) => m.role === 'admin');
+            if (treasurer) setPayerUserId((prev) => prev ?? treasurer.user_id);
+          }
         }
+      } else {
+        setIsFlatCash(false);
       }
     } catch {
       setError(true);
@@ -299,7 +308,12 @@ export function SettlementScreen() {
       remainderBearerUserId: payerUserId,
     });
     const toSave = applySplitResult(working, preview);
-    if (!forceRemainder && settlementNeedsBalanceWarning(preview) && difference !== 0) {
+    if (
+      !isFlatCash &&
+      !forceRemainder &&
+      settlementNeedsBalanceWarning(preview) &&
+      difference !== 0
+    ) {
       setShowRemainder(true);
       setNotice(t('settlement.amounts.diffWarn'));
       return;
@@ -308,6 +322,9 @@ export function SettlementScreen() {
     setNotice(null);
     setError(false);
     try {
+      const bearer =
+        isFlatCash && difference !== 0 ? ('club_dues' as const) : remainderBearer;
+      const remainderAmount = isFlatCash ? difference : preview.remainder;
       await upsertEventItemSettlement(itemId, {
         payer_type: payerType,
         payer_user_id:
@@ -323,7 +340,7 @@ export function SettlementScreen() {
         tier_exempt_fee: splitType === 'tiered' ? tierExempt : null,
         total_amount: totalAmount,
         remainder_round: remainderRound,
-        remainder_bearer: remainderBearer,
+        remainder_bearer: bearer,
       });
       const wasConfirmed = status === 'confirmed';
       await saveSettlementLines(
@@ -336,7 +353,7 @@ export function SettlementScreen() {
           tier: l.tier,
           guest_count: l.guestCount,
         })),
-        preview.remainder,
+        remainderAmount,
       );
       setLines(toSave);
       setShowRemainder(false);
@@ -353,7 +370,7 @@ export function SettlementScreen() {
 
   function askConfirm() {
     if (!itemId || !isAdmin) return;
-    if (payerType !== 'self_pay' && difference !== 0) {
+    if (payerType !== 'self_pay' && difference !== 0 && !isFlatCash) {
       setShowRemainder(true);
       setNotice(t('settlement.amounts.diffWarn'));
       return;
@@ -996,7 +1013,15 @@ export function SettlementScreen() {
                   ))
                 )}
 
-                {showRemainder ? (
+                {isFlatCash && difference !== 0 ? (
+                  <Banner
+                    tone="info"
+                    message={t('settlement.amounts.flatCashDiff', {
+                      amount: formatAmountComma(Math.abs(difference)),
+                    })}
+                  />
+                ) : null}
+                {showRemainder && !isFlatCash ? (
                   <View style={{ gap: theme.space[2] }}>
                     <Text style={labelStyle}>{t('settlement.remainder.title')}</Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
