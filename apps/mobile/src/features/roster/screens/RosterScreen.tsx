@@ -13,20 +13,26 @@ import { Chip } from '../../../ui/Chip';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
+import { listClubMembers } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
 import {
   createRosterLink,
   getMemberPrivate,
+  listClubMemberPrivateFields,
   listRosterMembers,
   rosterAdd,
   type MemberGender,
   type MemberPrivate,
-  type RosterMember,
 } from '../api';
 import { MemberPrivateEditSheet } from '../components/MemberPrivateEditSheet';
 import {
   applyRosterPrivateFields,
+  buildRosterDirectory,
+  filterRosterDirectory,
+  rosterDirectoryCounts,
   rosterRowMeta,
+  type RosterDirectoryMember,
+  type RosterMembershipFilter,
   type RosterPrivateListFields,
 } from '../rosterView';
 
@@ -44,16 +50,17 @@ export function RosterScreen() {
   const [name, setName] = useState('');
   const [addGender, setAddGender] = useState<MemberGender | ''>('');
   const [paste, setPaste] = useState('');
-  const [members, setMembers] = useState<RosterMember[]>([]);
+  const [members, setMembers] = useState<RosterDirectoryMember[]>([]);
   const [busy, setBusy] = useState(false);
   const [linkBusyId, setLinkBusyId] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [infoKey, setInfoKey] = useState<string | null>(null);
   const [okCount, setOkCount] = useState(0);
+  const [membershipFilter, setMembershipFilter] = useState<RosterMembershipFilter>('all');
   const [genderMissingOnly, setGenderMissingOnly] = useState(
     () => params.genderMissing === '1' || params.genderMissing === 'true',
   );
-  const [editMember, setEditMember] = useState<RosterMember | null>(null);
+  const [editMember, setEditMember] = useState<RosterDirectoryMember | null>(null);
   const [editInitial, setEditInitial] = useState<MemberPrivate | null>(null);
 
   useEffect(() => {
@@ -64,8 +71,13 @@ export function RosterScreen() {
 
   const reload = useCallback(async () => {
     if (!activeClubId || !isAdmin) return;
-    const rows = await listRosterMembers(activeClubId);
-    setMembers(rows);
+    // list_roster_members는 자리(미가입)만 — 전체는 list_club_members와 합친다 (마이그레이션 없음)
+    const [clubRows, rosterRows, privateRows] = await Promise.all([
+      listClubMembers(activeClubId),
+      listRosterMembers(activeClubId),
+      listClubMemberPrivateFields(activeClubId),
+    ]);
+    setMembers(buildRosterDirectory(clubRows, rosterRows, privateRows));
   }, [activeClubId, isAdmin]);
 
   useFocusEffect(
@@ -82,12 +94,18 @@ export function RosterScreen() {
     }, [activeClubId, isAdmin, reload]),
   );
 
-  const visibleMembers = useMemo(() => {
-    if (!genderMissingOnly) return members;
-    return members.filter((m) => m.gender == null);
-  }, [members, genderMissingOnly]);
+  const counts = useMemo(() => rosterDirectoryCounts(members), [members]);
 
-  async function openEdit(row: RosterMember) {
+  const visibleMembers = useMemo(
+    () =>
+      filterRosterDirectory(members, {
+        membership: membershipFilter,
+        genderMissingOnly,
+      }),
+    [members, membershipFilter, genderMissingOnly],
+  );
+
+  async function openEdit(row: RosterDirectoryMember) {
     if (!activeClubId) return;
     setErrorKey(null);
     try {
@@ -151,8 +169,8 @@ export function RosterScreen() {
     }
   }
 
-  async function shareLink(member: RosterMember) {
-    if (!activeClubId) return;
+  async function shareLink(member: RosterDirectoryMember) {
+    if (!activeClubId || !member.is_placeholder) return;
     setLinkBusyId(member.user_id);
     setErrorKey(null);
     setInfoKey(null);
@@ -204,6 +222,25 @@ export function RosterScreen() {
       {infoKey ? <Banner tone="info" message={t(infoKey)} /> : null}
       {okCount > 0 ? <Banner tone="info" message={t('roster.added', { count: okCount })} /> : null}
 
+      <Text
+        accessibilityRole="header"
+        accessibilityLabel={t('roster.summary', counts)}
+        style={{ ...theme.text.label, color: theme.colors.inkMuted }}
+      >
+        {t('roster.summary', counts)}
+      </Text>
+
+      <SegmentedControl
+        value={membershipFilter}
+        accessibilityLabel={t('roster.filter.membership')}
+        onChange={(v) => setMembershipFilter(v as RosterMembershipFilter)}
+        options={[
+          { value: 'all', label: t('roster.filter.all') },
+          { value: 'joined', label: t('roster.filter.joined') },
+          { value: 'not_joined', label: t('roster.filter.notJoined') },
+        ]}
+      />
+
       <Chip
         label={t('roster.filter.genderMissing')}
         selected={genderMissingOnly}
@@ -217,7 +254,13 @@ export function RosterScreen() {
 
       {visibleMembers.length === 0 ? (
         <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
-          {genderMissingOnly ? t('roster.filter.empty') : t('roster.empty')}
+          {genderMissingOnly
+            ? t('roster.filter.empty')
+            : membershipFilter === 'not_joined'
+              ? t('roster.emptyNotJoined')
+              : membershipFilter === 'joined'
+                ? t('roster.emptyJoined')
+                : t('roster.empty')}
         </Text>
       ) : (
         visibleMembers.map((row) => {
@@ -241,7 +284,9 @@ export function RosterScreen() {
                   <Text style={{ ...theme.text.heading, color: theme.colors.ink, flex: 1 }}>
                     {row.name}
                   </Text>
-                  <Badge label={t('roster.badge')} />
+                  {row.is_placeholder ? (
+                    <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                  ) : null}
                 </Pressable>
                 {meta ? (
                   <Text
@@ -251,14 +296,16 @@ export function RosterScreen() {
                     {meta}
                   </Text>
                 ) : null}
-                <Button
-                  label={t('roster.sendLink')}
-                  variant="secondary"
-                  loading={busyLink}
-                  disabled={busyLink || busy}
-                  onPress={() => void shareLink(row)}
-                  accessibilityLabel={t('roster.sendLinkA11y', { name: row.name })}
-                />
+                {row.is_placeholder ? (
+                  <Button
+                    label={t('roster.sendLink')}
+                    variant="secondary"
+                    loading={busyLink}
+                    disabled={busyLink || busy}
+                    onPress={() => void shareLink(row)}
+                    accessibilityLabel={t('roster.sendLinkA11y', { name: row.name })}
+                  />
+                ) : null}
               </View>
             </Card>
           );
