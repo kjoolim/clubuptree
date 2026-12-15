@@ -257,7 +257,7 @@
 | `upsert_event_item_settlement` / `get_event_item_settlement` | item_id, config | void / detail | payer·subsidy·split·총액, 줄·수금자 여부 |
 | `save_settlement_lines` / `confirm_event_item_settlement` | item_id, lines | void | 포함·고정·끝전 후 확정 → 장부 자동 기록 |
 | `claim_settlement_payment` / `confirm_settlement_payment` | item_id [, user_id] | void | 송금했어요 · 입금 확인 |
-| `unconfirm_settlement_payment` | item_id, user_id, reason | status | 입금 확인 취소(수금자·운영진, 30일 후 운영진만) → claimed/none |
+| `unconfirm_settlement_payment` | item_id, user_id, reason | status | 입금 확인 취소(확인자·운영진, 30일 후 운영진만) → claimed/none. 장부 정정 없음(0111에서 건별 링크) |
 | `send_settlement_reminders` | item_id | count | 미입금 리마인드(클럽·항목 하루 1회) |
 | `attach_event_item_receipt` / `list_event_item_receipts` | item_id, media_id, ocr? | id / rows | 증빙 첨부·열람(참석자) |
 | `consume_receipt_ocr_quota` | club_id, item_id, limit | remaining | 클럽 일 20회 |

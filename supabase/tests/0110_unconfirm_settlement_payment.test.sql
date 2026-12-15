@@ -1,7 +1,7 @@
 -- CLU-186: 입금 확인 취소 (unconfirm_settlement_payment)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(19);
 
 select ok(
   has_function_privilege(
@@ -164,7 +164,6 @@ select ok(
   '취소 로그(누가·사유)'
 );
 
--- 알림은 수신자만 SELECT 가능
 select test_as_user('e1100000-0000-4000-8000-000000000002');
 select ok(
   exists (
@@ -195,12 +194,60 @@ select is(
   '바로 확인 취소 → none'
 );
 
--- 다시 확인 + prepaid_income → 장부 정정
+-- 실계정 바로 확인: claimed_at null + amount_at_claim 채움 → 금액 변경 시 차액
+reset role;
+update event_item_settlement_lines
+set transfer_status = 'none',
+    claimed_at = null,
+    amount_at_claim = null,
+    confirmed_at = null,
+    confirmed_by = null
+where item_id = (select item_id from tmp_lunch)
+  and user_id = 'e1100000-0000-4000-8000-000000000002';
+
+select test_as_user('e1100000-0000-4000-8000-000000000003');
 select public.confirm_settlement_payment(
   (select item_id from tmp_lunch),
   'e1100000-0000-4000-8000-000000000002'
 );
 
+reset role;
+select ok(
+  (
+    select claimed_at is null
+    from event_item_settlement_lines
+    where item_id = (select item_id from tmp_lunch)
+      and user_id = 'e1100000-0000-4000-8000-000000000002'
+  ),
+  '바로 확인 claimed_at null'
+);
+
+select is(
+  (select amount_at_claim from event_item_settlement_lines
+   where item_id = (select item_id from tmp_lunch)
+     and user_id = 'e1100000-0000-4000-8000-000000000002'),
+  10000::bigint,
+  '바로 확인 amount_at_claim 유지'
+);
+
+select test_as_user('e1100000-0000-4000-8000-000000000001');
+select public.save_settlement_lines(
+  (select item_id from tmp_lunch),
+  jsonb_build_array(
+    jsonb_build_object('user_id','e1100000-0000-4000-8000-000000000002','included',true,'amount',15000,'amount_fixed',true),
+    jsonb_build_object('user_id','e1100000-0000-4000-8000-000000000004','included',true,'amount',5000,'amount_fixed',false)
+  ),
+  0
+);
+
+select test_as_user('e1100000-0000-4000-8000-000000000002');
+select is(
+  (public.get_event_item_settlement((select item_id from tmp_lunch))->'my_line'->>'delta')::bigint,
+  5000::bigint,
+  '바로 확인 후 금액 변경 → 차액 계산'
+);
+
+-- prepaid_income이 있어도 입금 확인 취소는 장부 정정 없음
 reset role;
 insert into public.club_ledger_entries (
   club_id, entry_type, amount, currency, event_id, item_id, note, created_by
@@ -220,27 +267,32 @@ select lives_ok(
   $$select public.unconfirm_settlement_payment(
     (select item_id from tmp_lunch),
     'e1100000-0000-4000-8000-000000000002',
-    '선입금 정정'
+    '바로 확인 취소'
   )$$,
-  '선입금 있을 때 취소'
+  'prepaid 있어도 취소 가능'
 );
 
--- 장부는 운영진만 SELECT
 reset role;
-select ok(
-  exists (
-    select 1 from club_ledger_entries
+select is(
+  (
+    select count(*)::int from club_ledger_entries
     where item_id = (select item_id from tmp_lunch)
       and entry_type = 'settlement_correction'
-      and amount = 10000
-      and note = '입금 확인 취소 정정'
   ),
-  '선입금 수입 있으면 settlement_correction'
+  0,
+  '입금 확인 취소는 장부 정정 없음'
 );
 
-select test_as_user('e1100000-0000-4000-8000-000000000003');
+select is(
+  (select amount_at_claim from event_item_settlement_lines
+   where item_id = (select item_id from tmp_lunch)
+     and user_id = 'e1100000-0000-4000-8000-000000000002'),
+  null,
+  'none 복귀 시 amount_at_claim 비움'
+);
 
 -- 30일 경과: 수금자 거부, 운영진 허용
+select test_as_user('e1100000-0000-4000-8000-000000000003');
 select public.confirm_settlement_payment(
   (select item_id from tmp_lunch),
   'e1100000-0000-4000-8000-000000000002'

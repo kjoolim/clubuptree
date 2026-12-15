@@ -1,5 +1,6 @@
 -- CLU-186: 입금 확인 취소 (unconfirm_settlement_payment)
 -- 확인한 수금자 본인 또는 운영진. 30일 이후는 운영진만. 정산 확정 후에도 가능.
+-- 입금 확인↔장부(prepaid_income) 연결·정정은 0111 선입금 수금에서 개별 건 링크로 설계.
 
 alter table public.event_item_settlement_logs
   add column if not exists action text not null default 'amount_change'
@@ -9,7 +10,8 @@ alter table public.event_item_settlement_logs
 comment on column public.event_item_settlement_logs.action is 'amount_change | unconfirm_payment';
 comment on column public.event_item_settlement_logs.reason is '입금 확인 취소 사유 등';
 
--- 바로 확인 시 claimed_at을 채우지 않음 → 취소 시 claimed/none 구분 가능
+-- 바로 확인 시 claimed_at만 null로 두고(취소 시 claimed/none 구분),
+-- amount_at_claim은 채워 확정 후 금액 변경 차액 배너가 동작하게 한다.
 create or replace function public.confirm_settlement_payment(
   p_item_id uuid,
   p_user_id uuid
@@ -36,6 +38,7 @@ begin
   if not public.is_settlement_collector(p_item_id, v_uid) then
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
+  -- 대납 회원은 자기 수금만
   if not public.is_club_admin(v_club) then
     select * into v_s from public.event_item_settlements where item_id = p_item_id;
     if v_s.payer_user_id is distinct from v_uid then
@@ -49,6 +52,7 @@ begin
   set transfer_status = 'confirmed',
       confirmed_at = now(),
       confirmed_by = v_uid,
+      amount_at_claim = coalesce(amount_at_claim, amount),
       updated_at = now()
   where item_id = p_item_id and user_id = p_user_id and included and amount > 0;
   get diagnostics v_updated = row_count;
@@ -85,7 +89,6 @@ declare
   v_reason text := nullif(trim(coalesce(p_reason, '')), '');
   v_event uuid;
   v_title text;
-  v_existing uuid;
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
@@ -146,6 +149,7 @@ begin
       confirmed_at = null,
       confirmed_by = null,
       claimed_at = case when v_next = 'claimed' then claimed_at else null end,
+      -- none으로 갈 때만 기준 금액 비움(claimed 복귀는 유지)
       amount_at_claim = case when v_next = 'claimed' then amount_at_claim else null end,
       updated_at = now()
   where item_id = p_item_id and user_id = p_user_id;
@@ -157,22 +161,7 @@ begin
     'unconfirm_payment', v_reason
   );
 
-  -- 해당 입금액이 선입금 수입으로 잡혀 있으면 같은 금액만큼 정정
-  select e.id into v_existing
-  from public.club_ledger_entries e
-  where e.item_id = p_item_id
-    and e.entry_type = 'prepaid_income'
-    and e.reverses_id is null
-  order by e.created_at
-  limit 1;
-  if v_existing is not null then
-    insert into public.club_ledger_entries (
-      club_id, entry_type, amount, currency, event_id, item_id, note, reverses_id, created_by
-    )
-    select club_id, 'settlement_correction', v_line.amount, currency, event_id, item_id,
-           '입금 확인 취소 정정', v_existing, v_uid
-    from public.club_ledger_entries where id = v_existing;
-  end if;
+  -- 개별 입금 확인은 장부를 쓰지 않음. prepaid 정정은 0111에서 건별 링크로.
 
   select event_id, title into v_event, v_title from public.event_items where id = p_item_id;
   if exists (
