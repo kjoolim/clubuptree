@@ -54,6 +54,10 @@ npx playwright test e2e-web/meal-collection.spec.ts
 npx playwright test e2e-web/meal-receipt.spec.ts
 # CLU-186 PR6: 항목 응답 → 정산 → 송금 → 입금 확인 · OCR 목 · 공유
 npx playwright test e2e-web/meal-flow.spec.ts
+# CLU-186 정산 보완 PR4 E2E: 골프형·족구형·임박 취소 (prepaid-collection은 golf에 흡수)
+npx playwright test e2e-web/settlement-supplement-golf.spec.ts
+npx playwright test e2e-web/settlement-supplement-jokgu.spec.ts
+npx playwright test e2e-web/settlement-supplement-late-cancel.spec.ts
 npx playwright test e2e-web/teams.spec.ts
 npx playwright test e2e-web/tournament-results.spec.ts
 npx playwright test e2e-web/award-history.spec.ts
