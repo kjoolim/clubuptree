@@ -152,7 +152,7 @@ describe('settlement api (CLU-186 PR3·PR4)', () => {
     mockRpc.mockResolvedValue({ data: { ok: true, count: 2 }, error: null });
     await expect(confirmCashPayments('prepaid', EVENT, [USER])).resolves.toBe(2);
     expect(mockRpc).toHaveBeenCalledWith('confirm_cash_payments', {
-      p_kind: 'prepaid',
+      p_scope: 'prepaid',
       p_target_id: EVENT,
       p_user_ids: [USER],
     });

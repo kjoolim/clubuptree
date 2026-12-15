@@ -124,4 +124,41 @@ describe('PrepaidCollectionPanel (CLU-186 PR2)', () => {
       'transfer',
     );
   });
+
+  it('잔액 환급 대기면 기본 금액은 balance_amount (CLU-186 0113)', async () => {
+    const onRefund = jest.fn();
+    const { getByLabelText, getByText } = await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ThemeProvider>
+          <PrepaidCollectionPanel
+            lines={[
+              line({
+                status: 'confirmed',
+                refund_status: 'pending',
+                amount: 50000,
+                amount_at_claim: 50000,
+                balance_amount: 20000,
+              }),
+            ]}
+            sums={{ transfer_confirmed: 50000, cash_confirmed: 0, pending: 0 }}
+            busy={false}
+            onConfirm={jest.fn()}
+            onUnconfirm={jest.fn()}
+            onRemind={jest.fn()}
+            onConfirmCash={jest.fn()}
+            onSetMethod={jest.fn()}
+            onMarkRefunded={onRefund}
+          />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+    fireEvent.press(getByLabelText('민수 환급 처리'));
+    await waitFor(() => expect(getByText('환급 완료')).toBeTruthy());
+    fireEvent.press(getByLabelText('환급 완료로 저장'));
+    expect(onRefund).toHaveBeenCalledWith(
+      'b0000000-0000-4000-8000-000000000001',
+      20000,
+      'transfer',
+    );
+  });
 });

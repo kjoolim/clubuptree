@@ -105,7 +105,11 @@ export function PrepaidCollectionPanel({
 
   function openRefund(row: PrepaidPaymentLine) {
     setRefundTarget(row);
-    const defaultAmount = row.amount_at_claim ?? row.amount;
+    // 잔액 환급(양수)이면 잔액, 아니면 확인 시점 선입금 (CLU-186 0113)
+    const defaultAmount =
+      row.balance_amount != null && row.balance_amount > 0
+        ? row.balance_amount
+        : (row.amount_at_claim ?? row.amount);
     setRefundAmountText(String(defaultAmount));
     setRefundMethod(row.method === 'cash' ? 'cash' : 'transfer');
   }

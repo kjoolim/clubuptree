@@ -3467,6 +3467,7 @@
       "save": "Save amounts",
       "saved": "Amounts saved",
       "diffWarn": "There's a difference. Choose remainder handling",
+      "flatCashDiff": "The {{amount}} difference goes to club dues",
       "overTotal": "One person's amount is over the total",
       "ledgerCorrected": "Ledger correction recorded"
     },

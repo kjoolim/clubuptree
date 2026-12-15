@@ -93,7 +93,11 @@ jest.mock('react-i18next', () => ({
         'settlement.amounts.locked': '고정',
         'settlement.amounts.save': '금액 저장',
         'settlement.amounts.diffWarn': '차액이 있어요',
+        'settlement.amounts.flatCashDiff': `차액 ${opts?.amount}원은 회비로`,
         'settlement.confirm.action': '정산 확정',
+        'settlement.confirm.title': '정산을 확정할까요?',
+        'settlement.confirm.ok': '확정',
+        'settlement.confirm.cancel': '취소',
         'settlement.footer.hint': `총액 ${opts?.total} · 배분 ${opts?.sum} · 차액 ${opts?.diff}`,
         'settlement.remainder.title': '끝전 처리',
         'settlement.remainder.round.none': '반올림 없음',
@@ -182,6 +186,7 @@ function detail(over: Record<string, unknown> = {}) {
       remainder_round: 'none',
       remainder_bearer: 'treasurer',
       remainder_amount: 0,
+      settlement_mode: 'standard',
       status: 'draft',
       currency: 'KRW',
     },
@@ -256,6 +261,50 @@ describe('SettlementScreen (CLU-186 PR3)', () => {
     await waitFor(() => {
       expect(ui.getByText('고정')).toBeTruthy();
       expect(ui.getByLabelText('김운영 금액').props.value).toBe('10,000');
+    });
+  });
+
+  it('정액 현금형이면 차액 경고 대신 회비 안내하고 확정한다 (CLU-186 0113)', async () => {
+    mockGet.mockResolvedValue(
+      detail({
+        settlement: {
+          ...detail().settlement,
+          split_type: 'manual',
+          total_amount: 30000,
+          settlement_mode: 'flat_cash',
+        },
+        lines: [
+          {
+            user_id: USER_A,
+            name: '김운영',
+            is_placeholder: false,
+            included: true,
+            amount: 20000,
+            amount_fixed: true,
+            tier: 'member',
+            guest_count: 0,
+          },
+          {
+            user_id: USER_B,
+            name: '정현우',
+            is_placeholder: false,
+            included: true,
+            amount: 20000,
+            amount_fixed: true,
+            tier: 'member',
+            guest_count: 0,
+          },
+        ],
+      }),
+    );
+    const ui = await renderScreen();
+    expect(await ui.findByText('차액 10,000원은 회비로')).toBeTruthy();
+    expect(ui.queryByText('차액이 있어요')).toBeNull();
+    fireEvent.press(ui.getByText('정산 확정'));
+    expect(await ui.findByText('정산을 확정할까요?')).toBeTruthy();
+    fireEvent.press(ui.getByText('확정'));
+    await waitFor(() => {
+      expect(mockConfirm).toHaveBeenCalledWith(ITEM);
     });
   });
 
