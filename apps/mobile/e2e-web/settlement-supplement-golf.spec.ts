@@ -122,7 +122,7 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     });
     await expect(page.getByText(/50,000/)).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "송금했어요" }).click();
-    await expect(page.getByText(/송금했다고 알렸어요|확인 대기/)).toBeVisible({
+    await expect(page.getByText("송금했다고 알렸어요", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
 
@@ -133,8 +133,9 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     await expect(page.getByRole("heading", { name: "선입금 수금" })).toBeVisible({
       timeout: 15_000,
     });
+    await page.getByRole("button", { name: "확인 대기", exact: true }).click();
     await page.getByRole("button", { name: /입금 확인/ }).first().click();
-    await expect(page.getByText(/입금을 확인했어요|확인됨/)).toBeVisible({
+    await expect(page.getByText("입금을 확인했어요", { exact: true })).toBeVisible({
       timeout: 15_000,
     });
 
@@ -144,10 +145,12 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
 
     await navigateInApp(page, `/event/${eventId}/prepaid`);
     await page.getByRole("button", { name: "행사 후 잔액 계산" }).click();
-    await expect(page.getByText(/명 잔액을 계산했어요/)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(new RegExp(`환급.*${BALANCE_REFUND.toLocaleString("ko-KR")}`))).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(
+      page.getByText("1명 잔액을 계산했어요", { exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByText(`환급 ${BALANCE_REFUND.toLocaleString("ko-KR")}원`, { exact: true }).first(),
+    ).toBeVisible({ timeout: 10_000 });
 
     // 불참 → 환급 대기(confirmed 유지) 후 환급 완료 · 되돌리기 · 재저장
     await demoRest("rpc/set_member_rsvp", {
