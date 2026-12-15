@@ -18,7 +18,13 @@ export type BulkExcelMeta = {
   backCourseName?: string;
 };
 
-export type BulkExcelRowStatus = 'ok' | 'name_confirm' | 'sum_mismatch' | 'range_error';
+export type BulkExcelRowStatus =
+  | 'ok'
+  | 'name_confirm'
+  | 'sum_mismatch'
+  | 'range_error'
+  /** OCR 신뢰도 낮음 — 사용자 확인 후 저장 */
+  | 'needs_review';
 
 export type BulkExcelPreviewRow = {
   rowIndex: number;

@@ -202,6 +202,11 @@ export type {
   BulkExcelRowStatus,
 } from './golf/bulkExcel.js';
 export {
+  mapOcrRowsToBulkPreview,
+  reclassifyBulkPreviewRow,
+} from './golf/scorecardOcr.js';
+export type { ScorecardOcrHole, ScorecardOcrRow } from './golf/scorecardOcr.js';
+export {
   gradeIndexOf,
   matchBadmintonGames,
   partitionsOfFour,

@@ -99,13 +99,13 @@ describe('CLU-181 일괄 등록', () => {
     expect(screen.getByRole('tab', { name: '합계 입력' })).toBeTruthy();
   });
 
-  it('사진 탭은 준비 중', async () => {
+  it('사진 탭에서 사진 올리기 버튼이 있다', async () => {
     await act(async () => {
       await renderScreen('admin');
     });
     await waitFor(() => expect(screen.getByText('3월 월례회')).toBeTruthy());
     fireEvent.press(screen.getByRole('tab', { name: '출력물 사진' }));
-    expect(await screen.findByLabelText('준비 중')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '사진 올리기' })).toBeTruthy();
   });
 
   it('합계 탭에서 미입력을 표시한다', async () => {
