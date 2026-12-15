@@ -15,7 +15,9 @@ import { hasRsvpAnswer, RsvpAnswerChip } from "../../events/components/RsvpAnswe
 import { initialOf, optimisticRsvp, responseStatus } from "../../events/eventDetailView";
 import type { RsvpStatus } from "../../events/rsvpApi";
 import { submitRsvpViaOutbox } from "../../events/submitRsvp";
+import { formatAmountComma } from "../../settlement/amountFormat";
 import { ItemRsvpSheet } from "../../settlement/components/ItemRsvpSheet";
+import { transferStatusLabelKey } from "../../settlement/mySettlementSummary";
 import { useAppOutbox } from "../../sync/appOutbox";
 import { getNextEvent, type NextEvent } from "../api";
 import { nextEventLabel, nextEventWhen } from "../nextEvent";
@@ -356,6 +358,25 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
             ) : null}
           </Text>
         </View>
+      ) : null}
+      {event.my_settlement_summary && !cancelled ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("settlement.summary.open")}
+          onPress={() =>
+            router.push(
+              `/event/${event.event.id}/settlement/${event.my_settlement_summary!.item_id}` as Href,
+            )
+          }
+          style={{ marginTop: theme.space[2], minHeight: theme.size.touchMin, justifyContent: "center" }}
+        >
+          <Text style={{ ...theme.text.caption, color: theme.colors.brandSoft, ...tabularNums }}>
+            {t("settlement.summary.line", {
+              amount: formatAmountComma(event.my_settlement_summary.amount),
+              status: t(transferStatusLabelKey(event.my_settlement_summary.transfer_status)),
+            })}
+          </Text>
+        </Pressable>
       ) : null}
       {event.my_item_summary && !cancelled ? (
         <Pressable

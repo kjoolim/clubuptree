@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { useOnline } from '../../../lib/platform';
 import { Banner } from '../../../ui/Banner';
 import { Badge } from '../../../ui/Badge';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
@@ -21,22 +22,29 @@ import { useTheme } from '../../../ui/theme';
 import { fontFamily, tabularNums } from '../../../ui/tokens';
 import { listClubMembers, type ClubMember } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
+import { useAppOutbox } from '../../sync/appOutbox';
 import {
   confirmEventItemSettlement,
   getEventItemSettlement,
   saveSettlementLines,
+  sendSettlementReminders,
   upsertEventItemSettlement,
   type PayerType,
+  type SettlementLine,
   type SplitType,
   type SubsidyType,
 } from '../api';
 import { formatAmountComma, formatAmountInput, parseAmountDigits } from '../amountFormat';
+import { CollectionPanel } from '../components/CollectionPanel';
 import {
   applySplitResult,
   linesFromApi,
   redistribute,
   type LocalLine,
 } from '../settlementView';
+import { submitClaimPaymentViaOutbox } from '../submitClaimPayment';
+import { submitConfirmPaymentViaOutbox } from '../submitConfirmPayment';
+import type { TransferStatus } from '../mySettlementSummary';
 
 const PAYER_OPTIONS: PayerType[] = ['club_dues', 'treasurer', 'member', 'self_pay', 'sponsor'];
 const SUBSIDY_OPTIONS: SubsidyType[] = ['none', 'dues_full', 'dues_per_capita', 'sponsor'];
@@ -51,14 +59,18 @@ export function SettlementScreen() {
   const activeClubId = useClubStore((s) => s.activeClubId);
   const club = clubs.find((c) => c.id === activeClubId);
   const storeAdmin = club?.role === 'owner' || club?.role === 'admin';
+  const { isOnline } = useOnline();
+  const { enqueue, outbox } = useAppOutbox();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [isAdmin, setIsAdmin] = useState(storeAdmin);
+  const [isCollector, setIsCollector] = useState(false);
   const [status, setStatus] = useState<'draft' | 'confirmed' | null>(null);
   const [members, setMembers] = useState<ClubMember[]>([]);
+  const [apiLines, setApiLines] = useState<SettlementLine[]>([]);
 
   const [payerType, setPayerType] = useState<PayerType>('treasurer');
   const [payerUserId, setPayerUserId] = useState<string | null>(null);
@@ -75,6 +87,8 @@ export function SettlementScreen() {
   const [remainderBearer, setRemainderBearer] = useState<RemainderBearer>('treasurer');
   const [lines, setLines] = useState<LocalLine[]>([]);
   const [myAmount, setMyAmount] = useState<number | null>(null);
+  const [myTransferStatus, setMyTransferStatus] = useState<TransferStatus | null>(null);
+  const [myDelta, setMyDelta] = useState<number | null>(null);
   const [collectorName, setCollectorName] = useState<string | null>(null);
   const [overTotalWarn, setOverTotalWarn] = useState(false);
   const [showRemainder, setShowRemainder] = useState(false);
@@ -98,6 +112,7 @@ export function SettlementScreen() {
     try {
       const detail = await getEventItemSettlement(itemId);
       setIsAdmin(detail.is_admin || storeAdmin);
+      setIsCollector(detail.is_collector || detail.is_admin || storeAdmin);
       const s = detail.settlement;
       if (s) {
         setStatus(s.status);
@@ -117,8 +132,13 @@ export function SettlementScreen() {
       } else {
         setStatus(null);
       }
+      setApiLines(detail.lines);
       setLines(linesFromApi(detail.lines));
       setMyAmount(detail.my_line?.amount ?? null);
+      setMyTransferStatus(
+        (detail.my_line?.transfer_status as TransferStatus | undefined) ?? null,
+      );
+      setMyDelta(detail.my_line?.delta ?? null);
       setCollectorName(detail.my_line?.collector_name ?? null);
       if (activeClubId && (detail.is_admin || storeAdmin)) {
         const list = await listClubMembers(activeClubId).catch(() => [] as ClubMember[]);
@@ -343,6 +363,97 @@ export function SettlementScreen() {
     }
   }
 
+  async function onClaim() {
+    if (!itemId || myAmount == null || myAmount <= 0) return;
+    setBusy(true);
+    setError(false);
+    setNotice(null);
+    // 낙관적: 확인 대기로
+    setMyTransferStatus('claimed');
+    const sent = await submitClaimPaymentViaOutbox({
+      itemId,
+      isOnline,
+      enqueue,
+      remove: (id) => outbox.remove(id),
+    });
+    setBusy(false);
+    if (sent.outcome === 'queued') {
+      setNotice(t('settlement.member.queued'));
+      return;
+    }
+    if (sent.outcome === 'rejected') {
+      setMyTransferStatus((prev) => prev);
+      setError(true);
+      await load();
+      return;
+    }
+    setNotice(t('settlement.member.claimDone'));
+    await load();
+  }
+
+  async function onConfirmPayment(userId: string) {
+    if (!itemId) return;
+    setBusy(true);
+    setError(false);
+    setNotice(null);
+    setApiLines((prev) =>
+      prev.map((l) =>
+        l.user_id === userId ? { ...l, transfer_status: 'confirmed' } : l,
+      ),
+    );
+    const sent = await submitConfirmPaymentViaOutbox({
+      itemId,
+      userId,
+      isOnline,
+      enqueue,
+      remove: (id) => outbox.remove(id),
+    });
+    setBusy(false);
+    if (sent.outcome === 'queued') {
+      setNotice(t('settlement.collect.queued'));
+      return;
+    }
+    if (sent.outcome === 'rejected') {
+      setError(true);
+      await load();
+      return;
+    }
+    setNotice(t('settlement.collect.confirmedNotice'));
+    await load();
+  }
+
+  async function onRemind() {
+    if (!itemId) return;
+    setBusy(true);
+    setError(false);
+    setNotice(null);
+    try {
+      const n = await sendSettlementReminders(itemId);
+      setNotice(t('settlement.collect.reminded', { count: n }));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.includes('RATE_LIMITED')) {
+        setNotice(t('settlement.collect.remindLimited'));
+      } else {
+        setError(true);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const showMemberPay =
+    status === 'confirmed' &&
+    payerType !== 'self_pay' &&
+    myAmount != null &&
+    myAmount > 0;
+
+  const showCollection =
+    status === 'confirmed' &&
+    payerType !== 'self_pay' &&
+    isCollector &&
+    (isAdmin || isCollector);
+
   const labelStyle = { ...theme.text.label, color: theme.colors.ink };
   const hintStyle = { ...theme.text.caption, color: theme.colors.inkMuted };
 
@@ -380,7 +491,7 @@ export function SettlementScreen() {
           <Banner tone="warning" message={t('settlement.amounts.overTotal')} />
         ) : null}
 
-        {!isAdmin ? (
+        {showMemberPay || (!isAdmin && !isCollector) ? (
           <View
             style={{
               backgroundColor: theme.colors.surface,
@@ -410,7 +521,57 @@ export function SettlementScreen() {
                 {t('settlement.member.collector', { name: collectorName })}
               </Text>
             ) : null}
+            {showMemberPay && myDelta != null && myDelta !== 0 ? (
+              <Banner
+                tone="warning"
+                message={
+                  myDelta > 0
+                    ? t('settlement.member.deltaExtra', {
+                        amount: formatAmountComma(myDelta),
+                      })
+                    : t('settlement.member.deltaRefund', {
+                        amount: formatAmountComma(Math.abs(myDelta)),
+                      })
+                }
+              />
+            ) : null}
+            {showMemberPay && myTransferStatus === 'claimed' && (myDelta == null || myDelta === 0) ? (
+              <Badge label={t('settlement.member.claimed')} />
+            ) : null}
+            {showMemberPay && myTransferStatus === 'confirmed' && (myDelta == null || myDelta === 0) ? (
+              <Badge label={t('settlement.member.confirmed')} />
+            ) : null}
+            {showMemberPay &&
+            (myTransferStatus === 'none' ||
+              (myTransferStatus === 'claimed' && myDelta != null && myDelta !== 0)) ? (
+              <Button
+                label={
+                  myTransferStatus === 'none'
+                    ? t('settlement.member.claim')
+                    : t('settlement.member.reclaim')
+                }
+                disabled={busy}
+                onPress={() => void onClaim()}
+                accessibilityLabel={
+                  myTransferStatus === 'none'
+                    ? t('settlement.member.claim')
+                    : t('settlement.member.reclaim')
+                }
+              />
+            ) : null}
+            {showMemberPay ? (
+              <Text style={hintStyle}>{t('settlement.member.kakaoAccount')}</Text>
+            ) : null}
           </View>
+        ) : null}
+
+        {showCollection ? (
+          <CollectionPanel
+            lines={apiLines}
+            busy={busy}
+            onConfirm={(userId) => void onConfirmPayment(userId)}
+            onRemind={() => void onRemind()}
+          />
         ) : null}
 
         {isAdmin ? (

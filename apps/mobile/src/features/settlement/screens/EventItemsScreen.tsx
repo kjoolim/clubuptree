@@ -16,15 +16,20 @@ import { useTheme } from '../../../ui/theme';
 import { fontFamily, tabularNums } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
 import { useAppOutbox } from '../../sync/appOutbox';
+import { Chip } from '../../../ui/Chip';
 import {
   deleteEventItem,
+  getEventPrepaid,
   listEventItemRsvps,
   listEventItems,
   setMemberItemRsvp,
   upsertEventItem,
+  upsertEventPrepaid,
   type EventItem,
   type EventItemRsvpRow,
+  type PrepaidBalancePolicy,
 } from '../api';
+import { formatAmountComma, parseAmountDigits } from '../amountFormat';
 import { submitItemRsvpViaOutbox } from '../submitItemRsvp';
 
 function isClosed(deadline: string | null | undefined, now: number): boolean {
@@ -59,6 +64,8 @@ export function EventItemsScreen() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
+  const [prepaidAmount, setPrepaidAmount] = useState(0);
+  const [prepaidPolicy, setPrepaidPolicy] = useState<PrepaidBalancePolicy>('to_dues');
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -66,6 +73,11 @@ export function EventItemsScreen() {
     try {
       const list = await listEventItems(id);
       setItems(list);
+      if (isAdmin) {
+        const prepaid = await getEventPrepaid(id).catch(() => null);
+        setPrepaidAmount(prepaid?.amount_per_person ?? 0);
+        setPrepaidPolicy(prepaid?.balance_policy ?? 'to_dues');
+      }
       const guests: Record<string, number> = {};
       const names: Record<string, string> = {};
       if (list.length > 0) {
@@ -90,6 +102,23 @@ export function EventItemsScreen() {
       setItems([]);
     }
   }, [id, isAdmin, user?.id]);
+
+  async function savePrepaid() {
+    if (!id || !isAdmin) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await upsertEventPrepaid(id, {
+        amount_per_person: prepaidAmount,
+        balance_policy: prepaidPolicy,
+      });
+      setNotice(t('settlement.prepaid.saved'));
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -250,6 +279,58 @@ export function EventItemsScreen() {
       <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}>
         {error ? <Banner tone="danger" message={t('settlement.items.loadError')} /> : null}
         {notice ? <Banner tone={queued ? 'warning' : 'info'} message={notice} /> : null}
+        {isAdmin ? (
+          <View
+            style={{
+              backgroundColor: theme.colors.surface,
+              borderRadius: theme.radius.md,
+              borderWidth: 1,
+              borderColor: theme.colors.lineSoft,
+              padding: theme.space[4],
+              gap: theme.space[3],
+            }}
+          >
+            <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>
+              {t('settlement.prepaid.title')}
+            </Text>
+            <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+              {t('settlement.prepaid.hint')}
+            </Text>
+            <TextInput
+              value={prepaidAmount ? formatAmountComma(prepaidAmount) : ''}
+              onChangeText={(v) => setPrepaidAmount(parseAmountDigits(v))}
+              keyboardType="number-pad"
+              accessibilityLabel={t('settlement.prepaid.amount')}
+              placeholder={t('settlement.prepaid.amount')}
+              placeholderTextColor={theme.colors.inkMuted}
+              style={{
+                borderWidth: 1,
+                borderColor: theme.colors.lineSoft,
+                borderRadius: theme.radius.sm,
+                paddingHorizontal: theme.space[3],
+                minHeight: theme.size.touchMin,
+                ...theme.text.body,
+                color: theme.colors.ink,
+                ...tabularNums,
+              }}
+            />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+              {(['to_dues', 'refund', 'extra_charge'] as const).map((p) => (
+                <Chip
+                  key={p}
+                  label={t(`settlement.prepaid.${p}`)}
+                  selected={prepaidPolicy === p}
+                  onPress={() => setPrepaidPolicy(p)}
+                />
+              ))}
+            </View>
+            <Button
+              label={t('settlement.prepaid.save')}
+              disabled={busy}
+              onPress={() => void savePrepaid()}
+            />
+          </View>
+        ) : null}
         {items == null ? (
           <Skeleton height={120} />
         ) : items.length === 0 ? (

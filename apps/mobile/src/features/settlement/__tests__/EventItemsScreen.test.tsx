@@ -96,6 +96,8 @@ jest.mock('../api', () => ({
   setMemberItemRsvp: (...a: unknown[]) => mockSetMember(...a),
   upsertEventItem: (...a: unknown[]) => mockUpsert(...a),
   deleteEventItem: (...a: unknown[]) => mockDelete(...a),
+  getEventPrepaid: jest.fn(async () => null),
+  upsertEventPrepaid: jest.fn(async () => undefined),
 }));
 
 jest.mock('../../../lib/datetime', () => ({

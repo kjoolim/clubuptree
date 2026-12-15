@@ -51,6 +51,8 @@ import {
 } from '../rsvpApi';
 import { scopeCounts } from '../scopeForm';
 import { submitRsvpViaOutbox } from '../submitRsvp';
+import { formatAmountComma } from '../../settlement/amountFormat';
+import { transferStatusLabelKey } from '../../settlement/mySettlementSummary';
 
 type Detail = Awaited<ReturnType<typeof getEventDetail>>;
 type Answer = Exclude<RsvpStatus, 'waitlist'>;
@@ -653,6 +655,28 @@ export function EventDetailScreen() {
             >
               <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
                 {t('events.detail.rsvpCard.edit')}
+              </Text>
+            </Pressable>
+          ) : null}
+          {detail.my_settlement_summary ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('settlement.summary.open')}
+              onPress={() =>
+                go(`/settlement/${detail.my_settlement_summary!.item_id}`)
+              }
+              style={{
+                minHeight: theme.size.touchMin,
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ ...theme.text.caption, color: theme.colors.brandText, ...tabularNums }}>
+                {t('settlement.summary.line', {
+                  amount: formatAmountComma(detail.my_settlement_summary.amount),
+                  status: t(
+                    transferStatusLabelKey(detail.my_settlement_summary.transfer_status),
+                  ),
+                })}
               </Text>
             </Pressable>
           ) : null}

@@ -1,19 +1,30 @@
 import {
+  claimSettlementPayment,
   confirmEventItemSettlement,
+  confirmSettlementPayment,
   getEventItemSettlement,
   saveSettlementLines,
+  sendSettlementReminders,
   upsertEventItemSettlement,
 } from '../api';
 
 const mockRpc = jest.fn();
 jest.mock('../../../lib/supabase/client', () => ({
-  getSupabase: () => ({ rpc: (...args: unknown[]) => mockRpc(...args) }),
+  getSupabase: () => ({
+    rpc: (...args: unknown[]) => mockRpc(...args),
+    from: () => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }),
+        in: () => ({ eq: () => ({ gt: async () => ({ data: [], error: null }) }) }),
+      }),
+    }),
+  }),
 }));
 
 const ITEM = 'a1090000-0000-4000-8000-000000000001';
 const USER = 'a1090000-0000-4000-8000-000000000002';
 
-describe('settlement api (CLU-186 PR3)', () => {
+describe('settlement api (CLU-186 PR3·PR4)', () => {
   beforeEach(() => {
     mockRpc.mockReset();
   });
@@ -36,7 +47,7 @@ describe('settlement api (CLU-186 PR3)', () => {
     });
   });
 
-  it('upsert·save·confirm RPC를 호출한다', async () => {
+  it('upsert·save·confirm·수금 RPC를 호출한다', async () => {
     mockRpc.mockResolvedValue({ data: { ok: true }, error: null });
     await upsertEventItemSettlement(ITEM, {
       payer_type: 'treasurer',
@@ -63,5 +74,17 @@ describe('settlement api (CLU-186 PR3)', () => {
     mockRpc.mockResolvedValue({ data: { ok: true }, error: null });
     await confirmEventItemSettlement(ITEM);
     expect(mockRpc).toHaveBeenCalledWith('confirm_event_item_settlement', { p_item_id: ITEM });
+
+    mockRpc.mockResolvedValue({ data: { ok: true, transfer_status: 'claimed' }, error: null });
+    await claimSettlementPayment(ITEM);
+    expect(mockRpc).toHaveBeenCalledWith('claim_settlement_payment', { p_item_id: ITEM });
+
+    mockRpc.mockResolvedValue({ data: { ok: true, placeholder_direct: false }, error: null });
+    await expect(confirmSettlementPayment(ITEM, USER)).resolves.toEqual({
+      placeholder_direct: false,
+    });
+
+    mockRpc.mockResolvedValue({ data: 2, error: null });
+    await expect(sendSettlementReminders(ITEM)).resolves.toBe(2);
   });
 });
