@@ -681,6 +681,18 @@
       "payment_unconfirmed": {
         "title": "입금 확인이 취소됐어요",
         "body": "정산 금액을 다시 확인해 주세요."
+      },
+      "prepaid_unconfirmed": {
+        "title": "참가비 확인이 취소됐어요",
+        "body": "참가비를 다시 확인해 주세요."
+      },
+      "prepaid_reminder": {
+        "title": "참가비 송금을 기다려요",
+        "body": "아직 참가비 송금이 안 되었어요."
+      },
+      "substitute_needed": {
+        "title": "대체 참가자를 구해요",
+        "body": "불참 자리가 생겼어요. 참석할 수 있으면 알려 주세요."
       }
     }
   },

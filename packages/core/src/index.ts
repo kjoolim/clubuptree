@@ -426,3 +426,19 @@ export type {
   SplitSettlementResult,
   TierFees,
 } from './settlement/split.js';
+export { computePrepaidMemberBalance } from './settlement/prepaidBalance.js';
+export type {
+  PrepaidBalancePolicy,
+  PrepaidMemberBalanceInput,
+  PrepaidMemberBalanceResult,
+} from './settlement/prepaidBalance.js';
+export { computeFlatCashLedger } from './settlement/flatCash.js';
+export type { FlatCashLedgerInput, FlatCashLedgerResult } from './settlement/flatCash.js';
+export { computeLateCancelFee } from './settlement/lateCancel.js';
+export type { LateCancelFeeInput, LateCancelPolicy } from './settlement/lateCancel.js';
+export { applySettlementPreset } from './settlement/preset.js';
+export type {
+  AppliedSettlementDefaults,
+  SettlementPreset,
+  SettlementPresetConfig,
+} from './settlement/preset.js';
