@@ -63,3 +63,4 @@ supabase/functions/_shared/core/
 tmp/
 temp/
 apps/mobile/e2e-web/fixtures/.generated/
+deno.lock
