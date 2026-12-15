@@ -1,5 +1,77 @@
 -- CLU-186 0113: 행사 후 잔액(환급 정책) 계산 시 refund_status=pending
--- compute_prepaid_balances는 balance_amount만 넣었고, UI 환급 버튼은 pending만 노출 → 골프형 잔액→환급 단절.
+-- compute는 balance만 넣었고 UI는 pending만 봄. 또한 sync가 going+pending을 none으로 지워
+-- 잔액 환급(참석 유지)이 사라짐 → sync는 balance>0 pending을 유지.
+
+create or replace function public._sync_event_prepaid_payments(p_event_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_amount bigint;
+  v_prepaid public.event_prepaid%rowtype;
+begin
+  select * into v_prepaid from public.event_prepaid where event_id = p_event_id;
+  if not found then
+    return jsonb_build_object('ok', true, 'synced', 0);
+  end if;
+  v_amount := v_prepaid.amount_per_person;
+
+  insert into public.event_prepaid_payments (event_id, user_id, amount)
+  select p_event_id, r.user_id, v_amount
+  from public.event_rsvps r
+  join public.profiles p on p.id = r.user_id
+  where r.event_id = p_event_id
+    and r.status = 'going'
+    and coalesce(p.is_placeholder, false) = false
+  on conflict (event_id, user_id) do update
+    set amount = case
+          when event_prepaid_payments.status = 'none' then excluded.amount
+          else event_prepaid_payments.amount
+        end,
+        updated_at = now();
+
+  -- 다시 참석: 불참 환급 대기만 해제. 잔액 환급(pending·balance>0)은 유지 (0113)
+  update public.event_prepaid_payments pp
+  set refund_status = 'none',
+      updated_at = now()
+  where pp.event_id = p_event_id
+    and pp.refund_status = 'pending'
+    and coalesce(pp.balance_amount, 0) <= 0
+    and exists (
+      select 1 from public.event_rsvps r
+      where r.event_id = p_event_id and r.user_id = pp.user_id and r.status = 'going'
+    );
+
+  update public.event_prepaid_payments pp
+  set refund_status = case
+        when pp.status = 'confirmed' and pp.refund_status = 'none' then 'pending'
+        else pp.refund_status
+      end,
+      updated_at = now()
+  where pp.event_id = p_event_id
+    and not exists (
+      select 1 from public.event_rsvps r
+      where r.event_id = p_event_id and r.user_id = pp.user_id and r.status = 'going'
+    );
+
+  delete from public.event_prepaid_payments pp
+  where pp.event_id = p_event_id
+    and pp.status = 'none'
+    and not exists (
+      select 1 from public.event_rsvps r
+      where r.event_id = p_event_id and r.user_id = pp.user_id and r.status = 'going'
+    );
+
+  return jsonb_build_object(
+    'ok', true,
+    'count', (select count(*)::int from public.event_prepaid_payments where event_id = p_event_id)
+  );
+end;
+$$;
+
+revoke all on function public._sync_event_prepaid_payments(uuid) from public, anon, authenticated;
 
 create or replace function public.compute_prepaid_balances(p_event_id uuid)
 returns jsonb
@@ -55,9 +127,9 @@ begin
         refund_status = case
           when v_diff > 0
             and v_policy = 'refund'
-            and refund_status = 'none'
+            and v_pp.refund_status = 'none'
             then 'pending'
-          else refund_status
+          else v_pp.refund_status
         end,
         updated_at = now()
     where id = v_pp.id;

@@ -1,7 +1,7 @@
 -- CLU-186 0113: 잔액 계산 시 refund 정책이면 refund_status=pending
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(13);
 
 select ok(
   has_function_privilege(
@@ -154,6 +154,22 @@ select is(
   ),
   'pending',
   '환급 정책이면 pending'
+);
+
+-- 참석 유지 + sync 후에도 잔액 환급 pending 유지
+select lives_ok(
+  $$select public.sync_event_prepaid_payments((select event_id from tmp_e113))$$,
+  'sync after balance'
+);
+
+select is(
+  (
+    select refund_status from public.event_prepaid_payments
+    where event_id = (select event_id from tmp_e113)
+      and user_id = 'e1130000-0000-4000-8000-000000000002'
+  ),
+  'pending',
+  'going+balance>0 pending은 sync가 지우지 않음'
 );
 
 select * from finish();
