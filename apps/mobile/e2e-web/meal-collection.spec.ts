@@ -80,6 +80,16 @@ test.describe("월례회 수금 흐름 (CLU-186)", () => {
     await page.getByRole("button", { name: /입금 확인/ }).first().click();
     await expect(page.getByText("입금을 확인했어요")).toBeVisible({ timeout: 15_000 });
 
+    // 입금 확인 취소
+    await page.getByRole("button", { name: "확인됨", exact: true }).click();
+    await page.getByRole("button", { name: /확인 취소/ }).first().click();
+    await expect(page.getByRole("heading", { name: "입금 확인 취소" })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.getByLabel("취소 사유").fill("계좌 확인 필요");
+    await page.getByRole("button", { name: "취소하기" }).click();
+    await expect(page.getByText("입금 확인을 취소했어요")).toBeVisible({ timeout: 15_000 });
+
     await page.getByRole("button", { name: "미입금자에게 알림" }).click();
     await expect(page.getByText(/\d+명에게 알렸어요/)).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "미입금자에게 알림" }).click();

@@ -15,6 +15,7 @@ const mockSave = jest.fn();
 const mockConfirm = jest.fn();
 const mockMembers = jest.fn();
 const mockRemind = jest.fn();
+const mockUnconfirm = jest.fn();
 const mockClaimOutbox = jest.fn();
 const mockConfirmPayOutbox = jest.fn();
 
@@ -131,6 +132,14 @@ jest.mock('react-i18next', () => ({
         'settlement.collect.amountLine': `${opts?.amount}원`,
         'settlement.collect.kakaoAccount': '카톡으로 계좌를 알려 주세요',
         'settlement.collect.empty': '이 목록에 받을 금액이 없어요',
+        'settlement.collect.unconfirm': `${opts?.name} 확인 취소`,
+        'settlement.collect.unconfirmAction': '확인 취소',
+        'settlement.collect.unconfirmTitle': '입금 확인 취소',
+        'settlement.collect.unconfirmHint': `${opts?.name}님 입금 확인을 취소해요. 사유를 적어 주세요.`,
+        'settlement.collect.unconfirmReasonPlaceholder': '취소 사유',
+        'settlement.collect.unconfirmSubmit': '취소하기',
+        'settlement.collect.unconfirmClose': '닫기',
+        'settlement.collect.unconfirmedNotice': '입금 확인을 취소했어요',
         'roster.badge': '명부',
       };
       return map[key] ?? key;
@@ -157,6 +166,7 @@ jest.mock('../api', () => ({
   saveSettlementLines: (...a: unknown[]) => mockSave(...a),
   confirmEventItemSettlement: (...a: unknown[]) => mockConfirm(...a),
   sendSettlementReminders: (...a: unknown[]) => mockRemind(...a),
+  unconfirmSettlementPayment: (...a: unknown[]) => mockUnconfirm(...a),
 }));
 
 function detail(over: Record<string, unknown> = {}) {
@@ -291,6 +301,41 @@ describe('SettlementScreen (CLU-186 PR3)', () => {
     await waitFor(() => {
       expect(mockConfirmPayOutbox).toHaveBeenCalled();
       expect(ui.getByText('입금을 확인했어요')).toBeTruthy();
+    });
+  });
+
+  it('확인됨 줄에서 확인 취소한다', async () => {
+    mockGet.mockResolvedValue(
+      detail({
+        settlement: { ...detail().settlement, status: 'confirmed' },
+        lines: [
+          {
+            user_id: USER_B,
+            name: '정현우',
+            is_placeholder: false,
+            included: true,
+            amount: 15000,
+            amount_fixed: false,
+            tier: 'member',
+            guest_count: 0,
+            transfer_status: 'confirmed',
+          },
+        ],
+      }),
+    );
+    mockUnconfirm.mockResolvedValue({ transfer_status: 'claimed' });
+    const ui = await renderScreen();
+    expect(await ui.findByText('수금')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('정현우 확인 취소'));
+    expect(await ui.findByText('입금 확인 취소')).toBeTruthy();
+    fireEvent.changeText(ui.getByLabelText('취소 사유'), '계좌 확인 필요');
+    await waitFor(() => {
+      expect(ui.getByLabelText('취소하기')).not.toBeDisabled();
+    });
+    fireEvent.press(ui.getByLabelText('취소하기'));
+    await waitFor(() => {
+      expect(mockUnconfirm).toHaveBeenCalledWith(ITEM, USER_B, '계좌 확인 필요');
+      expect(ui.getByText('입금 확인을 취소했어요')).toBeTruthy();
     });
   });
 });

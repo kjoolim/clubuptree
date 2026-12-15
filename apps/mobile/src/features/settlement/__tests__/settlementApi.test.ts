@@ -2,6 +2,7 @@ import {
   claimSettlementPayment,
   confirmEventItemSettlement,
   confirmSettlementPayment,
+  unconfirmSettlementPayment,
   getEventItemSettlement,
   saveSettlementLines,
   sendSettlementReminders,
@@ -86,5 +87,18 @@ describe('settlement api (CLU-186 PR3·PR4)', () => {
 
     mockRpc.mockResolvedValue({ data: 2, error: null });
     await expect(sendSettlementReminders(ITEM)).resolves.toBe(2);
+
+    mockRpc.mockResolvedValue({
+      data: { ok: true, transfer_status: 'claimed' },
+      error: null,
+    });
+    await expect(unconfirmSettlementPayment(ITEM, USER, '계좌 확인')).resolves.toEqual({
+      transfer_status: 'claimed',
+    });
+    expect(mockRpc).toHaveBeenCalledWith('unconfirm_settlement_payment', {
+      p_item_id: ITEM,
+      p_user_id: USER,
+      p_reason: '계좌 확인',
+    });
   });
 });

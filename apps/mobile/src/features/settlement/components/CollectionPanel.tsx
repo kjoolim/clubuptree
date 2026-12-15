@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
+import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
 import { Chip } from '../../../ui/Chip';
 import { useTheme } from '../../../ui/theme';
@@ -17,14 +18,17 @@ type Props = {
   lines: SettlementLine[];
   busy: boolean;
   onConfirm: (userId: string) => void;
+  onUnconfirm: (userId: string, reason: string) => void;
   onRemind: () => void;
 };
 
-/** CLU-186 PR4: 수금자 수금 목록·필터·입금 확인·리마인드 */
-export function CollectionPanel({ lines, busy, onConfirm, onRemind }: Props) {
+/** CLU-186: 수금자 수금 목록·필터·입금 확인·확인 취소·리마인드 */
+export function CollectionPanel({ lines, busy, onConfirm, onUnconfirm, onRemind }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [filter, setFilter] = useState<Filter>('all');
+  const [unconfirmTarget, setUnconfirmTarget] = useState<SettlementLine | null>(null);
+  const [reason, setReason] = useState('');
 
   const collectable = useMemo(
     () => lines.filter((l) => l.included && l.amount > 0),
@@ -37,6 +41,21 @@ export function CollectionPanel({ lines, busy, onConfirm, onRemind }: Props) {
   }, [collectable, filter]);
 
   const hintStyle = { ...theme.text.caption, color: theme.colors.inkMuted } as const;
+  const reasonTrimmed = reason.trim();
+  const canSubmitUnconfirm = reasonTrimmed.length > 0 && reasonTrimmed.length <= 200;
+
+  function closeUnconfirm() {
+    setUnconfirmTarget(null);
+    setReason('');
+  }
+
+  function submitUnconfirm() {
+    if (!unconfirmTarget || !canSubmitUnconfirm) return;
+    const userId = unconfirmTarget.user_id;
+    const text = reasonTrimmed;
+    onUnconfirm(userId, text);
+    closeUnconfirm();
+  }
 
   return (
     <View style={{ gap: theme.space[3] }}>
@@ -73,6 +92,7 @@ export function CollectionPanel({ lines, busy, onConfirm, onRemind }: Props) {
         filtered.map((row) => {
           const status = (row.transfer_status ?? 'none') as 'none' | 'claimed' | 'confirmed';
           const canConfirm = status !== 'confirmed';
+          const canUnconfirm = status === 'confirmed';
           const direct = Boolean(row.is_placeholder) && status === 'none';
           return (
             <View
@@ -150,11 +170,61 @@ export function CollectionPanel({ lines, busy, onConfirm, onRemind }: Props) {
                   }
                 />
               ) : null}
+              {canUnconfirm ? (
+                <Button
+                  label={t('settlement.collect.unconfirmAction')}
+                  variant="soft"
+                  disabled={busy}
+                  onPress={() => {
+                    setUnconfirmTarget(row);
+                    setReason('');
+                  }}
+                  accessibilityLabel={t('settlement.collect.unconfirm', { name: row.name })}
+                />
+              ) : null}
             </View>
           );
         })
       )}
       <Banner tone="info" message={t('settlement.collect.kakaoAccount')} />
+
+      <BottomSheet
+        visible={unconfirmTarget != null}
+        title={t('settlement.collect.unconfirmTitle')}
+        closeLabel={t('settlement.collect.unconfirmClose')}
+        onClose={closeUnconfirm}
+      >
+        <Text style={hintStyle}>
+          {unconfirmTarget
+            ? t('settlement.collect.unconfirmHint', { name: unconfirmTarget.name })
+            : null}
+        </Text>
+        <TextInput
+          value={reason}
+          onChangeText={setReason}
+          placeholder={t('settlement.collect.unconfirmReasonPlaceholder')}
+          placeholderTextColor={theme.colors.inkMuted}
+          accessibilityLabel={t('settlement.collect.unconfirmReasonPlaceholder')}
+          maxLength={200}
+          multiline
+          style={{
+            ...theme.text.body,
+            color: theme.colors.ink,
+            borderWidth: 1,
+            borderColor: theme.colors.lineSoft,
+            borderRadius: theme.radius.md,
+            padding: theme.space[3],
+            minHeight: 96,
+            textAlignVertical: 'top',
+          }}
+        />
+        <Button
+          label={t('settlement.collect.unconfirmSubmit')}
+          disabled={busy || !canSubmitUnconfirm}
+          onPress={submitUnconfirm}
+          accessibilityLabel={t('settlement.collect.unconfirmSubmit')}
+        />
+      </BottomSheet>
     </View>
   );
 }

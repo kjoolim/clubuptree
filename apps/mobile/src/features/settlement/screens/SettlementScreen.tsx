@@ -31,6 +31,7 @@ import {
   getEventItemSettlement,
   saveSettlementLines,
   sendSettlementReminders,
+  unconfirmSettlementPayment,
   upsertEventItemSettlement,
   type PayerType,
   type SettlementLine,
@@ -435,6 +436,28 @@ export function SettlementScreen() {
     await load();
   }
 
+  async function onUnconfirmPayment(userId: string, reason: string) {
+    if (!itemId) return;
+    setBusy(true);
+    setError(false);
+    setNotice(null);
+    try {
+      const result = await unconfirmSettlementPayment(itemId, userId, reason);
+      setApiLines((prev) =>
+        prev.map((l) =>
+          l.user_id === userId ? { ...l, transfer_status: result.transfer_status } : l,
+        ),
+      );
+      setNotice(t('settlement.collect.unconfirmedNotice'));
+      await load();
+    } catch {
+      setError(true);
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onRemind() {
     if (!itemId) return;
     setBusy(true);
@@ -674,6 +697,7 @@ export function SettlementScreen() {
             lines={apiLines}
             busy={busy}
             onConfirm={(userId) => void onConfirmPayment(userId)}
+            onUnconfirm={(userId, reason) => void onUnconfirmPayment(userId, reason)}
             onRemind={() => void onRemind()}
           />
         ) : null}
