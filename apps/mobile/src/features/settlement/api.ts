@@ -172,6 +172,7 @@ const settlementLineSchema = z.object({
   claimed_at: z.string().nullable().optional(),
   amount_at_claim: z.number().nullable().optional(),
   delta: z.number().nullable().optional(),
+  method: z.enum(['transfer', 'cash']).nullable().optional(),
 });
 
 const settlementDetailSchema = z.object({
@@ -468,4 +469,304 @@ export async function getMyEventSettlementSummary(
     }));
 
   return pickMySettlementSummary(rows);
+}
+
+
+const paymentMethodSchema = z.enum(['transfer', 'cash']);
+const prepaidPaymentStatusSchema = z.enum(['none', 'claimed', 'confirmed']);
+const refundStatusSchema = z.enum(['none', 'pending', 'refunded', 'waived', 'charged']);
+
+const prepaidPaymentLineSchema = z.object({
+  id: z.string().uuid(),
+  user_id: z.string().uuid(),
+  name: z.string(),
+  amount: z.number().int(),
+  method: paymentMethodSchema.nullable().optional(),
+  status: prepaidPaymentStatusSchema.nullable().optional(),
+  claimed_at: z.string().nullable().optional(),
+  amount_at_claim: z.number().int().nullable().optional(),
+  confirmed_at: z.string().nullable().optional(),
+  refund_status: refundStatusSchema.nullable().optional(),
+  balance_amount: z.number().int().nullable().optional(),
+  delta: z.number().int().nullable().optional(),
+});
+
+const myPrepaidPaymentSchema = z.object({
+  id: z.string().uuid(),
+  amount: z.number().int(),
+  method: paymentMethodSchema,
+  status: prepaidPaymentStatusSchema,
+  amount_at_claim: z.number().int().nullable().optional(),
+  delta: z.number().int().nullable().optional(),
+  refund_status: refundStatusSchema,
+  balance_amount: z.number().int().nullable().optional(),
+});
+
+const prepaidDetailSchema = z.object({
+  event_id: z.string().uuid(),
+  prepaid: prepaidSchema.passthrough().nullable(),
+  is_treasurer: z.boolean(),
+  is_admin: z.boolean(),
+  payments: z.array(prepaidPaymentLineSchema).default([]),
+  my_payment: myPrepaidPaymentSchema.nullable().optional(),
+  sums: z
+    .object({
+      transfer_confirmed: z.coerce.number().int().optional().default(0),
+      cash_confirmed: z.coerce.number().int().optional().default(0),
+      pending: z.coerce.number().int().optional().default(0),
+    })
+    .nullable()
+    .optional(),
+});
+
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+export type PrepaidPaymentLine = z.infer<typeof prepaidPaymentLineSchema>;
+export type MyPrepaidPayment = z.infer<typeof myPrepaidPaymentSchema>;
+export type EventPrepaidDetail = z.infer<typeof prepaidDetailSchema>;
+
+/** CLU-186 0111: 선입금 수금 상세 */
+export async function getEventPrepaidDetail(eventId: string): Promise<EventPrepaidDetail> {
+  const { data, error } = await getSupabase().rpc('get_event_prepaid_detail', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+  return prepaidDetailSchema.parse(data ?? {});
+}
+
+export async function syncEventPrepaidPayments(eventId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('sync_event_prepaid_payments', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+}
+
+export async function claimPrepaidPayment(eventId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('claim_prepaid_payment', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+}
+
+export async function confirmPrepaidPayment(eventId: string, userId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('confirm_prepaid_payment', {
+    p_event_id: eventId,
+    p_user_id: userId,
+  });
+  if (error) throw error;
+}
+
+export async function unconfirmPrepaidPayment(
+  eventId: string,
+  userId: string,
+  reason: string,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('unconfirm_prepaid_payment', {
+    p_event_id: eventId,
+    p_user_id: userId,
+    p_reason: reason,
+  });
+  if (error) throw error;
+}
+
+export async function sendPrepaidReminders(eventId: string): Promise<number> {
+  const { data, error } = await getSupabase().rpc('send_prepaid_reminders', {
+    p_event_id: eventId,
+  });
+  if (error) {
+    const msg = [error.message, error.details, error.hint].filter(Boolean).join(' ');
+    if (msg.includes('RATE_LIMITED')) {
+      const limited = new Error('RATE_LIMITED');
+      limited.name = 'RATE_LIMITED';
+      throw limited;
+    }
+    throw error;
+  }
+  return z.number().int().parse(data ?? 0);
+}
+
+/** p_kind: settlement | prepaid, p_target_id: item_id 또는 event_id */
+export async function confirmCashPayments(
+  kind: 'settlement' | 'prepaid',
+  targetId: string,
+  userIds: string[],
+): Promise<number> {
+  const { data, error } = await getSupabase().rpc('confirm_cash_payments', {
+    p_kind: kind,
+    p_target_id: targetId,
+    p_user_ids: userIds,
+  });
+  if (error) throw error;
+  const parsed = z.object({ ok: z.boolean().optional(), count: z.number().int() }).parse(data ?? {});
+  return parsed.count;
+}
+
+export async function setSettlementPaymentMethod(
+  itemId: string,
+  userId: string,
+  method: PaymentMethod,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('set_settlement_payment_method', {
+    p_item_id: itemId,
+    p_user_id: userId,
+    p_method: method,
+  });
+  if (error) throw error;
+}
+
+export async function setPrepaidPaymentMethod(
+  eventId: string,
+  userId: string,
+  method: PaymentMethod,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('set_prepaid_payment_method', {
+    p_event_id: eventId,
+    p_user_id: userId,
+    p_method: method,
+  });
+  if (error) throw error;
+}
+
+export async function computePrepaidBalances(eventId: string): Promise<number> {
+  const { data, error } = await getSupabase().rpc('compute_prepaid_balances', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+  const parsed = z.object({ ok: z.boolean().optional(), count: z.number().int().optional() }).parse(
+    data ?? {},
+  );
+  return parsed.count ?? 0;
+}
+
+/**
+ * 환급 완료 표시. 0111에 전용 RPC가 없어 후속 마이그레이션 제안.
+ * 존재하면 호출하고, 없으면 NOT_SUPPORTED.
+ */
+export async function markPrepaidRefunded(eventId: string, userId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('set_prepaid_refund_status', {
+    p_event_id: eventId,
+    p_user_id: userId,
+    p_status: 'refunded',
+  });
+  if (error) {
+    const msg = [error.message, error.details, error.hint].filter(Boolean).join(' ');
+    if (
+      msg.includes('Could not find the function') ||
+      msg.includes('PGRST202') ||
+      msg.includes('404')
+    ) {
+      const e = new Error('NOT_SUPPORTED');
+      e.name = 'NOT_SUPPORTED';
+      throw e;
+    }
+    throw error;
+  }
+}
+
+const lateCancelPolicySchema = z.enum(['full_charge', 'percent_charge', 'substitute_first']);
+
+export type ClubLateCancelSettings = {
+  cancel_deadline_days: number | null;
+  late_cancel_policy: z.infer<typeof lateCancelPolicySchema> | null;
+  late_cancel_percent: number | null;
+};
+
+export async function getClubLateCancelSettings(clubId: string): Promise<ClubLateCancelSettings> {
+  const { data, error } = await getSupabase()
+    .from('club_settings')
+    .select('cancel_deadline_days, late_cancel_policy, late_cancel_percent')
+    .eq('club_id', clubId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) {
+    return { cancel_deadline_days: null, late_cancel_policy: null, late_cancel_percent: null };
+  }
+  return z
+    .object({
+      cancel_deadline_days: z.number().int().nullable(),
+      late_cancel_policy: lateCancelPolicySchema.nullable(),
+      late_cancel_percent: z.number().int().nullable(),
+    })
+    .parse(data);
+}
+
+const lateCancelSummarySchema = z.object({
+  late_cancel: z.number().int(),
+  substituted: z.number().int(),
+  pending_substitute: z.number().int(),
+  charged: z.number().int(),
+  waived: z.number().int(),
+  withdrawn: z.number().int().optional().default(0),
+});
+
+export type LateCancelSummary = z.infer<typeof lateCancelSummarySchema>;
+
+export async function getLateCancelSummary(eventId: string): Promise<LateCancelSummary> {
+  const { data, error } = await getSupabase().rpc('get_late_cancel_summary', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+  return lateCancelSummarySchema.parse(data ?? {});
+}
+
+export async function requestLateCancelSubstitute(
+  eventId: string,
+  guestName?: string | null,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('request_late_cancel_substitute', {
+    p_event_id: eventId,
+    p_guest_name: guestName ?? null,
+  });
+  if (error) throw error;
+}
+
+export async function assignLateCancelSubstitute(
+  eventId: string,
+  cancelUserId: string,
+  substituteUserId: string,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('assign_late_cancel_substitute', {
+    p_event_id: eventId,
+    p_cancel_user_id: cancelUserId,
+    p_substitute_user_id: substituteUserId,
+  });
+  if (error) throw error;
+}
+
+export async function waiveLateCancel(
+  eventId: string,
+  userId: string,
+  reason: string,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('waive_late_cancel', {
+    p_event_id: eventId,
+    p_user_id: userId,
+    p_reason: reason,
+  });
+  if (error) throw error;
+}
+
+const lateCancelRowSchema = z.object({
+  id: z.string().uuid(),
+  event_id: z.string().uuid(),
+  user_id: z.string().uuid(),
+  policy_applied: lateCancelPolicySchema,
+  fee_amount: z.number().int(),
+  status: z.string(),
+  substitute_user_id: z.string().uuid().nullable().optional(),
+  substitute_guest_name: z.string().nullable().optional(),
+});
+
+export type LateCancelRow = z.infer<typeof lateCancelRowSchema>;
+
+/** 총무 화면용 임박 취소 목록 (RLS select) */
+export async function listEventLateCancels(eventId: string): Promise<LateCancelRow[]> {
+  const { data, error } = await getSupabase()
+    .from('event_late_cancels')
+    .select(
+      'id, event_id, user_id, policy_applied, fee_amount, status, substitute_user_id, substitute_guest_name',
+    )
+    .eq('event_id', eventId)
+    .neq('status', 'withdrawn');
+  if (error) throw error;
+  return z.array(lateCancelRowSchema).parse(data ?? []);
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
@@ -20,15 +20,25 @@ type Props = {
   onConfirm: (userId: string) => void;
   onUnconfirm: (userId: string, reason: string) => void;
   onRemind: () => void;
+  /** 현금 받음 일괄 (선택). 없으면 선택 UI 숨김 */
+  onConfirmCash?: (userIds: string[]) => void;
 };
 
 /** CLU-186: 수금자 수금 목록·필터·입금 확인·확인 취소·리마인드 */
-export function CollectionPanel({ lines, busy, onConfirm, onUnconfirm, onRemind }: Props) {
+export function CollectionPanel({
+  lines,
+  busy,
+  onConfirm,
+  onUnconfirm,
+  onRemind,
+  onConfirmCash,
+}: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const [filter, setFilter] = useState<Filter>('all');
   const [unconfirmTarget, setUnconfirmTarget] = useState<SettlementLine | null>(null);
   const [reason, setReason] = useState('');
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
 
   const collectable = useMemo(
     () => lines.filter((l) => l.included && l.amount > 0),
@@ -39,6 +49,14 @@ export function CollectionPanel({ lines, busy, onConfirm, onUnconfirm, onRemind 
     if (filter === 'all') return collectable;
     return collectable.filter((l) => (l.transfer_status ?? 'none') === filter);
   }, [collectable, filter]);
+
+  const selectedIds = useMemo(
+    () =>
+      Object.entries(selected)
+        .filter(([, v]) => v)
+        .map(([id]) => id),
+    [selected],
+  );
 
   const hintStyle = { ...theme.text.caption, color: theme.colors.inkMuted } as const;
   const reasonTrimmed = reason.trim();
@@ -86,6 +104,17 @@ export function CollectionPanel({ lines, busy, onConfirm, onUnconfirm, onRemind 
         onPress={onRemind}
         accessibilityLabel={t('settlement.collect.remind')}
       />
+      {onConfirmCash ? (
+        <Button
+          label={t('settlement.collect.cashBatch', { count: selectedIds.length })}
+          disabled={busy || selectedIds.length === 0}
+          onPress={() => {
+            onConfirmCash(selectedIds);
+            setSelected({});
+          }}
+          accessibilityLabel={t('settlement.collect.cashBatch', { count: selectedIds.length })}
+        />
+      ) : null}
       {filtered.length === 0 ? (
         <Text style={hintStyle}>{t('settlement.collect.empty')}</Text>
       ) : (
@@ -94,6 +123,7 @@ export function CollectionPanel({ lines, busy, onConfirm, onUnconfirm, onRemind 
           const canConfirm = status !== 'confirmed';
           const canUnconfirm = status === 'confirmed';
           const direct = Boolean(row.is_placeholder) && status === 'none';
+          const checked = Boolean(selected[row.user_id]);
           return (
             <View
               key={row.user_id}
@@ -114,6 +144,27 @@ export function CollectionPanel({ lines, busy, onConfirm, onUnconfirm, onRemind 
                   gap: theme.space[2],
                 }}
               >
+                {onConfirmCash ? (
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked, disabled: !canConfirm }}
+                    accessibilityLabel={t('settlement.collect.selectCash', { name: row.name })}
+                    disabled={!canConfirm}
+                    onPress={() =>
+                      setSelected((prev) => ({ ...prev, [row.user_id]: !prev[row.user_id] }))
+                    }
+                    style={{
+                      minWidth: theme.size.touchMin,
+                      minHeight: theme.size.touchMin,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                      {checked ? '✓' : '○'}
+                    </Text>
+                  </Pressable>
+                ) : null}
                 <View
                   style={{
                     flexDirection: 'row',

@@ -3458,18 +3458,98 @@
       "unconfirmReasonPlaceholder": "Reason",
       "unconfirmSubmit": "Undo",
       "unconfirmClose": "Close",
-      "unconfirmedNotice": "Payment confirmation undone"
+      "unconfirmedNotice": "Payment confirmation undone",
+      "cashBatch": "Cash received ({{count}})",
+      "cashDone": "Confirmed cash for {{count}}",
+      "selectCash": "Select {{name}} for cash"
     },
     "prepaid": {
-      "title": "Event prepaid fee",
-      "hint": "Choose how leftover balances are handled after actual costs",
-      "amount": "Fee per person",
+      "title": "Event fee prepaid",
+      "hint": "Amount collected per attendee before the event",
+      "amount": "Amount per person",
       "policy": "Balance handling",
-      "to_dues": "Add to dues",
+      "to_dues": "Credit to dues",
       "refund": "Refund",
       "extra_charge": "Extra charge",
       "save": "Save prepaid",
-      "saved": "Prepaid settings saved"
+      "saved": "Prepaid saved",
+      "screenTitle": "Event fee prepaid",
+      "none": "No prepaid fee for this event",
+      "openCollect": "Collect prepaid",
+      "summary": {
+        "open": "View prepaid fee",
+        "line": "Fee {{amount}} · {{status}}",
+        "status": {
+          "none": "Not sent",
+          "claimed": "Awaiting confirm",
+          "confirmed": "Confirmed"
+        }
+      },
+      "member": {
+        "title": "My fee",
+        "claim": "I transferred",
+        "reclaim": "Transferred again",
+        "claimDone": "Marked as transferred",
+        "queued": "We'll send it when you're back online",
+        "cashHint": "Paying in cash — treasurer will confirm when received"
+      },
+      "collect": {
+        "title": "Prepaid collection",
+        "empty": "Nothing to collect",
+        "sums": "Transfer {{transfer}} · Cash {{cash}} · Pending {{pending}}",
+        "filter": {
+          "all": "All",
+          "none": "Unpaid",
+          "claimed": "Awaiting",
+          "confirmed": "Confirmed",
+          "transfer": "Transfer",
+          "cash": "Cash",
+          "refund": "Refund due"
+        },
+        "status": {
+          "none": "Unpaid",
+          "claimed": "Awaiting",
+          "confirmed": "Confirmed"
+        },
+        "method": {
+          "transfer": "Transfer",
+          "cash": "Cash"
+        },
+        "amountLine": "{{amount}}",
+        "confirm": "Confirm {{name}}",
+        "confirmAction": "Confirm payment",
+        "confirmedNotice": "Payment confirmed",
+        "queued": "We'll confirm when you're back online",
+        "unconfirm": "Undo confirm {{name}}",
+        "unconfirmAction": "Undo confirm",
+        "unconfirmTitle": "Undo prepaid confirm",
+        "unconfirmHint": "Undo confirm for {{name}}. Add a reason.",
+        "unconfirmReasonPlaceholder": "Reason",
+        "unconfirmSubmit": "Undo",
+        "unconfirmClose": "Close",
+        "unconfirmedNotice": "Confirm undone",
+        "remind": "Remind unpaid",
+        "reminded": "Notified {{count}}",
+        "remindLimited": "Already reminded today",
+        "cashBatch": "Cash received ({{count}})",
+        "cashDone": "Confirmed cash for {{count}}",
+        "selectCash": "Select {{name}} for cash",
+        "setMethodTransfer": "Set {{name}} to transfer",
+        "setMethodCash": "Set {{name}} to cash",
+        "refundPending": "Refund due",
+        "markRefunded": "Marked refunded",
+        "markRefundedNamed": "Mark refund for {{name}}",
+        "refundMarked": "Marked as refunded",
+        "refundNotSupported": "Saving refund status comes soon — list only for now",
+        "kakaoAccount": "We don't store bank accounts. Share them in chat."
+      },
+      "balance": {
+        "compute": "Compute post-event balances",
+        "computed": "Computed balances for {{count}}",
+        "refund": "Refund {{amount}}",
+        "extra": "Extra charge {{amount}}",
+        "toDues": "Dues credit {{amount}}"
+      }
     },
     "summary": {
       "line": "My settlement: {{amount}} · {{status}}",
@@ -3526,6 +3606,43 @@
       "includePersonal": "Include personal amounts",
       "footer": "ClubUpTree",
       "fileName": "settlement-result.png"
+    },
+    "lateCancel": {
+      "sheet": {
+        "title": "Cancel now?",
+        "close": "Close",
+        "full": "Canceling now means you owe the {{amount}} fee",
+        "percent": "Canceling now means you owe {{percent}}% ({{amount}})",
+        "substitute": "Find a substitute to get a refund; otherwise you owe {{amount}}",
+        "confirm": "Switch to not going",
+        "requestSubstitute": "Looking for a substitute",
+        "keepGoing": "Stay going"
+      },
+      "summary": {
+        "title": "Late cancels",
+        "line": "Late cancel {{late}} · Sub {{sub}} · Open {{pending}}",
+        "empty": "No late cancels to handle",
+        "fee": "Fee {{amount}}",
+        "assign": "Assign substitute",
+        "assignTitle": "Pick a substitute",
+        "waive": "Waive",
+        "waiveTitle": "Waive fee",
+        "waiveReason": "Reason",
+        "waiveSubmit": "Waive",
+        "close": "Close",
+        "noCandidates": "No candidates",
+        "pickSubstitute": "Use {{name}}",
+        "assigned": "Substitute assigned",
+        "waived": "Waived"
+      },
+      "status": {
+        "pending_substitute": "Awaiting sub",
+        "substituted": "Substituted",
+        "charged": "Charged",
+        "waived": "Waived",
+        "open": "Open",
+        "withdrawn": "Withdrawn"
+      }
     }
   }
 }

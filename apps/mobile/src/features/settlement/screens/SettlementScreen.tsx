@@ -27,6 +27,7 @@ import { drawListCard, listCardSize } from '../../share/listCard';
 import { ShareActions } from '../../share/ShareActions';
 import { useAppOutbox } from '../../sync/appOutbox';
 import {
+  confirmCashPayments,
   confirmEventItemSettlement,
   getEventItemSettlement,
   saveSettlementLines,
@@ -479,6 +480,23 @@ export function SettlementScreen() {
     }
   }
 
+  async function onConfirmCash(userIds: string[]) {
+    if (!itemId || userIds.length === 0) return;
+    setBusy(true);
+    setError(false);
+    setNotice(null);
+    try {
+      const n = await confirmCashPayments('settlement', itemId, userIds);
+      setNotice(t('settlement.collect.cashDone', { count: n }));
+      await load();
+    } catch {
+      setError(true);
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const showMemberPay =
     status === 'confirmed' &&
     payerType !== 'self_pay' &&
@@ -699,6 +717,7 @@ export function SettlementScreen() {
             onConfirm={(userId) => void onConfirmPayment(userId)}
             onUnconfirm={(userId, reason) => void onUnconfirmPayment(userId, reason)}
             onRemind={() => void onRemind()}
+            onConfirmCash={(ids) => void onConfirmCash(ids)}
           />
         ) : null}
 

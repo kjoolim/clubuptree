@@ -385,6 +385,15 @@ export function EventItemsScreen() {
               disabled={busy}
               onPress={() => void savePrepaid()}
             />
+            {id ? (
+              <Button
+                label={t('settlement.prepaid.openCollect')}
+                variant="soft"
+                disabled={busy}
+                onPress={() => router.push(`/event/${id}/prepaid` as Href)}
+                accessibilityLabel={t('settlement.prepaid.openCollect')}
+              />
+            ) : null}
           </View>
         ) : null}
         {items == null ? (
