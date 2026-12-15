@@ -2058,8 +2058,6 @@
       "excelHint": "Download the template, fill it in, then upload for a preview.",
       "downloadTemplate": "Download template",
       "uploadFile": "Upload file",
-      "photoSoon": "Coming soon",
-      "photoSoonHint": "Photo recognition is not ready yet. Use Excel or totals for now.",
       "missing": "{{count}} not entered",
       "missingLabel": "missing",
       "colOut": "OUT",
@@ -2070,11 +2068,37 @@
       "overwriteBody": "Overwrite will replace existing scores. Continue?",
       "overwriteCancel": "Cancel",
       "overwriteConfirm": "Overwrite",
+      "ocr": {
+        "hint": "Upload scorecard photos to extract scores into a preview. Nothing is saved until you confirm.",
+        "pickPhotos": "Upload photos",
+        "photoPreviewLabel": "Selected photos",
+        "photoPreviewItem": "Photo {{n}}",
+        "qualitySegmentLabel": "Recognition quality",
+        "qualityStandard": "Standard (recommended)",
+        "qualityHigh": "High quality",
+        "qualityHint": "If text looks small or blurry, choose high quality. Recognition may take a bit longer.",
+        "noAutoSave": "Recognition does not save automatically. Review and edit, then save.",
+        "pickMemberTitle": "Choose member",
+        "markReviewed": "Mark as reviewed",
+        "error": {
+          "failed": "Could not read the photo. Try totals entry instead.",
+          "timeout": "Recognition timed out. Retry or use totals entry.",
+          "rateLimited": "Daily recognition limit reached. Try tomorrow or use totals entry.",
+          "notConfigured": "Photo recognition is not configured yet. Use totals entry.",
+          "forbidden": "Not allowed",
+          "validation": "Check photo format or size",
+          "format": "Only jpg and png are supported",
+          "tooLarge": "Still too large after resize (8MB each)",
+          "heic": "Couldn’t read this photo. Try another one",
+          "webOnly": "Photo recognition is available on web"
+        }
+      },
       "status": {
         "ok": "OK",
         "name_confirm": "Name check",
         "sum_mismatch": "Sum mismatch",
-        "range_error": "Out of range"
+        "range_error": "Out of range",
+        "needs_review": "Needs review"
       },
       "parseError": {
         "empty": "File is empty",

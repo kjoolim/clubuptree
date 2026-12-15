@@ -40,6 +40,8 @@ export type ImageProcessOptions = {
   maxWidth: number;
   maxHeight: number;
   quality: number;
+  /** 지정 시 해당 MIME으로 재인코딩(EXIF 제거). 미지정 시 입력 타입 유지. */
+  mimeType?: 'image/jpeg' | 'image/png';
 };
 
 export type ImageProcessor = {

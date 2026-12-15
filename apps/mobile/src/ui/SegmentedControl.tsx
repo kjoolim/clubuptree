@@ -19,6 +19,7 @@ export function SegmentedControl({ options, value, onChange, accessibilityLabel,
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
+      accessible={accessibilityLabel ? true : undefined}
       style={{
         flexDirection: 'row',
         padding: theme.space[1] / 2 + 1,

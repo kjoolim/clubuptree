@@ -154,6 +154,7 @@
 | `submit_bulk_results` | event_id, matches[] | match_ids[] | 운영진 일괄 입력, 즉시 확정 | B03, B13 |
 | `submit_bulk_scorecard` | event_id, payload{round_kind, course_name, holes, par, overwrite?, rows[{user_id, gross, hole_scores?}]} | {match_ids, created, overwritten} | 운영진 엑셀/홀별 일괄. going만. 기존 성적 있으면 `NEED_OVERWRITE` | B13, CLU-181 |
 | `upsert_club_course_override` | club_id, course_id, hole_pars, hole_handicaps?, par? | override_id | 클럽 홀 파 덮어쓰기. `par`로 마스터 합과 다른 값 허용 | B28, CLU-181 |
+| `consume_scorecard_ocr_quota` | club_id, limit? | remaining | 운영진. OCR 일일 한도 소비. 초과 `RATE_LIMITED` | CLU-182 |
 | `confirm_match` | match_id | {status} | 상대·동반자만. +XP(confirm_other) | B02, B21 |
 | `dispute_match` | match_id, reason | dispute_id | 운영진 알림 | B02 |
 | `resolve_dispute` | dispute_id, resolution, corrected_payload? | {status} | 운영진. corrected면 수정 후 확정 | B02 |
@@ -339,6 +340,23 @@
 ### 3.8 `GET /billing-status?club_id=`
 응답 `{ "plan": "plus", "status": "active", "current_period_end": "…", "quota_bytes": …, "used_bytes": …, "can_pay": true, "offerings": [{ "code": "pro", "price_minor": 7900, "currency": "KRW", "store_product_id": "…" }] }`
 - 앱은 RevenueCat SDK로 구매 → 구매 직후 이 API를 다시 불러 서버 상태 반영 확인
+
+### 3.8b `POST /scorecard-ocr` (CLU-182, FR-B13)
+요청(JSON, 사진 미저장):
+```json
+{
+  "event_id": "uuid",
+  "holes": 18,
+  "hole_pars": [4,4,...] | null,
+  "course_name": "…",
+  "attendees": [{ "user_id": "uuid", "name": "…" }],
+  "images": [{ "mime": "image/jpeg|image/png", "data_base64": "…" }]
+}
+```
+- 운영진만. 이미지 최대 3장·장당 8MB. 클라이언트 축소 옵션: 표준(긴 변 2000·JPEG 0.8, 권장) / 고화질(3200·0.9, 8MB 초과 시 품질 낮춤 재시도). EXIF 제거는 공통. Secrets(이름만, 값 금지): `OCR_PROVIDER`(anthropic|openai|mock), `OCR_API_KEY`, `OCR_MODEL`(미설정 시 anthropic=`claude-haiku-5-5` / openai=`gpt-5.4-nano`), `OCR_FALLBACK_MODEL`(선택; 확인 필요 칸 비율 높을 때 1회 재시도, 미설정 시 생략). 로컬·CI는 mock.
+- 클럽당 일 20회(`consume_scorecard_ocr_quota`). 초과 `429 RATE_LIMITED`.
+- 응답 `{ rows: [{ name, holes, out?, in?, total?, confidence? }], remaining }`만(모델명·토큰 usage 없음). 서버 로그는 호출 개수만. 클라이언트는 미리보기 후 `submit_bulk_scorecard`로만 저장(자동 저장 없음). 동일 축소본 SHA-256+옵션은 화면 세션 캐시로 재사용해 쿼터 미소모.
+- CORS: OPTIONS 204 + 모든 응답에 CORS 헤더.
 
 ### 3.9 `POST /guest-rsvp` (인증 없음, FR-A06)
 요청 `{ "token": "…", "guest_name": "홍길동", "status": "going" }` — 토큰은 일정별 게스트 링크 서명값. IP당 호출 제한

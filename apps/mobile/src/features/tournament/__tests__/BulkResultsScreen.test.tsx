@@ -17,6 +17,9 @@ const mockSubmitScorecard = jest.fn();
 const mockDownload = jest.fn();
 const mockPick = jest.fn();
 const mockParse = jest.fn();
+const mockPickImages = jest.fn();
+const mockPrepareOcr = jest.fn();
+const mockRecognizeOcr = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -38,6 +41,28 @@ jest.mock('../bulkExcelFile', () => ({
   pickExcelFile: (...a: unknown[]) => mockPick(...a),
   parseBulkExcelFile: (...a: unknown[]) => mockParse(...a),
 }));
+
+jest.mock('../../../lib/platform', () => {
+  const actual = jest.requireActual('../../../lib/platform') as Record<string, unknown>;
+  return {
+    ...actual,
+    imagePicker: { pickImages: (...a: unknown[]) => mockPickImages(...a) },
+  };
+});
+
+jest.mock('../ocrQualityPrefs', () => ({
+  loadOcrQualityOption: async () => 'standard',
+  saveOcrQualityOption: jest.fn(async () => {}),
+}));
+
+jest.mock('../scorecardOcrApi', () => {
+  const actual = jest.requireActual('../scorecardOcrApi') as Record<string, unknown>;
+  return {
+    ...actual,
+    prepareOcrImage: (...a: unknown[]) => mockPrepareOcr(...a),
+    recognizeScorecardPhotos: (...a: unknown[]) => mockRecognizeOcr(...a),
+  };
+});
 
 async function renderScreen(role: 'member' | 'admin' = 'admin') {
   useClubStore.setState({
@@ -71,6 +96,9 @@ describe('CLU-181 일괄 등록', () => {
     mockDownload.mockReset();
     mockPick.mockReset();
     mockParse.mockReset();
+    mockPickImages.mockReset();
+    mockPrepareOcr.mockReset();
+    mockRecognizeOcr.mockReset();
     mockGetEventDetail.mockResolvedValue({
       event: {
         title: '3월 월례회',
@@ -80,6 +108,23 @@ describe('CLU-181 일괄 등록', () => {
       going: [{ user_id: U1, name: '김민수' }],
     });
     mockListScores.mockResolvedValue([]);
+    mockPrepareOcr.mockResolvedValue({
+      mime: 'image/jpeg',
+      data_base64: 'AAAA',
+      sha256: 'a'.repeat(64),
+      quality: 'standard',
+    });
+    mockRecognizeOcr.mockResolvedValue({
+      rows: [
+        {
+          name: '김민수',
+          holes: Array(18).fill(5),
+          total: 90,
+          confidence: { name: 0.95, total: 0.9 },
+        },
+      ],
+      remaining: 19,
+    });
   });
 
   it('운영진이 아니면 안내만 보인다', async () => {
@@ -99,13 +144,53 @@ describe('CLU-181 일괄 등록', () => {
     expect(screen.getByRole('tab', { name: '합계 입력' })).toBeTruthy();
   });
 
-  it('사진 탭은 준비 중', async () => {
+  it('사진 탭에서 사진 올리기 버튼이 있다', async () => {
     await act(async () => {
       await renderScreen('admin');
     });
     await waitFor(() => expect(screen.getByText('3월 월례회')).toBeTruthy());
     fireEvent.press(screen.getByRole('tab', { name: '출력물 사진' }));
-    expect(await screen.findByLabelText('준비 중')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '사진 올리기' })).toBeTruthy();
+  });
+
+  it('사진 선택 후 화질 세그먼트를 getByRole로 고를 수 있다', async () => {
+    const photo = {
+      arrayBuffer: async () => new ArrayBuffer(8),
+      size: 8,
+      type: 'image/jpeg',
+    };
+    mockPickImages.mockResolvedValue([
+      {
+        clientId: 'p1',
+        mime: 'image/jpeg',
+        source: photo,
+        name: 'card.jpg',
+      },
+    ]);
+
+    await act(async () => {
+      await renderScreen('admin');
+    });
+    await waitFor(() => expect(screen.getByText('3월 월례회')).toBeTruthy());
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: '출력물 사진' }));
+    });
+
+    await act(async () => {
+      fireEvent.press(await screen.findByRole('button', { name: '사진 올리기' }));
+    });
+
+    await waitFor(() => expect(mockPickImages).toHaveBeenCalled());
+    expect(await screen.findByRole('tablist', { name: '인식 화질' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '표준(권장)' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '고화질' })).toBeTruthy();
+    expect(screen.getByText(/글씨가 작거나 흐리면 고화질/)).toBeTruthy();
+    await waitFor(() => expect(mockPrepareOcr).toHaveBeenCalledWith(photo, 'standard'));
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: '고화질' }));
+    });
+    await waitFor(() => expect(mockPrepareOcr).toHaveBeenCalledWith(photo, 'high'));
   });
 
   it('합계 탭에서 미입력을 표시한다', async () => {
