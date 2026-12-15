@@ -579,7 +579,7 @@ export function HoleByHoleScreen() {
           : ''}
       </Text>
 
-      {canEdit && ocrEnabled && match.event_id ? (
+      {canEdit && ocrEnabled && match?.event_id ? (
         <View style={{ gap: theme.space[2] }}>
           <Button
             label={t('match.holes.ocr.pickPhotos')}

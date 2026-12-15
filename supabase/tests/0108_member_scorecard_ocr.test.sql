@@ -5,7 +5,10 @@ select plan(21);
 
 select has_table('public', 'member_scorecard_ocr_usage', 'member_scorecard_ocr_usage');
 select has_table('public', 'golf_score_entry_logs', 'golf_score_entry_logs');
-select has_column('public', 'club_settings', 'member_scorecard_ocr_enabled');
+select has_column(
+  'public', 'club_settings', 'member_scorecard_ocr_enabled',
+  'club_settings.member_scorecard_ocr_enabled'
+);
 select has_function('public', 'consume_member_scorecard_ocr_quota', array['uuid', 'uuid', 'int']);
 select has_function('public', 'list_member_ocr_group', array['uuid']);
 select ok(
@@ -228,6 +231,8 @@ select lives_ok(
   '동반자 스코어 수정'
 );
 
+-- 로그·알림 행은 대상/타 회원 RLS로 안 보이므로 postgres로 집계
+set local role postgres;
 select is(
   (select count(*)::int from golf_score_entry_logs
     where match_id = 'c1080000-0000-4000-8000-000000000030'
@@ -255,6 +260,7 @@ select lives_ok(
   '본인 스코어 수정'
 );
 
+set local role postgres;
 select is(
   (select count(*)::int from notifications
     where user_id = 'e1080000-0000-4000-8000-000000000002'

@@ -81,7 +81,7 @@ test.describe("회원 스코어 사진 입력 (CLU-183)", () => {
       timeout: 15_000,
     });
     await page.getByRole("button", { name: "홀별 입력하기" }).click();
-    await expect(page.getByRole("header", { name: "홀별 입력" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "홀별 입력" })).toBeVisible({
       timeout: 15_000,
     });
 
