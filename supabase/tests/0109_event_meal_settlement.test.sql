@@ -1,7 +1,7 @@
 -- CLU-186: 월례회 식사·정산 (+ 항목 옵트아웃 동기화)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(47);
 
 select has_table('public', 'event_items', 'event_items');
 select has_table('public', 'event_item_rsvps', 'event_item_rsvps');
@@ -240,6 +240,62 @@ select is(
   ),
   1,
   '라운드 참석자만 조편성 후보'
+);
+
+-- 출석만 있는 명부 + 다른 회원 라운드 불참 → 명부 포함 (골프: attendance∪going − false)
+select test_as_user('e1090000-0000-4000-8000-000000000001');
+select public.set_member_rsvp(
+  (select event_id from tmp_e),
+  'e1090000-0000-4000-8000-000000000004',
+  'not_going'
+);
+select public.confirm_attendance(
+  (select event_id from tmp_e),
+  array['e1090000-0000-4000-8000-000000000004'::uuid]
+);
+select public.set_member_item_rsvp(
+  (select item_id from tmp_round),
+  'e1090000-0000-4000-8000-000000000002',
+  false, 0, '{}'
+);
+
+select ok(
+  (
+    select public.list_event_players((select event_id from tmp_e))
+      @> jsonb_build_array(jsonb_build_object(
+        'user_id', 'e1090000-0000-4000-8000-000000000004'
+      ))
+  ),
+  '출석만 있는 명부는 라운드 불참자가 있어도 조편성 포함'
+);
+
+select ok(
+  (
+    select not (
+      public.list_event_players((select event_id from tmp_e))
+        @> jsonb_build_array(jsonb_build_object(
+          'user_id', 'e1090000-0000-4000-8000-000000000002'
+        ))
+    )
+  ),
+  '라운드 불참 회원은 조편성에서 제외'
+);
+
+-- 이후 시나리오용 상태 복구: 명부 going+점심, member 라운드 불참 행 제거
+select public.set_member_rsvp(
+  (select event_id from tmp_e),
+  'e1090000-0000-4000-8000-000000000004',
+  'going'
+);
+select public.set_member_item_rsvp(
+  (select item_id from tmp_lunch),
+  'e1090000-0000-4000-8000-000000000004',
+  true, 0, '{}'
+);
+select public.set_member_item_rsvp(
+  (select item_id from tmp_round),
+  'e1090000-0000-4000-8000-000000000002',
+  true, 0, '{}'
 );
 
 -- 일정 not_going → 항목 전부 제외 + 행 정리

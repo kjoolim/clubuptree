@@ -1947,6 +1947,7 @@ grant execute on function public.can_view_ready_media(uuid) to authenticated, se
 
 
 
+
 create or replace function public.list_event_players(p_event_id uuid)
 returns jsonb
 language plpgsql
@@ -1959,7 +1960,6 @@ declare
   v_sport public.sport_code;
   v_has_attendance boolean;
   v_round uuid;
-  v_has_round_rsvp boolean;
 begin
   if auth.uid() is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
@@ -1982,40 +1982,8 @@ begin
   where i.event_id = p_event_id and i.kind = 'round'
   limit 1;
 
-  -- 라운드에 항목 응답 행이 있으면 옵트아웃 헬퍼 (행 없음=참석).
-  -- 행이 없으면 기존 출석·going 규칙 유지 (월례회 자동 라운드와 출석 확정 공존).
-  if v_round is not null then
-    select exists (
-      select 1 from public.event_item_rsvps r where r.item_id = v_round
-    ) into v_has_round_rsvp;
-
-    if v_has_round_rsvp then
-      return coalesce(
-        (
-          select jsonb_agg(
-            jsonb_build_object(
-              'user_id', x.user_id,
-              'name', x.name,
-              'is_placeholder', x.is_placeholder
-            )
-            order by x.name
-          )
-          from (
-            select
-              a.user_id,
-              coalesce(nullif(cm.display_name, ''), p.nickname) as name,
-              p.is_placeholder
-            from public.event_item_attendees(v_round) a
-            join public.profiles p on p.id = a.user_id
-            left join public.club_members cm
-              on cm.club_id = v_club and cm.user_id = a.user_id
-          ) x
-        ),
-        '[]'::jsonb
-      );
-    end if;
-  end if;
-
+  -- 기본 후보(골프: attendance∪going / 그 외: 출석 있으면 attendance, 없으면 going)
+  -- 라운드가 있으면 attending=false 행만 제외 (출석만 있는 명부 등은 유지)
   if v_sport = 'golf' then
     return coalesce(
       (
@@ -2041,6 +2009,13 @@ begin
           join public.profiles p on p.id = ids.user_id
           left join public.club_members cm
             on cm.club_id = v_club and cm.user_id = ids.user_id
+          where v_round is null
+             or not exists (
+               select 1 from public.event_item_rsvps ir
+               where ir.item_id = v_round
+                 and ir.user_id = ids.user_id
+                 and ir.attending = false
+             )
         ) x
       ),
       '[]'::jsonb
@@ -2072,6 +2047,15 @@ begin
           left join public.club_members cm
             on cm.club_id = v_club and cm.user_id = a.user_id
           where a.event_id = p_event_id
+            and (
+              v_round is null
+              or not exists (
+                select 1 from public.event_item_rsvps ir
+                where ir.item_id = v_round
+                  and ir.user_id = a.user_id
+                  and ir.attending = false
+              )
+            )
         ) x
       ),
       '[]'::jsonb
@@ -2100,12 +2084,22 @@ begin
           on cm.club_id = v_club and cm.user_id = r.user_id
         where r.event_id = p_event_id
           and r.status = 'going'
+          and (
+            v_round is null
+            or not exists (
+              select 1 from public.event_item_rsvps ir
+              where ir.item_id = v_round
+                and ir.user_id = r.user_id
+                and ir.attending = false
+            )
+          )
       ) x
     ),
     '[]'::jsonb
   );
 end;
 $$;
+
 
 
 
