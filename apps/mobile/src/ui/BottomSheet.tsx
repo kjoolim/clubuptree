@@ -56,13 +56,15 @@ export function BottomSheet({ visible, title, closeLabel, onClose, children }: P
             paddingBottom: theme.space[4] + insets.bottom,
             gap: theme.space[3],
             maxHeight: Math.round(windowH * 0.9),
+            // 시트 높이를 가두고 본문 ScrollView만 굴리게 한다 (웹 overflow)
+            overflow: 'hidden',
           }}
         >
           <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
             {title}
           </Text>
           <ScrollView
-            style={{ flexGrow: 0, maxHeight: maxBody }}
+            style={{ maxHeight: maxBody }}
             contentContainerStyle={{ gap: theme.space[3], paddingBottom: theme.space[2] }}
             keyboardShouldPersistTaps="handled"
             nestedScrollEnabled

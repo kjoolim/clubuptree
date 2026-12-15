@@ -108,13 +108,14 @@ test("정산 방식 시트는 375×667에서 스크롤된다 (CLU-201)", async (
   await page.getByRole("button", { name: /^정산 방식·임박 취소/ }).click();
   const sheetTitle = page.getByRole("heading", { name: "정산 방식·임박 취소", exact: true });
   await expect(sheetTitle).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("heading", { name: "정산 방식", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "정산 방식", exact: true })).toBeInViewport();
 
-  const lateCancel = page.getByRole("heading", { name: "임박 취소 규칙", exact: true });
-  // 작은 화면에서는 아래 구역이 가려져 스크롤해야 보인다
-  await lateCancel.scrollIntoViewIfNeeded();
-  await expect(lateCancel).toBeInViewport();
-  await expect(page.getByRole("button", { name: "임박 취소 규칙 저장" })).toBeInViewport();
+  const saveLate = page.getByRole("button", { name: "임박 취소 규칙 저장" });
+  await expect(saveLate).toBeVisible();
+  // 작은 화면에서는 하단 저장이 잘려 있으므로 시트 본문을 굴려 보이게 한다
+  await saveLate.scrollIntoViewIfNeeded();
+  await expect(saveLate).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "임박 취소 규칙", exact: true })).toBeInViewport();
 });
 
 test("세부 화면들은 헤더가 고정되고 본문만 스크롤된다", async ({ page }) => {
