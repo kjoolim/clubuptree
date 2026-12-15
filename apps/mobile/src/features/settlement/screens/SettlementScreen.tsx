@@ -431,8 +431,9 @@ export function SettlementScreen() {
       const n = await sendSettlementReminders(itemId);
       setNotice(t('settlement.collect.reminded', { count: n }));
     } catch (e) {
+      const name = e instanceof Error ? e.name : '';
       const msg = e instanceof Error ? e.message : String(e);
-      if (msg.includes('RATE_LIMITED')) {
+      if (name === 'RATE_LIMITED' || msg.includes('RATE_LIMITED')) {
         setNotice(t('settlement.collect.remindLimited'));
       } else {
         setError(true);

@@ -8,6 +8,7 @@ const GOLF_CLUB = "위시티 자이 굿샷";
 const DECEMBER_TOURNAMENT = "e0000000-0000-4000-8000-000000000003";
 const DEMO1 = "d0000000-0000-4000-8000-000000000001";
 const DEMO5 = "d0000000-0000-4000-8000-000000000005";
+const DEMO6 = "d0000000-0000-4000-8000-000000000006";
 
 test.beforeAll(() => {
   if (!anonKey) throw new Error("SUPABASE_ANON_KEY가 필요해요 (scripts/screens.sh 참고)");
@@ -31,23 +32,27 @@ test.describe("월례회 수금 흐름 (CLU-186)", () => {
         payer_user_id: DEMO1,
         subsidy_type: "none",
         split_type: "manual",
-        total_amount: 25000,
+        total_amount: 50000,
       },
     });
 
     const detail = (await demoRest("rpc/get_event_item_settlement", {
       p_item_id: itemId,
     })) as {
-      lines: Array<{ user_id: string; included: boolean; amount: number; amount_fixed: boolean }>;
+      lines: Array<{ user_id: string }>;
     };
-    const lines = (detail.lines ?? []).map((l) => ({
-      user_id: l.user_id,
-      included: l.user_id === DEMO5,
-      amount: l.user_id === DEMO5 ? 25000 : 0,
-      amount_fixed: l.user_id === DEMO5,
-      tier: "member" as const,
-      guest_count: 0,
-    }));
+    // DEMO5·DEMO6만 포함 — 확인 후에도 DEMO6은 미송금으로 남겨 리마인드 대상 확보
+    const lines = (detail.lines ?? []).map((l) => {
+      const included = l.user_id === DEMO5 || l.user_id === DEMO6;
+      return {
+        user_id: l.user_id,
+        included,
+        amount: included ? 25000 : 0,
+        amount_fixed: included,
+        tier: "member" as const,
+        guest_count: 0,
+      };
+    });
     await demoRest("rpc/save_settlement_lines", {
       p_item_id: itemId,
       p_lines: lines,
@@ -55,7 +60,7 @@ test.describe("월례회 수금 흐름 (CLU-186)", () => {
     });
     await demoRest("rpc/confirm_event_item_settlement", { p_item_id: itemId });
 
-    // 회원: 송금했어요
+    // 회원(demo05): 송금했어요
     await signIn(page, demoEmail(5));
     await pickClub(page, GOLF_CLUB);
     await navigateInApp(page, `/event/${DECEMBER_TOURNAMENT}/settlement/${itemId}`);
@@ -66,7 +71,7 @@ test.describe("월례회 수금 흐름 (CLU-186)", () => {
       timeout: 15_000,
     });
 
-    // 수금자: 입금 확인 + 리마인드
+    // 수금자: 입금 확인 + 리마인드(미송금 DEMO6 유지)
     await signIn(page);
     await pickClub(page, GOLF_CLUB);
     await navigateInApp(page, `/event/${DECEMBER_TOURNAMENT}/settlement/${itemId}`);
@@ -76,9 +81,7 @@ test.describe("월례회 수금 흐름 (CLU-186)", () => {
     await expect(page.getByText("입금을 확인했어요")).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole("button", { name: "미입금자에게 알림" }).click();
-    await expect(page.getByText(/명에게 알렸어요|오늘은 이미 알림/)).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(page.getByText(/\d+명에게 알렸어요/)).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "미입금자에게 알림" }).click();
     await expect(page.getByText("오늘은 이미 알림을 보냈어요")).toBeVisible({
       timeout: 10_000,

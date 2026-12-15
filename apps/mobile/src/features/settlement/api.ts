@@ -314,7 +314,15 @@ export async function sendSettlementReminders(itemId: string): Promise<number> {
   const { data, error } = await getSupabase().rpc('send_settlement_reminders', {
     p_item_id: itemId,
   });
-  if (error) throw error;
+  if (error) {
+    const msg = [error.message, error.details, error.hint].filter(Boolean).join(' ');
+    if (msg.includes('RATE_LIMITED')) {
+      const limited = new Error('RATE_LIMITED');
+      limited.name = 'RATE_LIMITED';
+      throw limited;
+    }
+    throw error;
+  }
   return z.number().int().parse(data ?? 0);
 }
 
