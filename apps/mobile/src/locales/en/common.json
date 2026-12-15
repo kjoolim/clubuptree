@@ -668,6 +668,16 @@
         "title": "Groups are up",
         "body": "{{title}}"
       }
+    },
+    "settlement": {
+      "amount_changed": {
+        "title": "Settlement amount changed",
+        "body": "Your amount was updated. Please check."
+      },
+      "reminder": {
+        "title": "Payment still pending",
+        "body": "Please check your settlement amount."
+      }
     }
   },
   "dues": {
@@ -1275,7 +1285,9 @@
         "maybe": "You answered maybe",
         "waitlist": "Waitlist #{{pos}}",
         "edit": "Edit reply"
-      }
+      },
+      "items": "Agenda & meals",
+      "itemSummary": "Joined: {{summary}}"
     },
     "attendance": {
       "title": "Attendance",
@@ -3227,6 +3239,26 @@
       "internal": "Something went wrong. Try again shortly",
       "pickCancelled": "Photo picker cancelled",
       "tooMany": "You can upload up to 30 at once"
+    }
+  },
+  "settlement": {
+    "items": {
+      "title": "Event agenda",
+      "back": "Back",
+      "empty": "No agenda items yet",
+      "addLunch": "Add lunch",
+      "addDinner": "Add dinner",
+      "attending": "Going",
+      "notAttending": "Not going",
+      "guests": "{{count}} guests",
+      "loadError": "Could not load agenda",
+      "saved": "Saved"
+    },
+    "kind": {
+      "round": "Round",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "other": "Other"
     }
   }
 }

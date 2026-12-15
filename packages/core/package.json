@@ -19,7 +19,8 @@
     "./events/*": "./src/events/*.ts",
     "./badminton/*": "./src/badminton/*.ts",
     "./analytics/*": "./src/analytics/*.ts",
-    "./platform/*": "./src/platform/*.ts"
+    "./platform/*": "./src/platform/*.ts",
+    "./settlement/*": "./src/settlement/*.ts"
   },
 
   "scripts": {

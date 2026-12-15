@@ -411,3 +411,18 @@ export type {
   InstallPromptState,
   ShouldShowInstallPromptInput,
 } from './platform/installPromptPolicy.js';
+export {
+  settlementNeedsBalanceWarning,
+  splitSettlement,
+} from './settlement/split.js';
+export type {
+  RemainderBearer,
+  RemainderRound,
+  SettlementLineInput,
+  SettlementLineResult,
+  SettlementSplitType,
+  SettlementTier,
+  SplitSettlementInput,
+  SplitSettlementResult,
+  TierFees,
+} from './settlement/split.js';
