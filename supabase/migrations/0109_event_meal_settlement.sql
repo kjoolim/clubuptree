@@ -2022,7 +2022,7 @@ as $$
     ('event_item_receipts', 'uploaded_by'),
     ('event_prepaid', 'updated_by'),
     ('club_ledger_entries', 'created_by'),
-    ('event_settlement_remind_log', 'sent_by'),
+    ('event_settlement_remind_log', 'sent_by')
 $$;
 
 revoke execute on function public.merge_member_reference_targets()
@@ -2067,7 +2067,7 @@ as $$
     ('platform_admins', 'user_id'),
     ('member_scorecard_ocr_usage', 'user_id'),
     ('event_item_rsvps', 'user_id'),
-    ('event_item_settlement_lines', 'user_id'),
+    ('event_item_settlement_lines', 'user_id')
 $$;
 
 create or replace function public.merge_member_references(
