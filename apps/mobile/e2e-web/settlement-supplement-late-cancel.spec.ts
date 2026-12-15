@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { anonKey, demoEmail, demoRest, navigateInApp, pickClub, signIn } from "./demo";
-import { rsvpBarAnswerButton } from "./rsvpDetail";
+import { clickRsvpAnswer } from "./rsvpDetail";
 
 // CLU-186 PR4: 임박 취소 — 확인 시트 → 대체 성공(환급) / 미대체(부담) / 운영진 면제
 
@@ -78,7 +78,8 @@ test.describe("정산 보완 임박 취소 (CLU-186 PR4)", () => {
     await signIn(page, demoEmail(5));
     await pickClub(page, GOLF_CLUB);
     await navigateInApp(page, `/event/${eventId}`);
-    await rsvpBarAnswerButton(page, "불참").click();
+    // makeLateEvent가 이미 참석 → 칩 접힘. 「참석」칩 펼친 뒤 불참
+    await clickRsvpAnswer(page, "불참", "참석");
     await expect(page.getByRole("heading", { name: "지금 취소할까요?" })).toBeVisible({
       timeout: 15_000,
     });
@@ -169,7 +170,10 @@ test.describe("정산 보완 임박 취소 (CLU-186 PR4)", () => {
     await expect(page.getByRole("heading", { name: "임박 취소" })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText(/처리할 임박 취소가 없어요|임박 취소/)).toBeVisible();
+    // 미대체 확정 후 대기 목록 비움 (heading·요약과 겹치지 않게 exact)
+    await expect(page.getByText("처리할 임박 취소가 없어요", { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
 
     const ledger = (await demoRest("rpc/list_club_ledger", {
       p_club_id: clubId,
