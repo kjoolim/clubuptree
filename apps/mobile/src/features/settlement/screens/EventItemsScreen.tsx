@@ -6,8 +6,10 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { deviceTimeZone, formatDateTimeLabel } from '../../../lib/datetime';
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { useOnline } from '../../../lib/platform';
+import { canRenderCardImage, type CardImage } from '../../../lib/platform/shareImage';
 import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
+import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Skeleton } from '../../../ui/Skeleton';
@@ -15,6 +17,8 @@ import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily, tabularNums } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
+import { drawListCard, listCardSize } from '../../share/listCard';
+import { ShareActions } from '../../share/ShareActions';
 import { useAppOutbox } from '../../sync/appOutbox';
 import { Chip } from '../../../ui/Chip';
 import {
@@ -30,6 +34,12 @@ import {
   type PrepaidBalancePolicy,
 } from '../api';
 import { formatAmountComma, parseAmountDigits } from '../amountFormat';
+import {
+  buildMealShareCardModel,
+  buildMealShareText,
+  mealShareItems,
+  type MealShareLabels,
+} from '../mealShareCard';
 import { submitItemRsvpViaOutbox } from '../submitItemRsvp';
 
 function isClosed(deadline: string | null | undefined, now: number): boolean {
@@ -66,6 +76,7 @@ export function EventItemsScreen() {
   const [queued, setQueued] = useState(false);
   const [prepaidAmount, setPrepaidAmount] = useState(0);
   const [prepaidPolicy, setPrepaidPolicy] = useState<PrepaidBalancePolicy>('to_dues');
+  const [sharing, setSharing] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -265,6 +276,43 @@ export function EventItemsScreen() {
   const hasDinner = (items ?? []).some((i) => i.kind === 'dinner');
   const allowsGuests = (kind: EventItem['kind']) =>
     kind === 'lunch' || kind === 'dinner' || kind === 'other';
+  const shareable = mealShareItems(
+    (items ?? []).map((i) => ({
+      title: i.title,
+      kind: i.kind,
+      memberCount: i.attending_count ?? 0,
+      guestCount: i.guest_count ?? 0,
+      whenLabel: i.starts_at
+        ? formatDateTimeLabel(i.starts_at, tz, locale)
+        : null,
+      placeName: i.place_name ?? null,
+    })),
+  );
+  const clubName = club?.name ?? t('settlement.share.clubFallback');
+  const eventTitle = t('settlement.share.eventFallback');
+  const shareLabels: MealShareLabels = {
+    subtitle: t('settlement.share.subtitle'),
+    sectionHeading: t('settlement.share.section'),
+    members: (n) => t('settlement.share.members', { count: n }),
+    guests: (n) => t('settlement.share.guests', { count: n }),
+    totalHeads: (n) => t('settlement.share.totalHeads', { count: n }),
+    headsInline: (m, g, total) =>
+      t('settlement.share.headsInline', { members: m, guests: g, total }),
+    footer: t('settlement.share.footer'),
+    kindLabel: (kind) => t(`settlement.kind.${kind}`),
+  };
+  const buildText = () =>
+    buildMealShareText(clubName, eventTitle, shareable, shareLabels);
+  const buildCard = (): CardImage => {
+    const model = buildMealShareCardModel(clubName, eventTitle, shareable, shareLabels);
+    return {
+      ...listCardSize(model),
+      fileName: t('settlement.share.fileName'),
+      title: model.title,
+      text: buildText(),
+      draw: (ctx) => drawListCard(ctx, model),
+    };
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -275,6 +323,14 @@ export function EventItemsScreen() {
           label: t('settlement.items.back'),
           onPress: () => router.back(),
         }}
+        trailing={
+          shareable.length > 0
+            ? {
+                label: t('settlement.share.action'),
+                onPress: () => setSharing(true),
+              }
+            : undefined
+        }
       />
       <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}>
         {error ? <Banner tone="danger" message={t('settlement.items.loadError')} /> : null}
@@ -681,7 +737,28 @@ export function EventItemsScreen() {
             onPress={() => void addMeal('dinner')}
           />
         ) : null}
+        {shareable.length > 0 ? (
+          <Button
+            label={t('settlement.share.action')}
+            variant="secondary"
+            disabled={busy}
+            accessibilityLabel={t('settlement.share.action')}
+            onPress={() => setSharing(true)}
+          />
+        ) : null}
       </ScrollView>
+      <BottomSheet
+        visible={sharing}
+        title={t('settlement.share.title')}
+        closeLabel={t('settlement.share.close')}
+        onClose={() => setSharing(false)}
+      >
+        <ShareActions
+          title={eventTitle}
+          buildText={buildText}
+          buildCard={canRenderCardImage ? buildCard : undefined}
+        />
+      </BottomSheet>
     </View>
   );
 }

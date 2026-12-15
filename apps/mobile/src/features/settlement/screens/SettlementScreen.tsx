@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useOnline } from '../../../lib/platform';
+import { canRenderCardImage, type CardImage } from '../../../lib/platform/shareImage';
 import { Banner } from '../../../ui/Banner';
 import { Badge } from '../../../ui/Badge';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
@@ -22,6 +23,8 @@ import { useTheme } from '../../../ui/theme';
 import { fontFamily, tabularNums } from '../../../ui/tokens';
 import { listClubMembers, type ClubMember } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
+import { drawListCard, listCardSize } from '../../share/listCard';
+import { ShareActions } from '../../share/ShareActions';
 import { useAppOutbox } from '../../sync/appOutbox';
 import {
   confirmEventItemSettlement,
@@ -43,6 +46,12 @@ import {
   redistribute,
   type LocalLine,
 } from '../settlementView';
+import {
+  buildSettlementResultShareCardModel,
+  buildSettlementResultShareText,
+  buildSponsorNoticeCardModel,
+  buildSponsorNoticeText,
+} from '../mealShareCard';
 import { submitClaimPaymentViaOutbox } from '../submitClaimPayment';
 import { submitConfirmPaymentViaOutbox } from '../submitConfirmPayment';
 import type { TransferStatus } from '../mySettlementSummary';
@@ -95,6 +104,9 @@ export function SettlementScreen() {
   const [showRemainder, setShowRemainder] = useState(false);
   /** 웹에서는 Alert.alert가 동작하지 않아 시트로 확인 (CLU-186) */
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [sponsorShareOpen, setSponsorShareOpen] = useState(false);
+  const [resultShareOpen, setResultShareOpen] = useState(false);
+  const [includePersonalList, setIncludePersonalList] = useState(false);
 
   const inputStyle = {
     borderWidth: 1,
@@ -456,6 +468,79 @@ export function SettlementScreen() {
     isCollector &&
     (isAdmin || isCollector);
 
+  const clubName = club?.name ?? t('settlement.share.clubFallback');
+  const eventTitle = t('settlement.share.eventFallback');
+  const itemTitle = t('settlement.share.eventFallback');
+  const includedLines = displayLines.filter((l) => l.included && l.amount > 0);
+  const perPersonTypical =
+    includedLines.length > 0
+      ? Math.round(
+          includedLines.reduce((s, l) => s + l.amount, 0) / includedLines.length,
+        )
+      : 0;
+
+  const sponsorShareInput = {
+    clubName,
+    eventTitle,
+    itemTitle,
+    sponsorName: sponsorName || '—',
+    amountLabel: `${formatAmountComma(subsidyAmount)}원`,
+  };
+  const sponsorLabels = {
+    title: t('settlement.shareSponsor.title'),
+    subtitle: t('settlement.shareSponsor.subtitle'),
+    item: (name: string) => t('settlement.shareSponsor.item', { name }),
+    sponsor: (name: string) => t('settlement.shareSponsor.sponsor', { name }),
+    amount: (amount: string) => t('settlement.shareSponsor.amount', { amount }),
+    footer: t('settlement.shareSponsor.footer'),
+  };
+  const buildSponsorText = () => buildSponsorNoticeText(sponsorShareInput, sponsorLabels);
+  const buildSponsorCard = (): CardImage => {
+    const model = buildSponsorNoticeCardModel(sponsorShareInput, sponsorLabels);
+    return {
+      ...listCardSize(model),
+      fileName: t('settlement.shareSponsor.fileName'),
+      title: model.title,
+      text: buildSponsorText(),
+      draw: (ctx) => drawListCard(ctx, model),
+    };
+  };
+
+  const resultShareInput = {
+    clubName,
+    eventTitle,
+    itemTitle,
+    perPersonLabel: `${formatAmountComma(perPersonTypical)}원`,
+    collectorName: collectorName ?? t('settlement.payer.treasurer'),
+    totalLabel: `${formatAmountComma(totalAmount)}원`,
+    includePersonalList,
+    personalLines: includedLines.map((l) => ({
+      name: l.name,
+      amountLabel: `${formatAmountComma(l.amount)}원`,
+    })),
+  };
+  const resultLabels = {
+    title: t('settlement.shareResult.title'),
+    subtitle: t('settlement.shareResult.subtitle'),
+    perPerson: (amount: string) => t('settlement.shareResult.perPerson', { amount }),
+    collector: (name: string) => t('settlement.shareResult.collector', { name }),
+    total: (amount: string) => t('settlement.shareResult.total', { amount }),
+    personalHeading: t('settlement.shareResult.personalHeading'),
+    footer: t('settlement.shareResult.footer'),
+  };
+  const buildResultText = () =>
+    buildSettlementResultShareText(resultShareInput, resultLabels);
+  const buildResultCard = (): CardImage => {
+    const model = buildSettlementResultShareCardModel(resultShareInput, resultLabels);
+    return {
+      ...listCardSize(model),
+      fileName: t('settlement.shareResult.fileName'),
+      title: model.title,
+      text: buildResultText(),
+      draw: (ctx) => drawListCard(ctx, model),
+    };
+  };
+
   const labelStyle = { ...theme.text.label, color: theme.colors.ink };
   const hintStyle = { ...theme.text.caption, color: theme.colors.inkMuted };
 
@@ -748,6 +833,16 @@ export function SettlementScreen() {
                   </View>
                 )}
 
+                {subsidyType === 'sponsor' && sponsorName ? (
+                  <Button
+                    label={t('settlement.shareSponsor.action')}
+                    variant="secondary"
+                    disabled={busy}
+                    accessibilityLabel={t('settlement.shareSponsor.action')}
+                    onPress={() => setSponsorShareOpen(true)}
+                  />
+                ) : null}
+
                 <Button
                   label={t('settlement.config.save')}
                   disabled={busy}
@@ -926,6 +1021,18 @@ export function SettlementScreen() {
         />
       ) : null}
 
+      {status === 'confirmed' && payerType !== 'self_pay' ? (
+        <View style={{ paddingHorizontal: theme.space[4], paddingBottom: theme.space[3] }}>
+          <Button
+            label={t('settlement.shareResult.action')}
+            variant="secondary"
+            disabled={busy}
+            accessibilityLabel={t('settlement.shareResult.action')}
+            onPress={() => setResultShareOpen(true)}
+          />
+        </View>
+      ) : null}
+
       {confirmOpen ? (
         <BottomSheet
           visible
@@ -943,6 +1050,38 @@ export function SettlementScreen() {
           />
         </BottomSheet>
       ) : null}
+
+      <BottomSheet
+        visible={sponsorShareOpen}
+        title={t('settlement.shareSponsor.title')}
+        closeLabel={t('settlement.shareSponsor.close')}
+        onClose={() => setSponsorShareOpen(false)}
+      >
+        <ShareActions
+          title={t('settlement.shareSponsor.title')}
+          buildText={buildSponsorText}
+          buildCard={canRenderCardImage ? buildSponsorCard : undefined}
+        />
+      </BottomSheet>
+
+      <BottomSheet
+        visible={resultShareOpen}
+        title={t('settlement.shareResult.title')}
+        closeLabel={t('settlement.shareResult.close')}
+        onClose={() => setResultShareOpen(false)}
+      >
+        <Toggle
+          value={includePersonalList}
+          accessibilityLabel={t('settlement.shareResult.includePersonal')}
+          onValueChange={setIncludePersonalList}
+        />
+        <Text style={hintStyle}>{t('settlement.shareResult.includePersonal')}</Text>
+        <ShareActions
+          title={t('settlement.shareResult.title')}
+          buildText={buildResultText}
+          buildCard={canRenderCardImage ? buildResultCard : undefined}
+        />
+      </BottomSheet>
     </View>
   );
 }

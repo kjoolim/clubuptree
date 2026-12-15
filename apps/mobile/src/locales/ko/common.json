@@ -3286,6 +3286,21 @@
       "settlementAction": "정산",
       "openSettlement": "{{title}} 정산"
     },
+    "share": {
+      "action": "식당 인원 공유",
+      "title": "식당 인원 공유",
+      "close": "닫기",
+      "subtitle": "식사 인원 요약",
+      "section": "항목별 인원",
+      "members": "회원 {{count}}명",
+      "guests": "게스트 {{count}}명",
+      "totalHeads": "합 {{count}}명",
+      "footer": "클럽업트리",
+      "fileName": "meal-heads.png",
+      "clubFallback": "우리 클럽",
+      "eventFallback": "월례회 식사",
+      "headsInline": "회원 {{members}}명 + 게스트 {{guests}}명 = {{total}}명"
+    },
     "kind": {
       "round": "라운드",
       "lunch": "점심",
@@ -3464,6 +3479,30 @@
         "standard": "표준",
         "high": "고화질"
       }
+    },
+    "shareSponsor": {
+      "action": "찬조 공지 공유",
+      "title": "찬조 안내",
+      "subtitle": "이번 식사 찬조",
+      "close": "닫기",
+      "item": "항목 {{name}}",
+      "sponsor": "찬조 {{name}}",
+      "amount": "금액 {{amount}}",
+      "footer": "클럽업트리",
+      "fileName": "sponsor-notice.png"
+    },
+    "shareResult": {
+      "action": "정산 결과 공유",
+      "title": "정산 결과",
+      "subtitle": "1인당 금액·수금자",
+      "close": "닫기",
+      "perPerson": "1인당 {{amount}}",
+      "collector": "수금 {{name}}",
+      "total": "총액 {{amount}}",
+      "personalHeading": "개인 금액",
+      "includePersonal": "개인 금액도 넣기",
+      "footer": "클럽업트리",
+      "fileName": "settlement-result.png"
     }
   }
 }

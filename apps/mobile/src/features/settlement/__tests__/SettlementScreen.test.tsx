@@ -50,6 +50,13 @@ jest.mock('../components/ReceiptPanel', () => ({
   ReceiptPanel: () => null,
 }));
 
+jest.mock('../../../lib/platform/shareImage', () => ({
+  canRenderCardImage: false,
+  shareText: jest.fn(async () => 'copied'),
+  shareCardImage: jest.fn(async () => 'shared'),
+  saveCardImage: jest.fn(async () => 'downloaded'),
+}));
+
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, opts?: Record<string, string | number>) => {
