@@ -42,12 +42,14 @@ test.describe("월례회 정산 설정·확정 (CLU-186)", () => {
       timeout: 10_000,
     });
 
-    // 차액이 있으면 끝전 없이 equal이면 0이어야 함 — 확정
+    // 차액이 없으면 확정 시트 → 확정 (웹 Alert.alert 미사용)
     const confirm = page.getByRole("button", { name: "정산 확정" });
-    if (await confirm.isEnabled()) {
-      page.once("dialog", (d) => d.accept());
-      await confirm.click();
-      await expect(page.getByText("정산을 확정했어요")).toBeVisible({ timeout: 15_000 });
-    }
+    await expect(confirm).toBeEnabled();
+    await confirm.click();
+    await expect(page.getByRole("heading", { name: "정산을 확정할까요?" })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.getByRole("button", { name: "확정", exact: true }).click();
+    await expect(page.getByText("정산을 확정했어요")).toBeVisible({ timeout: 15_000 });
   });
 });

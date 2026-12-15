@@ -6,11 +6,12 @@ import {
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
 import { Badge } from '../../../ui/Badge';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
 import { Chip } from '../../../ui/Chip';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
@@ -77,6 +78,8 @@ export function SettlementScreen() {
   const [collectorName, setCollectorName] = useState<string | null>(null);
   const [overTotalWarn, setOverTotalWarn] = useState(false);
   const [showRemainder, setShowRemainder] = useState(false);
+  /** 웹에서는 Alert.alert가 동작하지 않아 시트로 확인 (CLU-186) */
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const inputStyle = {
     borderWidth: 1,
@@ -320,17 +323,12 @@ export function SettlementScreen() {
       setNotice(t('settlement.amounts.diffWarn'));
       return;
     }
-    Alert.alert(t('settlement.confirm.title'), t('settlement.confirm.body'), [
-      { text: t('settlement.confirm.cancel'), style: 'cancel' },
-      {
-        text: t('settlement.confirm.ok'),
-        onPress: () => void doConfirm(),
-      },
-    ]);
+    setConfirmOpen(true);
   }
 
   async function doConfirm() {
     if (!itemId) return;
+    setConfirmOpen(false);
     setBusy(true);
     setError(false);
     try {
@@ -746,6 +744,24 @@ export function SettlementScreen() {
             },
           ]}
         />
+      ) : null}
+
+      {confirmOpen ? (
+        <BottomSheet
+          visible
+          title={t('settlement.confirm.title')}
+          closeLabel={t('settlement.confirm.cancel')}
+          onClose={() => setConfirmOpen(false)}
+        >
+          <Text style={{ ...theme.text.body, color: theme.colors.ink }}>
+            {t('settlement.confirm.body')}
+          </Text>
+          <Button
+            label={t('settlement.confirm.ok')}
+            disabled={busy}
+            onPress={() => void doConfirm()}
+          />
+        </BottomSheet>
       ) : null}
     </View>
   );
