@@ -28,7 +28,8 @@ test.describe("월례회 정산 설정·확정 (CLU-186)", () => {
     await expect(page.getByRole("heading", { name: "정산" })).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole("button", { name: "총무", exact: true }).click();
-    await page.getByLabel("총액").fill("30000");
+    // BottomActionBar hint도 '총액 …'로 시작해 getByLabel('총액')이 겹친다
+    await page.getByRole("textbox", { name: "총액", exact: true }).fill("30000");
     await page.getByRole("button", { name: "설정 저장" }).click();
     await expect(page.getByText("설정을 저장했어요")).toBeVisible({ timeout: 10_000 });
 
