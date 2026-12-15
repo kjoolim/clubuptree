@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { anonKey, demoEmail, demoRest, navigateInApp, pickClub, signIn } from "./demo";
-import { clickRsvpAnswer } from "./rsvpDetail";
+import { clickRsvpAnswer, rsvpCard } from "./rsvpDetail";
 
 // CLU-186 PR4: 임박 취소 — 확인 시트 → 대체 성공(환급) / 미대체(부담) / 운영진 면제
 
@@ -85,7 +85,8 @@ test.describe("정산 보완 임박 취소 (CLU-186 PR4)", () => {
     });
     await expect(page.getByText(/대체 참가자를 구하면 환급/)).toBeVisible();
     await page.getByRole("button", { name: "불참으로 바꿀게요" }).click();
-    await expect(page.getByText(/불참으로 응답했어요/)).toBeVisible({ timeout: 15_000 });
+    // 카드·바 XP가 둘 다 「불참으로 응답했어요」를 포함 → 카드만
+    await expect(rsvpCard(page)).toContainText("불참으로 응답했어요", { timeout: 15_000 });
 
     await signIn(page);
     await pickClub(page, GOLF_CLUB);
