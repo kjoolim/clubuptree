@@ -1,7 +1,7 @@
 -- CLU-186: 월례회 식사·정산
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(31);
 
 select has_table('public', 'event_items', 'event_items');
 select has_table('public', 'event_item_rsvps', 'event_item_rsvps');
@@ -271,13 +271,8 @@ select is(
 );
 
 -- 병합: settlement_lines 충돌(확인 우선)
-set local role postgres;
-insert into club_members(club_id,user_id,role,status)
-select club_id, 'e1090000-0000-4000-8000-000000000005', 'member', 'active' from tmp_c;
-
--- claim 계정에 unpaid line, 명부에 confirmed → merge 후 confirmed 유지
+-- 실계정(005)은 claim 전 비회원 — RS-05 (이미 회원이면 ROSTER_CLAIM_INVALID)
 select test_as_user('e1090000-0000-4000-8000-000000000001');
--- 새 저녁 항목으로 병합 시나리오
 create temporary table tmp_dinner as
 select public.upsert_event_item(jsonb_build_object(
   'event_id', (select event_id from tmp_e),
@@ -296,6 +291,7 @@ select public.upsert_event_item_settlement(
     'total_amount', 20000
   )
 );
+-- 명부(004) confirmed 12000, 실계정(005·비회원) unpaid 8000
 select public.save_settlement_lines(
   (select item_id from tmp_dinner),
   jsonb_build_array(
