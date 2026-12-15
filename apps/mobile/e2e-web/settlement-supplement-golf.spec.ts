@@ -209,9 +209,18 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     await page.getByRole("button", { name: "환급 완료로 저장" }).click();
     await expect(page.getByText("환급 완료로 저장했어요")).toBeVisible({ timeout: 15_000 });
 
+    // refunded는 「환급 대기」필터에 없음 → 확인됨에서 되돌리기
+    await page.getByRole("button", { name: "확인됨", exact: true }).click();
+    await expect(page.getByRole("button", { name: /환급 되돌리기/ }).first()).toBeVisible({
+      timeout: 15_000,
+    });
     await page.getByRole("button", { name: /환급 되돌리기/ }).first().click();
     await expect(page.getByText("환급을 되돌렸어요")).toBeVisible({ timeout: 15_000 });
 
+    await page.getByRole("button", { name: "환급 대기", exact: true }).click();
+    await expect(page.getByRole("button", { name: /환급 처리|환급했어요/ }).first()).toBeVisible({
+      timeout: 15_000,
+    });
     await page.getByRole("button", { name: /환급 처리|환급했어요/ }).first().click();
     await expect(page.getByRole("heading", { name: "환급 완료" })).toBeVisible({
       timeout: 10_000,
