@@ -4,7 +4,19 @@ import { useOutbox, type OutboxItem } from '../../lib/outbox';
 import { useOnline } from '../../lib/platform';
 import { rsvpEvent } from '../events/rsvpApi';
 import { OUTBOX_RSVP, rsvpPayloadSchema } from '../events/rsvpPayload';
-import { setEventItemRsvp } from '../settlement/api';
+import {
+  claimSettlementPayment,
+  confirmSettlementPayment,
+  setEventItemRsvp,
+} from '../settlement/api';
+import {
+  OUTBOX_CLAIM_SETTLEMENT,
+  claimPaymentPayloadSchema,
+} from '../settlement/claimPaymentPayload';
+import {
+  OUTBOX_CONFIRM_SETTLEMENT_PAYMENT,
+  confirmPaymentPayloadSchema,
+} from '../settlement/confirmPaymentPayload';
 import {
   OUTBOX_ITEM_RSVP,
   itemRsvpPayloadSchema,
@@ -29,7 +41,13 @@ import {
 } from '../session/sessionPayload';
 
 export const OUTBOX_JOKGU_MATCH = 'match.jokgu.submit';
-export { OUTBOX_EDIT_GOLF_SCORES, OUTBOX_RSVP, OUTBOX_ITEM_RSVP };
+export {
+  OUTBOX_EDIT_GOLF_SCORES,
+  OUTBOX_RSVP,
+  OUTBOX_ITEM_RSVP,
+  OUTBOX_CLAIM_SETTLEMENT,
+  OUTBOX_CONFIRM_SETTLEMENT_PAYMENT,
+};
 export {
   OUTBOX_SESSION_COURT_FINISH,
   OUTBOX_SESSION_COURT_START,
@@ -60,6 +78,16 @@ export async function appOutboxTransport(item: OutboxItem): Promise<void> {
         payload.guest_count,
         payload.guest_names,
       );
+      return;
+    }
+    case OUTBOX_CLAIM_SETTLEMENT: {
+      const payload = claimPaymentPayloadSchema.parse(item.payload);
+      await claimSettlementPayment(payload.item_id);
+      return;
+    }
+    case OUTBOX_CONFIRM_SETTLEMENT_PAYMENT: {
+      const payload = confirmPaymentPayloadSchema.parse(item.payload);
+      await confirmSettlementPayment(payload.item_id, payload.user_id);
       return;
     }
     case OUTBOX_SESSION_UPDATE_SCORE: {

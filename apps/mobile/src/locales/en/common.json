@@ -3384,7 +3384,61 @@
       "myAmount": "My amount",
       "none": "No amount for you",
       "amountValue": "{{amount}}",
-      "collector": "Collector {{name}}"
+      "collector": "Collector {{name}}",
+      "claim": "I transferred",
+      "claimed": "Awaiting confirmation",
+      "confirmed": "Deposit confirmed",
+      "deltaExtra": "Please send {{amount}} more",
+      "deltaRefund": "{{amount}} will be refunded",
+      "claimDone": "Marked as transferred",
+      "reclaim": "I transferred again",
+      "queued": "Will notify when back online",
+      "kakaoAccount": "We do not store bank accounts. Ask the collector for the account on chat"
+    },
+    "collect": {
+      "title": "Collections",
+      "empty": "No amounts in this filter",
+      "filter": {
+        "all": "All",
+        "none": "Unpaid",
+        "claimed": "Awaiting",
+        "confirmed": "Confirmed"
+      },
+      "status": {
+        "none": "Unpaid",
+        "claimed": "Awaiting",
+        "confirmed": "Confirmed"
+      },
+      "confirm": "Confirm {{name}} payment",
+      "confirmAction": "Confirm payment",
+      "confirmDirect": "Confirm {{name}} now",
+      "confirmDirectAction": "Confirm now",
+      "confirmedNotice": "Payment confirmed",
+      "queued": "Will confirm when back online",
+      "remind": "Remind unpaid members",
+      "reminded": "Notified {{count}} people",
+      "remindLimited": "Already reminded today",
+      "amountLine": "{{amount}}",
+      "kakaoAccount": "Do not store account numbers in the app. Share via chat",
+      "unconfirmUnavailable": "Undo confirmation is not available yet"
+    },
+    "prepaid": {
+      "title": "Event prepaid fee",
+      "hint": "Choose how leftover balances are handled after actual costs",
+      "amount": "Fee per person",
+      "policy": "Balance handling",
+      "to_dues": "Add to dues",
+      "refund": "Refund",
+      "extra_charge": "Extra charge",
+      "save": "Save prepaid",
+      "saved": "Prepaid settings saved"
+    },
+    "summary": {
+      "line": "My settlement: {{amount}} · {{status}}",
+      "beforeTransfer": "Not transferred",
+      "waiting": "Awaiting confirmation",
+      "done": "Paid",
+      "open": "View my settlement"
     }
   }
 }

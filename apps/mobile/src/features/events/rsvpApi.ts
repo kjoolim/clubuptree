@@ -2,6 +2,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { getSupabase } from '../../lib/supabase/client';
+import { getMyEventSettlementSummary } from '../settlement/api';
 import { PERMANENT_RSVP_ERRORS } from './rsvpPayload';
 
 const rsvpResult = z.object({
@@ -190,6 +191,18 @@ const eventDetailSchema = z.object({
     .optional()
     .default([]),
   my_item_summary: z.string().nullable().optional().default(null),
+  /** CLU-186 PR4: 클라이언트 보강 */
+  my_settlement_summary: z
+    .object({
+      item_id: z.string().uuid(),
+      title: z.string(),
+      amount: z.number().int(),
+      transfer_status: z.enum(['none', 'claimed', 'confirmed']),
+      delta: z.number().nullable(),
+    })
+    .nullable()
+    .optional()
+    .default(null),
 });
 
 const eventGolfCols = z.object({
@@ -210,17 +223,22 @@ export async function getEventDetail(eventId: string) {
     .eq('id', eventId)
     .maybeSingle();
   if (golfError) throw golfError;
+  const mySettlement = await getMyEventSettlementSummary(eventId).catch(() => null);
+  const withSettlement = {
+    ...detail,
+    my_settlement_summary: mySettlement,
+  };
   if (golf) {
     const cols = eventGolfCols.parse(golf);
     return {
-      ...detail,
+      ...withSettlement,
       event: {
-        ...detail.event,
+        ...withSettlement.event,
         round_kind: cols.round_kind,
         course_name: cols.course_name,
         tee_time: cols.tee_time,
       },
     };
   }
-  return detail;
+  return withSettlement;
 }

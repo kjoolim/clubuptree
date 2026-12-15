@@ -3384,7 +3384,61 @@
       "myAmount": "내 금액",
       "none": "내 금액이 없어요",
       "amountValue": "{{amount}}원",
-      "collector": "수금자 {{name}}"
+      "collector": "수금자 {{name}}",
+      "claim": "송금했어요",
+      "claimed": "확인 대기",
+      "confirmed": "입금이 확인됐어요",
+      "deltaExtra": "추가로 {{amount}}원 보내 주세요",
+      "deltaRefund": "{{amount}}원 환급이에요",
+      "claimDone": "송금했다고 알렸어요",
+      "reclaim": "다시 송금했어요",
+      "queued": "연결되면 송금 알림을 보낼게요",
+      "kakaoAccount": "계좌는 앱에 저장하지 않아요. 수금자에게 카톡으로 계좌를 받아 주세요"
+    },
+    "collect": {
+      "title": "수금",
+      "empty": "이 목록에 받을 금액이 없어요",
+      "filter": {
+        "all": "전체",
+        "none": "미송금",
+        "claimed": "확인 대기",
+        "confirmed": "확인됨"
+      },
+      "status": {
+        "none": "미송금",
+        "claimed": "확인 대기",
+        "confirmed": "확인됨"
+      },
+      "confirm": "{{name}} 입금 확인",
+      "confirmAction": "입금 확인",
+      "confirmDirect": "{{name}} 바로 확인",
+      "confirmDirectAction": "바로 확인",
+      "confirmedNotice": "입금을 확인했어요",
+      "queued": "연결되면 입금 확인을 보낼게요",
+      "remind": "미입금자에게 알림",
+      "reminded": "{{count}}명에게 알렸어요",
+      "remindLimited": "오늘은 이미 알림을 보냈어요",
+      "amountLine": "{{amount}}원",
+      "kakaoAccount": "계좌번호는 앱에 넣지 않아요. 카톡으로 계좌를 알려 주세요",
+      "unconfirmUnavailable": "입금 확인 취소는 아직 준비 중이에요"
+    },
+    "prepaid": {
+      "title": "참가비 선입금",
+      "hint": "실비 정산 후 남은 금액 처리 방법을 골라 주세요",
+      "amount": "1인 참가비",
+      "policy": "잔액 처리",
+      "to_dues": "회비 적립",
+      "refund": "환급",
+      "extra_charge": "추가 청구",
+      "save": "선입금 저장",
+      "saved": "선입금 설정을 저장했어요"
+    },
+    "summary": {
+      "line": "내 정산: {{amount}}원 · {{status}}",
+      "beforeTransfer": "송금 전",
+      "waiting": "확인 대기",
+      "done": "입금 완료",
+      "open": "내 정산 보기"
     }
   }
 }

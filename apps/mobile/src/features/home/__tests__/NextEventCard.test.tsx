@@ -67,6 +67,7 @@ function next(over: Record<string, unknown> = {}, event: Record<string, unknown>
     team_sheet_status: null,
     items: [],
     my_item_summary: null,
+    my_settlement_summary: null,
     ...over,
   };
 }

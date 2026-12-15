@@ -14,6 +14,9 @@ const mockUpsert = jest.fn();
 const mockSave = jest.fn();
 const mockConfirm = jest.fn();
 const mockMembers = jest.fn();
+const mockRemind = jest.fn();
+const mockClaimOutbox = jest.fn();
+const mockConfirmPayOutbox = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -23,6 +26,25 @@ jest.mock('expo-router', () => {
     useLocalSearchParams: () => ({ id: EVENT, itemId: ITEM }),
   };
 });
+
+jest.mock('../../../lib/platform', () => ({
+  useOnline: () => ({ isOnline: true }),
+}));
+
+jest.mock('../../sync/appOutbox', () => ({
+  useAppOutbox: () => ({
+    enqueue: jest.fn(),
+    outbox: { remove: jest.fn() },
+  }),
+}));
+
+jest.mock('../submitClaimPayment', () => ({
+  submitClaimPaymentViaOutbox: (...a: unknown[]) => mockClaimOutbox(...a),
+}));
+
+jest.mock('../submitConfirmPayment', () => ({
+  submitConfirmPaymentViaOutbox: (...a: unknown[]) => mockConfirmPayOutbox(...a),
+}));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -68,17 +90,49 @@ jest.mock('react-i18next', () => ({
         'settlement.remainder.bearer.treasurer': '총무 부담',
         'settlement.remainder.bearer.club_dues': '회비 부담',
         'settlement.remainder.apply': '끝전 적용 후 저장',
+        'settlement.member.myAmount': '내 금액',
+        'settlement.member.amountValue': `${opts?.amount}원`,
+        'settlement.member.collector': `수금자 ${opts?.name}`,
+        'settlement.member.claim': '송금했어요',
+        'settlement.member.reclaim': '다시 송금했어요',
+        'settlement.member.claimed': '확인 대기',
+        'settlement.member.confirmed': '입금이 확인됐어요',
+        'settlement.member.deltaExtra': `추가로 ${opts?.amount}원 보내 주세요`,
+        'settlement.member.deltaRefund': `${opts?.amount}원 환급이에요`,
+        'settlement.member.claimDone': '송금했다고 알렸어요',
+        'settlement.member.kakaoAccount': '카톡으로 계좌를 받아 주세요',
+        'settlement.collect.title': '수금',
+        'settlement.collect.filter.all': '전체',
+        'settlement.collect.filter.none': '미송금',
+        'settlement.collect.filter.claimed': '확인 대기',
+        'settlement.collect.filter.confirmed': '확인됨',
+        'settlement.collect.status.none': '미송금',
+        'settlement.collect.status.claimed': '확인 대기',
+        'settlement.collect.status.confirmed': '확인됨',
+        'settlement.collect.confirm': `${opts?.name} 입금 확인`,
+        'settlement.collect.confirmAction': '입금 확인',
+        'settlement.collect.confirmDirect': `${opts?.name} 바로 확인`,
+        'settlement.collect.confirmDirectAction': '바로 확인',
+        'settlement.collect.confirmedNotice': '입금을 확인했어요',
+        'settlement.collect.remind': '미입금자에게 알림',
+        'settlement.collect.reminded': `${opts?.count}명에게 알렸어요`,
+        'settlement.collect.remindLimited': '오늘은 이미 알림을 보냈어요',
+        'settlement.collect.amountLine': `${opts?.amount}원`,
+        'settlement.collect.kakaoAccount': '카톡으로 계좌를 알려 주세요',
+        'settlement.collect.empty': '이 목록에 받을 금액이 없어요',
+        'roster.badge': '명부',
       };
       return map[key] ?? key;
     },
   }),
 }));
 
+let mockClubRole = 'admin';
 jest.mock('../../club/clubStore', () => ({
   useClubStore: (sel: (s: { clubs: unknown[]; activeClubId: string }) => unknown) =>
     sel({
       activeClubId: 'c1090000-0000-4000-8000-000000000001',
-      clubs: [{ id: 'c1090000-0000-4000-8000-000000000001', role: 'admin' }],
+      clubs: [{ id: 'c1090000-0000-4000-8000-000000000001', role: mockClubRole }],
     }),
 }));
 
@@ -91,6 +145,7 @@ jest.mock('../api', () => ({
   upsertEventItemSettlement: (...a: unknown[]) => mockUpsert(...a),
   saveSettlementLines: (...a: unknown[]) => mockSave(...a),
   confirmEventItemSettlement: (...a: unknown[]) => mockConfirm(...a),
+  sendSettlementReminders: (...a: unknown[]) => mockRemind(...a),
 }));
 
 function detail(over: Record<string, unknown> = {}) {
@@ -155,6 +210,7 @@ async function renderScreen() {
 describe('SettlementScreen (CLU-186 PR3)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockClubRole = 'admin';
     mockGet.mockResolvedValue(detail());
     mockUpsert.mockResolvedValue(undefined);
     mockSave.mockResolvedValue({ allocated_sum: 30000, difference: 0 });
@@ -196,5 +252,68 @@ describe('SettlementScreen (CLU-186 PR3)', () => {
     const ui = await renderScreen();
     expect(await ui.findByText('각자 현장 결제라 정산이 없어요')).toBeTruthy();
     expect(ui.queryByText('1인당 금액')).toBeNull();
+  });
+
+  it('확정 후 수금 목록에서 입금 확인한다', async () => {
+    mockGet.mockResolvedValue(
+      detail({
+        settlement: { ...detail().settlement, status: 'confirmed' },
+        lines: [
+          {
+            user_id: USER_B,
+            name: '정현우',
+            is_placeholder: false,
+            included: true,
+            amount: 15000,
+            amount_fixed: false,
+            tier: 'member',
+            guest_count: 0,
+            transfer_status: 'claimed',
+          },
+        ],
+      }),
+    );
+    mockConfirmPayOutbox.mockResolvedValue({ outcome: 'sent' });
+    const ui = await renderScreen();
+    expect(await ui.findByText('수금')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('정현우 입금 확인'));
+    await waitFor(() => {
+      expect(mockConfirmPayOutbox).toHaveBeenCalled();
+      expect(ui.getByText('입금을 확인했어요')).toBeTruthy();
+    });
+  });
+});
+
+describe('SettlementScreen 회원 송금 (CLU-186 PR4)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockClubRole = 'member';
+    mockMembers.mockResolvedValue([]);
+  });
+
+  it('차액 배너와 다시 송금 버튼을 보여 준다', async () => {
+    mockGet.mockResolvedValue(
+      detail({
+        is_admin: false,
+        is_collector: false,
+        settlement: { ...detail().settlement, status: 'confirmed' },
+        lines: [],
+        my_line: {
+          amount: 20000,
+          transfer_status: 'claimed',
+          amount_at_claim: 15000,
+          delta: 5000,
+          collector_name: '김운영',
+        },
+      }),
+    );
+    mockClaimOutbox.mockResolvedValue({ outcome: 'sent' });
+
+    const ui = await renderScreen();
+    expect(await ui.findByText('추가로 5,000원 보내 주세요')).toBeTruthy();
+    fireEvent.press(ui.getByLabelText('다시 송금했어요'));
+    await waitFor(() => {
+      expect(mockClaimOutbox).toHaveBeenCalled();
+    });
   });
 });

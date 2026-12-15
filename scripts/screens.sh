@@ -48,6 +48,8 @@ npx playwright test e2e-web/golf-groups.spec.ts
 npx playwright test e2e-web/meal-item-rsvp.spec.ts
 # CLU-186 PR3: 정산 설정 → 확정
 npx playwright test e2e-web/meal-settlement.spec.ts
+# CLU-186 PR4 수금: 송금했어요 → 입금 확인 → 리마인드 1회
+npx playwright test e2e-web/meal-collection.spec.ts
 npx playwright test e2e-web/teams.spec.ts
 npx playwright test e2e-web/tournament-results.spec.ts
 npx playwright test e2e-web/award-history.spec.ts
