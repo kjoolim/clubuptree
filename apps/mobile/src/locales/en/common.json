@@ -2071,6 +2071,12 @@
       "ocr": {
         "hint": "Upload scorecard photos to extract scores into a preview. Nothing is saved until you confirm.",
         "pickPhotos": "Upload photos",
+        "photoPreviewLabel": "Selected photos",
+        "photoPreviewItem": "Photo {{n}}",
+        "qualitySegmentLabel": "Recognition quality",
+        "qualityStandard": "Standard (recommended)",
+        "qualityHigh": "High quality",
+        "qualityHint": "If text looks small or blurry, choose high quality. Recognition may take a bit longer.",
         "noAutoSave": "Recognition does not save automatically. Review and edit, then save.",
         "pickMemberTitle": "Choose member",
         "markReviewed": "Mark as reviewed",

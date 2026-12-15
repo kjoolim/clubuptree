@@ -8,7 +8,7 @@ import {
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
@@ -26,7 +26,13 @@ import {
   submitBulkScorecard,
 } from '../api';
 import { downloadBulkExcelTemplate, parseBulkExcelFile, pickExcelFile } from '../bulkExcelFile';
-import { prepareOcrImage, recognizeScorecardPhotos, ScorecardOcrError } from '../scorecardOcrApi';
+import { loadOcrQualityOption, saveOcrQualityOption } from '../ocrQualityPrefs';
+import {
+  prepareOcrImage,
+  recognizeScorecardPhotos,
+  ScorecardOcrError,
+  type OcrQualityOption,
+} from '../scorecardOcrApi';
 
 type Mode = 'excel' | 'photo' | 'totals';
 type TotalsRow = { user_id: string; name: string; gross: string };
@@ -71,6 +77,8 @@ export function BulkResultsScreen() {
   const [savedCount, setSavedCount] = useState<number | null>(null);
   const [preview, setPreview] = useState<BulkExcelPreviewRow[]>([]);
   const [parseError, setParseError] = useState<string | null>(null);
+  const [ocrQuality, setOcrQuality] = useState<OcrQualityOption>('standard');
+  const [pendingPhotos, setPendingPhotos] = useState<{ blob: Blob; uri: string }[]>([]);
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -103,6 +111,18 @@ export function BulkResultsScreen() {
   useEffect(() => {
     void reload().catch(() => setErrorKey('load'));
   }, [reload]);
+
+  useEffect(() => {
+    void loadOcrQualityOption().then(setOcrQuality);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      for (const p of pendingPhotos) {
+        if (p.uri.startsWith('blob:')) URL.revokeObjectURL(p.uri);
+      }
+    };
+  }, [pendingPhotos]);
 
   const entries = useMemo(() => {
     const out: { user_id: string; gross: number }[] = [];
@@ -243,6 +263,47 @@ export function BulkResultsScreen() {
     }
   }
 
+  function mapOcrError(e: unknown) {
+    if (e instanceof ScorecardOcrError) {
+      const code = e.name;
+      if (code === 'RATE_LIMITED') setOcrErrorKey('rateLimited');
+      else if (code === 'TIMEOUT') setOcrErrorKey('timeout');
+      else if (code === 'OCR_NOT_CONFIGURED') setOcrErrorKey('notConfigured');
+      else if (code === 'FORBIDDEN' || code === 'UNAUTHORIZED') setOcrErrorKey('forbidden');
+      else if (code === 'VALIDATION_FAILED') {
+        setOcrErrorKey(e.message?.includes('tooLarge') ? 'tooLarge' : 'validation');
+      } else setOcrErrorKey('failed');
+    } else {
+      setOcrErrorKey('failed');
+    }
+  }
+
+  async function runOcrOnBlobs(blobs: Blob[], quality: OcrQualityOption) {
+    if (!id || !blobs.length) return;
+    setBusy(true);
+    setOcrErrorKey(null);
+    try {
+      const images = [];
+      for (const blob of blobs) {
+        images.push(await prepareOcrImage(blob, quality));
+      }
+      const result = await recognizeScorecardPhotos({
+        eventId: id,
+        holes,
+        courseName: courseName.trim() || undefined,
+        attendees: roster.map((r) => ({ user_id: r.userId, name: r.name })),
+        images,
+        quality,
+      });
+      setPreview(mapOcrRowsToBulkPreview(result.rows, roster, holes));
+    } catch (e) {
+      mapOcrError(e);
+      setPreview([]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onPickPhotos() {
     setOcrErrorKey(null);
     setErrorKey(null);
@@ -251,39 +312,53 @@ export function BulkResultsScreen() {
     try {
       const picked = await imagePicker.pickImages(3);
       if (!picked.length) return;
-      setBusy(true);
-      const images = [];
+      const next: { blob: Blob; uri: string }[] = [];
       for (const p of picked) {
-        if (!(p.source instanceof Blob)) {
+        const source = p.source;
+        const isBlob =
+          typeof source === 'object' &&
+          source != null &&
+          typeof (source as Blob).arrayBuffer === 'function';
+        if (!isBlob) {
           setOcrErrorKey('webOnly');
           return;
         }
-        images.push(await prepareOcrImage(p.source));
+        const blob = source as Blob;
+        let uri = '';
+        try {
+          if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+            uri = URL.createObjectURL(blob);
+          }
+        } catch {
+          uri = '';
+        }
+        next.push({ blob, uri });
       }
-      const result = await recognizeScorecardPhotos({
-        eventId: id,
-        holes,
-        courseName: courseName.trim() || undefined,
-        attendees: roster.map((r) => ({ user_id: r.userId, name: r.name })),
-        images,
+      setPendingPhotos((prev) => {
+        for (const old of prev) {
+          if (old.uri.startsWith('blob:')) URL.revokeObjectURL(old.uri);
+        }
+        return next;
       });
-      setPreview(mapOcrRowsToBulkPreview(result.rows, roster, holes));
+      await runOcrOnBlobs(
+        next.map((n) => n.blob),
+        ocrQuality,
+      );
     } catch (e) {
-      if (e instanceof ScorecardOcrError) {
-        const code = e.name;
-        if (code === 'RATE_LIMITED') setOcrErrorKey('rateLimited');
-        else if (code === 'TIMEOUT') setOcrErrorKey('timeout');
-        else if (code === 'OCR_NOT_CONFIGURED') setOcrErrorKey('notConfigured');
-        else if (code === 'FORBIDDEN' || code === 'UNAUTHORIZED') setOcrErrorKey('forbidden');
-        else if (code === 'VALIDATION_FAILED') {
-          setOcrErrorKey(e.message?.includes('tooLarge') ? 'tooLarge' : 'validation');
-        } else setOcrErrorKey('failed');
-      } else {
-        setOcrErrorKey('failed');
-      }
+      mapOcrError(e);
       setPreview([]);
-    } finally {
-      setBusy(false);
+    }
+  }
+
+  function onOcrQualityChange(value: string) {
+    const next = value === 'high' ? 'high' : 'standard';
+    setOcrQuality(next);
+    void saveOcrQualityOption(next);
+    if (pendingPhotos.length) {
+      void runOcrOnBlobs(
+        pendingPhotos.map((p) => p.blob),
+        next,
+      );
     }
   }
 
@@ -497,6 +572,53 @@ export function BulkResultsScreen() {
               disabled={busy}
               loading={busy}
             />
+            {pendingPhotos.length > 0 ? (
+              <View style={{ gap: theme.space[2] }}>
+                <ScrollView
+                  horizontal
+                  accessibilityLabel={t('tournament.bulk.ocr.photoPreviewLabel')}
+                  style={{ maxHeight: 96 }}
+                >
+                  {pendingPhotos.map((p, i) =>
+                    p.uri ? (
+                      <Image
+                        key={`${p.uri}-${i}`}
+                        source={{ uri: p.uri }}
+                        accessibilityLabel={t('tournament.bulk.ocr.photoPreviewItem', {
+                          n: i + 1,
+                        })}
+                        style={{
+                          width: 72,
+                          height: 72,
+                          marginRight: theme.space[2],
+                          borderRadius: theme.radius.sm,
+                          backgroundColor: theme.colors.surfaceAlt,
+                        }}
+                      />
+                    ) : null,
+                  )}
+                </ScrollView>
+                <SegmentedControl
+                  accessibilityLabel={t('tournament.bulk.ocr.qualitySegmentLabel')}
+                  value={ocrQuality}
+                  onChange={onOcrQualityChange}
+                  disabled={busy}
+                  options={[
+                    {
+                      value: 'standard',
+                      label: t('tournament.bulk.ocr.qualityStandard'),
+                    },
+                    {
+                      value: 'high',
+                      label: t('tournament.bulk.ocr.qualityHigh'),
+                    },
+                  ]}
+                />
+                <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+                  {t('tournament.bulk.ocr.qualityHint')}
+                </Text>
+              </View>
+            ) : null}
             {ocrErrorKey ? (
               <Banner
                 tone="danger"

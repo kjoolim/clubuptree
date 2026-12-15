@@ -2071,6 +2071,12 @@
       "ocr": {
         "hint": "출력물 사진을 올리면 타수를 읽어 미리보기로 보여 줘요. 저장은 직접 확인해 주세요.",
         "pickPhotos": "사진 올리기",
+        "photoPreviewLabel": "선택한 사진",
+        "photoPreviewItem": "사진 {{n}}",
+        "qualitySegmentLabel": "인식 화질",
+        "qualityStandard": "표준(권장)",
+        "qualityHigh": "고화질",
+        "qualityHint": "글씨가 작거나 흐리면 고화질을 고르세요. 인식 시간이 조금 더 걸려요.",
         "noAutoSave": "인식 결과는 바로 저장되지 않아요. 확인·수정 후 저장해 주세요.",
         "pickMemberTitle": "회원 고르기",
         "markReviewed": "확인했어요",

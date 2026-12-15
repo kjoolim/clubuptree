@@ -1,6 +1,6 @@
 /**
  * scorecard-ocr Edge 호출 (CLU-182). 사진은 서버에 저장하지 않음.
- * 업로드 전 긴 변 2000px·JPEG 0.8·EXIF 제거. 축소본 SHA-256 세션 캐시로 재요청 시 쿼터 미소모.
+ * 표준/고화질 축소(EXIF 제거). 축소본 SHA-256+옵션 세션 캐시로 재요청 시 쿼터 미소모.
  */
 import { z } from 'zod';
 
@@ -8,15 +8,30 @@ import { blobSha256Hex, imageProcessor } from '../../lib/platform';
 import type { ImageProcessOptions } from '../../lib/platform/types';
 import { getSupabase } from '../../lib/supabase/client';
 
-export const OCR_MAX_LONG_SIDE = 2000;
-export const OCR_JPEG_QUALITY = 0.8;
+export type OcrQualityOption = 'standard' | 'high';
+
+export const OCR_QUALITY_PRESETS: Record<
+  OcrQualityOption,
+  { maxLongSide: number; quality: number }
+> = {
+  standard: { maxLongSide: 2000, quality: 0.8 },
+  high: { maxLongSide: 3200, quality: 0.9 },
+};
+
+/** @deprecated 표준 프리셋과 동일 */
+export const OCR_MAX_LONG_SIDE = OCR_QUALITY_PRESETS.standard.maxLongSide;
+/** @deprecated 표준 프리셋과 동일 */
+export const OCR_JPEG_QUALITY = OCR_QUALITY_PRESETS.standard.quality;
+
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const HIGH_QUALITY_FLOOR = 0.5;
+const QUALITY_STEP = 0.1;
 
 /** 긴 변 ≤ maxLongSide, 가로·세로 비율 유지 */
 export function computeOcrResizeSize(
   width: number,
   height: number,
-  maxLongSide = OCR_MAX_LONG_SIDE,
+  maxLongSide = OCR_QUALITY_PRESETS.standard.maxLongSide,
 ): { width: number; height: number } {
   if (width < 1 || height < 1) {
     return { width: Math.max(1, width), height: Math.max(1, height) };
@@ -56,6 +71,7 @@ export type ScorecardOcrImage = {
   mime: 'image/jpeg';
   data_base64: string;
   sha256: string;
+  quality: OcrQualityOption;
 };
 
 export type ScorecardOcrResult = {
@@ -83,11 +99,18 @@ const defaultPrepareDeps: PrepareOcrImageDeps = {
   sha256: blobSha256Hex,
 };
 
-/** 화면 세션: 축소본 SHA-256 키 → OCR 결과 (Edge/쿼터 재호출 방지) */
+/** 화면 세션: (축소본 SHA-256 + 옵션) → OCR 결과 */
 const ocrResultCache = new Map<string, ScorecardOcrResult>();
 
 export function __resetScorecardOcrCachesForTest(): void {
   ocrResultCache.clear();
+}
+
+export function ocrResultCacheKey(
+  images: { sha256: string }[],
+  quality: OcrQualityOption,
+): string {
+  return `${quality}|${[...images.map((i) => i.sha256)].sort().join('|')}`;
 }
 
 function mapInvokeError(payload: unknown, httpStatus?: number): never {
@@ -102,36 +125,52 @@ function blobToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-function cacheKeyForImages(images: ScorecardOcrImage[]): string {
-  return [...images.map((i) => i.sha256)].sort().join('|');
+function nextLowerQuality(q: number): number {
+  return Math.round((q - QUALITY_STEP) * 10) / 10;
 }
 
 /**
- * HEIC/PNG/JPEG → 긴 변 max 2000 · JPEG quality 0.8 (캔버스 재인코딩으로 EXIF 제거).
- * 축소 후 8MB 초과 시 거부.
+ * HEIC/PNG/JPEG → 옵션별 긴 변·JPEG 품질(캔버스 재인코딩으로 EXIF 제거).
+ * 고화질: 8MB 초과 시 품질을 낮춰 재시도, 그래도 초과면 거부.
+ * 표준: 1회만, 초과 시 거부.
  */
 export async function prepareOcrImage(
   file: Blob,
+  qualityOption: OcrQualityOption = 'standard',
   deps: PrepareOcrImageDeps = defaultPrepareDeps,
 ): Promise<ScorecardOcrImage> {
-  let out: Blob;
-  try {
-    const processed = await deps.process(file, {
-      maxWidth: OCR_MAX_LONG_SIDE,
-      maxHeight: OCR_MAX_LONG_SIDE,
-      quality: OCR_JPEG_QUALITY,
-      mimeType: 'image/jpeg',
-    });
-    if (typeof processed === 'string') {
+  const preset = OCR_QUALITY_PRESETS[qualityOption];
+  let quality = preset.quality;
+  const minQuality = qualityOption === 'high' ? HIGH_QUALITY_FLOOR : preset.quality;
+  let out: Blob | null = null;
+
+  while (quality >= minQuality - 1e-9) {
+    let processed: Blob;
+    try {
+      const raw = await deps.process(file, {
+        maxWidth: preset.maxLongSide,
+        maxHeight: preset.maxLongSide,
+        quality,
+        mimeType: 'image/jpeg',
+      });
+      if (typeof raw === 'string') {
+        throw new ScorecardOcrError('VALIDATION_FAILED', 'tournament.bulk.ocr.error.format');
+      }
+      processed = raw;
+    } catch (e) {
+      if (e instanceof ScorecardOcrError) throw e;
       throw new ScorecardOcrError('VALIDATION_FAILED', 'tournament.bulk.ocr.error.format');
     }
-    out = processed;
-  } catch (e) {
-    if (e instanceof ScorecardOcrError) throw e;
-    throw new ScorecardOcrError('VALIDATION_FAILED', 'tournament.bulk.ocr.error.format');
+
+    if (processed.size <= MAX_IMAGE_BYTES) {
+      out = processed;
+      break;
+    }
+    if (qualityOption !== 'high') break;
+    quality = nextLowerQuality(quality);
   }
 
-  if (out.size > MAX_IMAGE_BYTES) {
+  if (!out || out.size > MAX_IMAGE_BYTES) {
     throw new ScorecardOcrError('VALIDATION_FAILED', 'tournament.bulk.ocr.error.tooLarge');
   }
 
@@ -142,12 +181,13 @@ export async function prepareOcrImage(
     mime: 'image/jpeg',
     data_base64: blobToBase64(bytes),
     sha256,
+    quality: qualityOption,
   };
 }
 
 /** @deprecated prepareOcrImage 사용 */
 export async function fileToOcrImage(file: File): Promise<ScorecardOcrImage> {
-  return prepareOcrImage(file);
+  return prepareOcrImage(file, 'standard');
 }
 
 export async function recognizeScorecardPhotos(input: {
@@ -157,8 +197,9 @@ export async function recognizeScorecardPhotos(input: {
   courseName?: string;
   attendees: { user_id: string; name: string }[];
   images: ScorecardOcrImage[];
+  quality: OcrQualityOption;
 }): Promise<ScorecardOcrResult> {
-  const key = cacheKeyForImages(input.images);
+  const key = ocrResultCacheKey(input.images, input.quality);
   const cached = ocrResultCache.get(key);
   if (cached) {
     return {
