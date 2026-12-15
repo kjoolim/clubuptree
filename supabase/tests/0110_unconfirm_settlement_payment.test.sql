@@ -151,6 +151,7 @@ select is(
   '송금했어요 후 취소 → claimed'
 );
 
+reset role;
 select ok(
   exists (
     select 1 from event_item_settlement_logs
@@ -163,6 +164,8 @@ select ok(
   '취소 로그(누가·사유)'
 );
 
+-- 알림은 수신자만 SELECT 가능
+select test_as_user('e1100000-0000-4000-8000-000000000002');
 select ok(
   exists (
     select 1 from notifications
@@ -171,6 +174,8 @@ select ok(
   ),
   '회원에게 취소 알림'
 );
+
+select test_as_user('e1100000-0000-4000-8000-000000000003');
 
 -- 명부 바로 확인 → none
 select lives_ok(
@@ -220,6 +225,8 @@ select lives_ok(
   '선입금 있을 때 취소'
 );
 
+-- 장부는 운영진만 SELECT
+reset role;
 select ok(
   exists (
     select 1 from club_ledger_entries
@@ -230,6 +237,8 @@ select ok(
   ),
   '선입금 수입 있으면 settlement_correction'
 );
+
+select test_as_user('e1100000-0000-4000-8000-000000000003');
 
 -- 30일 경과: 수금자 거부, 운영진 허용
 select public.confirm_settlement_payment(

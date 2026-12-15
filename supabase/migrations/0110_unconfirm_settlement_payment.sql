@@ -9,6 +9,62 @@ alter table public.event_item_settlement_logs
 comment on column public.event_item_settlement_logs.action is 'amount_change | unconfirm_payment';
 comment on column public.event_item_settlement_logs.reason is '입금 확인 취소 사유 등';
 
+-- 바로 확인 시 claimed_at을 채우지 않음 → 취소 시 claimed/none 구분 가능
+create or replace function public.confirm_settlement_payment(
+  p_item_id uuid,
+  p_user_id uuid
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_club uuid;
+  v_s public.event_item_settlements%rowtype;
+  v_placeholder boolean;
+  v_updated int;
+begin
+  if v_uid is null then
+    raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
+  end if;
+  v_club := public.event_item_club_id(p_item_id);
+  if v_club is null then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  if not public.is_settlement_collector(p_item_id, v_uid) then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  if not public.is_club_admin(v_club) then
+    select * into v_s from public.event_item_settlements where item_id = p_item_id;
+    if v_s.payer_user_id is distinct from v_uid then
+      raise exception 'FORBIDDEN' using errcode = 'P0001';
+    end if;
+  end if;
+
+  select is_placeholder into v_placeholder from public.profiles where id = p_user_id;
+
+  update public.event_item_settlement_lines
+  set transfer_status = 'confirmed',
+      confirmed_at = now(),
+      confirmed_by = v_uid,
+      updated_at = now()
+  where item_id = p_item_id and user_id = p_user_id and included and amount > 0;
+  get diagnostics v_updated = row_count;
+  if v_updated = 0 then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+
+  return jsonb_build_object('ok', true, 'placeholder_direct', coalesce(v_placeholder, false));
+end;
+$$;
+
+revoke all on function public.confirm_settlement_payment(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.confirm_settlement_payment(uuid, uuid)
+  to authenticated;
+
 create or replace function public.unconfirm_settlement_payment(
   p_item_id uuid,
   p_user_id uuid,
@@ -78,10 +134,8 @@ begin
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
 
-  -- claimed_at < confirmed_at 이면 회원이 송금했어요를 눌렀던 경우
-  if v_line.claimed_at is not null
-     and v_line.confirmed_at is not null
-     and v_line.claimed_at < v_line.confirmed_at then
+  -- claimed_at이 있으면 회원이 송금했어요를 눌렀던 경우(바로 확인은 claimed_at null)
+  if v_line.claimed_at is not null then
     v_next := 'claimed';
   else
     v_next := 'none';
