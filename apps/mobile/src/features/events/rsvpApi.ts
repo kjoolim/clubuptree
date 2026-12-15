@@ -176,6 +176,20 @@ const eventDetailSchema = z.object({
     .optional()
     .default([]),
   team_sheet_status: z.enum(['editing', 'final']).nullable().optional().default(null),
+  /** CLU-186: 일정 구성 항목 요약 */
+  items: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        kind: z.enum(['round', 'lunch', 'dinner', 'other']),
+        title: z.string(),
+        my_attending: z.boolean().nullable().optional(),
+        attending_count: z.number().int().optional().default(0),
+      }),
+    )
+    .optional()
+    .default([]),
+  my_item_summary: z.string().nullable().optional().default(null),
 });
 
 const eventGolfCols = z.object({

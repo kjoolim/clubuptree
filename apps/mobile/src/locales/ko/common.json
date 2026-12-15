@@ -668,6 +668,16 @@
         "title": "조가 공개됐어요",
         "body": "{{title}}"
       }
+    },
+    "settlement": {
+      "amount_changed": {
+        "title": "정산 금액이 바뀌었어요",
+        "body": "내 금액이 달라졌어요. 확인해 주세요."
+      },
+      "reminder": {
+        "title": "아직 송금이 안 되었어요",
+        "body": "정산 금액을 확인해 주세요."
+      }
     }
   },
   "dues": {
@@ -1262,8 +1272,8 @@
         "prompt": "참석할지 알려 주세요",
         "chip": "내 응답: {{answer}} · 수정",
         "chipA11y": "내 응답 {{answer}}, 수정하려면 두 번 탭하세요",
-"collapse": "응답 바 접기",
-      "hide": "응답 바 숨기기",
+        "collapse": "응답 바 접기",
+        "hide": "응답 바 숨기기",
         "waitlistChip": "대기"
       },
       "rsvpCard": {
@@ -1275,7 +1285,9 @@
         "maybe": "미정으로 응답했어요",
         "waitlist": "대기 {{pos}}번째예요",
         "edit": "응답 수정"
-      }
+      },
+      "items": "구성·식사",
+      "itemSummary": "{{summary}} 참석"
     },
     "attendance": {
       "title": "출석 체크",
@@ -3227,6 +3239,26 @@
       "internal": "올리는 중 문제가 생겼어요. 잠시 후 다시 해 주세요",
       "pickCancelled": "사진 선택을 취소했어요",
       "tooMany": "한 번에 30장까지 올릴 수 있어요"
+    }
+  },
+  "settlement": {
+    "items": {
+      "title": "일정 구성",
+      "back": "뒤로",
+      "empty": "구성 항목이 없어요",
+      "addLunch": "점심 추가",
+      "addDinner": "저녁 추가",
+      "attending": "참석",
+      "notAttending": "불참",
+      "guests": "게스트 {{count}}명",
+      "loadError": "구성을 불러오지 못했어요",
+      "saved": "저장했어요"
+    },
+    "kind": {
+      "round": "라운드",
+      "lunch": "점심",
+      "dinner": "저녁",
+      "other": "기타"
     }
   }
 }
