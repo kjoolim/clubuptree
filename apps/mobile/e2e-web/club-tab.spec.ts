@@ -97,6 +97,26 @@ test("SCR-424 클럽 설정은 묶음별 줄에 지금 값을 보여주고, 굴�
   await page.waitForURL("**/club");
 });
 
+test("정산 방식 시트는 375×667에서 스크롤된다 (CLU-201)", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await signIn(page);
+  await pickClub(page, GOLF_CLUB);
+  await page.getByRole("tab", { name: "클럽", exact: true }).click();
+  await page.getByRole("button", { name: "클럽 설정" }).click();
+  await page.waitForURL("**/club/settings");
+
+  await page.getByRole("button", { name: /^정산 방식·임박 취소/ }).click();
+  const sheetTitle = page.getByRole("heading", { name: "정산 방식·임박 취소", exact: true });
+  await expect(sheetTitle).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { name: "정산 방식", exact: true })).toBeVisible();
+
+  const lateCancel = page.getByRole("heading", { name: "임박 취소 규칙", exact: true });
+  // 작은 화면에서는 아래 구역이 가려져 스크롤해야 보인다
+  await lateCancel.scrollIntoViewIfNeeded();
+  await expect(lateCancel).toBeInViewport();
+  await expect(page.getByRole("button", { name: "임박 취소 규칙 저장" })).toBeInViewport();
+});
+
 test("세부 화면들은 헤더가 고정되고 본문만 스크롤된다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 520 });
   await signIn(page);

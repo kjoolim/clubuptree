@@ -1,10 +1,12 @@
+import { type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, TextInput, View } from 'react-native';
+import { Text, TextInput } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
+import { ScrollScreen } from '../../../ui/ScrollScreen';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../clubStore';
@@ -36,14 +38,19 @@ export function DisplayNameScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.space[4], gap: theme.space[3] }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-        {t('club.displayName.title')}
+    <ScrollScreen
+      title={t('club.displayName.title')}
+      backLabel={t('me.back')}
+      fallbackHref={'/(tabs)/club' as Href}
+    >
+      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
+        {t('club.displayName.hint')}
       </Text>
-      <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('club.displayName.hint')}</Text>
       {error ? <Banner tone="danger" message={t('club.displayName.error')} /> : null}
       {saved ? <Banner tone="info" message={t('club.displayName.saved')} /> : null}
-      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('club.displayName.label')}</Text>
+      <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>
+        {t('club.displayName.label')}
+      </Text>
       <TextInput
         value={name}
         onChangeText={setName}
@@ -67,6 +74,6 @@ export function DisplayNameScreen() {
         disabled={!activeClubId || !user}
         accessibilityLabel={t('club.displayName.save')}
       />
-    </View>
+    </ScrollScreen>
   );
 }

@@ -1,12 +1,14 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { ListRow } from '../../../ui/ListRow';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
@@ -102,10 +104,15 @@ export function AttendanceScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={t('events.attendance.title')}
+        leading={{
+          kind: 'back',
+          label: t('me.back'),
+          onPress: () => goBackOrReplace((id ? `/event/${id}` : '/events') as Href),
+        }}
+      />
       <View style={{ padding: theme.space[4], gap: theme.space[3] }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-          {t('events.attendance.title')}
-        </Text>
         <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{title}</Text>
         <SegmentedControl
           value={mode}

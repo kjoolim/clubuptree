@@ -1,12 +1,15 @@
+import { type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Share, Text, TextInput, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { BottomSheet } from '../../../ui/BottomSheet';
 import { Button } from '../../../ui/Button';
 import { ListRow } from '../../../ui/ListRow';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
@@ -89,22 +92,20 @@ export function AwardHistoryScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={t('awards.history.title')}
+        leading={{
+          kind: 'back',
+          label: t('me.back'),
+          onPress: () => goBackOrReplace('/(tabs)/club' as Href),
+        }}
+      />
       <FlatList
         contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2], paddingBottom: 120 }}
         data={rows}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <View style={{ gap: theme.space[2], marginBottom: theme.space[2] }}>
-            <Text
-              accessibilityRole="header"
-              style={{
-                fontFamily: fontFamily.bold,
-                fontSize: theme.text.title.fontSize,
-                color: theme.colors.ink,
-              }}
-            >
-              {t('awards.history.title')}
-            </Text>
             <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
               {isAdmin ? t('awards.history.hintAdmin') : t('awards.history.hint')}
             </Text>

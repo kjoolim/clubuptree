@@ -1,11 +1,14 @@
+import { type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, TextInput, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { Button } from '../../../ui/Button';
 import { ListRow } from '../../../ui/ListRow';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
@@ -76,18 +79,27 @@ export function DuesScreen() {
     }
   }
 
+  function onHeaderBack() {
+    if (selectedId) {
+      setSelectedId(null);
+      return;
+    }
+    goBackOrReplace('/(tabs)/club' as Href);
+  }
+
   if (selected) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+        <ScreenHeader
+          title={selected.title}
+          leading={{ kind: 'back', label: t('dues.back'), onPress: onHeaderBack }}
+        />
         <FlatList
           contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2], paddingBottom: 40 }}
           data={payments}
           keyExtractor={(item) => item.user_id}
           ListHeaderComponent={
             <View style={{ gap: theme.space[3], marginBottom: theme.space[2] }}>
-              <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-                {selected.title}
-              </Text>
               {error ? <Banner tone="danger" message={t('dues.error')} /> : null}
               {message ? <Banner tone="info" message={message} /> : null}
               <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
@@ -97,7 +109,6 @@ export function DuesScreen() {
                   amount: selected.amount,
                 })}
               </Text>
-              <Button label={t('dues.back')} variant="secondary" onPress={() => setSelectedId(null)} accessibilityLabel={t('dues.back')} />
               <Button label={t('dues.remind')} variant="soft" onPress={() => void onRemind()} accessibilityLabel={t('dues.remind')} />
             </View>
           }
@@ -123,15 +134,16 @@ export function DuesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={t('dues.title')}
+        leading={{ kind: 'back', label: t('me.back'), onPress: onHeaderBack }}
+      />
       <FlatList
         contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2], paddingBottom: 140 }}
         data={items}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <View style={{ gap: theme.space[3], marginBottom: theme.space[2] }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-              {t('dues.title')}
-            </Text>
             {error ? <Banner tone="danger" message={t('dues.error')} /> : null}
             {message ? <Banner tone="info" message={message} /> : null}
             <View style={{ gap: theme.space[2] }}>

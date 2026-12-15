@@ -1,11 +1,13 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, TextInput, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { ListRow } from '../../../ui/ListRow';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
@@ -94,15 +96,20 @@ export function TournamentHandicapsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={t('handicap.event.title')}
+        leading={{
+          kind: 'back',
+          label: t('me.back'),
+          onPress: () => goBackOrReplace((eventId ? `/event/${eventId}` : '/events') as Href),
+        }}
+      />
       <FlatList
         contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2], paddingBottom: 120 }}
         data={rows}
         keyExtractor={(item) => item.user_id}
         ListHeaderComponent={
           <View style={{ gap: theme.space[3], marginBottom: theme.space[2] }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-              {t('handicap.event.title')}
-            </Text>
             <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('handicap.event.hint')}</Text>
             {error ? <Banner tone="danger" message={t('handicap.event.error')} /> : null}
             {policyId && policyOptions.length > 0 ? (
