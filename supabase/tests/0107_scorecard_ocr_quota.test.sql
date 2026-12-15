@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(8);
 
-select has_table('public', 'club_scorecard_ocr_usage');
+select has_table('public', 'club_scorecard_ocr_usage', 'club_scorecard_ocr_usage 테이블');
 select has_function('public', 'consume_scorecard_ocr_quota', array['uuid', 'int']);
 select ok(
   has_function_privilege('authenticated', 'public.consume_scorecard_ocr_quota(uuid,int)', 'EXECUTE'),
