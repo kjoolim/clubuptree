@@ -2,9 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BULK_EXCEL_HEADERS,
+  BULK_EXCEL_MAX_BYTES,
+  BULK_EXCEL_MAX_CELL_CHARS,
+  BULK_EXCEL_MAX_COLS,
+  BULK_EXCEL_MAX_ROWS,
   buildBulkExcelSheetRows,
   bulkExcelSavableRows,
   parseBulkExcelSheet,
+  validateBulkExcelByteSize,
+  validateBulkExcelGrid,
+  validateBulkExcelSheetCount,
 } from './bulkExcel.js';
 
 const roster = [
@@ -96,6 +103,30 @@ describe('parseBulkExcelSheet', () => {
     expect(parseBulkExcelSheet([], roster, 18)).toEqual({ ok: false, reason: 'empty' });
   });
 
+  it('행 초과는 too_many_rows', () => {
+    const rows = Array.from({ length: BULK_EXCEL_MAX_ROWS + 1 }, () => ['x']);
+    expect(parseBulkExcelSheet(rows, roster, 18)).toEqual({
+      ok: false,
+      reason: 'too_many_rows',
+    });
+  });
+
+  it('열 초과는 too_many_cols', () => {
+    const row = Array.from({ length: BULK_EXCEL_MAX_COLS + 1 }, () => '1');
+    expect(parseBulkExcelSheet([row], roster, 18)).toEqual({
+      ok: false,
+      reason: 'too_many_cols',
+    });
+  });
+
+  it('셀 문자열 초과는 cell_too_long', () => {
+    const long = '가'.repeat(BULK_EXCEL_MAX_CELL_CHARS + 1);
+    expect(parseBulkExcelSheet([['이름', long]], roster, 18)).toEqual({
+      ok: false,
+      reason: 'cell_too_long',
+    });
+  });
+
   it('이름만으로 매칭한다', () => {
     const sheet = [
       ['이름', '_member_id', '전반', '후반', '합계', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
@@ -135,5 +166,24 @@ describe('bulkExcelSavableRows', () => {
       },
     ]);
     expect(rows).toHaveLength(1);
+  });
+});
+
+describe('validateBulkExcel limits', () => {
+  it('바이트 상한을 거부한다', () => {
+    expect(validateBulkExcelByteSize(0)).toBe('empty');
+    expect(validateBulkExcelByteSize(BULK_EXCEL_MAX_BYTES + 1)).toBe('too_large');
+    expect(validateBulkExcelByteSize(100)).toBeNull();
+  });
+
+  it('시트 개수 상한을 거부한다', () => {
+    expect(validateBulkExcelSheetCount(0)).toBe('empty');
+    expect(validateBulkExcelSheetCount(2)).toBe('too_many_sheets');
+    expect(validateBulkExcelSheetCount(1)).toBeNull();
+  });
+
+  it('validateBulkExcelGrid가 행 초과를 거부한다', () => {
+    const rows = Array.from({ length: BULK_EXCEL_MAX_ROWS + 1 }, () => ['a']);
+    expect(validateBulkExcelGrid(rows)).toEqual({ ok: false, reason: 'too_many_rows' });
   });
 });

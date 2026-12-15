@@ -32,9 +32,27 @@ export type BulkExcelPreviewRow = {
   status: BulkExcelRowStatus;
 };
 
+export type BulkExcelFailReason =
+  | 'empty'
+  | 'header'
+  | 'holes'
+  | 'too_large'
+  | 'too_many_sheets'
+  | 'too_many_rows'
+  | 'too_many_cols'
+  | 'cell_too_long'
+  | 'unreadable';
+
 export type BulkExcelParseResult =
   | { ok: true; rows: BulkExcelPreviewRow[]; holePars: (number | null)[] }
-  | { ok: false; reason: 'empty' | 'header' | 'holes' };
+  | { ok: false; reason: BulkExcelFailReason };
+
+/** 업로드 파일 상한 (앱에서 byteLength 검사) */
+export const BULK_EXCEL_MAX_BYTES = 2 * 1024 * 1024;
+export const BULK_EXCEL_MAX_SHEETS = 1;
+export const BULK_EXCEL_MAX_ROWS = 200;
+export const BULK_EXCEL_MAX_COLS = 40;
+export const BULK_EXCEL_MAX_CELL_CHARS = 200;
 
 export const BULK_EXCEL_HEADERS = {
   name: '이름',
@@ -49,9 +67,14 @@ const HEADER_COLS = 5; // 이름~합계
 
 function cellStr(v: unknown): string {
   if (v == null) return '';
-  if (typeof v === 'string') return v.trim();
-  if (typeof v === 'number' && Number.isFinite(v)) return String(v);
-  return String(v).trim();
+  let s: string;
+  if (typeof v === 'string') s = v.trim();
+  else if (typeof v === 'number' && Number.isFinite(v)) s = String(v);
+  else s = String(v).trim();
+  if (s.length > BULK_EXCEL_MAX_CELL_CHARS) {
+    return s.slice(0, BULK_EXCEL_MAX_CELL_CHARS);
+  }
+  return s;
 }
 
 function cellNum(v: unknown): number | null {
@@ -65,6 +88,56 @@ function cellNum(v: unknown): number | null {
 
 function normalizeName(name: string): string {
   return name.replace(/\s+/g, '').toLowerCase();
+}
+
+/**
+ * 행·열·셀 길이 검사. 통과 시 셀 문자열을 상한으로 자른 격자 반환.
+ */
+export function validateBulkExcelGrid(
+  rawRows: readonly (readonly unknown[])[],
+):
+  | { ok: true; rows: unknown[][] }
+  | { ok: false; reason: Extract<BulkExcelFailReason, 'empty' | 'too_many_rows' | 'too_many_cols' | 'cell_too_long'> } {
+  if (!rawRows.length) return { ok: false, reason: 'empty' };
+  if (rawRows.length > BULK_EXCEL_MAX_ROWS) {
+    return { ok: false, reason: 'too_many_rows' };
+  }
+  const out: unknown[][] = [];
+  for (const row of rawRows) {
+    const cells = [...row];
+    if (cells.length > BULK_EXCEL_MAX_COLS) {
+      return { ok: false, reason: 'too_many_cols' };
+    }
+    const sanitized: unknown[] = [];
+    for (const cell of cells) {
+      if (typeof cell === 'string' && cell.length > BULK_EXCEL_MAX_CELL_CHARS) {
+        return { ok: false, reason: 'cell_too_long' };
+      }
+      if (cell != null && typeof cell !== 'string' && typeof cell !== 'number') {
+        const asStr = String(cell);
+        if (asStr.length > BULK_EXCEL_MAX_CELL_CHARS) {
+          return { ok: false, reason: 'cell_too_long' };
+        }
+      }
+      sanitized.push(cell);
+    }
+    out.push(sanitized);
+  }
+  return { ok: true, rows: out };
+}
+
+/** 업로드 바이트 상한 검사 (File/ArrayBuffer). */
+export function validateBulkExcelByteSize(byteLength: number): BulkExcelFailReason | null {
+  if (!Number.isFinite(byteLength) || byteLength <= 0) return 'empty';
+  if (byteLength > BULK_EXCEL_MAX_BYTES) return 'too_large';
+  return null;
+}
+
+/** 시트 개수 상한 (1개). */
+export function validateBulkExcelSheetCount(sheetCount: number): BulkExcelFailReason | null {
+  if (sheetCount < 1) return 'empty';
+  if (sheetCount > BULK_EXCEL_MAX_SHEETS) return 'too_many_sheets';
+  return null;
 }
 
 /** 양식용 2차원 행 (헤더 + 파 행 + 참석자). */
@@ -82,7 +155,7 @@ export function buildBulkExcelSheetRows(
     BULK_EXCEL_HEADERS.total,
     ...holeHeaders,
   ];
-  const pars = meta.holePars.slice(0, holes);
+  const pars = [...meta.holePars.slice(0, holes)];
   while (pars.length < holes) pars.push(null);
   const parRow = [
     BULK_EXCEL_HEADERS.parLabel,
@@ -138,7 +211,6 @@ function classifyRow(input: {
   const cells = input.holeScores.slice(0, holes);
   while (cells.length < holes) cells.push(null);
 
-  const filled = cells.filter((x): x is number => x != null);
   const emptyCount = cells.filter((x) => x == null).length;
   const allEmpty = emptyCount === holes;
   const allFilled = emptyCount === 0;
@@ -182,15 +254,16 @@ export function parseBulkExcelSheet(
   roster: readonly BulkExcelRosterMember[],
   holes: 9 | 18,
 ): BulkExcelParseResult {
-  if (!rawRows.length) return { ok: false, reason: 'empty' };
-  const rows = rawRows.map((r) => [...r]);
+  const grid = validateBulkExcelGrid(rawRows);
+  if (!grid.ok) return grid;
+
+  const rows = grid.rows;
   const headerIdx = findHeaderRow(rows);
   if (headerIdx < 0) return { ok: false, reason: 'header' };
 
   const header = rows[headerIdx] ?? [];
   const holeCountInHeader = Math.max(0, header.length - HEADER_COLS);
   if (holeCountInHeader !== 0 && holeCountInHeader !== holes) {
-    // 홀 열이 있으면 holes와 일치해야 함. 없으면 합계만 양식.
     if (holeCountInHeader !== 9 && holeCountInHeader !== 18) {
       return { ok: false, reason: 'holes' };
     }
@@ -216,7 +289,6 @@ export function parseBulkExcelSheet(
 
     const allHolesEmpty = holeCells.every((x) => x == null);
     if (!name.length && grossRaw == null && allHolesEmpty) continue;
-    // 이름만 있고 점수 없음 → 미입력 스킵
     if (grossRaw == null && allHolesEmpty) continue;
 
     const userId = resolveMember(memberId, name, roster);
@@ -231,11 +303,7 @@ export function parseBulkExcelSheet(
     const outSum =
       scores != null ? scores.slice(0, Math.min(9, scores.length)).reduce((a, b) => a + b, 0) : null;
     const inSum =
-      scores != null && scores.length > 9
-        ? scores.slice(9).reduce((a, b) => a + b, 0)
-        : scores != null && effectiveHoles === 9
-          ? null
-          : null;
+      scores != null && scores.length > 9 ? scores.slice(9).reduce((a, b) => a + b, 0) : null;
 
     out.push({
       rowIndex: i + 1,

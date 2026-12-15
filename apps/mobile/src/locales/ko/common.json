@@ -2079,7 +2079,13 @@
       "parseError": {
         "empty": "파일이 비어 있어요",
         "header": "양식 헤더를 읽지 못했어요",
-        "holes": "홀 수가 맞지 않아요"
+        "holes": "홀 수가 맞지 않아요",
+        "too_large": "파일이 너무 커요 (최대 2MB)",
+        "too_many_sheets": "시트는 1개만 올릴 수 있어요",
+        "too_many_rows": "행이 너무 많아요 (최대 200행)",
+        "too_many_cols": "열이 너무 많아요 (최대 40열)",
+        "cell_too_long": "셀 글자가 너무 길어요",
+        "unreadable": "파일을 읽지 못했어요"
       },
       "roundKind": "라운드 유형",
       "course": "코스명",

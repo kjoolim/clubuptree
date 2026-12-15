@@ -2079,7 +2079,13 @@
       "parseError": {
         "empty": "File is empty",
         "header": "Could not read the template header",
-        "holes": "Hole count does not match"
+        "holes": "Hole count does not match",
+        "too_large": "File is too large (max 2MB)",
+        "too_many_sheets": "Only one sheet is allowed",
+        "too_many_rows": "Too many rows (max 200)",
+        "too_many_cols": "Too many columns (max 40)",
+        "cell_too_long": "A cell value is too long",
+        "unreadable": "Could not read the file"
       },
       "roundKind": "Round type",
       "course": "Course",

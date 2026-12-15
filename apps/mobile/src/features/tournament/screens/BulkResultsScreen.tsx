@@ -232,7 +232,7 @@ export function BulkResultsScreen() {
         if (sum > 0) setPar(String(sum));
       }
     } catch {
-      setParseError('header');
+      setParseError('unreadable');
       setPreview([]);
     }
   }
