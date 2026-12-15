@@ -1,7 +1,7 @@
 -- CLU-186 0113: 잔액 계산 시 refund 정책이면 refund_status=pending
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(24);
 
 select ok(
   has_function_privilege(
@@ -221,6 +221,15 @@ select lives_ok(
   'flat_cash 정액 2만'
 );
 
+select is(
+  (
+    select settlement_mode from public.event_item_settlements
+    where item_id = (select item_id from tmp_flat113)
+  ),
+  'flat_cash',
+  '클럽 flat_cash면 upsert가 모드 스냅샷'
+);
+
 select lives_ok(
   $$select public.confirm_event_item_settlement((select item_id from tmp_flat113))$$,
   'flat_cash 실비≠정액합 확정'
@@ -245,6 +254,83 @@ select ok(
       and reverses_id is null
   ),
   'flat_cash 부족분은 dues_expense'
+);
+
+-- (a) 클럽 flat_cash여도 항목 standard면 합계 검증 유지
+select test_as_user_113('e1130000-0000-4000-8000-000000000001');
+create temporary table tmp_std113 as
+select public.upsert_event_item(jsonb_build_object(
+  'event_id', (select event_id from tmp_e113),
+  'kind', 'other',
+  'title', '표준 모드',
+  'sort_order', 10
+)) as item_id;
+grant select on tmp_std113 to authenticated;
+
+select lives_ok(
+  $$select public.upsert_event_item_settlement(
+    (select item_id from tmp_std113),
+    jsonb_build_object(
+      'payer_type', 'treasurer',
+      'payer_user_id', 'e1130000-0000-4000-8000-000000000003',
+      'subsidy_type', 'none',
+      'split_type', 'manual',
+      'total_amount', 30000,
+      'settlement_mode', 'standard'
+    )
+  )$$,
+  '클럽 flat_cash + 항목 standard'
+);
+
+select lives_ok(
+  $$select public.save_settlement_lines(
+    (select item_id from tmp_std113),
+    jsonb_build_array(
+      jsonb_build_object(
+        'user_id', 'e1130000-0000-4000-8000-000000000002',
+        'included', true,
+        'amount', 20000,
+        'amount_fixed', true,
+        'tier', 'member',
+        'guest_count', 0
+      )
+    ),
+    0
+  )$$,
+  'standard 줄 저장'
+);
+
+select throws_ok(
+  $$select public.confirm_event_item_settlement((select item_id from tmp_std113))$$,
+  'P0001',
+  'VALIDATION_FAILED',
+  '항목 standard면 합계 불일치 거부'
+);
+
+-- (b) flat 확정 후 클럽 프리셋 변경 → 재확정해도 flat 장부 유지
+set local role postgres;
+update public.club_settings
+set settlement_preset = 'golf_monthly',
+    settlement_preset_config = '{"prepaidAmount":50000}'::jsonb
+where club_id = (select club_id from tmp_c113);
+
+select test_as_user_113('e1130000-0000-4000-8000-000000000001');
+select lives_ok(
+  $$select public.confirm_event_item_settlement((select item_id from tmp_flat113))$$,
+  '클럽 프리셋 변경 후 재확정'
+);
+
+reset role;
+select ok(
+  exists (
+    select 1 from public.club_ledger_entries
+    where item_id = (select item_id from tmp_flat113)
+      and entry_type = 'dues_expense'
+      and amount = 10000
+      and reverses_id is null
+      and note = '정액 현금 부족 회비 지출'
+  ),
+  '클럽 프리셋 바꿔도 flat 차액 장부 유지'
 );
 
 select * from finish();

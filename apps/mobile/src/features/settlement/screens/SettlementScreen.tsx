@@ -29,7 +29,6 @@ import { useAppOutbox } from '../../sync/appOutbox';
 import {
   confirmCashPayments,
   confirmEventItemSettlement,
-  getClubSettlementSettings,
   getEventItemSettlement,
   saveSettlementLines,
   sendSettlementReminders,
@@ -37,6 +36,7 @@ import {
   upsertEventItemSettlement,
   type PayerType,
   type SettlementLine,
+  type SettlementMode,
   type SplitType,
   type SubsidyType,
 } from '../api';
@@ -105,8 +105,9 @@ export function SettlementScreen() {
   const [collectorName, setCollectorName] = useState<string | null>(null);
   const [overTotalWarn, setOverTotalWarn] = useState(false);
   const [showRemainder, setShowRemainder] = useState(false);
-  /** 클럽 정액 현금형: 실비≠정액합은 회비 차액 안내 (CLU-186 0113) */
-  const [isFlatCash, setIsFlatCash] = useState(false);
+  /** 항목 settlement_mode=flat_cash: 실비≠정액합은 회비 차액 안내 (CLU-186 0113) */
+  const [settlementMode, setSettlementMode] = useState<SettlementMode>('standard');
+  const isFlatCash = settlementMode === 'flat_cash';
   /** 웹에서는 Alert.alert가 동작하지 않아 시트로 확인 (CLU-186) */
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sponsorShareOpen, setSponsorShareOpen] = useState(false);
@@ -147,8 +148,10 @@ export function SettlementScreen() {
         setTierExempt(s.tier_exempt_fee ?? 0);
         setRemainderRound(s.remainder_round);
         setRemainderBearer(s.remainder_bearer);
+        setSettlementMode(s.settlement_mode ?? 'standard');
       } else {
         setStatus(null);
+        setSettlementMode('standard');
       }
       setApiLines(detail.lines);
       setLines(linesFromApi(detail.lines));
@@ -158,20 +161,14 @@ export function SettlementScreen() {
       );
       setMyDelta(detail.my_line?.delta ?? null);
       setCollectorName(detail.my_line?.collector_name ?? null);
-      if (activeClubId) {
-        const settings = await getClubSettlementSettings(activeClubId).catch(() => null);
-        setIsFlatCash(settings?.settlement_preset === 'flat_cash');
-        if (detail.is_admin || storeAdmin) {
-          const list = await listClubMembers(activeClubId).catch(() => [] as ClubMember[]);
-          setMembers(list);
-          if (!s?.payer_user_id) {
-            const treasurer =
-              list.find((m) => m.role === 'owner') ?? list.find((m) => m.role === 'admin');
-            if (treasurer) setPayerUserId((prev) => prev ?? treasurer.user_id);
-          }
+      if (activeClubId && (detail.is_admin || storeAdmin)) {
+        const list = await listClubMembers(activeClubId).catch(() => [] as ClubMember[]);
+        setMembers(list);
+        if (!s?.payer_user_id) {
+          const treasurer =
+            list.find((m) => m.role === 'owner') ?? list.find((m) => m.role === 'admin');
+          if (treasurer) setPayerUserId((prev) => prev ?? treasurer.user_id);
         }
-      } else {
-        setIsFlatCash(false);
       }
     } catch {
       setError(true);
@@ -288,6 +285,7 @@ export function SettlementScreen() {
         total_amount: payerType === 'self_pay' ? 0 : totalAmount,
         remainder_round: remainderRound,
         remainder_bearer: remainderBearer,
+        settlement_mode: settlementMode,
       });
       setNotice(t('settlement.config.saved'));
       await load();
@@ -341,6 +339,7 @@ export function SettlementScreen() {
         total_amount: totalAmount,
         remainder_round: remainderRound,
         remainder_bearer: bearer,
+        settlement_mode: settlementMode,
       });
       const wasConfirmed = status === 'confirmed';
       await saveSettlementLines(

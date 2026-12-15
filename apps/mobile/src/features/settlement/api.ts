@@ -139,6 +139,8 @@ const splitType = z.enum(['equal', 'tiered', 'manual']);
 const remainderRound = z.enum(['none', '100', '1000']);
 const remainderBearer = z.enum(['treasurer', 'club_dues']);
 
+const settlementMode = z.enum(['standard', 'flat_cash']);
+
 const settlementRowSchema = z.object({
   item_id: z.string().uuid(),
   payer_type: payerType,
@@ -156,6 +158,7 @@ const settlementRowSchema = z.object({
   remainder_round: remainderRound.optional().default('none'),
   remainder_bearer: remainderBearer.optional().default('treasurer'),
   remainder_amount: z.number().int().optional().default(0),
+  settlement_mode: settlementMode.optional().default('standard'),
   status: z.enum(['draft', 'confirmed']),
 });
 
@@ -201,6 +204,7 @@ export type SubsidyType = z.infer<typeof subsidyType>;
 export type SplitType = z.infer<typeof splitType>;
 export type RemainderRound = z.infer<typeof remainderRound>;
 export type RemainderBearer = z.infer<typeof remainderBearer>;
+export type SettlementMode = z.infer<typeof settlementMode>;
 
 /** CLU-186: 항목 정산 설정·줄 조회 */
 export async function getEventItemSettlement(itemId: string): Promise<SettlementDetail> {
@@ -226,6 +230,7 @@ const upsertSettlementInput = z.object({
   currency: z.string().optional(),
   remainder_round: remainderRound.optional(),
   remainder_bearer: remainderBearer.optional(),
+  settlement_mode: settlementMode.optional(),
 });
 
 export type UpsertSettlementInput = z.infer<typeof upsertSettlementInput>;

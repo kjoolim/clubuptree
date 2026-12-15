@@ -146,7 +146,222 @@ grant execute on function public.compute_prepaid_balances(uuid) to authenticated
 comment on function public.compute_prepaid_balances(uuid) is
   '선입금 vs 포함 항목 정산 잔액. refund 정책·양수면 refund_status=pending. CLU-186 0113';
 
--- flat_cash: 정액 합 ≠ 실비는 정상. 확정 시 차액을 remainder로 두고 장부에 flat_cash_surplus/dues_expense.
+-- flat_cash: 항목 settlement_mode로 판단(클럽 프리셋이 바뀌어도 과거 항목 유지).
+
+alter table public.event_item_settlements
+  add column if not exists settlement_mode text not null default 'standard';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'event_item_settlements_settlement_mode_check'
+  ) then
+    alter table public.event_item_settlements
+      add constraint event_item_settlements_settlement_mode_check
+      check (settlement_mode in ('standard', 'flat_cash'));
+  end if;
+end $$;
+
+comment on column public.event_item_settlements.settlement_mode is
+  'standard|flat_cash. 확정·장부는 클럽 프리셋이 아니라 이 값. CLU-186 0113';
+
+create or replace function public.upsert_event_item_settlement(p_item_id uuid, p_config jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_club uuid;
+  v_payer_type text := coalesce(nullif(p_config->>'payer_type', ''), 'treasurer');
+  v_payer uuid := nullif(p_config->>'payer_user_id', '')::uuid;
+  v_subsidy text := coalesce(nullif(p_config->>'subsidy_type', ''), 'none');
+  v_subsidy_amt bigint := nullif(p_config->>'subsidy_amount', '')::bigint;
+  v_sponsor uuid := nullif(p_config->>'subsidy_sponsor_user_id', '')::uuid;
+  v_sponsor_name text := nullif(trim(coalesce(p_config->>'subsidy_sponsor_name', '')), '');
+  v_split text := coalesce(nullif(p_config->>'split_type', ''), 'equal');
+  v_total bigint := coalesce(nullif(p_config->>'total_amount', '')::bigint, 0);
+  v_currency char(3) := coalesce(nullif(p_config->>'currency', ''), 'KRW');
+  v_rem_round text := coalesce(nullif(p_config->>'remainder_round', ''), 'none');
+  v_rem_bearer text := coalesce(nullif(p_config->>'remainder_bearer', ''), 'treasurer');
+  v_mode text := nullif(p_config->>'settlement_mode', '');
+  v_club_preset text;
+  v_status text;
+begin
+  if v_uid is null then
+    raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
+  end if;
+  v_club := public.event_item_club_id(p_item_id);
+  if v_club is null then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  if not public.is_club_admin(v_club) then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+
+  select status into v_status from public.event_item_settlements where item_id = p_item_id;
+  if v_status = 'confirmed' then
+    raise exception 'INVALID_STATE' using errcode = 'P0001';
+  end if;
+
+  if v_mode is null then
+    select settlement_preset into v_club_preset
+    from public.club_settings where club_id = v_club;
+    v_mode := case when v_club_preset = 'flat_cash' then 'flat_cash' else 'standard' end;
+  end if;
+
+  if v_payer_type not in ('club_dues', 'treasurer', 'member', 'self_pay', 'sponsor')
+     or v_subsidy not in ('none', 'dues_full', 'dues_per_capita', 'sponsor')
+     or v_split not in ('equal', 'tiered', 'manual')
+     or v_rem_round not in ('none', '100', '1000')
+     or v_rem_bearer not in ('treasurer', 'club_dues')
+     or v_mode not in ('standard', 'flat_cash')
+     or v_total < 0 then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+  if v_payer_type in ('treasurer', 'member') and v_payer is null then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+  if v_subsidy = 'sponsor'
+     and v_sponsor is null
+     and v_sponsor_name is null then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+  if v_payer_type = 'self_pay' then
+    v_total := 0;
+  end if;
+
+  insert into public.event_item_settlements as s (
+    item_id, payer_type, payer_user_id, subsidy_type, subsidy_amount,
+    subsidy_sponsor_user_id, subsidy_sponsor_name, split_type,
+    tier_member_fee, tier_guest_fee, tier_exempt_fee,
+    total_amount, currency, remainder_round, remainder_bearer, settlement_mode, status
+  ) values (
+    p_item_id, v_payer_type, v_payer, v_subsidy, v_subsidy_amt,
+    v_sponsor, v_sponsor_name, v_split,
+    nullif(p_config->>'tier_member_fee', '')::bigint,
+    nullif(p_config->>'tier_guest_fee', '')::bigint,
+    nullif(p_config->>'tier_exempt_fee', '')::bigint,
+    v_total, v_currency, v_rem_round, v_rem_bearer, v_mode, 'draft'
+  )
+  on conflict (item_id) do update set
+    payer_type = excluded.payer_type,
+    payer_user_id = excluded.payer_user_id,
+    subsidy_type = excluded.subsidy_type,
+    subsidy_amount = excluded.subsidy_amount,
+    subsidy_sponsor_user_id = excluded.subsidy_sponsor_user_id,
+    subsidy_sponsor_name = excluded.subsidy_sponsor_name,
+    split_type = excluded.split_type,
+    tier_member_fee = excluded.tier_member_fee,
+    tier_guest_fee = excluded.tier_guest_fee,
+    tier_exempt_fee = excluded.tier_exempt_fee,
+    total_amount = excluded.total_amount,
+    currency = excluded.currency,
+    remainder_round = excluded.remainder_round,
+    remainder_bearer = excluded.remainder_bearer,
+    settlement_mode = excluded.settlement_mode,
+    updated_at = now();
+
+  insert into public.event_item_settlement_lines as l (
+    item_id, user_id, included, amount, amount_fixed, tier, guest_count
+  )
+  select
+    p_item_id,
+    a.user_id,
+    true,
+    0,
+    false,
+    'member',
+    a.guest_count
+  from public.event_item_attendees(p_item_id) a
+  on conflict (item_id, user_id) do update
+  set guest_count = excluded.guest_count,
+      updated_at = now()
+  where l.amount_fixed is not true
+    and l.transfer_status = 'unpaid';
+
+  return jsonb_build_object('ok', true, 'item_id', p_item_id, 'settlement_mode', v_mode);
+end;
+$$;
+
+revoke all on function public.upsert_event_item_settlement(uuid, jsonb) from public, anon, authenticated;
+grant execute on function public.upsert_event_item_settlement(uuid, jsonb) to authenticated;
+
+create or replace function public.apply_event_settlement_preset(p_event_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_club uuid;
+  v_preset text;
+  v_cfg jsonb;
+  v_amount bigint;
+  v_policy text;
+  v_flat bigint;
+  v_mode text;
+begin
+  if v_uid is null then
+    raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
+  end if;
+  select e.club_id, s.settlement_preset, s.settlement_preset_config
+  into v_club, v_preset, v_cfg
+  from public.events e
+  join public.club_settings s on s.club_id = e.club_id
+  where e.id = p_event_id;
+  if v_club is null then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  if not public.is_club_admin(v_club) then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  if v_preset is null then
+    return jsonb_build_object('ok', true, 'applied', false);
+  end if;
+  v_cfg := coalesce(v_cfg, '{}'::jsonb);
+  v_mode := case when v_preset = 'flat_cash' then 'flat_cash' else 'standard' end;
+
+  -- 이 일정 초안 항목에 모드 스냅샷 (확정분은 유지)
+  update public.event_item_settlements s
+  set settlement_mode = v_mode,
+      updated_at = now()
+  from public.event_items i
+  where i.id = s.item_id
+    and i.event_id = p_event_id
+    and s.status = 'draft';
+
+  if v_preset = 'golf_monthly' then
+    v_amount := coalesce(nullif(v_cfg->>'prepaidAmount', '')::bigint, 0);
+    v_policy := coalesce(nullif(v_cfg->>'prepaidBalancePolicy', ''), 'to_dues');
+    perform public.upsert_event_prepaid(p_event_id, jsonb_build_object(
+      'amount_per_person', v_amount,
+      'balance_policy', v_policy,
+      'included_kinds', coalesce(v_cfg->'included_kinds', '["round","lunch","dinner"]'::jsonb)
+    ));
+    perform public._sync_event_prepaid_payments(p_event_id);
+  elsif v_preset = 'flat_cash' then
+    v_flat := coalesce(nullif(v_cfg->>'flatAmount', '')::bigint, 0);
+  elsif v_preset = 'self_pay' then
+    null;
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'applied', true,
+    'preset', v_preset,
+    'settlement_mode', v_mode,
+    'flat_amount', v_flat,
+    'prepaid_amount', v_amount
+  );
+end;
+$$;
+
+revoke all on function public.apply_event_settlement_preset(uuid) from public, anon, authenticated;
+grant execute on function public.apply_event_settlement_preset(uuid) to authenticated;
 
 create or replace function public._settlement_write_ledger(p_item_id uuid, p_actor uuid)
 returns void
@@ -162,14 +377,11 @@ declare
   v_expense bigint := 0;
   v_attendees int;
   v_existing uuid;
-  v_preset text;
 begin
   select * into v_s from public.event_item_settlements where item_id = p_item_id;
   select * into v_item from public.event_items where id = p_item_id;
   v_club := public.event_item_club_id(p_item_id);
   v_event := v_item.event_id;
-  select cs.settlement_preset into v_preset
-  from public.club_settings cs where cs.club_id = v_club;
 
   for v_existing in
     select id from public.club_ledger_entries
@@ -229,7 +441,7 @@ begin
   end if;
 
   if v_s.remainder_bearer = 'club_dues' and v_s.remainder_amount <> 0 then
-    if v_preset = 'flat_cash' then
+    if v_s.settlement_mode = 'flat_cash' then
       -- remainder = 실비 − 정액합. 음수=잉여, 양수=부족
       if v_s.remainder_amount < 0 then
         insert into public.club_ledger_entries (
@@ -271,7 +483,6 @@ declare
   v_club uuid;
   v_s public.event_item_settlements%rowtype;
   v_sum bigint;
-  v_preset text;
   v_diff bigint;
 begin
   if v_uid is null then
@@ -300,13 +511,10 @@ begin
   from public.event_item_settlement_lines
   where item_id = p_item_id and included;
 
-  select cs.settlement_preset into v_preset
-  from public.club_settings cs where cs.club_id = v_club;
-
   v_diff := v_s.total_amount - v_sum;
 
-  if v_preset = 'flat_cash' then
-    -- 정액 합과 실비 차이는 회비 장부로 (0113)
+  if v_s.settlement_mode = 'flat_cash' then
+    -- 항목 모드 기준: 정액 합과 실비 차이는 회비 장부 (클럽 프리셋 무관)
     update public.event_item_settlements
     set remainder_amount = v_diff,
         remainder_bearer = 'club_dues',
@@ -326,7 +534,10 @@ begin
   where item_id = p_item_id;
 
   perform public._settlement_write_ledger(p_item_id, v_uid);
-  return jsonb_build_object('ok', true, 'flat_cash_diff', case when v_preset = 'flat_cash' then v_diff else null end);
+  return jsonb_build_object(
+    'ok', true,
+    'flat_cash_diff', case when v_s.settlement_mode = 'flat_cash' then v_diff else null end
+  );
 end;
 $$;
 
@@ -334,7 +545,7 @@ revoke all on function public.confirm_event_item_settlement(uuid) from public, a
 grant execute on function public.confirm_event_item_settlement(uuid) to authenticated;
 
 comment on function public.confirm_event_item_settlement(uuid) is
-  '항목 정산 확정. flat_cash면 실비−정액합을 회비 장부(flat_cash_surplus/dues_expense). CLU-186 0113';
+  '항목 정산 확정. settlement_mode=flat_cash면 실비−정액합을 회비 장부. CLU-186 0113';
 
 create or replace function public.record_flat_cash_diff(
   p_item_id uuid,

@@ -58,6 +58,7 @@ test.describe("정산 보완 족구형 (CLU-186 PR4)", () => {
         subsidy_type: "none",
         split_type: "manual",
         total_amount: ACTUAL,
+        settlement_mode: "flat_cash",
       },
     });
 

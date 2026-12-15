@@ -18,7 +18,6 @@ const mockRemind = jest.fn();
 const mockUnconfirm = jest.fn();
 const mockClaimOutbox = jest.fn();
 const mockConfirmPayOutbox = jest.fn();
-const mockClubSettings = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -172,7 +171,6 @@ jest.mock('../api', () => ({
   confirmEventItemSettlement: (...a: unknown[]) => mockConfirm(...a),
   sendSettlementReminders: (...a: unknown[]) => mockRemind(...a),
   unconfirmSettlementPayment: (...a: unknown[]) => mockUnconfirm(...a),
-  getClubSettlementSettings: (...a: unknown[]) => mockClubSettings(...a),
 }));
 
 function detail(over: Record<string, unknown> = {}) {
@@ -188,6 +186,7 @@ function detail(over: Record<string, unknown> = {}) {
       remainder_round: 'none',
       remainder_bearer: 'treasurer',
       remainder_amount: 0,
+      settlement_mode: 'standard',
       status: 'draft',
       currency: 'KRW',
     },
@@ -242,13 +241,6 @@ describe('SettlementScreen (CLU-186 PR3)', () => {
     mockUpsert.mockResolvedValue(undefined);
     mockSave.mockResolvedValue({ allocated_sum: 30000, difference: 0 });
     mockConfirm.mockResolvedValue(undefined);
-    mockClubSettings.mockResolvedValue({
-      settlement_preset: null,
-      settlement_preset_config: {},
-      cancel_deadline_days: null,
-      late_cancel_policy: null,
-      late_cancel_percent: null,
-    });
     mockMembers.mockResolvedValue([
       { user_id: USER_A, role: 'owner', level: 1, is_facilitator: false, name: '김운영' },
       { user_id: USER_B, role: 'member', level: 1, is_facilitator: false, name: '정현우' },
@@ -273,19 +265,13 @@ describe('SettlementScreen (CLU-186 PR3)', () => {
   });
 
   it('정액 현금형이면 차액 경고 대신 회비 안내하고 확정한다 (CLU-186 0113)', async () => {
-    mockClubSettings.mockResolvedValue({
-      settlement_preset: 'flat_cash',
-      settlement_preset_config: { flatAmount: 20000 },
-      cancel_deadline_days: null,
-      late_cancel_policy: null,
-      late_cancel_percent: null,
-    });
     mockGet.mockResolvedValue(
       detail({
         settlement: {
           ...detail().settlement,
           split_type: 'manual',
           total_amount: 30000,
+          settlement_mode: 'flat_cash',
         },
         lines: [
           {
@@ -408,13 +394,6 @@ describe('SettlementScreen 회원 송금 (CLU-186 PR4)', () => {
     jest.clearAllMocks();
     mockClubRole = 'member';
     mockMembers.mockResolvedValue([]);
-    mockClubSettings.mockResolvedValue({
-      settlement_preset: null,
-      settlement_preset_config: {},
-      cancel_deadline_days: null,
-      late_cancel_policy: null,
-      late_cancel_percent: null,
-    });
   });
 
   it('차액 배너와 다시 송금 버튼을 보여 준다', async () => {
