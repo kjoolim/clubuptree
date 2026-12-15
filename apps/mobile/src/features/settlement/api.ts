@@ -590,14 +590,14 @@ export async function sendPrepaidReminders(eventId: string): Promise<number> {
   return z.number().int().parse(data ?? 0);
 }
 
-/** p_kind: settlement | prepaid, p_target_id: item_id 또는 event_id */
+/** p_scope: settlement | prepaid, p_target_id: item_id 또는 event_id (0111 confirm_cash_payments) */
 export async function confirmCashPayments(
   kind: 'settlement' | 'prepaid',
   targetId: string,
   userIds: string[],
 ): Promise<number> {
   const { data, error } = await getSupabase().rpc('confirm_cash_payments', {
-    p_kind: kind,
+    p_scope: kind,
     p_target_id: targetId,
     p_user_ids: userIds,
   });
