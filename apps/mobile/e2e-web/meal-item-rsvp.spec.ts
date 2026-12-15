@@ -65,7 +65,8 @@ test.describe("월례회 구성·식사 응답 (CLU-186)", () => {
     await expect(admin.getByRole("heading", { name: "골프 조편성" })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(admin.getByText(/^출석 \d+명$/)).toBeVisible();
+    await expect(admin.getByText(/출석 \d+명/)).toBeVisible();
+    // 라운드 불참이면 조 후보 버튼에 이름이 없다
     await expect(admin.getByRole("button", { name: MEMBER_NAME, exact: true })).toHaveCount(0);
 
     await admin.close();

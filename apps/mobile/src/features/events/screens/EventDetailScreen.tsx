@@ -672,7 +672,7 @@ export function EventDetailScreen() {
                 {t('events.detail.itemSummary', { summary: detail.my_item_summary })}
               </Text>
             </Pressable>
-          ) : detail.items.length > 0 && !cancelled ? (
+          ) : (detail.items?.length ?? 0) > 0 && !cancelled ? (
             <Pressable
               accessibilityRole="link"
               accessibilityLabel={t('events.detail.items')}
