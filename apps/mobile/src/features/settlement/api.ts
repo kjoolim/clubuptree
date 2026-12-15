@@ -487,6 +487,9 @@ const prepaidPaymentLineSchema = z.object({
   amount_at_claim: z.number().int().nullable().optional(),
   confirmed_at: z.string().nullable().optional(),
   refund_status: refundStatusSchema.nullable().optional(),
+  refund_amount: z.number().int().nullable().optional(),
+  refund_method: paymentMethodSchema.nullable().optional(),
+  refunded_at: z.string().nullable().optional(),
   balance_amount: z.number().int().nullable().optional(),
   delta: z.number().int().nullable().optional(),
 });
@@ -499,6 +502,9 @@ const myPrepaidPaymentSchema = z.object({
   amount_at_claim: z.number().int().nullable().optional(),
   delta: z.number().int().nullable().optional(),
   refund_status: refundStatusSchema,
+  refund_amount: z.number().int().nullable().optional(),
+  refund_method: paymentMethodSchema.nullable().optional(),
+  refunded_at: z.string().nullable().optional(),
   balance_amount: z.number().int().nullable().optional(),
 });
 
@@ -637,29 +643,41 @@ export async function computePrepaidBalances(eventId: string): Promise<number> {
   return parsed.count ?? 0;
 }
 
-/**
- * 환급 완료 표시. 0111에 전용 RPC가 없어 후속 마이그레이션 제안.
- * 존재하면 호출하고, 없으면 NOT_SUPPORTED.
- */
-export async function markPrepaidRefunded(eventId: string, userId: string): Promise<void> {
-  const { error } = await getSupabase().rpc('set_prepaid_refund_status', {
+/** CLU-186 0112: 선입금 환급 완료 / 되돌리기 */
+export async function setPrepaidRefundStatus(
+  eventId: string,
+  userId: string,
+  status: 'refunded' | 'pending',
+  amount?: number | null,
+  method?: PaymentMethod | null,
+): Promise<{ refund_status: string }> {
+  const { data, error } = await getSupabase().rpc('set_prepaid_refund_status', {
     p_event_id: eventId,
     p_user_id: userId,
-    p_status: 'refunded',
+    p_status: status,
+    p_amount: status === 'refunded' ? amount : null,
+    p_method: status === 'refunded' ? method : null,
   });
-  if (error) {
-    const msg = [error.message, error.details, error.hint].filter(Boolean).join(' ');
-    if (
-      msg.includes('Could not find the function') ||
-      msg.includes('PGRST202') ||
-      msg.includes('404')
-    ) {
-      const e = new Error('NOT_SUPPORTED');
-      e.name = 'NOT_SUPPORTED';
-      throw e;
-    }
-    throw error;
-  }
+  if (error) throw error;
+  return z
+    .object({
+      ok: z.boolean().optional(),
+      refund_status: z.string(),
+      payment_id: z.string().uuid().optional(),
+      refund_amount: z.number().int().optional(),
+      refund_method: paymentMethodSchema.optional(),
+    })
+    .parse(data ?? {});
+}
+
+/** @deprecated 0112 — setPrepaidRefundStatus 사용 */
+export async function markPrepaidRefunded(
+  eventId: string,
+  userId: string,
+  amount: number,
+  method: PaymentMethod,
+): Promise<void> {
+  await setPrepaidRefundStatus(eventId, userId, 'refunded', amount, method);
 }
 
 const lateCancelPolicySchema = z.enum(['full_charge', 'percent_charge', 'substitute_first']);

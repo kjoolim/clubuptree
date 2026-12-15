@@ -19,9 +19,9 @@ import {
   getEventPrepaidDetail,
   getLateCancelSummary,
   listEventLateCancels,
-  markPrepaidRefunded,
   sendPrepaidReminders,
   setPrepaidPaymentMethod,
+  setPrepaidRefundStatus,
   syncEventPrepaidPayments,
   unconfirmPrepaidPayment,
   waiveLateCancel,
@@ -36,6 +36,7 @@ import { PrepaidCollectionPanel } from '../components/PrepaidCollectionPanel';
 import { prepaidBalanceLabelKey, prepaidStatusLabelKey } from '../prepaidMemberLabel';
 import { submitClaimPrepaidViaOutbox } from '../submitClaimPrepaid';
 import { submitConfirmPrepaidViaOutbox } from '../submitConfirmPrepaid';
+import { submitRefundPrepaidViaOutbox } from '../submitRefundPrepaid';
 
 /** CLU-186 정산 보완 PR2: 선입금 수금·잔액·임박 취소 총무 */
 export function PrepaidScreen() {
@@ -210,21 +211,61 @@ export function PrepaidScreen() {
     }
   }
 
-  async function onMarkRefunded(userId: string) {
+  async function onMarkRefunded(userId: string, amount: number, method: PaymentMethod) {
+    if (!id) return;
+    setBusy(true);
+    setNotice(null);
+    // 낙관적: 목록에서 즉시 refunded로 보이게
+    setDetail((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        payments: prev.payments.map((p) =>
+          p.user_id === userId
+            ? {
+                ...p,
+                refund_status: 'refunded',
+                refund_amount: amount,
+                refund_method: method,
+              }
+            : p,
+        ),
+      };
+    });
+    const sent = await submitRefundPrepaidViaOutbox({
+      eventId: id,
+      userId,
+      amount,
+      method,
+      isOnline,
+      enqueue,
+      remove: (k) => outbox.remove(k),
+    });
+    setBusy(false);
+    if (sent.outcome === 'queued') {
+      setNotice(t('settlement.prepaid.collect.refundQueued'));
+      return;
+    }
+    if (sent.outcome === 'rejected') {
+      setError(true);
+      await load();
+      return;
+    }
+    setNotice(t('settlement.prepaid.collect.refundMarked'));
+    await load();
+  }
+
+  async function onUndoRefund(userId: string) {
     if (!id) return;
     setBusy(true);
     setNotice(null);
     try {
-      await markPrepaidRefunded(id, userId);
-      setNotice(t('settlement.prepaid.collect.refundMarked'));
+      await setPrepaidRefundStatus(id, userId, 'pending');
+      setNotice(t('settlement.prepaid.collect.refundUndone'));
       await load();
-    } catch (e) {
-      const name = e instanceof Error ? e.name : '';
-      if (name === 'NOT_SUPPORTED') {
-        setNotice(t('settlement.prepaid.collect.refundNotSupported'));
-      } else {
-        setError(true);
-      }
+    } catch {
+      setError(true);
+      await load();
     } finally {
       setBusy(false);
     }
@@ -332,7 +373,10 @@ export function PrepaidScreen() {
                   onRemind={() => void onRemind()}
                   onConfirmCash={(ids) => void onConfirmCash(ids)}
                   onSetMethod={(uid, m) => void onSetMethod(uid, m)}
-                  onMarkRefunded={(uid) => void onMarkRefunded(uid)}
+                  onMarkRefunded={(uid, amount, method) =>
+                    void onMarkRefunded(uid, amount, method)
+                  }
+                  onUndoRefund={(uid) => void onUndoRefund(uid)}
                 />
                 <Button
                   label={t('settlement.prepaid.balance.compute')}

@@ -35,6 +35,17 @@ jest.mock('react-i18next', () => ({
         'settlement.prepaid.collect.method.cash': '현금',
         'settlement.prepaid.collect.setMethodTransfer': '이체',
         'settlement.prepaid.collect.setMethodCash': '현금',
+        'settlement.prepaid.collect.markRefunded': '환급했어요',
+        'settlement.prepaid.collect.markRefundedNamed': `${opts?.name ?? ''} 환급 처리`,
+        'settlement.prepaid.collect.refundTitle': '환급 완료',
+        'settlement.prepaid.collect.refundHint': '금액',
+        'settlement.prepaid.collect.refundAmountPlaceholder': '환급 금액',
+        'settlement.prepaid.collect.refundSubmit': '환급 완료로 저장',
+        'settlement.prepaid.collect.refundClose': '닫기',
+        'settlement.prepaid.collect.refundPending': '환급 대기',
+        'settlement.prepaid.collect.refundDone': '환급 완료',
+        'settlement.prepaid.collect.undoRefund': '환급 되돌리기',
+        'settlement.prepaid.collect.undoRefundNamed': `${opts?.name ?? ''} 환급 되돌리기`,
       };
       return map[key] ?? key;
     },
@@ -83,5 +94,34 @@ describe('PrepaidCollectionPanel (CLU-186 PR2)', () => {
     await waitFor(() => expect(getByLabelText('현금 받음 1명')).toBeTruthy());
     fireEvent.press(getByLabelText('현금 받음 1명'));
     expect(onCash).toHaveBeenCalledWith(['b0000000-0000-4000-8000-000000000001']);
+  });
+
+  it('환급 대기면 금액·방법을 입력해 저장한다 (CLU-186 0112)', async () => {
+    const onRefund = jest.fn();
+    const { getByLabelText, getByText } = await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <ThemeProvider>
+          <PrepaidCollectionPanel
+            lines={[line({ status: 'confirmed', refund_status: 'pending' })]}
+            sums={{ transfer_confirmed: 50000, cash_confirmed: 0, pending: 0 }}
+            busy={false}
+            onConfirm={jest.fn()}
+            onUnconfirm={jest.fn()}
+            onRemind={jest.fn()}
+            onConfirmCash={jest.fn()}
+            onSetMethod={jest.fn()}
+            onMarkRefunded={onRefund}
+          />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+    fireEvent.press(getByLabelText('민수 환급 처리'));
+    await waitFor(() => expect(getByText('환급 완료')).toBeTruthy());
+    fireEvent.press(getByLabelText('환급 완료로 저장'));
+    expect(onRefund).toHaveBeenCalledWith(
+      'b0000000-0000-4000-8000-000000000001',
+      50000,
+      'transfer',
+    );
   });
 });
