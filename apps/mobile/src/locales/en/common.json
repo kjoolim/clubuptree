@@ -3286,6 +3286,20 @@
       "settlementAction": "Settle",
       "openSettlement": "Settle {{title}}"
     },
+    "share": {
+      "action": "Share meal headcount",
+      "title": "Share meal headcount",
+      "close": "Close",
+      "subtitle": "Meal headcount",
+      "section": "By item",
+      "members": "{{count}} members",
+      "guests": "{{count}} guests",
+      "totalHeads": "{{count}} total",
+      "footer": "ClubUpTree",
+      "fileName": "meal-heads.png",
+      "clubFallback": "Our club",
+      "eventFallback": "Monthly meal"
+    },
     "kind": {
       "round": "Round",
       "lunch": "Lunch",

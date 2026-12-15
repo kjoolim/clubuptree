@@ -51,6 +51,20 @@ jest.mock('react-i18next', () => ({
       if (key === 'settlement.items.deleteAction') return '삭제';
       if (key === 'settlement.items.edit') return `${opts?.title} 수정`;
       if (key === 'settlement.items.delete') return `${opts?.title} 삭제`;
+      if (key === 'settlement.share.action') return '식당 인원 공유';
+      if (key === 'settlement.share.title') return '식당 인원 공유';
+      if (key === 'settlement.share.close') return '닫기';
+      if (key === 'settlement.share.subtitle') return '식사 인원 요약';
+      if (key === 'settlement.share.section') return '항목별 인원';
+      if (key === 'settlement.share.members') return `회원 ${opts?.count}명`;
+      if (key === 'settlement.share.guests') return `게스트 ${opts?.count}명`;
+      if (key === 'settlement.share.totalHeads') return `합 ${opts?.count}명`;
+      if (key === 'settlement.share.footer') return '클럽업트리';
+      if (key === 'settlement.share.fileName') return 'meal-heads.png';
+      if (key === 'settlement.share.clubFallback') return '우리 클럽';
+      if (key === 'settlement.share.eventFallback') return '월례회 식사';
+      if (key === 'settlement.kind.dinner') return '저녁';
+      if (key === 'settlement.kind.lunch') return '점심';
       return key;
     },
     i18n: { language: 'ko' },
@@ -76,6 +90,13 @@ jest.mock('../../club/clubStore', () => ({
 
 jest.mock('../../../lib/platform', () => ({
   useOnline: () => ({ isOnline: true, isOffline: false }),
+}));
+
+jest.mock('../../../lib/platform/shareImage', () => ({
+  canRenderCardImage: false,
+  shareText: jest.fn(async () => 'copied'),
+  shareCardImage: jest.fn(async () => 'shared'),
+  saveCardImage: jest.fn(async () => 'downloaded'),
 }));
 
 jest.mock('../../sync/appOutbox', () => ({

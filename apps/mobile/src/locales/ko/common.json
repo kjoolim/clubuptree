@@ -3286,6 +3286,20 @@
       "settlementAction": "정산",
       "openSettlement": "{{title}} 정산"
     },
+    "share": {
+      "action": "식당 인원 공유",
+      "title": "식당 인원 공유",
+      "close": "닫기",
+      "subtitle": "식사 인원 요약",
+      "section": "항목별 인원",
+      "members": "회원 {{count}}명",
+      "guests": "게스트 {{count}}명",
+      "totalHeads": "합 {{count}}명",
+      "footer": "클럽업트리",
+      "fileName": "meal-heads.png",
+      "clubFallback": "우리 클럽",
+      "eventFallback": "월례회 식사"
+    },
     "kind": {
       "round": "라운드",
       "lunch": "점심",
