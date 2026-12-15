@@ -1,7 +1,7 @@
--- CLU-186: 월례회 식사·정산
+-- CLU-186: 월례회 식사·정산 (+ 항목 옵트아웃 동기화)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(31);
+select plan(45);
 
 select has_table('public', 'event_items', 'event_items');
 select has_table('public', 'event_item_rsvps', 'event_item_rsvps');
@@ -142,17 +142,70 @@ select throws_ok(
   'P0001', 'FORBIDDEN', '일반 회원 항목 추가 거부'
 );
 
--- 항목 응답
+-- ── 옵트아웃: 일정 going만 → 라운드·조편성 포함 ─────────────
 select lives_ok(
-  $$select public.set_event_item_rsvp((select item_id from tmp_round), true, 0, '{}')$$,
-  '라운드 참석'
+  $$select public.rsvp((select event_id from tmp_e), 'going')$$,
+  '일정 참석만'
 );
+
+select ok(
+  (
+    select public.list_event_players((select event_id from tmp_e))
+      @> jsonb_build_array(jsonb_build_object('user_id', 'e1090000-0000-4000-8000-000000000002'))
+  ),
+  'going만 눌러도 라운드 조편성 포함'
+);
+
+select is(
+  (public.get_item_attendance_summary((select item_id from tmp_round))->>'member_count')::int,
+  1,
+  '라운드 요약에 going만 포함'
+);
+
+-- 점심만 빼기(옵트아웃 행)
+select lives_ok(
+  $$select public.set_event_item_rsvp((select item_id from tmp_lunch), false, 0, '{}')$$,
+  '점심만 빼기'
+);
+
+select is(
+  (public.get_item_attendance_summary((select item_id from tmp_lunch))->>'member_count')::int,
+  0,
+  '점심 요약에서 제외'
+);
+
+select ok(
+  (
+    select public.get_event_detail((select event_id from tmp_e))->'items'
+      @> jsonb_build_array(jsonb_build_object(
+        'id', (select item_id from tmp_lunch),
+        'my_attending', false
+      ))
+  ),
+  'detail my_attending=false(점심)'
+);
+
+-- 항목 참석(게스트) → 일정 going 동기화 + 행 저장
 select lives_ok(
   $$select public.set_event_item_rsvp((select item_id from tmp_lunch), true, 1, array['손님'])$$,
   '점심 참석+게스트'
 );
 
--- 운영진이 명부 대신 체크
+select is(
+  (select status::text from event_rsvps
+   where event_id = (select event_id from tmp_e)
+     and user_id = 'e1090000-0000-4000-8000-000000000002'),
+  'going',
+  '항목 참석 시 일정 going 유지/동기화'
+);
+
+select is(
+  (public.get_item_attendance_summary((select item_id from tmp_lunch))->>'guest_count')::int,
+  1,
+  '게스트는 attending=true 행에만'
+);
+
+-- 운영진이 명부 대신 체크 → 일정 going 동기화
 select test_as_user('e1090000-0000-4000-8000-000000000001');
 select lives_ok(
   $$select public.set_member_item_rsvp(
@@ -163,7 +216,61 @@ select lives_ok(
   '명부 대신 체크'
 );
 
+select is(
+  (select status::text from event_rsvps
+   where event_id = (select event_id from tmp_e)
+     and user_id = 'e1090000-0000-4000-8000-000000000004'),
+  'going',
+  '명부 대리 체크 시 일정 going'
+);
+
+-- 명부는 라운드 옵트아웃 → 조편성에서 제외, member만 남음
+select lives_ok(
+  $$select public.set_member_item_rsvp(
+    (select item_id from tmp_round),
+    'e1090000-0000-4000-8000-000000000004',
+    false, 0, '{}'
+  )$$,
+  '명부 라운드 빼기'
+);
+
+select is(
+  (
+    select jsonb_array_length(public.list_event_players((select event_id from tmp_e)))
+  ),
+  1,
+  '라운드 참석자만 조편성 후보'
+);
+
+-- 일정 not_going → 항목 전부 제외 + 행 정리
+select test_as_user('e1090000-0000-4000-8000-000000000002');
+select lives_ok(
+  $$select public.rsvp((select event_id from tmp_e), 'not_going')$$,
+  '일정 불참'
+);
+
+select is(
+  (select count(*)::int from event_item_rsvps
+   where user_id = 'e1090000-0000-4000-8000-000000000002'
+     and item_id in (select item_id from tmp_round union select item_id from tmp_lunch)),
+  0,
+  'not_going 시 항목 행 정리'
+);
+
+select is(
+  (public.get_item_attendance_summary((select item_id from tmp_lunch))->>'member_count')::int,
+  1,
+  'not_going 후 점심은 명부만'
+);
+
+-- 이후 정산 시나리오를 위해 member 다시 점심 참석(+게스트)
+select lives_ok(
+  $$select public.set_event_item_rsvp((select item_id from tmp_lunch), true, 1, array['손님'])$$,
+  '정산용 점심 재참석'
+);
+
 -- 정산 설정(대납=payer) + 줄 저장 + 확정
+select test_as_user('e1090000-0000-4000-8000-000000000001');
 select lives_ok(
   $$select public.upsert_event_item_settlement(
     (select item_id from tmp_lunch),
@@ -177,6 +284,14 @@ select lives_ok(
     )
   )$$,
   '정산 설정'
+);
+
+select ok(
+  (
+    select count(*)::int from event_item_settlement_lines
+    where item_id = (select item_id from tmp_lunch)
+  ) >= 2,
+  '정산 줄이 참석자 헬퍼로 시드됨'
 );
 
 select lives_ok(
@@ -258,16 +373,6 @@ select is(
   ),
   1,
   '수금자 OCR 한도 소비'
-);
-
--- 조편성: 라운드 참석자만 (member만 라운드 체크)
-select test_as_user('e1090000-0000-4000-8000-000000000001');
-select is(
-  (
-    select jsonb_array_length(public.list_event_players((select event_id from tmp_e)))
-  ),
-  1,
-  '라운드 참석자만 조편성 후보'
 );
 
 -- 병합: settlement_lines 충돌(확인 우선)

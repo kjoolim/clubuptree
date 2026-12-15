@@ -88,7 +88,7 @@ create table public.event_item_rsvps (
   responded_at timestamptz not null default now(),
   primary key (item_id, user_id)
 );
-comment on table public.event_item_rsvps is '항목별 참석. 조편성은 round 참석자만. CLU-186';
+comment on table public.event_item_rsvps is '항목 옵트아웃/게스트. 행 없음+일정 going=참석. 조편성은 round 참석자. CLU-186';
 create index event_item_rsvps_user_idx on public.event_item_rsvps (user_id);
 
 alter table public.event_item_rsvps enable row level security;
@@ -298,9 +298,19 @@ create policy event_item_receipts_select on public.event_item_receipts
       where i.id = item_id
         and (
           public.is_club_admin(e.club_id)
-          or exists (
-            select 1 from public.event_item_rsvps r
-            where r.item_id = i.id and r.user_id = auth.uid() and r.attending
+          or (
+            exists (
+              select 1 from public.event_rsvps er
+              where er.event_id = i.event_id
+                and er.user_id = auth.uid()
+                and er.status = 'going'
+            )
+            and not exists (
+              select 1 from public.event_item_rsvps r
+              where r.item_id = i.id
+                and r.user_id = auth.uid()
+                and r.attending = false
+            )
           )
         )
     )
@@ -413,9 +423,195 @@ $$;
 
 revoke all on function public.is_settlement_collector(uuid, uuid) from public, anon, authenticated;
 
+
+create or replace function public.event_item_attendees(p_item_id uuid)
+returns table (
+  user_id uuid,
+  guest_count int,
+  guest_names text[]
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  -- 옵트아웃: 일정 going + (항목 행 없음 또는 attending=true)
+  select
+    er.user_id,
+    coalesce(ir.guest_count, 0)::int,
+    coalesce(ir.guest_names, '{}'::text[])
+  from public.event_items i
+  join public.event_rsvps er
+    on er.event_id = i.event_id and er.status = 'going'
+  left join public.event_item_rsvps ir
+    on ir.item_id = i.id and ir.user_id = er.user_id
+  where i.id = p_item_id
+    and coalesce(ir.attending, true)
+$$;
+
+comment on function public.event_item_attendees(uuid) is
+  '항목 참석자(옵트아웃). going이면서 attending=false 행이 없는 사람. CLU-186';
+
+revoke all on function public.event_item_attendees(uuid) from public, anon, authenticated;
+
+create or replace function public.event_item_user_attending(p_item_id uuid, p_user_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.event_item_attendees(p_item_id) a where a.user_id = p_user_id
+  );
+$$;
+
+revoke all on function public.event_item_user_attending(uuid, uuid) from public, anon, authenticated;
+
+
+-- 일정 not_going 등으로 시 항목 응답 행 정리 (계산도 going만 보지만 잔여 행 제거)
+create or replace function public.apply_rsvp_change(
+  p_event_id uuid,
+  p_user_id uuid,
+  p_status public.rsvp_status,
+  p_set_by uuid,
+  p_set_by_admin boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_event public.events%rowtype;
+  v_prev public.event_rsvps%rowtype;
+  v_had_prev boolean := false;
+  v_going int;
+  v_status public.rsvp_status := p_status;
+  v_pos int := null;
+  v_promoted uuid;
+  v_xp jsonb;
+begin
+  if p_event_id is null or p_user_id is null or p_set_by is null then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+  if p_status is null or p_status = 'waitlist' then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+
+  select * into v_event from public.events where id = p_event_id for update;
+  if not found then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  if v_event.cancelled_at is not null then
+    raise exception 'EVENT_CANCELLED' using errcode = 'P0001';
+  end if;
+
+  select * into v_prev
+  from public.event_rsvps
+  where event_id = p_event_id and user_id = p_user_id;
+  v_had_prev := found;
+
+  select count(*)::int into v_going
+  from public.event_rsvps
+  where event_id = p_event_id and status = 'going'
+    and user_id <> p_user_id;
+
+  if v_status = 'going' then
+    if v_had_prev and v_prev.status = 'going' then
+      update public.event_rsvps
+      set set_by = p_set_by,
+          set_by_admin = coalesce(p_set_by_admin, false),
+          responded_at = now()
+      where event_id = p_event_id and user_id = p_user_id;
+      return jsonb_build_object('status', 'going', 'waitlist_pos', null, 'xp_awarded', 0);
+    end if;
+    if v_event.capacity is not null and v_going >= v_event.capacity then
+      v_status := 'waitlist';
+      select coalesce(max(waitlist_pos), 0) + 1 into v_pos
+      from public.event_rsvps
+      where event_id = p_event_id and status = 'waitlist'
+        and user_id <> p_user_id;
+    end if;
+  end if;
+
+  insert into public.event_rsvps (
+    event_id, user_id, status, waitlist_pos, responded_at, set_by, set_by_admin
+  )
+  values (
+    p_event_id, p_user_id, v_status, v_pos, now(),
+    p_set_by, coalesce(p_set_by_admin, false)
+  )
+  on conflict (event_id, user_id) do update
+  set status = excluded.status,
+      waitlist_pos = excluded.waitlist_pos,
+      responded_at = now(),
+      set_by = excluded.set_by,
+      set_by_admin = excluded.set_by_admin;
+
+  v_xp := public.award_xp(v_event.club_id, p_user_id, 'rsvp', p_event_id);
+
+  -- going 이탈 → 항목 응답 행 정리 (불참 취급)
+  if v_status is distinct from 'going' then
+    delete from public.event_item_rsvps ir
+    using public.event_items i
+    where ir.item_id = i.id
+      and i.event_id = p_event_id
+      and ir.user_id = p_user_id;
+  end if;
+
+  if v_had_prev and v_prev.status = 'going' and v_status <> 'going' then
+    select user_id into v_promoted
+    from public.event_rsvps
+    where event_id = p_event_id and status = 'waitlist'
+    order by waitlist_pos nulls last, responded_at
+    limit 1
+    for update;
+    if v_promoted is not null then
+      update public.event_rsvps
+      set status = 'going', waitlist_pos = null, responded_at = now()
+      where event_id = p_event_id and user_id = v_promoted;
+      update public.event_rsvps e
+      set waitlist_pos = s.ord
+      from (
+        select user_id, row_number() over (order by waitlist_pos nulls last, responded_at) as ord
+        from public.event_rsvps
+        where event_id = p_event_id and status = 'waitlist'
+      ) s
+      where e.event_id = p_event_id and e.user_id = s.user_id;
+      perform public.enqueue_notification(
+        v_promoted,
+        v_event.club_id,
+        'event.waitlist_promoted',
+        'push.event.waitlist_promoted.title',
+        'push.event.waitlist_promoted.body',
+        jsonb_build_object('event_id', p_event_id, 'title', v_event.title),
+        '/event/' || p_event_id::text,
+        'event.waitlist_promoted:' || p_event_id::text || ':' || v_promoted::text,
+        now()
+      );
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'status', v_status,
+    'waitlist_pos', v_pos,
+    'xp_awarded', coalesce((v_xp->>'awarded')::int, 0)
+  );
+end;
+$$;
+
+revoke all on function public.apply_rsvp_change(uuid, uuid, public.rsvp_status, uuid, boolean)
+  from public, anon, authenticated;
+grant execute on function public.apply_rsvp_change(uuid, uuid, public.rsvp_status, uuid, boolean)
+  to service_role;
+
+
+
 -- ══════════════════════════════════════════════════════════════
 -- 6. 항목 CRUD · RSVP
 -- ══════════════════════════════════════════════════════════════
+
 
 create or replace function public.list_event_items(p_event_id uuid)
 returns jsonb
@@ -450,17 +646,12 @@ begin
       'rsvp_deadline', i.rsvp_deadline,
       'sort_order', i.sort_order,
       'attending_count', (
-        select count(*)::int from public.event_item_rsvps r
-        where r.item_id = i.id and r.attending
+        select count(*)::int from public.event_item_attendees(i.id)
       ),
       'guest_count', (
-        select coalesce(sum(r.guest_count), 0)::int from public.event_item_rsvps r
-        where r.item_id = i.id and r.attending
+        select coalesce(sum(a.guest_count), 0)::int from public.event_item_attendees(i.id) a
       ),
-      'my_attending', (
-        select r.attending from public.event_item_rsvps r
-        where r.item_id = i.id and r.user_id = v_uid
-      ),
+      'my_attending', public.event_item_user_attending(i.id, v_uid),
       'settlement_status', s.status,
       'settlement_total', s.total_amount,
       'payer_type', s.payer_type
@@ -471,6 +662,7 @@ begin
   ), '[]'::jsonb);
 end;
 $$;
+
 
 create or replace function public.upsert_event_item(p_item jsonb)
 returns uuid
@@ -570,6 +762,7 @@ begin
 end;
 $$;
 
+
 create or replace function public.set_event_item_rsvp(
   p_item_id uuid,
   p_attending boolean,
@@ -584,44 +777,87 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_club uuid;
+  v_event uuid;
   v_deadline timestamptz;
   v_guests int := coalesce(p_guest_count, 0);
   v_names text[] := coalesce(p_guest_names, '{}');
+  v_attending boolean := coalesce(p_attending, false);
+  v_rsvp jsonb;
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
   end if;
-  v_club := public.event_item_club_id(p_item_id);
-  if v_club is null then
+  select i.event_id, i.rsvp_deadline, e.club_id
+    into v_event, v_deadline, v_club
+  from public.event_items i
+  join public.events e on e.id = i.event_id
+  where i.id = p_item_id;
+  if v_event is null then
     raise exception 'NOT_FOUND' using errcode = 'P0001';
   end if;
   if not public.is_club_member(v_club) then
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
-  select rsvp_deadline into v_deadline from public.event_items where id = p_item_id;
   if v_deadline is not null and v_deadline < now() and not public.is_club_admin(v_club) then
     raise exception 'INVALID_STATE' using errcode = 'P0001';
   end if;
   if v_guests < 0 or v_guests > 20 then
     raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
   end if;
-  if not coalesce(p_attending, false) then
-    v_guests := 0;
-    v_names := '{}';
+
+  if v_attending then
+    -- 일정 going 동기화 (정원·대기는 apply_rsvp_change)
+    if not exists (
+      select 1 from public.event_rsvps
+      where event_id = v_event and user_id = v_uid and status = 'going'
+    ) then
+      v_rsvp := public.apply_rsvp_change(v_event, v_uid, 'going', v_uid, false);
+      if (v_rsvp->>'status') is distinct from 'going' then
+        return jsonb_build_object(
+          'ok', false,
+          'attending', false,
+          'event_status', v_rsvp->>'status',
+          'waitlist_pos', v_rsvp->'waitlist_pos'
+        );
+      end if;
+    end if;
+
+    if v_guests = 0 then
+      -- 옵트아웃 기본: 행 없음 = 참석
+      delete from public.event_item_rsvps
+      where item_id = p_item_id and user_id = v_uid;
+    else
+      insert into public.event_item_rsvps (
+        item_id, user_id, attending, guest_count, guest_names, set_by, responded_at
+      ) values (
+        p_item_id, v_uid, true, v_guests, v_names, v_uid, now()
+      )
+      on conflict (item_id, user_id) do update
+      set attending = true,
+          guest_count = excluded.guest_count,
+          guest_names = excluded.guest_names,
+          set_by = excluded.set_by,
+          responded_at = now();
+    end if;
+  else
+    insert into public.event_item_rsvps (
+      item_id, user_id, attending, guest_count, guest_names, set_by, responded_at
+    ) values (
+      p_item_id, v_uid, false, 0, '{}', v_uid, now()
+    )
+    on conflict (item_id, user_id) do update
+    set attending = false,
+        guest_count = 0,
+        guest_names = '{}',
+        set_by = excluded.set_by,
+        responded_at = now();
   end if;
 
-  insert into public.event_item_rsvps (item_id, user_id, attending, guest_count, guest_names, set_by, responded_at)
-  values (p_item_id, v_uid, coalesce(p_attending, false), v_guests, v_names, v_uid, now())
-  on conflict (item_id, user_id) do update
-  set attending = excluded.attending,
-      guest_count = excluded.guest_count,
-      guest_names = excluded.guest_names,
-      set_by = excluded.set_by,
-      responded_at = now();
-
-  return jsonb_build_object('ok', true, 'attending', coalesce(p_attending, false));
+  return jsonb_build_object('ok', true, 'attending', v_attending);
 end;
 $$;
+
+
 
 create or replace function public.set_member_item_rsvp(
   p_item_id uuid,
@@ -638,14 +874,20 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_club uuid;
+  v_event uuid;
   v_guests int := coalesce(p_guest_count, 0);
   v_names text[] := coalesce(p_guest_names, '{}');
+  v_attending boolean := coalesce(p_attending, false);
+  v_rsvp jsonb;
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
   end if;
-  v_club := public.event_item_club_id(p_item_id);
-  if v_club is null then
+  select i.event_id, e.club_id into v_event, v_club
+  from public.event_items i
+  join public.events e on e.id = i.event_id
+  where i.id = p_item_id;
+  if v_event is null then
     raise exception 'NOT_FOUND' using errcode = 'P0001';
   end if;
   if not public.is_club_admin(v_club) then
@@ -660,23 +902,61 @@ begin
   ) then
     raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
   end if;
-  if not p_attending then
-    v_guests := 0;
-    v_names := '{}';
+  if v_guests < 0 or v_guests > 20 then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
   end if;
 
-  insert into public.event_item_rsvps (item_id, user_id, attending, guest_count, guest_names, set_by, responded_at)
-  values (p_item_id, p_member_id, p_attending, v_guests, v_names, v_uid, now())
-  on conflict (item_id, user_id) do update
-  set attending = excluded.attending,
-      guest_count = excluded.guest_count,
-      guest_names = excluded.guest_names,
-      set_by = excluded.set_by,
-      responded_at = now();
+  if v_attending then
+    if not exists (
+      select 1 from public.event_rsvps
+      where event_id = v_event and user_id = p_member_id and status = 'going'
+    ) then
+      v_rsvp := public.apply_rsvp_change(v_event, p_member_id, 'going', v_uid, true);
+      if (v_rsvp->>'status') is distinct from 'going' then
+        return jsonb_build_object(
+          'ok', false,
+          'attending', false,
+          'event_status', v_rsvp->>'status',
+          'waitlist_pos', v_rsvp->'waitlist_pos'
+        );
+      end if;
+    end if;
+
+    if v_guests = 0 then
+      delete from public.event_item_rsvps
+      where item_id = p_item_id and user_id = p_member_id;
+    else
+      insert into public.event_item_rsvps (
+        item_id, user_id, attending, guest_count, guest_names, set_by, responded_at
+      ) values (
+        p_item_id, p_member_id, true, v_guests, v_names, v_uid, now()
+      )
+      on conflict (item_id, user_id) do update
+      set attending = true,
+          guest_count = excluded.guest_count,
+          guest_names = excluded.guest_names,
+          set_by = excluded.set_by,
+          responded_at = now();
+    end if;
+  else
+    insert into public.event_item_rsvps (
+      item_id, user_id, attending, guest_count, guest_names, set_by, responded_at
+    ) values (
+      p_item_id, p_member_id, false, 0, '{}', v_uid, now()
+    )
+    on conflict (item_id, user_id) do update
+    set attending = false,
+        guest_count = 0,
+        guest_names = '{}',
+        set_by = excluded.set_by,
+        responded_at = now();
+  end if;
 
   return jsonb_build_object('ok', true);
 end;
 $$;
+
+
 
 create or replace function public.list_event_item_rsvps(p_item_id uuid)
 returns jsonb
@@ -688,6 +968,7 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_club uuid;
+  v_event uuid;
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
@@ -700,27 +981,33 @@ begin
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
 
+  select event_id into v_event from public.event_items where id = p_item_id;
+
   return coalesce((
     select jsonb_agg(jsonb_build_object(
-      'user_id', r.user_id,
+      'user_id', er.user_id,
       'name', coalesce(nullif(cm.display_name, ''), p.nickname),
       'is_placeholder', p.is_placeholder,
-      'attending', r.attending,
-      'guest_count', r.guest_count,
-      'guest_names', to_jsonb(r.guest_names),
-      'responded_at', r.responded_at
-    ) order by r.attending desc, coalesce(nullif(cm.display_name, ''), p.nickname))
-    from public.event_item_rsvps r
-    join public.profiles p on p.id = r.user_id
-    left join public.club_members cm on cm.club_id = v_club and cm.user_id = r.user_id
-    where r.item_id = p_item_id
+      'attending', coalesce(ir.attending, true),
+      'guest_count', coalesce(ir.guest_count, 0),
+      'guest_names', to_jsonb(coalesce(ir.guest_names, '{}'::text[])),
+      'responded_at', ir.responded_at
+    ) order by coalesce(ir.attending, true) desc, coalesce(nullif(cm.display_name, ''), p.nickname))
+    from public.event_rsvps er
+    join public.profiles p on p.id = er.user_id
+    left join public.club_members cm on cm.club_id = v_club and cm.user_id = er.user_id
+    left join public.event_item_rsvps ir
+      on ir.item_id = p_item_id and ir.user_id = er.user_id
+    where er.event_id = v_event and er.status = 'going'
   ), '[]'::jsonb);
 end;
 $$;
 
+
 -- ══════════════════════════════════════════════════════════════
 -- 7. 정산 설정 · 금액 줄 · 확정 · 수금
 -- ══════════════════════════════════════════════════════════════
+
 
 create or replace function public.upsert_event_item_settlement(p_item_id uuid, p_config jsonb)
 returns jsonb
@@ -810,9 +1097,29 @@ begin
     remainder_bearer = excluded.remainder_bearer,
     updated_at = now();
 
+  -- 정산 줄: 항목 참석자(옵트아웃 헬퍼) 시드
+  insert into public.event_item_settlement_lines as l (
+    item_id, user_id, included, amount, amount_fixed, tier, guest_count
+  )
+  select
+    p_item_id,
+    a.user_id,
+    true,
+    0,
+    false,
+    'member',
+    a.guest_count
+  from public.event_item_attendees(p_item_id) a
+  on conflict (item_id, user_id) do update
+  set guest_count = excluded.guest_count,
+      updated_at = now()
+  where l.amount_fixed is not true
+    and l.transfer_status = 'unpaid';
+
   return jsonb_build_object('ok', true, 'item_id', p_item_id);
 end;
 $$;
+
 
 create or replace function public.save_settlement_lines(
   p_item_id uuid,
@@ -1434,12 +1741,9 @@ begin
   if v_club is null then
     raise exception 'NOT_FOUND' using errcode = 'P0001';
   end if;
-  -- RLS-equivalent: admin or attending
+  -- RLS-equivalent: admin or attending (옵트아웃)
   if not public.is_club_admin(v_club)
-     and not exists (
-       select 1 from public.event_item_rsvps r
-       where r.item_id = p_item_id and r.user_id = v_uid and r.attending
-     ) then
+     and not public.event_item_user_attending(p_item_id, v_uid) then
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
 
@@ -1540,6 +1844,7 @@ begin
 end;
 $$;
 
+
 create or replace function public.get_item_attendance_summary(p_item_id uuid)
 returns jsonb
 language plpgsql
@@ -1568,8 +1873,7 @@ begin
   select title into v_title from public.event_items where id = p_item_id;
   select count(*)::int, coalesce(sum(guest_count), 0)::int
     into v_members, v_guests
-  from public.event_item_rsvps
-  where item_id = p_item_id and attending;
+  from public.event_item_attendees(p_item_id);
 
   return jsonb_build_object(
     'item_id', p_item_id,
@@ -1581,7 +1885,9 @@ begin
 end;
 $$;
 
+
 -- 영수증 미디어: 항목 참석자·운영진만
+
 create or replace function public.can_view_ready_media(p_media_id uuid)
 returns boolean
 language plpgsql
@@ -1615,10 +1921,7 @@ begin
       where r.media_id = p_media_id
         and (
           public.is_club_admin(e.club_id)
-          or exists (
-            select 1 from public.event_item_rsvps ir
-            where ir.item_id = i.id and ir.user_id = auth.uid() and ir.attending
-          )
+          or public.event_item_user_attending(i.id, auth.uid())
         )
     );
   end if;
@@ -1634,12 +1937,14 @@ begin
 end;
 $$;
 
+
 revoke all on function public.can_view_ready_media(uuid) from public, anon, authenticated;
 grant execute on function public.can_view_ready_media(uuid) to authenticated, service_role;
 
 -- ══════════════════════════════════════════════════════════════
 -- 9. list_event_players: 라운드 항목 참석자만 (있을 때)
 -- ══════════════════════════════════════════════════════════════
+
 
 create or replace function public.list_event_players(p_event_id uuid)
 returns jsonb
@@ -1651,9 +1956,7 @@ as $$
 declare
   v_club uuid;
   v_sport public.sport_code;
-  v_has_attendance boolean;
   v_round uuid;
-  v_has_round_rsvp boolean;
 begin
   if auth.uid() is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
@@ -1676,37 +1979,31 @@ begin
   where i.event_id = p_event_id and i.kind = 'round'
   limit 1;
 
+  -- 라운드 항목이 있으면 옵트아웃 참석자만 (행 없어도 going이면 포함)
   if v_round is not null then
-    select exists (
-      select 1 from public.event_item_rsvps r where r.item_id = v_round
-    ) into v_has_round_rsvp;
-
-    if v_has_round_rsvp then
-      return coalesce(
-        (
-          select jsonb_agg(
-            jsonb_build_object(
-              'user_id', x.user_id,
-              'name', x.name,
-              'is_placeholder', x.is_placeholder
-            )
-            order by x.name
+    return coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'user_id', x.user_id,
+            'name', x.name,
+            'is_placeholder', x.is_placeholder
           )
-          from (
-            select
-              r.user_id,
-              coalesce(nullif(cm.display_name, ''), p.nickname) as name,
-              p.is_placeholder
-            from public.event_item_rsvps r
-            join public.profiles p on p.id = r.user_id
-            left join public.club_members cm
-              on cm.club_id = v_club and cm.user_id = r.user_id
-            where r.item_id = v_round and r.attending
-          ) x
-        ),
-        '[]'::jsonb
-      );
-    end if;
+          order by x.name
+        )
+        from (
+          select
+            a.user_id,
+            coalesce(nullif(cm.display_name, ''), p.nickname) as name,
+            p.is_placeholder
+          from public.event_item_attendees(v_round) a
+          join public.profiles p on p.id = a.user_id
+          left join public.club_members cm
+            on cm.club_id = v_club and cm.user_id = a.user_id
+        ) x
+      ),
+      '[]'::jsonb
+    );
   end if;
 
   if v_sport = 'golf' then
@@ -1740,37 +2037,6 @@ begin
     );
   end if;
 
-  select exists (
-    select 1 from public.attendance a where a.event_id = p_event_id
-  ) into v_has_attendance;
-
-  if v_has_attendance then
-    return coalesce(
-      (
-        select jsonb_agg(
-          jsonb_build_object(
-            'user_id', x.user_id,
-            'name', x.name,
-            'is_placeholder', x.is_placeholder
-          )
-          order by x.name
-        )
-        from (
-          select
-            a.user_id,
-            coalesce(nullif(cm.display_name, ''), p.nickname) as name,
-            p.is_placeholder
-          from public.attendance a
-          join public.profiles p on p.id = a.user_id
-          left join public.club_members cm
-            on cm.club_id = v_club and cm.user_id = a.user_id
-          where a.event_id = p_event_id
-        ) x
-      ),
-      '[]'::jsonb
-    );
-  end if;
-
   return coalesce(
     (
       select jsonb_agg(
@@ -1779,20 +2045,18 @@ begin
           'name', x.name,
           'is_placeholder', x.is_placeholder
         )
-        order by x.responded_at, x.name
+        order by x.name
       )
       from (
         select
           r.user_id,
           coalesce(nullif(cm.display_name, ''), p.nickname) as name,
-          p.is_placeholder,
-          r.responded_at
+          p.is_placeholder
         from public.event_rsvps r
         join public.profiles p on p.id = r.user_id
         left join public.club_members cm
           on cm.club_id = v_club and cm.user_id = r.user_id
-        where r.event_id = p_event_id
-          and r.status = 'going'
+        where r.event_id = p_event_id and r.status = 'going'
       ) x
     ),
     '[]'::jsonb
@@ -1800,10 +2064,12 @@ begin
 end;
 $$;
 
+
 revoke all on function public.list_event_players(uuid) from public, anon, authenticated;
 grant execute on function public.list_event_players(uuid) to authenticated;
 
 -- get_event_detail: items 요약 추가
+
 create or replace function public.get_event_detail(p_event_id uuid)
 returns jsonb
 language plpgsql
@@ -1885,13 +2151,9 @@ begin
           'id', i.id,
           'kind', i.kind,
           'title', i.title,
-          'my_attending', (
-            select r.attending from public.event_item_rsvps r
-            where r.item_id = i.id and r.user_id = v_uid
-          ),
+          'my_attending', public.event_item_user_attending(i.id, v_uid),
           'attending_count', (
-            select count(*)::int from public.event_item_rsvps r
-            where r.item_id = i.id and r.attending
+            select count(*)::int from public.event_item_attendees(i.id)
           )
         ) order by i.sort_order, i.created_at)
         from public.event_items i
@@ -1900,14 +2162,15 @@ begin
       'my_item_summary', (
         select string_agg(i.title, '·' order by i.sort_order, i.created_at)
         from public.event_items i
-        join public.event_item_rsvps r on r.item_id = i.id and r.user_id = v_uid and r.attending
         where i.event_id = e.id
+          and public.event_item_user_attending(i.id, v_uid)
       )
     )
     from events e where e.id = p_event_id
   );
 end;
 $$;
+
 
 revoke all on function public.get_event_detail(uuid) from public, anon, authenticated;
 grant execute on function public.get_event_detail(uuid) to authenticated;
