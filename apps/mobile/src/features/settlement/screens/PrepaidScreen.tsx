@@ -257,8 +257,7 @@ export function PrepaidScreen() {
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <ScreenHeader
         title={t('settlement.prepaid.screenTitle')}
-        onBack={back}
-        backAccessibilityLabel={t('settlement.back')}
+        leading={{ kind: 'back', label: t('settlement.back'), onPress: back }}
       />
       <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[4] }}>
         {error ? <Banner tone="danger" message={t('settlement.loadError')} /> : null}
