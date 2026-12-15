@@ -58,19 +58,35 @@ async function confirmSettlementFor(
   const detail = (await demoRest("rpc/get_event_item_settlement", {
     p_item_id: itemId,
   })) as { lines: Array<{ user_id: string }> };
-  const lines = (detail.lines ?? []).map((l) => ({
-    user_id: l.user_id,
-    included: l.user_id === DEMO5,
-    amount: l.user_id === DEMO5 ? share : 0,
-    amount_fixed: l.user_id === DEMO5,
-    tier: "member" as const,
-    guest_count: 0,
-  }));
-  await demoRest("rpc/save_settlement_lines", {
+  const seen = new Set<string>();
+  const lines = (detail.lines ?? []).map((l) => {
+    seen.add(l.user_id);
+    const isDemo5 = l.user_id === DEMO5;
+    return {
+      user_id: l.user_id,
+      included: isDemo5,
+      amount: isDemo5 ? share : 0,
+      amount_fixed: isDemo5,
+      tier: "member" as const,
+      guest_count: 0,
+    };
+  });
+  if (!seen.has(DEMO5)) {
+    lines.push({
+      user_id: DEMO5,
+      included: true,
+      amount: share,
+      amount_fixed: true,
+      tier: "member",
+      guest_count: 0,
+    });
+  }
+  const saved = (await demoRest("rpc/save_settlement_lines", {
     p_item_id: itemId,
     p_lines: lines,
     p_remainder_amount: 0,
-  });
+  })) as { allocated_sum?: number };
+  expect(saved.allocated_sum).toBe(share);
   await demoRest("rpc/confirm_event_item_settlement", { p_item_id: itemId });
   return itemId;
 }
@@ -106,6 +122,15 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     })) as string;
 
     await demoRest("rpc/apply_event_settlement_preset", { p_event_id: eventId });
+    // 프리셋 적용 후에도 잔액 정책·포함 항목을 명시 (E2E 고정)
+    await demoRest("rpc/upsert_event_prepaid", {
+      p_event_id: eventId,
+      p_config: {
+        amount_per_person: PREPAID,
+        balance_policy: "refund",
+        included_kinds: ["round", "lunch", "dinner"],
+      },
+    });
     await demoRest("rpc/set_member_rsvp", {
       p_event_id: eventId,
       p_member_id: DEMO5,
@@ -148,8 +173,18 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     await expect(
       page.getByText("1명 잔액을 계산했어요", { exact: true }),
     ).toBeVisible({ timeout: 15_000 });
+
+    const prepaidDetail = (await demoRest("rpc/get_event_prepaid_detail", {
+      p_event_id: eventId,
+    })) as {
+      payments: Array<{ user_id: string; balance_amount: number | null }>;
+    };
+    const demo5Bal = prepaidDetail.payments.find((p) => p.user_id === DEMO5)?.balance_amount;
+    expect(demo5Bal).toBe(BALANCE_REFUND);
+
+    await page.getByRole("button", { name: "확인됨", exact: true }).click();
     await expect(
-      page.getByText(`환급 ${BALANCE_REFUND.toLocaleString("ko-KR")}원`, { exact: true }).first(),
+      page.getByText(`환급 ${BALANCE_REFUND.toLocaleString("ko-KR")}원`).first(),
     ).toBeVisible({ timeout: 10_000 });
 
     // 불참 → 환급 대기(confirmed 유지) 후 환급 완료 · 되돌리기 · 재저장
