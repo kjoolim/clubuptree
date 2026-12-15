@@ -677,6 +677,10 @@
       "reminder": {
         "title": "아직 송금이 안 되었어요",
         "body": "정산 금액을 확인해 주세요."
+      },
+      "payment_unconfirmed": {
+        "title": "입금 확인이 취소됐어요",
+        "body": "정산 금액을 다시 확인해 주세요."
       }
     }
   },
@@ -3435,7 +3439,14 @@
       "remindLimited": "오늘은 이미 알림을 보냈어요",
       "amountLine": "{{amount}}원",
       "kakaoAccount": "계좌번호는 앱에 넣지 않아요. 카톡으로 계좌를 알려 주세요",
-      "unconfirmUnavailable": "입금 확인 취소는 아직 준비 중이에요"
+      "unconfirm": "{{name}} 확인 취소",
+      "unconfirmAction": "확인 취소",
+      "unconfirmTitle": "입금 확인 취소",
+      "unconfirmHint": "{{name}}님 입금 확인을 취소해요. 사유를 적어 주세요.",
+      "unconfirmReasonPlaceholder": "취소 사유",
+      "unconfirmSubmit": "취소하기",
+      "unconfirmClose": "닫기",
+      "unconfirmedNotice": "입금 확인을 취소했어요"
     },
     "prepaid": {
       "title": "참가비 선입금",

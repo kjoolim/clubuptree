@@ -677,6 +677,10 @@
       "reminder": {
         "title": "Payment still pending",
         "body": "Please check your settlement amount."
+      },
+      "payment_unconfirmed": {
+        "title": "Payment confirmation was canceled",
+        "body": "Please check your settlement amount again."
       }
     }
   },
@@ -3435,7 +3439,14 @@
       "remindLimited": "Already reminded today",
       "amountLine": "{{amount}}",
       "kakaoAccount": "Do not store account numbers in the app. Share via chat",
-      "unconfirmUnavailable": "Undo confirmation is not available yet"
+      "unconfirm": "Undo {{name}} confirmation",
+      "unconfirmAction": "Undo confirmation",
+      "unconfirmTitle": "Undo payment confirmation",
+      "unconfirmHint": "Cancel confirmation for {{name}}. Please enter a reason.",
+      "unconfirmReasonPlaceholder": "Reason",
+      "unconfirmSubmit": "Undo",
+      "unconfirmClose": "Close",
+      "unconfirmedNotice": "Payment confirmation undone"
     },
     "prepaid": {
       "title": "Event prepaid fee",

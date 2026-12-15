@@ -309,6 +309,27 @@ export async function confirmSettlementPayment(
   return { placeholder_direct: parsed.placeholder_direct };
 }
 
+/** CLU-186: 입금 확인 취소 → claimed 또는 none */
+export async function unconfirmSettlementPayment(
+  itemId: string,
+  userId: string,
+  reason: string,
+): Promise<{ transfer_status: 'claimed' | 'none' }> {
+  const { data, error } = await getSupabase().rpc('unconfirm_settlement_payment', {
+    p_item_id: itemId,
+    p_user_id: userId,
+    p_reason: reason,
+  });
+  if (error) throw error;
+  const parsed = z
+    .object({
+      ok: z.boolean().optional(),
+      transfer_status: z.enum(['claimed', 'none']),
+    })
+    .parse(data ?? {});
+  return { transfer_status: parsed.transfer_status };
+}
+
 /** CLU-186 PR4: 미입금 리마인드(하루 1회) */
 export async function sendSettlementReminders(itemId: string): Promise<number> {
   const { data, error } = await getSupabase().rpc('send_settlement_reminders', {

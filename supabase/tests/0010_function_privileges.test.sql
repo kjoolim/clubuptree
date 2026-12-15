@@ -146,6 +146,7 @@ insert into allow_list(sig) values
   ('get_event_item_settlement(p_item_id uuid)'),
   ('claim_settlement_payment(p_item_id uuid)'),
   ('confirm_settlement_payment(p_item_id uuid, p_user_id uuid)'),
+  ('unconfirm_settlement_payment(p_item_id uuid, p_user_id uuid, p_reason text)'),
   ('send_settlement_reminders(p_item_id uuid)'),
   ('upsert_event_prepaid(p_event_id uuid, p_config jsonb)'),
   ('attach_event_item_receipt(p_item_id uuid, p_media_id uuid, p_ocr_json jsonb)'),
