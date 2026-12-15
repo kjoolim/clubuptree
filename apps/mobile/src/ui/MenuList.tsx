@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Badge } from "./Badge";
+import { LineIcon } from "./LineIcon";
 import { useTheme } from "./theme";
 
 /** 묶음 이름 + 흰 카드 (목업 Me·ClubMenu·ClubSettings의 줄 목록) */
@@ -70,7 +71,8 @@ export function MenuRow({
   const countLabel = count ? String(count) : undefined;
   const right = soonLabel
     ? [value, soonLabel].filter(Boolean).join(" · ")
-    : [value, chevron && !disabled ? "›" : null].filter(Boolean).join(" ");
+    : value ?? null;
+  const showChevron = Boolean(chevron && !disabled && !soonLabel);
   return (
     <Pressable
       accessibilityRole="button"
@@ -116,6 +118,13 @@ export function MenuRow({
         >
           {right}
         </Text>
+      ) : null}
+      {showChevron ? (
+        <LineIcon
+          name="chevronRight"
+          color={theme.colors.inkMuted}
+          size={theme.space[4] + theme.space[1]}
+        />
       ) : null}
     </Pressable>
   );

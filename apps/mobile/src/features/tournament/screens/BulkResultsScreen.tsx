@@ -10,7 +10,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { Button } from '../../../ui/Button';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
@@ -414,10 +416,20 @@ export function BulkResultsScreen() {
     );
   }
 
+  function back() {
+    goBackOrReplace((id ? `/event/${id}` : '/events') as Href);
+  }
+
   if (!isAdmin) {
     return (
-      <View style={{ flex: 1, padding: theme.space[4], backgroundColor: theme.colors.bg }}>
-        <Banner tone="info" message={t('tournament.bulk.adminOnly')} />
+      <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+        <ScreenHeader
+          title={t('tournament.bulk.title')}
+          leading={{ kind: 'back', label: t('me.back'), onPress: back }}
+        />
+        <View style={{ flex: 1, padding: theme.space[4] }}>
+          <Banner tone="info" message={t('tournament.bulk.adminOnly')} />
+        </View>
       </View>
     );
   }
@@ -427,20 +439,14 @@ export function BulkResultsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={title || t('tournament.bulk.title')}
+        leading={{ kind: 'back', label: t('me.back'), onPress: back }}
+      />
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], paddingBottom: 120 }}
       >
-        <Text
-          accessibilityRole="header"
-          style={{
-            fontFamily: fontFamily.bold,
-            fontSize: theme.text.title.fontSize,
-            color: theme.colors.ink,
-          }}
-        >
-          {title || t('tournament.bulk.title')}
-        </Text>
-
         <SegmentedControl
           accessibilityLabel={t('tournament.bulk.tabsLabel')}
           value={mode}

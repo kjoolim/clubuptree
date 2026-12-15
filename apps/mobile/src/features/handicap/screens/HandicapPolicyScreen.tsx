@@ -1,10 +1,13 @@
+import { type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { ListRow } from '../../../ui/ListRow';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
@@ -82,10 +85,15 @@ export function HandicapPolicyScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
-      <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], paddingBottom: 120 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-          {t('handicap.policy.title')}
-        </Text>
+      <ScreenHeader
+        title={t('handicap.policy.title')}
+        leading={{
+          kind: 'back',
+          label: t('me.back'),
+          onPress: () => goBackOrReplace('/club/settings' as Href),
+        }}
+      />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3], paddingBottom: 120 }}>
         <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('handicap.policy.hint')}</Text>
         {error ? <Banner tone="danger" message={t('handicap.policy.error')} /> : null}
 

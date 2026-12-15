@@ -1,10 +1,13 @@
+import { type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, TextInput, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { ListRow } from '../../../ui/ListRow';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
@@ -66,15 +69,20 @@ export function AwardTypesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={t('awards.types.title')}
+        leading={{
+          kind: 'back',
+          label: t('me.back'),
+          onPress: () => goBackOrReplace('/club/settings' as Href),
+        }}
+      />
       <FlatList
         contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2], paddingBottom: 140 }}
         data={rows}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <View style={{ gap: theme.space[3], marginBottom: theme.space[2] }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-              {t('awards.types.title')}
-            </Text>
             <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('awards.types.hint')}</Text>
             {error ? <Banner tone="danger" message={t('awards.types.error')} /> : null}
             {isAdmin ? (

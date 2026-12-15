@@ -1,8 +1,9 @@
-import { router, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { goBackOrReplace } from "../lib/navigation";
 import { ScreenHeader } from "./ScreenHeader";
 import { useStackBottomNav } from "./StackBottomNavContext";
 import { useTheme } from "./theme";
@@ -37,18 +38,13 @@ export function ScrollScreen({
   const insets = useSafeAreaInsets();
   const aboveTabBar = useStackBottomNav();
 
-  function goBack() {
-    if (router.canGoBack()) router.back();
-    else if (fallbackHref) router.replace(fallbackHref);
-  }
-
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg, paddingTop: insets.top }}>
       <ScreenHeader
         title={title}
         leading={
           backLabel
-            ? { kind: "back", label: backLabel, onPress: goBack }
+            ? { kind: "back", label: backLabel, onPress: () => goBackOrReplace(fallbackHref) }
             : null
         }
         trailing={trailing}

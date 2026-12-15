@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, TextInput, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
@@ -41,10 +43,16 @@ export function NoticeEditorScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.colors.bg, padding: theme.space[4], gap: theme.space[3] }}>
-      <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-        {t('notices.editor.title')}
-      </Text>
+    <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={t('notices.editor.title')}
+        leading={{
+          kind: 'back',
+          label: t('me.back'),
+          onPress: () => goBackOrReplace('/notices' as Href),
+        }}
+      />
+      <View style={{ flex: 1, padding: theme.space[4], gap: theme.space[3] }}>
       {error ? <Banner tone="danger" message={t('notices.editor.error')} /> : null}
       <TextInput
         accessibilityLabel={t('notices.editor.name')}
@@ -85,6 +93,7 @@ export function NoticeEditorScreen() {
         hint={busy ? '…' : undefined}
         actions={[{ label: t('notices.editor.save'), onPress: () => void onSave(), variant: 'primary' }]}
       />
+      </View>
     </View>
   );
 }

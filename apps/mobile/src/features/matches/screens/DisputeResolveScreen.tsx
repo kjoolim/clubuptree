@@ -1,10 +1,12 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { getOpenDispute, listJokguSets, resolveDispute, type JokguSet, type MatchDispute } from '../api';
@@ -56,13 +58,15 @@ export function DisputeResolveScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={t('match.dispute.title')}
+        leading={{
+          kind: 'back',
+          label: t('me.back'),
+          onPress: () => goBackOrReplace((id ? `/match/${id}` : '/record') as Href),
+        }}
+      />
       <View style={{ flex: 1, padding: theme.space[4], gap: theme.space[3] }}>
-        <Text
-          accessibilityRole="header"
-          style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}
-        >
-          {t('match.dispute.title')}
-        </Text>
         {error ? <Banner tone="danger" message={t('match.dispute.error')} /> : null}
         {done ? <Banner tone="info" message={t('match.dispute.done', { status: done })} /> : null}
         {dispute ? (

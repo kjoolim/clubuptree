@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import {
+  Dimensions,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from './Button';
@@ -13,13 +21,16 @@ type Props = {
   children: ReactNode;
 };
 
-/** 아래에서 올라오는 시트. 바깥을 누르거나 [닫기]로 닫는다 */
+/** 아래에서 올라오는 시트. 바깥을 누르거나 [닫기]로 닫는다. 본문은 스크롤·키보드 회피. */
 export function BottomSheet({ visible, title, closeLabel, onClose, children }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const windowH = Dimensions.get('window').height;
+  const maxBody = Math.round(windowH * 0.62);
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'flex-end' }} behavior="padding">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={closeLabel}
@@ -44,15 +55,25 @@ export function BottomSheet({ visible, title, closeLabel, onClose, children }: P
             padding: theme.space[4],
             paddingBottom: theme.space[4] + insets.bottom,
             gap: theme.space[3],
+            maxHeight: Math.round(windowH * 0.9),
+            // 시트 높이를 가두고 본문 ScrollView만 굴리게 한다 (웹 overflow)
+            overflow: 'hidden',
           }}
         >
           <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
             {title}
           </Text>
-          {children}
+          <ScrollView
+            style={{ maxHeight: maxBody }}
+            contentContainerStyle={{ gap: theme.space[3], paddingBottom: theme.space[2] }}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled
+          >
+            {children}
+          </ScrollView>
           <Button label={closeLabel} variant="secondary" onPress={onClose} />
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

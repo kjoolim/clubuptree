@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Text, View } from 'react-native';
 
+import { goBackOrReplace } from '../../../lib/navigation';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { ListRow } from '../../../ui/ListRow';
+import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
@@ -31,15 +33,20 @@ export function NoticesListScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+      <ScreenHeader
+        title={t('notices.list.title')}
+        leading={{
+          kind: 'back',
+          label: t('me.back'),
+          onPress: () => goBackOrReplace('/(tabs)/club' as Href),
+        }}
+      />
       <FlatList
         contentContainerStyle={{ padding: theme.space[4], gap: theme.space[2], paddingBottom: 120 }}
         data={rows}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <View style={{ gap: theme.space[2], marginBottom: theme.space[2] }}>
-            <Text accessibilityRole="header" style={{ fontFamily: fontFamily.bold, fontSize: theme.text.title.fontSize, color: theme.colors.ink }}>
-              {t('notices.list.title')}
-            </Text>
             {error ? <Banner tone="danger" message={t('notices.list.error')} /> : null}
           </View>
         }
