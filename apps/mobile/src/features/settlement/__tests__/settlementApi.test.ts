@@ -1,0 +1,67 @@
+import {
+  confirmEventItemSettlement,
+  getEventItemSettlement,
+  saveSettlementLines,
+  upsertEventItemSettlement,
+} from '../api';
+
+const mockRpc = jest.fn();
+jest.mock('../../../lib/supabase/client', () => ({
+  getSupabase: () => ({ rpc: (...args: unknown[]) => mockRpc(...args) }),
+}));
+
+const ITEM = 'a1090000-0000-4000-8000-000000000001';
+const USER = 'a1090000-0000-4000-8000-000000000002';
+
+describe('settlement api (CLU-186 PR3)', () => {
+  beforeEach(() => {
+    mockRpc.mockReset();
+  });
+
+  it('getEventItemSettlement는 zod로 검증한다', async () => {
+    mockRpc.mockResolvedValue({
+      data: {
+        item_id: ITEM,
+        settlement: null,
+        lines: [],
+        is_admin: true,
+        is_collector: false,
+      },
+      error: null,
+    });
+    await expect(getEventItemSettlement(ITEM)).resolves.toMatchObject({
+      item_id: ITEM,
+      settlement: null,
+      lines: [],
+    });
+  });
+
+  it('upsert·save·confirm RPC를 호출한다', async () => {
+    mockRpc.mockResolvedValue({ data: { ok: true }, error: null });
+    await upsertEventItemSettlement(ITEM, {
+      payer_type: 'treasurer',
+      payer_user_id: USER,
+      subsidy_type: 'none',
+      split_type: 'equal',
+      total_amount: 10000,
+    });
+    expect(mockRpc).toHaveBeenCalledWith(
+      'upsert_event_item_settlement',
+      expect.objectContaining({ p_item_id: ITEM }),
+    );
+
+    mockRpc.mockResolvedValue({
+      data: { ok: true, allocated_sum: 10000, difference: 0 },
+      error: null,
+    });
+    await expect(
+      saveSettlementLines(ITEM, [
+        { user_id: USER, included: true, amount: 10000, amount_fixed: false },
+      ]),
+    ).resolves.toEqual({ allocated_sum: 10000, difference: 0 });
+
+    mockRpc.mockResolvedValue({ data: { ok: true }, error: null });
+    await confirmEventItemSettlement(ITEM);
+    expect(mockRpc).toHaveBeenCalledWith('confirm_event_item_settlement', { p_item_id: ITEM });
+  });
+});

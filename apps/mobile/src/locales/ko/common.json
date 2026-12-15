@@ -3282,7 +3282,9 @@
       "saveEdit": "저장",
       "cancelEdit": "취소",
       "sheetTitle": "구성·식사",
-      "sheetClose": "닫기"
+      "sheetClose": "닫기",
+      "settlementAction": "정산",
+      "openSettlement": "{{title}} 정산"
     },
     "kind": {
       "round": "라운드",
@@ -3295,6 +3297,94 @@
       "mealsHint": "라운드는 자동으로 들어가요. 점심·저녁을 골라 추가해요",
       "addLunch": "점심",
       "addDinner": "저녁"
+    },
+    "title": "정산",
+    "back": "뒤로",
+    "loadError": "정산을 불러오지 못했어요",
+    "payer": {
+      "club_dues": "클럽 회비",
+      "treasurer": "총무",
+      "member": "특정 회원",
+      "self_pay": "각자 현장 결제",
+      "sponsor": "찬조"
+    },
+    "subsidy": {
+      "none": "지원 없음",
+      "dues_full": "회비 전액",
+      "dues_per_capita": "회비 1인당",
+      "sponsor": "찬조금"
+    },
+    "split": {
+      "equal": "N분의 1",
+      "tiered": "유형별 요금",
+      "manual": "직접 금액"
+    },
+    "config": {
+      "payer": "누가 냈나요",
+      "pickPayer": "수금할 사람을 골라 주세요",
+      "subsidy": "지원",
+      "subsidyAmount": "지원 금액",
+      "sponsorName": "찬조자 이름",
+      "split": "나머지 배분",
+      "total": "총액",
+      "tierFees": "유형별 요금",
+      "tier": {
+        "member": "회원",
+        "guest": "게스트",
+        "exempt": "면제"
+      },
+      "summary": "지원·찬조 요약",
+      "summaryLine": "{{subsidy}} · {{amount}}원 · {{sponsor}}",
+      "selfPayOnly": "각자 현장 결제라 정산이 없어요. 참석만 기록해요",
+      "save": "설정 저장",
+      "saved": "설정을 저장했어요"
+    },
+    "amounts": {
+      "title": "1인당 금액",
+      "empty": "참석자가 없어요. 설정을 먼저 저장해 주세요",
+      "include": "{{name}} 포함",
+      "amountOf": "{{name}} 금액",
+      "lock": "{{name}} 금액 고정",
+      "unlock": "{{name}} 금액 고정 해제",
+      "lockAction": "고정",
+      "unlockAction": "해제",
+      "locked": "고정",
+      "guests": "게스트 {{count}}",
+      "save": "금액 저장",
+      "saved": "금액을 저장했어요",
+      "diffWarn": "차액이 있어요. 끝전 처리를 골라 주세요",
+      "overTotal": "한 사람 금액이 총액보다 커요",
+      "ledgerCorrected": "장부 정정 기록됨"
+    },
+    "remainder": {
+      "title": "끝전 처리",
+      "round": {
+        "none": "반올림 없음",
+        "100": "백 원",
+        "1000": "천 원"
+      },
+      "bearer": {
+        "treasurer": "총무 부담",
+        "club_dues": "회비 부담"
+      },
+      "apply": "끝전 적용 후 저장"
+    },
+    "footer": {
+      "hint": "총액 {{total}}원 · 배분 {{sum}}원 · 차액 {{sign}}{{diff}}원"
+    },
+    "confirm": {
+      "title": "정산을 확정할까요?",
+      "body": "확정하면 장부에 기록되고, 금액이 바뀌면 회원에게 알려요",
+      "ok": "확정",
+      "cancel": "취소",
+      "action": "정산 확정",
+      "done": "정산을 확정했어요"
+    },
+    "member": {
+      "myAmount": "내 금액",
+      "none": "내 금액이 없어요",
+      "amountValue": "{{amount}}원",
+      "collector": "수금자 {{name}}"
     }
   }
 }

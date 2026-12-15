@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
@@ -406,6 +406,22 @@ export function EventItemsScreen() {
 
                 {isAdmin ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('settlement.items.openSettlement', {
+                        title: item.title,
+                      })}
+                      onPress={() =>
+                        router.push(
+                          `/event/${item.event_id}/settlement/${item.id}` as Href,
+                        )
+                      }
+                      style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                    >
+                      <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                        {t('settlement.items.settlementAction')}
+                      </Text>
+                    </Pressable>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={t('settlement.items.adminRoster', { title: item.title })}

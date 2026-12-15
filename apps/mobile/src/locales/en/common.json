@@ -3282,7 +3282,9 @@
       "saveEdit": "Save",
       "cancelEdit": "Cancel",
       "sheetTitle": "Agenda & meals",
-      "sheetClose": "Close"
+      "sheetClose": "Close",
+      "settlementAction": "Settle",
+      "openSettlement": "Settle {{title}}"
     },
     "kind": {
       "round": "Round",
@@ -3295,6 +3297,94 @@
       "mealsHint": "Round is added automatically. Pick lunch or dinner to add",
       "addLunch": "Lunch",
       "addDinner": "Dinner"
+    },
+    "title": "Settlement",
+    "back": "Back",
+    "loadError": "Could not load settlement",
+    "payer": {
+      "club_dues": "Club dues",
+      "treasurer": "Treasurer",
+      "member": "Member",
+      "self_pay": "Pay on site",
+      "sponsor": "Sponsor"
+    },
+    "subsidy": {
+      "none": "No subsidy",
+      "dues_full": "Full dues",
+      "dues_per_capita": "Per-person dues",
+      "sponsor": "Sponsorship"
+    },
+    "split": {
+      "equal": "Equal split",
+      "tiered": "By type",
+      "manual": "Manual"
+    },
+    "config": {
+      "payer": "Who paid",
+      "pickPayer": "Pick who collects",
+      "subsidy": "Subsidy",
+      "subsidyAmount": "Subsidy amount",
+      "sponsorName": "Sponsor name",
+      "split": "Split the rest",
+      "total": "Total",
+      "tierFees": "Fees by type",
+      "tier": {
+        "member": "Member",
+        "guest": "Guest",
+        "exempt": "Exempt"
+      },
+      "summary": "Subsidy summary",
+      "summaryLine": "{{subsidy}} · {{amount}} · {{sponsor}}",
+      "selfPayOnly": "Pay on site — no settlement, attendance only",
+      "save": "Save settings",
+      "saved": "Settings saved"
+    },
+    "amounts": {
+      "title": "Per-person amounts",
+      "empty": "No attendees yet. Save settings first",
+      "include": "Include {{name}}",
+      "amountOf": "{{name}} amount",
+      "lock": "Lock {{name}} amount",
+      "unlock": "Unlock {{name}} amount",
+      "lockAction": "Lock",
+      "unlockAction": "Unlock",
+      "locked": "Locked",
+      "guests": "{{count}} guests",
+      "save": "Save amounts",
+      "saved": "Amounts saved",
+      "diffWarn": "There's a difference. Choose remainder handling",
+      "overTotal": "One person's amount is over the total",
+      "ledgerCorrected": "Ledger correction recorded"
+    },
+    "remainder": {
+      "title": "Remainder",
+      "round": {
+        "none": "No rounding",
+        "100": "To 100",
+        "1000": "To 1,000"
+      },
+      "bearer": {
+        "treasurer": "Treasurer",
+        "club_dues": "Club dues"
+      },
+      "apply": "Apply remainder and save"
+    },
+    "footer": {
+      "hint": "Total {{total}} · Allocated {{sum}} · Diff {{sign}}{{diff}}"
+    },
+    "confirm": {
+      "title": "Confirm settlement?",
+      "body": "This writes the ledger and notifies members if amounts change",
+      "ok": "Confirm",
+      "cancel": "Cancel",
+      "action": "Confirm settlement",
+      "done": "Settlement confirmed"
+    },
+    "member": {
+      "myAmount": "My amount",
+      "none": "No amount for you",
+      "amountValue": "{{amount}}",
+      "collector": "Collector {{name}}"
     }
   }
 }
