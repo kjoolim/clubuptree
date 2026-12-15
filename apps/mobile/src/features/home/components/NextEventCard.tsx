@@ -16,7 +16,20 @@ import { initialOf, optimisticRsvp, responseStatus } from "../../events/eventDet
 import type { RsvpStatus } from "../../events/rsvpApi";
 import { submitRsvpViaOutbox } from "../../events/submitRsvp";
 import { formatAmountComma } from "../../settlement/amountFormat";
+import {
+  getClubLateCancelSettings,
+  getEventPrepaidDetail,
+  requestLateCancelSubstitute,
+  type ClubLateCancelSettings,
+  type MyPrepaidPayment,
+} from "../../settlement/api";
 import { ItemRsvpSheet } from "../../settlement/components/ItemRsvpSheet";
+import { LateCancelConfirmSheet } from "../../settlement/components/LateCancelConfirmSheet";
+import {
+  evaluateLateCancelGate,
+  type LateCancelGateResult,
+} from "../../settlement/lateCancelGate";
+import { prepaidStatusLabelKey } from "../../settlement/prepaidMemberLabel";
 import { transferStatusLabelKey } from "../../settlement/mySettlementSummary";
 import { useAppOutbox } from "../../sync/appOutbox";
 import { getNextEvent, type NextEvent } from "../api";
@@ -44,9 +57,27 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
   const [editingRsvp, setEditingRsvp] = useState(false);
   /** CLU-186: 구성·식사 요약 탭 → 항목 수정 시트 */
   const [itemSheetOpen, setItemSheetOpen] = useState(false);
+  const [myPrepaid, setMyPrepaid] = useState<MyPrepaidPayment | null>(null);
+  const [lateSettings, setLateSettings] = useState<ClubLateCancelSettings | null>(null);
+  const [lateGate, setLateGate] = useState<Extract<LateCancelGateResult, { needed: true }> | null>(
+    null,
+  );
+  const [lateSheetOpen, setLateSheetOpen] = useState(false);
 
   const load = useCallback(async () => {
-    setEvent(await getNextEvent(clubId, Date.now()));
+    const next = await getNextEvent(clubId, Date.now());
+    setEvent(next);
+    if (!next) {
+      setMyPrepaid(null);
+      setLateSettings(null);
+      return;
+    }
+    const [prepaid, settings] = await Promise.all([
+      getEventPrepaidDetail(next.event.id).catch(() => null),
+      getClubLateCancelSettings(clubId).catch(() => null),
+    ]);
+    setMyPrepaid(prepaid?.my_payment ?? null);
+    setLateSettings(settings);
   }, [clubId]);
 
   useEffect(() => {
@@ -84,7 +115,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
     };
   }, [queued, isOnline, flush, load]);
 
-  async function respond(status: Answer) {
+  async function doRespond(status: Answer, opts?: { requestSubstitute?: boolean }) {
     if (!event) return;
     const prev = event;
     setBusy(true);
@@ -101,6 +132,9 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
       remove: (itemId) => outbox.remove(itemId),
     });
     if (sent.outcome === "sent") {
+      if (opts?.requestSubstitute && status === "not_going") {
+        await requestLateCancelSubstitute(event.event.id).catch(() => undefined);
+      }
       try {
         await load();
       } catch {
@@ -113,6 +147,24 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
       setError(true);
     }
     setBusy(false);
+  }
+
+  async function respond(status: Answer) {
+    if (!event) return;
+    const wasGoing = event.my_rsvp?.status === "going" || event.my_rsvp?.status === "waitlist";
+    if (status === "not_going" && wasGoing && lateSettings) {
+      const gate = evaluateLateCancelGate({
+        startsAt: event.event.starts_at,
+        settings: lateSettings,
+        baseAmount: myPrepaid?.amount ?? 0,
+      });
+      if (gate.needed) {
+        setLateGate(gate);
+        setLateSheetOpen(true);
+        return;
+      }
+    }
+    await doRespond(status);
   }
 
   const emptyCard = {
@@ -359,6 +411,21 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
           </Text>
         </View>
       ) : null}
+      {myPrepaid && !cancelled ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("settlement.prepaid.summary.open")}
+          onPress={() => router.push(`/event/${event.event.id}/prepaid` as Href)}
+          style={{ marginTop: theme.space[2], minHeight: theme.size.touchMin, justifyContent: "center" }}
+        >
+          <Text style={{ ...theme.text.caption, color: theme.colors.brandSoft, ...tabularNums }}>
+            {t("settlement.prepaid.summary.line", {
+              amount: formatAmountComma(myPrepaid.amount),
+              status: t(prepaidStatusLabelKey(myPrepaid.status)),
+            })}
+          </Text>
+        </Pressable>
+      ) : null}
       {event.my_settlement_summary && !cancelled ? (
         <Pressable
           accessibilityRole="button"
@@ -440,6 +507,25 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
           }}
         />
       ) : null}
+      <LateCancelConfirmSheet
+        visible={lateSheetOpen}
+        gate={lateGate}
+        busy={busy}
+        onClose={() => {
+          setLateSheetOpen(false);
+          setLateGate(null);
+        }}
+        onConfirmCancel={() => {
+          setLateSheetOpen(false);
+          setLateGate(null);
+          void doRespond("not_going");
+        }}
+        onRequestSubstitute={() => {
+          setLateSheetOpen(false);
+          setLateGate(null);
+          void doRespond("not_going", { requestSubstitute: true });
+        }}
+      />
     </View>
   );
 }

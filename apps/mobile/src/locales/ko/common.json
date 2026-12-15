@@ -3458,18 +3458,98 @@
       "unconfirmReasonPlaceholder": "취소 사유",
       "unconfirmSubmit": "취소하기",
       "unconfirmClose": "닫기",
-      "unconfirmedNotice": "입금 확인을 취소했어요"
+      "unconfirmedNotice": "입금 확인을 취소했어요",
+      "cashBatch": "현금 받음 {{count}}명",
+      "cashDone": "현금 {{count}}명 확인했어요",
+      "selectCash": "{{name}} 현금 선택"
     },
     "prepaid": {
       "title": "참가비 선입금",
-      "hint": "실비 정산 후 남은 금액 처리 방법을 골라 주세요",
-      "amount": "1인 참가비",
+      "hint": "참석자 1인당 미리 받을 금액이에요",
+      "amount": "1인 금액",
       "policy": "잔액 처리",
-      "to_dues": "회비 적립",
+      "to_dues": "회비로 적립",
       "refund": "환급",
       "extra_charge": "추가 청구",
       "save": "선입금 저장",
-      "saved": "선입금 설정을 저장했어요"
+      "saved": "선입금을 저장했어요",
+      "screenTitle": "참가비 선입금",
+      "none": "이 일정에 선입금이 없어요",
+      "openCollect": "선입금 수금",
+      "summary": {
+        "open": "참가비 선입금 보기",
+        "line": "참가비 {{amount}}원 · {{status}}",
+        "status": {
+          "none": "송금 전",
+          "claimed": "확인 대기",
+          "confirmed": "확인됨"
+        }
+      },
+      "member": {
+        "title": "내 참가비",
+        "claim": "송금했어요",
+        "reclaim": "다시 송금했어요",
+        "claimDone": "송금했다고 알렸어요",
+        "queued": "연결되면 송금 알림을 보낼게요",
+        "cashHint": "현금으로 내기로 했어요. 총무가 받아 주면 확인돼요"
+      },
+      "collect": {
+        "title": "선입금 수금",
+        "empty": "받을 선입금이 없어요",
+        "sums": "이체 {{transfer}}원 · 현금 {{cash}}원 · 미확인 {{pending}}원",
+        "filter": {
+          "all": "전체",
+          "none": "미송금",
+          "claimed": "확인 대기",
+          "confirmed": "확인됨",
+          "transfer": "이체",
+          "cash": "현금",
+          "refund": "환급 대기"
+        },
+        "status": {
+          "none": "미송금",
+          "claimed": "확인 대기",
+          "confirmed": "확인됨"
+        },
+        "method": {
+          "transfer": "이체",
+          "cash": "현금"
+        },
+        "amountLine": "{{amount}}원",
+        "confirm": "{{name}} 입금 확인",
+        "confirmAction": "입금 확인",
+        "confirmedNotice": "입금을 확인했어요",
+        "queued": "연결되면 입금 확인을 보낼게요",
+        "unconfirm": "{{name}} 확인 취소",
+        "unconfirmAction": "확인 취소",
+        "unconfirmTitle": "선입금 확인 취소",
+        "unconfirmHint": "{{name}}님 선입금 확인을 취소해요. 사유를 적어 주세요.",
+        "unconfirmReasonPlaceholder": "취소 사유",
+        "unconfirmSubmit": "취소하기",
+        "unconfirmClose": "닫기",
+        "unconfirmedNotice": "선입금 확인을 취소했어요",
+        "remind": "미입금자에게 알림",
+        "reminded": "{{count}}명에게 알렸어요",
+        "remindLimited": "오늘은 이미 알림을 보냈어요",
+        "cashBatch": "현금 받음 {{count}}명",
+        "cashDone": "현금 {{count}}명 확인했어요",
+        "selectCash": "{{name}} 현금 선택",
+        "setMethodTransfer": "{{name}} 이체로",
+        "setMethodCash": "{{name}} 현금으로",
+        "refundPending": "환급 대기",
+        "markRefunded": "환급했어요",
+        "markRefundedNamed": "{{name}} 환급 처리",
+        "refundMarked": "환급 처리로 표시했어요",
+        "refundNotSupported": "환급 완료 저장은 곧 지원해요. 목록에서만 확인해요",
+        "kakaoAccount": "계좌번호는 앱에 넣지 않아요. 카톡으로 계좌를 알려 주세요"
+      },
+      "balance": {
+        "compute": "행사 후 잔액 계산",
+        "computed": "{{count}}명 잔액을 계산했어요",
+        "refund": "환급 {{amount}}원",
+        "extra": "추가 청구 {{amount}}원",
+        "toDues": "회비 적립 {{amount}}원"
+      }
     },
     "summary": {
       "line": "내 정산: {{amount}}원 · {{status}}",
@@ -3526,6 +3606,43 @@
       "includePersonal": "개인 금액도 넣기",
       "footer": "클럽업트리",
       "fileName": "settlement-result.png"
+    },
+    "lateCancel": {
+      "sheet": {
+        "title": "지금 취소할까요?",
+        "close": "닫기",
+        "full": "지금 취소하면 참가비 {{amount}}원 부담이에요",
+        "percent": "지금 취소하면 참가비의 {{percent}}%({{amount}}원)를 부담해요",
+        "substitute": "대체 참가자를 구하면 환급되고, 못 구하면 참가비 {{amount}}원을 부담해요",
+        "confirm": "불참으로 바꿀게요",
+        "requestSubstitute": "대체 참가자 구해요",
+        "keepGoing": "참석 유지"
+      },
+      "summary": {
+        "title": "임박 취소",
+        "line": "임박 취소 {{late}} · 대체 {{sub}} · 미대체 {{pending}}",
+        "empty": "처리할 임박 취소가 없어요",
+        "fee": "위약 {{amount}}원",
+        "assign": "대체자 지정",
+        "assignTitle": "대체 참가자 고르기",
+        "waive": "면제",
+        "waiveTitle": "위약 면제",
+        "waiveReason": "면제 사유",
+        "waiveSubmit": "면제하기",
+        "close": "닫기",
+        "noCandidates": "고를 후보가 없어요",
+        "pickSubstitute": "{{name}}으로 대체",
+        "assigned": "대체자를 지정했어요",
+        "waived": "면제했어요"
+      },
+      "status": {
+        "pending_substitute": "대체 대기",
+        "substituted": "대체됨",
+        "charged": "부담",
+        "waived": "면제",
+        "open": "미처리",
+        "withdrawn": "철회"
+      }
     }
   }
 }

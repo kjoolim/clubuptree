@@ -5,7 +5,9 @@ import { useOnline } from '../../lib/platform';
 import { rsvpEvent } from '../events/rsvpApi';
 import { OUTBOX_RSVP, rsvpPayloadSchema } from '../events/rsvpPayload';
 import {
+  claimPrepaidPayment,
   claimSettlementPayment,
+  confirmPrepaidPayment,
   confirmSettlementPayment,
   setEventItemRsvp,
 } from '../settlement/api';
@@ -14,9 +16,17 @@ import {
   claimPaymentPayloadSchema,
 } from '../settlement/claimPaymentPayload';
 import {
+  OUTBOX_CLAIM_PREPAID,
+  claimPrepaidPayloadSchema,
+} from '../settlement/claimPrepaidPayload';
+import {
   OUTBOX_CONFIRM_SETTLEMENT_PAYMENT,
   confirmPaymentPayloadSchema,
 } from '../settlement/confirmPaymentPayload';
+import {
+  OUTBOX_CONFIRM_PREPAID,
+  confirmPrepaidPayloadSchema,
+} from '../settlement/confirmPrepaidPayload';
 import {
   OUTBOX_ITEM_RSVP,
   itemRsvpPayloadSchema,
@@ -47,6 +57,8 @@ export {
   OUTBOX_ITEM_RSVP,
   OUTBOX_CLAIM_SETTLEMENT,
   OUTBOX_CONFIRM_SETTLEMENT_PAYMENT,
+  OUTBOX_CLAIM_PREPAID,
+  OUTBOX_CONFIRM_PREPAID,
 };
 export {
   OUTBOX_SESSION_COURT_FINISH,
@@ -88,6 +100,16 @@ export async function appOutboxTransport(item: OutboxItem): Promise<void> {
     case OUTBOX_CONFIRM_SETTLEMENT_PAYMENT: {
       const payload = confirmPaymentPayloadSchema.parse(item.payload);
       await confirmSettlementPayment(payload.item_id, payload.user_id);
+      return;
+    }
+    case OUTBOX_CLAIM_PREPAID: {
+      const payload = claimPrepaidPayloadSchema.parse(item.payload);
+      await claimPrepaidPayment(payload.event_id);
+      return;
+    }
+    case OUTBOX_CONFIRM_PREPAID: {
+      const payload = confirmPrepaidPayloadSchema.parse(item.payload);
+      await confirmPrepaidPayment(payload.event_id, payload.user_id);
       return;
     }
     case OUTBOX_SESSION_UPDATE_SCORE: {

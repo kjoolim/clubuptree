@@ -52,6 +52,19 @@ import {
 import { scopeCounts } from '../scopeForm';
 import { submitRsvpViaOutbox } from '../submitRsvp';
 import { formatAmountComma } from '../../settlement/amountFormat';
+import {
+  getClubLateCancelSettings,
+  getEventPrepaidDetail,
+  requestLateCancelSubstitute,
+  type ClubLateCancelSettings,
+  type MyPrepaidPayment,
+} from '../../settlement/api';
+import { LateCancelConfirmSheet } from '../../settlement/components/LateCancelConfirmSheet';
+import {
+  evaluateLateCancelGate,
+  type LateCancelGateResult,
+} from '../../settlement/lateCancelGate';
+import { prepaidStatusLabelKey } from '../../settlement/prepaidMemberLabel';
 import { transferStatusLabelKey } from '../../settlement/mySettlementSummary';
 
 type Detail = Awaited<ReturnType<typeof getEventDetail>>;
@@ -92,6 +105,13 @@ export function EventDetailScreen() {
   const reloadGenRef = useRef(0);
   /** 본문 [응답 수정] → 하단 바 다시 펼침 (CLU-163) */
   const [rsvpExpandToken, setRsvpExpandToken] = useState(0);
+  /** CLU-186 PR2: 선입금 칩 · 임박 취소 확인 시트 */
+  const [myPrepaid, setMyPrepaid] = useState<MyPrepaidPayment | null>(null);
+  const [lateSettings, setLateSettings] = useState<ClubLateCancelSettings | null>(null);
+  const [lateGate, setLateGate] = useState<Extract<LateCancelGateResult, { needed: true }> | null>(
+    null,
+  );
+  const [lateSheetOpen, setLateSheetOpen] = useState(false);
 
   // 일정의 club_id 기준(활성 클럽과 어긋나도 게임판 링크가 보이게)
   const club =
@@ -111,6 +131,13 @@ export function EventDetailScreen() {
     // 일정 id·포커스 세대가 바뀌는 동안 이전 요청이 끝나면 덮어쓰지 않는다
     if (!stillCurrent()) return;
     setDetail(next);
+    const [prepaidDetail, cancelSettings] = await Promise.all([
+      getEventPrepaidDetail(eventId).catch(() => null),
+      getClubLateCancelSettings(next.event.club_id).catch(() => null),
+    ]);
+    if (!stillCurrent()) return;
+    setMyPrepaid(prepaidDetail?.my_payment ?? null);
+    setLateSettings(cancelSettings);
     const manage = await canManageAttendance(eventId).catch(() => false);
     if (!stillCurrent()) return;
     setCanManageRsvp(manage);
@@ -219,7 +246,7 @@ export function EventDetailScreen() {
     else router.replace('/(tabs)/home' as Href);
   }
 
-  async function respond(status: Answer) {
+  async function doRespond(status: Answer, opts?: { requestSubstitute?: boolean }) {
     if (!id || !detail) return;
     const prev = detail;
     setBusy(true);
@@ -246,6 +273,9 @@ export function EventDetailScreen() {
             }
           : d,
       );
+      if (opts?.requestSubstitute && status === 'not_going') {
+        await requestLateCancelSubstitute(id).catch(() => undefined);
+      }
       // FR-A17 / FLOW-16: 첫 참석 응답 직후 홈 화면 추가 안내 (SCR-508)
       void noteFirstRsvpCompleted();
       try {
@@ -260,6 +290,24 @@ export function EventDetailScreen() {
       setError(true);
     }
     setBusy(false);
+  }
+
+  async function respond(status: Answer) {
+    if (!id || !detail) return;
+    const wasGoing = detail.my_rsvp?.status === 'going' || detail.my_rsvp?.status === 'waitlist';
+    if (status === 'not_going' && wasGoing && lateSettings) {
+      const gate = evaluateLateCancelGate({
+        startsAt: detail.event.starts_at,
+        settings: lateSettings,
+        baseAmount: myPrepaid?.amount ?? 0,
+      });
+      if (gate.needed) {
+        setLateGate(gate);
+        setLateSheetOpen(true);
+        return;
+      }
+    }
+    await doRespond(status);
   }
 
   /** CLU-162: 참석자 목록에서 운영자가 회원 응답을 대신 고름 */
@@ -658,6 +706,24 @@ export function EventDetailScreen() {
               </Text>
             </Pressable>
           ) : null}
+          {myPrepaid ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={t('settlement.prepaid.summary.open')}
+              onPress={() => go('/prepaid')}
+              style={{
+                minHeight: theme.size.touchMin,
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ ...theme.text.caption, color: theme.colors.brandText, ...tabularNums }}>
+                {t('settlement.prepaid.summary.line', {
+                  amount: formatAmountComma(myPrepaid.amount),
+                  status: t(prepaidStatusLabelKey(myPrepaid.status)),
+                })}
+              </Text>
+            </Pressable>
+          ) : null}
           {detail.my_settlement_summary ? (
             <Pressable
               accessibilityRole="link"
@@ -900,6 +966,25 @@ export function EventDetailScreen() {
         busy={busy}
         onClose={() => setCancelAsk(false)}
         onConfirm={(scope, reason) => void confirmCancel(scope, reason)}
+      />
+      <LateCancelConfirmSheet
+        visible={lateSheetOpen}
+        gate={lateGate}
+        busy={busy}
+        onClose={() => {
+          setLateSheetOpen(false);
+          setLateGate(null);
+        }}
+        onConfirmCancel={() => {
+          setLateSheetOpen(false);
+          setLateGate(null);
+          void doRespond('not_going');
+        }}
+        onRequestSubstitute={() => {
+          setLateSheetOpen(false);
+          setLateGate(null);
+          void doRespond('not_going', { requestSubstitute: true });
+        }}
       />
     </View>
   );
