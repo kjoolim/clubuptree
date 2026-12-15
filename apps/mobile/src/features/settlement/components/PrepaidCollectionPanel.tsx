@@ -27,10 +27,11 @@ type Props = {
   onRemind: () => void;
   onConfirmCash: (userIds: string[]) => void;
   onSetMethod: (userId: string, method: PaymentMethod) => void;
-  onMarkRefunded: (userId: string) => void;
+  onMarkRefunded: (userId: string, amount: number, method: PaymentMethod) => void;
+  onUndoRefund?: (userId: string) => void;
 };
 
-/** CLU-186 PR2: 선입금 수금 목록·필터·합계·현금 일괄·확인 취소·환급 체크 */
+/** CLU-186 PR2·0112: 선입금 수금·현금 일괄·확인 취소·환급 완료/되돌리기 */
 export function PrepaidCollectionPanel({
   lines,
   sums,
@@ -41,6 +42,7 @@ export function PrepaidCollectionPanel({
   onConfirmCash,
   onSetMethod,
   onMarkRefunded,
+  onUndoRefund,
 }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -48,6 +50,9 @@ export function PrepaidCollectionPanel({
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [unconfirmTarget, setUnconfirmTarget] = useState<PrepaidPaymentLine | null>(null);
   const [reason, setReason] = useState('');
+  const [refundTarget, setRefundTarget] = useState<PrepaidPaymentLine | null>(null);
+  const [refundAmountText, setRefundAmountText] = useState('');
+  const [refundMethod, setRefundMethod] = useState<PaymentMethod>('transfer');
 
   const collectable = useMemo(
     () => lines.filter((l) => (l.amount ?? 0) > 0 && l.status != null),
@@ -86,6 +91,29 @@ export function PrepaidCollectionPanel({
     if (!unconfirmTarget || !canSubmitUnconfirm) return;
     onUnconfirm(unconfirmTarget.user_id, reasonTrimmed);
     closeUnconfirm();
+  }
+
+  function closeRefund() {
+    setRefundTarget(null);
+    setRefundAmountText('');
+    setRefundMethod('transfer');
+  }
+
+  const refundAmount = Number.parseInt(refundAmountText.replace(/[^\d]/g, ''), 10);
+  const canSubmitRefund =
+    Number.isFinite(refundAmount) && refundAmount > 0 && (refundMethod === 'transfer' || refundMethod === 'cash');
+
+  function openRefund(row: PrepaidPaymentLine) {
+    setRefundTarget(row);
+    const defaultAmount = row.amount_at_claim ?? row.amount;
+    setRefundAmountText(String(defaultAmount));
+    setRefundMethod(row.method === 'cash' ? 'cash' : 'transfer');
+  }
+
+  function submitRefund() {
+    if (!refundTarget || !canSubmitRefund) return;
+    onMarkRefunded(refundTarget.user_id, refundAmount, refundMethod);
+    closeRefund();
   }
 
   function toggleSelect(userId: string, status: string | null | undefined) {
@@ -219,6 +247,9 @@ export function PrepaidCollectionPanel({
                     {row.refund_status === 'pending' ? (
                       <Badge label={t('settlement.prepaid.collect.refundPending')} />
                     ) : null}
+                    {row.refund_status === 'refunded' ? (
+                      <Badge label={t('settlement.prepaid.collect.refundDone')} />
+                    ) : null}
                   </View>
                   <Text style={{ ...theme.text.label, color: theme.colors.ink, ...tabularNums }}>
                     {t('settlement.prepaid.collect.amountLine', {
@@ -287,8 +318,19 @@ export function PrepaidCollectionPanel({
                   label={t('settlement.prepaid.collect.markRefunded')}
                   variant="soft"
                   disabled={busy}
-                  onPress={() => onMarkRefunded(row.user_id)}
+                  onPress={() => openRefund(row)}
                   accessibilityLabel={t('settlement.prepaid.collect.markRefundedNamed', {
+                    name: row.name,
+                  })}
+                />
+              ) : null}
+              {row.refund_status === 'refunded' && onUndoRefund ? (
+                <Button
+                  label={t('settlement.prepaid.collect.undoRefund')}
+                  variant="soft"
+                  disabled={busy}
+                  onPress={() => onUndoRefund(row.user_id)}
+                  accessibilityLabel={t('settlement.prepaid.collect.undoRefundNamed', {
                     name: row.name,
                   })}
                 />
@@ -334,6 +376,56 @@ export function PrepaidCollectionPanel({
           disabled={busy || !canSubmitUnconfirm}
           onPress={submitUnconfirm}
           accessibilityLabel={t('settlement.prepaid.collect.unconfirmSubmit')}
+        />
+      </BottomSheet>
+
+      <BottomSheet
+        visible={refundTarget != null}
+        title={t('settlement.prepaid.collect.refundTitle')}
+        closeLabel={t('settlement.prepaid.collect.refundClose')}
+        onClose={closeRefund}
+      >
+        <Text style={hintStyle}>
+          {refundTarget
+            ? t('settlement.prepaid.collect.refundHint', { name: refundTarget.name })
+            : null}
+        </Text>
+        <TextInput
+          value={refundAmountText}
+          onChangeText={setRefundAmountText}
+          keyboardType="number-pad"
+          placeholder={t('settlement.prepaid.collect.refundAmountPlaceholder')}
+          placeholderTextColor={theme.colors.inkMuted}
+          accessibilityLabel={t('settlement.prepaid.collect.refundAmountPlaceholder')}
+          style={{
+            ...theme.text.body,
+            color: theme.colors.ink,
+            borderWidth: 1,
+            borderColor: theme.colors.lineSoft,
+            borderRadius: theme.radius.md,
+            padding: theme.space[3],
+            ...tabularNums,
+          }}
+        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+          <Chip
+            label={t('settlement.prepaid.collect.method.transfer')}
+            selected={refundMethod === 'transfer'}
+            onPress={() => setRefundMethod('transfer')}
+            accessibilityLabel={t('settlement.prepaid.collect.method.transfer')}
+          />
+          <Chip
+            label={t('settlement.prepaid.collect.method.cash')}
+            selected={refundMethod === 'cash'}
+            onPress={() => setRefundMethod('cash')}
+            accessibilityLabel={t('settlement.prepaid.collect.method.cash')}
+          />
+        </View>
+        <Button
+          label={t('settlement.prepaid.collect.refundSubmit')}
+          disabled={busy || !canSubmitRefund}
+          onPress={submitRefund}
+          accessibilityLabel={t('settlement.prepaid.collect.refundSubmit')}
         />
       </BottomSheet>
     </View>

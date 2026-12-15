@@ -10,6 +10,7 @@ import {
   confirmPrepaidPayment,
   confirmSettlementPayment,
   setEventItemRsvp,
+  setPrepaidRefundStatus,
 } from '../settlement/api';
 import {
   OUTBOX_CLAIM_SETTLEMENT,
@@ -31,6 +32,10 @@ import {
   OUTBOX_ITEM_RSVP,
   itemRsvpPayloadSchema,
 } from '../settlement/itemRsvpPayload';
+import {
+  OUTBOX_REFUND_PREPAID,
+  refundPrepaidPayloadSchema,
+} from '../settlement/refundPrepaidPayload';
 import { editGolfScores, jokguMatchPayloadSchema, submitJokguMatch } from '../matches/api';
 import {
   editGolfScoresPayloadSchema,
@@ -59,6 +64,7 @@ export {
   OUTBOX_CONFIRM_SETTLEMENT_PAYMENT,
   OUTBOX_CLAIM_PREPAID,
   OUTBOX_CONFIRM_PREPAID,
+  OUTBOX_REFUND_PREPAID,
 };
 export {
   OUTBOX_SESSION_COURT_FINISH,
@@ -110,6 +116,17 @@ export async function appOutboxTransport(item: OutboxItem): Promise<void> {
     case OUTBOX_CONFIRM_PREPAID: {
       const payload = confirmPrepaidPayloadSchema.parse(item.payload);
       await confirmPrepaidPayment(payload.event_id, payload.user_id);
+      return;
+    }
+    case OUTBOX_REFUND_PREPAID: {
+      const payload = refundPrepaidPayloadSchema.parse(item.payload);
+      await setPrepaidRefundStatus(
+        payload.event_id,
+        payload.user_id,
+        'refunded',
+        payload.amount,
+        payload.method,
+      );
       return;
     }
     case OUTBOX_SESSION_UPDATE_SCORE: {

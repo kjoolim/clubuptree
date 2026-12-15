@@ -6,6 +6,7 @@ import {
   confirmPrepaidPayment,
   confirmSettlementPayment,
   getEventPrepaidDetail,
+  setPrepaidRefundStatus,
   unconfirmSettlementPayment,
   getEventItemSettlement,
   saveSettlementLines,
@@ -148,6 +149,21 @@ describe('settlement api (CLU-186 PR3·PR4)', () => {
       p_kind: 'prepaid',
       p_target_id: EVENT,
       p_user_ids: [USER],
+    });
+
+    mockRpc.mockResolvedValue({
+      data: { ok: true, refund_status: 'refunded', refund_amount: 40000, refund_method: 'transfer' },
+      error: null,
+    });
+    await expect(
+      setPrepaidRefundStatus(EVENT, USER, 'refunded', 40000, 'transfer'),
+    ).resolves.toMatchObject({ refund_status: 'refunded' });
+    expect(mockRpc).toHaveBeenCalledWith('set_prepaid_refund_status', {
+      p_event_id: EVENT,
+      p_user_id: USER,
+      p_status: 'refunded',
+      p_amount: 40000,
+      p_method: 'transfer',
     });
   });
 });

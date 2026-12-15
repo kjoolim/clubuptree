@@ -158,6 +158,7 @@ insert into allow_list(sig) values
   ('confirm_cash_payments(p_scope text, p_target_id uuid, p_user_ids uuid[])'),
   ('set_settlement_payment_method(p_item_id uuid, p_user_id uuid, p_method text)'),
   ('set_prepaid_payment_method(p_event_id uuid, p_user_id uuid, p_method text)'),
+  ('set_prepaid_refund_status(p_event_id uuid, p_user_id uuid, p_status text, p_amount bigint, p_method text)'),
   ('compute_prepaid_balances(p_event_id uuid)'),
   ('record_late_cancel(p_event_id uuid, p_user_id uuid)'),
   ('request_late_cancel_substitute(p_event_id uuid, p_guest_name text)'),
