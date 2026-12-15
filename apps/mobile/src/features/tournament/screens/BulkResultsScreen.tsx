@@ -26,7 +26,7 @@ import {
   submitBulkScorecard,
 } from '../api';
 import { downloadBulkExcelTemplate, parseBulkExcelFile, pickExcelFile } from '../bulkExcelFile';
-import { fileToOcrImage, recognizeScorecardPhotos, ScorecardOcrError } from '../scorecardOcrApi';
+import { prepareOcrImage, recognizeScorecardPhotos, ScorecardOcrError } from '../scorecardOcrApi';
 
 type Mode = 'excel' | 'photo' | 'totals';
 type TotalsRow = { user_id: string; name: string; gross: string };
@@ -258,11 +258,7 @@ export function BulkResultsScreen() {
           setOcrErrorKey('webOnly');
           return;
         }
-        const file =
-          p.source instanceof File
-            ? p.source
-            : new File([p.source], p.name ?? 'photo.jpg', { type: p.mime || 'image/jpeg' });
-        images.push(await fileToOcrImage(file));
+        images.push(await prepareOcrImage(p.source));
       }
       const result = await recognizeScorecardPhotos({
         eventId: id,
@@ -278,10 +274,10 @@ export function BulkResultsScreen() {
         if (code === 'RATE_LIMITED') setOcrErrorKey('rateLimited');
         else if (code === 'TIMEOUT') setOcrErrorKey('timeout');
         else if (code === 'OCR_NOT_CONFIGURED') setOcrErrorKey('notConfigured');
-        else if (code === 'HEIC_UNSUPPORTED') setOcrErrorKey('heic');
         else if (code === 'FORBIDDEN' || code === 'UNAUTHORIZED') setOcrErrorKey('forbidden');
-        else if (code === 'VALIDATION_FAILED') setOcrErrorKey('validation');
-        else setOcrErrorKey('failed');
+        else if (code === 'VALIDATION_FAILED') {
+          setOcrErrorKey(e.message?.includes('tooLarge') ? 'tooLarge' : 'validation');
+        } else setOcrErrorKey('failed');
       } else {
         setOcrErrorKey('failed');
       }

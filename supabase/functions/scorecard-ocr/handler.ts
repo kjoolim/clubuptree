@@ -2,7 +2,11 @@
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 import { gateBrowserPost, jsonResponse } from '../_shared/cors.ts';
-import { resolveProvider, type OcrProvider } from './provider.ts';
+import {
+  extractWithOptionalFallback,
+  resolveProvider,
+  type OcrProvider,
+} from './provider.ts';
 import {
   ALLOWED_MIMES,
   MAX_IMAGE_BYTES,
@@ -24,6 +28,9 @@ export type ScorecardOcrDeps = {
     authorization: string,
   ) => Promise<{ ok: true; remaining: number } | { ok: false; code: string }>;
   provider: OcrProvider;
+  primaryModel: string;
+  fallbackModel?: string;
+  logCalls?: (calls: number) => void;
 };
 
 function apiError(status: number, code: string, messageKey: string, details?: unknown) {
@@ -128,10 +135,14 @@ export async function handler(
     const timer = setTimeout(() => ac.abort(), OCR_TIMEOUT_MS);
     let result: OcrResponse;
     try {
-      result = await resolved.provider.extract({
+      result = await extractWithOptionalFallback({
+        provider: resolved.provider,
+        primaryModel: resolved.primaryModel,
+        fallbackModel: resolved.fallbackModel,
         images,
         prompt,
         signal: ac.signal,
+        logCalls: resolved.logCalls,
       });
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
@@ -157,6 +168,7 @@ export async function handler(
       return { ...r, holes };
     });
 
+    // 모델명·토큰 usage는 응답에 넣지 않음
     return jsonResponse(200, {
       rows,
       remaining: quota.remaining,
@@ -213,6 +225,13 @@ function defaultDeps(): ScorecardOcrDeps {
       }
       return { ok: true, remaining: Number(data ?? 0) };
     },
-    provider: resolveProvider(Deno.env),
+    ...(() => {
+      const setup = resolveProvider(Deno.env);
+      return {
+        provider: setup.provider,
+        primaryModel: setup.primaryModel,
+        fallbackModel: setup.fallbackModel,
+      };
+    })(),
   };
 }

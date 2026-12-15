@@ -2,7 +2,16 @@ import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.t
 
 import { gateBrowserPost } from '../_shared/cors.ts';
 import { handler, type ScorecardOcrDeps } from './handler.ts';
-import { createMockProvider } from './provider.ts';
+import {
+  DEFAULT_OCR_MODELS,
+  FALLBACK_NEEDS_REVIEW_RATIO,
+  confidenceNeedsReviewRatio,
+  createMockProvider,
+  extractWithOptionalFallback,
+  resolveFallbackModel,
+  resolvePrimaryModel,
+  resolveProvider,
+} from './provider.ts';
 import {
   MAX_IMAGE_BYTES,
   decodeBase64Image,
@@ -37,6 +46,8 @@ function baseDeps(over: Partial<ScorecardOcrDeps> = {}): ScorecardOcrDeps {
         },
       ],
     }),
+    primaryModel: 'mock',
+    logCalls: () => {},
     ...over,
   };
 }
@@ -208,4 +219,161 @@ Deno.test('ocrResponseSchema accepts fixture', () => {
 Deno.test('decodeBase64Image roundtrip length', () => {
   const bytes = decodeBase64Image(TINY_PNG_B64);
   assert(bytes.byteLength > 10);
+});
+
+Deno.test('OCR_MODEL 미설정 시 provider별 기본 모델', () => {
+  const empty = { get: () => undefined };
+  assertEquals(resolvePrimaryModel('anthropic', empty), DEFAULT_OCR_MODELS.anthropic);
+  assertEquals(resolvePrimaryModel('openai', empty), DEFAULT_OCR_MODELS.openai);
+  assertEquals(DEFAULT_OCR_MODELS.anthropic, 'claude-haiku-5-5');
+  assertEquals(DEFAULT_OCR_MODELS.openai, 'gpt-5.4-nano');
+});
+
+Deno.test('OCR_MODEL env가 기본값을 덮어쓴다', () => {
+  const env = {
+    get: (k: string) => (k === 'OCR_MODEL' ? 'custom-model-x' : undefined),
+  };
+  assertEquals(resolvePrimaryModel('anthropic', env), 'custom-model-x');
+  assertEquals(resolvePrimaryModel('openai', env), 'custom-model-x');
+});
+
+Deno.test('OCR_FALLBACK_MODEL 미설정이면 undefined, 설정 시 값', () => {
+  assertEquals(resolveFallbackModel({ get: () => undefined }), undefined);
+  assertEquals(
+    resolveFallbackModel({
+      get: (k: string) => (k === 'OCR_FALLBACK_MODEL' ? 'big-model' : undefined),
+    }),
+    'big-model',
+  );
+});
+
+Deno.test('resolveProvider가 모델 env를 반영한다', () => {
+  const setup = resolveProvider({
+    get: (k: string) => {
+      if (k === 'OCR_PROVIDER') return 'anthropic';
+      if (k === 'OCR_API_KEY') return 'test-key';
+      if (k === 'OCR_MODEL') return 'env-primary';
+      if (k === 'OCR_FALLBACK_MODEL') return 'env-fallback';
+      return undefined;
+    },
+  });
+  assertEquals(setup.kind, 'anthropic');
+  assertEquals(setup.primaryModel, 'env-primary');
+  assertEquals(setup.fallbackModel, 'env-fallback');
+});
+
+Deno.test('확인 필요 칸 비율 계산', () => {
+  const high = confidenceNeedsReviewRatio({
+    rows: [
+      {
+        name: 'A',
+        holes: Array.from({ length: 9 }, () => 4),
+        confidence: { name: 0.4, total: 0.4, holes: [0.4, 0.4] },
+      },
+    ],
+  });
+  assertEquals(high, 1);
+  assert(high >= FALLBACK_NEEDS_REVIEW_RATIO);
+
+  const low = confidenceNeedsReviewRatio({
+    rows: [
+      {
+        name: 'A',
+        holes: Array.from({ length: 9 }, () => 4),
+        confidence: { name: 0.95, total: 0.9, holes: [0.9, 0.9] },
+      },
+    ],
+  });
+  assertEquals(low, 0);
+});
+
+Deno.test('fallback 없으면 1회만 호출', async () => {
+  const models: string[] = [];
+  const calls: number[] = [];
+  await extractWithOptionalFallback({
+    provider: {
+      async extract({ model }) {
+        models.push(model);
+        return {
+          rows: [
+            {
+              name: 'A',
+              holes: Array.from({ length: 9 }, () => 4),
+              confidence: { name: 0.2, total: 0.2 },
+            },
+          ],
+        };
+      },
+    },
+    primaryModel: 'primary',
+    images: [],
+    prompt: 'p',
+    logCalls: (n) => calls.push(n),
+  });
+  assertEquals(models, ['primary']);
+  assertEquals(calls, [1]);
+});
+
+Deno.test('확인 필요 비율 높고 fallback 있으면 2회', async () => {
+  const models: string[] = [];
+  const calls: number[] = [];
+  await extractWithOptionalFallback({
+    provider: {
+      async extract({ model }) {
+        models.push(model);
+        return {
+          rows: [
+            {
+              name: 'A',
+              holes: Array.from({ length: 9 }, () => 4),
+              confidence: { name: 0.2, total: 0.2, holes: [0.1, 0.1] },
+            },
+          ],
+        };
+      },
+    },
+    primaryModel: 'primary',
+    fallbackModel: 'fallback',
+    images: [],
+    prompt: 'p',
+    logCalls: (n) => calls.push(n),
+  });
+  assertEquals(models, ['primary', 'fallback']);
+  assertEquals(calls, [2]);
+});
+
+Deno.test('확인 필요 비율 낮으면 fallback 있어도 1회', async () => {
+  const models: string[] = [];
+  await extractWithOptionalFallback({
+    provider: {
+      async extract({ model }) {
+        models.push(model);
+        return {
+          rows: [
+            {
+              name: 'A',
+              holes: Array.from({ length: 9 }, () => 4),
+              confidence: { name: 0.95, total: 0.9 },
+            },
+          ],
+        };
+      },
+    },
+    primaryModel: 'primary',
+    fallbackModel: 'fallback',
+    images: [],
+    prompt: 'p',
+    logCalls: () => {},
+  });
+  assertEquals(models, ['primary']);
+});
+
+Deno.test('성공 응답에 model·usage 필드 없음', async () => {
+  const res = await post(validBody);
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals('model' in body, false);
+  assertEquals('usage' in body, false);
+  assertEquals('token_usage' in body, false);
+  assert(Array.isArray(body.rows));
 });

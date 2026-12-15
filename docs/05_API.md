@@ -353,9 +353,9 @@
   "images": [{ "mime": "image/jpeg|image/png", "data_base64": "…" }]
 }
 ```
-- 운영진만. 이미지 최대 3장·장당 8MB. Secrets: `OCR_PROVIDER`(anthropic|openai|mock), `OCR_API_KEY`(값은 로그·응답 금지). 로컬·CI는 mock.
+- 운영진만. 이미지 최대 3장·장당 8MB(클라이언트는 업로드 전 긴 변 2000px·JPEG 0.8로 축소·EXIF 제거). Secrets(이름만, 값 금지): `OCR_PROVIDER`(anthropic|openai|mock), `OCR_API_KEY`, `OCR_MODEL`(미설정 시 anthropic=`claude-haiku-5-5` / openai=`gpt-5.4-nano`), `OCR_FALLBACK_MODEL`(선택; 확인 필요 칸 비율 높을 때 1회 재시도, 미설정 시 생략). 로컬·CI는 mock.
 - 클럽당 일 20회(`consume_scorecard_ocr_quota`). 초과 `429 RATE_LIMITED`.
-- 응답 `{ rows: [{ name, holes, out?, in?, total?, confidence? }], remaining }`. 클라이언트는 미리보기 후 `submit_bulk_scorecard`로만 저장(자동 저장 없음).
+- 응답 `{ rows: [{ name, holes, out?, in?, total?, confidence? }], remaining }`만(모델명·토큰 usage 없음). 서버 로그는 호출 개수만. 클라이언트는 미리보기 후 `submit_bulk_scorecard`로만 저장(자동 저장 없음). 동일 축소본 SHA-256은 화면 세션 캐시로 재사용해 쿼터 미소모.
 - CORS: OPTIONS 204 + 모든 응답에 CORS 헤더.
 
 ### 3.9 `POST /guest-rsvp` (인증 없음, FR-A06)

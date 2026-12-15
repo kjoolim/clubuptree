@@ -31,7 +31,9 @@ export const imageProcessor: ImageProcessor = {
     }
     ctx.drawImage(bitmap, 0, 0, w, h);
     bitmap.close();
-    const outType = blob.type === "image/png" ? "image/png" : "image/jpeg";
+    const outType =
+      options.mimeType ??
+      (blob.type === "image/png" ? "image/png" : "image/jpeg");
     const out = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(new Error("UNSUPPORTED_TYPE"))),

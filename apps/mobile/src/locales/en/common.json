@@ -2082,8 +2082,8 @@
           "forbidden": "Not allowed",
           "validation": "Check photo format or size",
           "format": "Only jpg and png are supported",
-          "tooLarge": "Photo is too large (8MB each)",
-          "heic": "This format is not supported yet. Convert to jpg first",
+          "tooLarge": "Still too large after resize (8MB each)",
+          "heic": "Couldn’t read this photo. Try another one",
           "webOnly": "Photo recognition is available on web"
         }
       },
