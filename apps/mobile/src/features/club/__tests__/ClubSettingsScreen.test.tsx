@@ -41,6 +41,18 @@ jest.mock("../api", () => ({
     Promise.resolve({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ["OUT", "IN"], genderMixDefault: "any" }),
 }));
 
+jest.mock("../../settlement/api", () => ({
+  getClubSettlementSettings: () =>
+    Promise.resolve({
+      settlement_preset: "golf_monthly",
+      settlement_preset_config: { prepaidAmount: 50000 },
+      cancel_deadline_days: 3,
+      late_cancel_policy: "full_charge",
+      late_cancel_percent: null,
+    }),
+  updateClubSettlementSettings: jest.fn(),
+}));
+
 jest.mock("../../places/api", () => ({
   listPlaces: () =>
     Promise.resolve([

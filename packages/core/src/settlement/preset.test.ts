@@ -25,4 +25,10 @@ describe('applySettlementPreset', () => {
   it('각자 계산', () => {
     expect(applySettlementPreset('self_pay').payerType).toBe('self_pay');
   });
+
+  it('defaultMethod 설정을 존중한다', () => {
+    expect(
+      applySettlementPreset('golf_monthly', { prepaidAmount: 1, defaultMethod: 'cash' }).defaultMethod,
+    ).toBe('cash');
+  });
 });

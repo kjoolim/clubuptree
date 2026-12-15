@@ -18,7 +18,15 @@ import { useClubStore } from "../clubStore";
 import { listClubMembers, type ClubMember } from "../membersApi";
 import { BadmintonFormatsSettings, bmFormatsSummary } from "../components/BadmintonFormatsSettings";
 import { GolfStartSettings } from "../components/GolfStartSettings";
+import {
+  SettlementClubSettings,
+  settlementClubSummary,
+} from "../components/SettlementClubSettings";
 import { getBmSettings, type BmSettings } from "../gradesApi";
+import {
+  getClubSettlementSettings,
+  type ClubSettlementSettingsRow,
+} from "../../settlement/api";
 import {
   getClubSettingsOverview,
   updateClubSettings,
@@ -65,13 +73,16 @@ type Extras = {
   awardCount: number | null;
   golf: GolfStartDefaults | null;
   bm: BmSettings | null;
+  settlement: ClubSettlementSettingsRow | null;
 };
 
 /** SCR-424 클럽 설정 — 목업 ClubSettings (T-007b ②): 고정 헤더 + 묶음별 줄 목록, 줄 오른쪽에 지금 값 */
 export function ClubSettingsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { activeClubId } = useClubStore();
+  const { activeClubId, clubs } = useClubStore();
+  const activeRole = clubs.find((c) => c.id === activeClubId)?.role;
+  const canEditSettlement = activeRole === "owner" || activeRole === "admin";
   const [overview, setOverview] = useState<ClubSettingsOverview | null>(null);
   const [extras, setExtras] = useState<Extras>({
     places: null,
@@ -79,15 +90,17 @@ export function ClubSettingsScreen() {
     awardCount: null,
     golf: null,
     bm: null,
+    settlement: null,
   });
   const [error, setError] = useState(false);
-  const [sheet, setSheet] = useState<ChoiceKey | "golfStart" | "bmFormats" | "groupMaking" | null>(
-    null,
-  );
+  const [sheet, setSheet] = useState<
+    ChoiceKey | "golfStart" | "bmFormats" | "groupMaking" | "settlement" | null
+  >(null);
   const [members, setMembers] = useState<ClubMember[]>([]);
   const [busy, setBusy] = useState(false);
   const onGolfError = useCallback(() => setError(true), []);
   const onBmError = useCallback(() => setError(true), []);
+  const onSettlementError = useCallback(() => setError(true), []);
 
   useFocusEffect(
     useCallback(() => {
@@ -113,6 +126,13 @@ export function ClubSettingsScreen() {
               void getBmSettings(activeClubId)
                 .then(keep((bm: BmSettings) => setExtras((e) => ({ ...e, bm }))))
                 .catch(() => undefined);
+            void getClubSettlementSettings(activeClubId)
+              .then(
+                keep((settlement: ClubSettlementSettingsRow) =>
+                  setExtras((e) => ({ ...e, settlement })),
+                ),
+              )
+              .catch(() => undefined);
           }),
         )
         .catch(keep(() => setError(true)));
@@ -300,6 +320,17 @@ export function ClubSettingsScreen() {
             {choiceRow("member_scorecard_ocr_enabled", true)}
           </>
         ) : null}
+      </MenuSection>
+
+      <MenuSection title={t("club.settings.groups.settlement")}>
+        <MenuRow
+          title={t("club.settings.settlement.menu")}
+          value={settlementClubSummary(extras.settlement, (key, opts) =>
+            String(t(key, opts as never)),
+          )}
+          onPress={() => setSheet("settlement")}
+          last
+        />
       </MenuSection>
 
       <MenuSection title={t("club.settings.groups.games")}>
@@ -520,6 +551,22 @@ export function ClubSettingsScreen() {
             clubId={activeClubId}
             onError={onBmError}
             onChange={(next) => setExtras((e) => ({ ...e, bm: next }))}
+          />
+        </BottomSheet>
+      ) : null}
+
+      {activeClubId ? (
+        <BottomSheet
+          visible={sheet === "settlement"}
+          title={t("club.settings.settlement.menu")}
+          closeLabel={t("club.settings.close")}
+          onClose={() => setSheet(null)}
+        >
+          <SettlementClubSettings
+            clubId={activeClubId}
+            editable={canEditSettlement}
+            onError={onSettlementError}
+            onChange={(next) => setExtras((e) => ({ ...e, settlement: next }))}
           />
         </BottomSheet>
       ) : null}

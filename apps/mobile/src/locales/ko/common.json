@@ -281,7 +281,90 @@
         "operation": "운영",
         "join": "가입·초대",
         "events": "일정",
+        "settlement": "정산",
         "games": "경기·시상"
+      },
+      "settlement": {
+        "menu": "정산 방식·임박 취소",
+        "menuSummary": "{{preset}} · 마감 {{days}}일 전",
+        "presetSection": "정산 방식",
+        "presetHint": "새 일정에 기본으로 적용해요. 일정마다 바꿀 수 있어요.",
+        "lateCancelSection": "임박 취소 규칙",
+        "lateCancelHint": "취소 마감이 지난 뒤 불참하면 정책에 따라 참가비를 부담해요.",
+        "details": "세부 값",
+        "saveDetails": "세부 값 저장",
+        "saveLateCancel": "임박 취소 규칙 저장",
+        "readOnly": "운영진만 바꿀 수 있어요. 여기는 보기만 해요.",
+        "fields": {
+          "prepaidAmount": "선입금 1인 금액 기본값",
+          "balancePolicy": "잔액 처리",
+          "flatAmount": "정액 금액",
+          "defaultMethod": "납부 방법 기본",
+          "deadlineDays": "취소 마감(일정 시작 N일 전)",
+          "policy": "임박 취소 정책",
+          "percent": "비율 부담(%)"
+        },
+        "validation": {
+          "deadline": "마감 일수는 0~30으로 적어 주세요",
+          "percent": "비율은 0~100으로 적어 주세요",
+          "prepaid": "선입금 금액을 확인해 주세요",
+          "flat": "정액 금액을 확인해 주세요",
+          "method": "납부 방법을 확인해 주세요",
+          "policy": "정책을 확인해 주세요"
+        },
+        "preset": {
+          "none": "아직 고르지 않음",
+          "golf_monthly": {
+            "title": "골프 월례회형",
+            "desc": "참가비 선입금 후 총무가 일괄 결제하고 잔액을 맞춰요",
+            "flow": "예: 선입금 → 확인 → 행사 후 잔액(환급·추가·회비 적립)"
+          },
+          "flat_cash": {
+            "title": "정액 현금형",
+            "desc": "참석자 1인 정액을 현장에서 현금으로 받아요",
+            "flow": "예: 1인 2만원 현금 → 실비와 차액은 회비로"
+          },
+          "split_transfer": {
+            "title": "N분의1 이체형",
+            "desc": "실비를 참석자로 나눠 이체로 받아요",
+            "flow": "예: 영수증 → N분의1 → 송금 확인"
+          },
+          "dues_all": {
+            "title": "회비 일괄형",
+            "desc": "비용을 회비에서 한꺼번에 내요",
+            "flow": "예: 회비 지출로 기록"
+          },
+          "self_pay": {
+            "title": "각자 계산형",
+            "desc": "각자 현장에서 계산해요",
+            "flow": "예: 앱 정산 없이 각자 결제"
+          }
+        },
+        "lateCancel": {
+          "policy": {
+            "full_charge": "전액 부담",
+            "percent_charge": "비율 부담",
+            "substitute_first": "대체 참가자 우선"
+          },
+          "summary": {
+            "full": "마감 {{days}}일 전 · 전액 부담",
+            "percent": "마감 {{days}}일 전 · {{percent}}% 부담",
+            "substitute": "마감 {{days}}일 전 · 대체 우선"
+          },
+          "preview": {
+            "full_charge": "끝까지 미대체·미처리면 참가비 전액을 부담해요.",
+            "percent_charge": "끝까지 미대체·미처리면 정해 둔 비율만큼 부담해요.",
+            "substitute_first": "일정 시작까지 대체하지 못하면 불참자가 참가비를 부담해요."
+          }
+        },
+        "event": {
+          "badge": "클럽 기본: {{preset}}",
+          "override": "이 일정만 바꾸기",
+          "summary": "정산 방식 {{preset}}",
+          "memberNoticeFull": "이 클럽은 마감 {{days}}일 전 이후 취소 시 참가비를 부담해요",
+          "memberNoticePercent": "이 클럽은 마감 {{days}}일 전 이후 취소 시 참가비 {{percent}}%를 부담해요",
+          "memberNoticeSubstitute": "이 클럽은 마감 {{days}}일 전 이후 취소 시 대체 참가자가 필요해요"
+        }
       },
       "values": {
         "operation_mode": {
