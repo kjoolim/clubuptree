@@ -7,8 +7,10 @@ import { anonKey, demoRest, navigateInApp, pickClub, signIn } from "./demo";
 const GOLF_CLUB = "위시티 자이 굿샷";
 const DECEMBER_TOURNAMENT = "e0000000-0000-4000-8000-000000000003";
 const DEMO1 = "d0000000-0000-4000-8000-000000000001";
-const MEDIA = "m1090000-0000-4000-8000-0000000000aa";
+const MEDIA = "11090000-0000-4000-8000-0000000000aa";
 const ALBUM = "a1090000-0000-4000-8000-0000000000ab";
+const RESERVATION = "11090000-0000-4000-8000-0000000000ac";
+const RECEIPT_ROW = "11090000-0000-4000-8000-0000000000ad";
 
 const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -118,8 +120,9 @@ test.describe("월례회 영수증 OCR (CLU-186)", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": "*" },
         body: JSON.stringify({
-          reservation_id: "r1090000-0000-4000-8000-0000000000ac",
+          reservation_id: RESERVATION,
           expires_at: new Date(Date.now() + 3_600_000).toISOString(),
           files,
         }),
@@ -134,6 +137,7 @@ test.describe("월례회 영수증 OCR (CLU-186)", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
+        headers: { "Access-Control-Allow-Origin": "*" },
         body: JSON.stringify({ ready: [MEDIA], rejected: [] }),
       });
     });
@@ -142,7 +146,7 @@ test.describe("월례회 영수증 OCR (CLU-186)", () => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify("r1090000-0000-4000-8000-0000000000ad"),
+        body: JSON.stringify(RECEIPT_ROW),
       });
     });
 
@@ -152,7 +156,7 @@ test.describe("월례회 영수증 OCR (CLU-186)", () => {
         contentType: "application/json",
         body: JSON.stringify([
           {
-            id: "r1090000-0000-4000-8000-0000000000ad",
+            id: RECEIPT_ROW,
             media_id: MEDIA,
             uploaded_by: DEMO1,
             ocr_json: { total: 52000 },
