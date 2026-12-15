@@ -117,7 +117,7 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     await signIn(page, demoEmail(5));
     await pickClub(page, GOLF_CLUB);
     await navigateInApp(page, `/event/${eventId}/prepaid`);
-    await expect(page.getByRole("heading", { name: /참가비|선입금/ })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "참가비 선입금", exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByText(/50,000/)).toBeVisible({ timeout: 10_000 });
