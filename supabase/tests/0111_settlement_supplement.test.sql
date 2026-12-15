@@ -1,7 +1,7 @@
 -- CLU-186 0111: 선입금 수금·현금 일괄·프리셋·임박취소·장부 링크
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(37);
 
 select ok(
   has_function_privilege(
@@ -168,23 +168,106 @@ select is(
   '현금 일괄 후 method=cash'
 );
 
--- 임박 취소(마감 안쪽): starts_at을 가깝게
+-- RSVP 경로: 마감 전 불참 → 기록 없이 환급 대기만 (starts_at=2031, deadline=3일)
+select test_as_user('e1110000-0000-4000-8000-000000000002');
+select lives_ok(
+  $$select public.rsvp((select event_id from tmp_e), 'not_going')$$,
+  '마감 전 불참(RSVP)'
+);
+
+reset role;
+select ok(
+  not exists (
+    select 1 from event_late_cancels
+    where event_id = (select event_id from tmp_e)
+      and user_id = 'e1110000-0000-4000-8000-000000000002'
+      and status <> 'withdrawn'
+  ),
+  '마감 전 불참 → 임박 취소 기록 없음'
+);
+select is(
+  (select refund_status from event_prepaid_payments
+   where event_id = (select event_id from tmp_e)
+     and user_id = 'e1110000-0000-4000-8000-000000000002'),
+  'pending',
+  '마감 전 불참 → 환급 대상(pending)'
+);
+select ok(
+  exists (
+    select 1 from event_prepaid_payments
+    where event_id = (select event_id from tmp_e)
+      and user_id = 'e1110000-0000-4000-8000-000000000002'
+  ),
+  'RSVP 변경 시 선입금 줄 동기화 유지(확인분)'
+);
+
+-- 다시 참석 → 환급 대기 해제
+select test_as_user('e1110000-0000-4000-8000-000000000002');
+select lives_ok(
+  $$select public.rsvp((select event_id from tmp_e), 'going')$$,
+  '다시 참석'
+);
+reset role;
+select is(
+  (select refund_status from event_prepaid_payments
+   where event_id = (select event_id from tmp_e)
+     and user_id = 'e1110000-0000-4000-8000-000000000002'),
+  'none',
+  '다시 참석 → refund none'
+);
+
+-- 마감 후 불참 → 자동 임박 취소
 reset role;
 update events set starts_at = timezone('utc', now()) + interval '12 hours'
 where id = (select event_id from tmp_e);
 
 select test_as_user('e1110000-0000-4000-8000-000000000002');
 select lives_ok(
-  $$select public.record_late_cancel((select event_id from tmp_e))$$,
-  '임박 취소 기록'
+  $$select public.rsvp((select event_id from tmp_e), 'not_going')$$,
+  '마감 후 불참(RSVP 자동)'
 );
 
+reset role;
 select is(
   (select status from event_late_cancels
    where event_id = (select event_id from tmp_e)
      and user_id = 'e1110000-0000-4000-8000-000000000002'),
   'pending_substitute',
-  'substitute_first → 대체 대기'
+  '마감 후 RSVP 불참 → 자동 pending_substitute'
+);
+
+-- 다시 참석 → 미처리 철회
+select test_as_user('e1110000-0000-4000-8000-000000000002');
+select lives_ok(
+  $$select public.rsvp((select event_id from tmp_e), 'going')$$,
+  '임박 취소 후 다시 참석'
+);
+reset role;
+select is(
+  (select status from event_late_cancels
+   where event_id = (select event_id from tmp_e)
+     and user_id = 'e1110000-0000-4000-8000-000000000002'),
+  'withdrawn',
+  '다시 참석 → withdrawn'
+);
+
+-- 운영진 대리 불참 → 자동 기록
+select test_as_user('e1110000-0000-4000-8000-000000000001');
+select lives_ok(
+  $$select public.set_member_rsvp(
+    (select event_id from tmp_e),
+    'e1110000-0000-4000-8000-000000000002',
+    'not_going'
+  )$$,
+  '운영진 대리 불참'
+);
+reset role;
+select is(
+  (select status from event_late_cancels
+   where event_id = (select event_id from tmp_e)
+     and user_id = 'e1110000-0000-4000-8000-000000000002'),
+  'pending_substitute',
+  '운영진 대리 → 자동 임박 취소 재기록'
 );
 
 select test_as_user('e1110000-0000-4000-8000-000000000001');

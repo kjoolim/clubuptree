@@ -97,7 +97,7 @@ create table public.event_late_cancels (
   fee_amount bigint not null default 0 check (fee_amount >= 0),
   status text not null default 'pending_substitute'
     check (status in (
-      'pending_substitute', 'substituted', 'charged', 'waived', 'open'
+      'pending_substitute', 'substituted', 'charged', 'waived', 'open', 'withdrawn'
     )),
   substitute_user_id uuid references public.profiles,
   substitute_guest_name text,
@@ -189,29 +189,17 @@ revoke all on function public._late_cancel_fee(bigint, text, int, boolean) from 
 -- 3. 선입금 줄 동기화 · CRUD
 -- ══════════════════════════════════════════════════════════════
 
-create or replace function public.sync_event_prepaid_payments(p_event_id uuid)
+-- RSVP·프리셋·claim 공용. auth 없음(보안 정의자 내부 전용).
+create or replace function public._sync_event_prepaid_payments(p_event_id uuid)
 returns jsonb
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  v_uid uuid := auth.uid();
-  v_club uuid;
   v_amount bigint;
   v_prepaid public.event_prepaid%rowtype;
 begin
-  if v_uid is null then
-    raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
-  end if;
-  select club_id into v_club from public.events where id = p_event_id;
-  if v_club is null then
-    raise exception 'NOT_FOUND' using errcode = 'P0001';
-  end if;
-  if not public.is_club_member(v_club) then
-    raise exception 'FORBIDDEN' using errcode = 'P0001';
-  end if;
-
   select * into v_prepaid from public.event_prepaid where event_id = p_event_id;
   if not found then
     return jsonb_build_object('ok', true, 'synced', 0);
@@ -232,6 +220,17 @@ begin
           else event_prepaid_payments.amount
         end,
         updated_at = now();
+
+  -- 다시 참석: 대기 환급 해제
+  update public.event_prepaid_payments pp
+  set refund_status = 'none',
+      updated_at = now()
+  where pp.event_id = p_event_id
+    and pp.refund_status = 'pending'
+    and exists (
+      select 1 from public.event_rsvps r
+      where r.event_id = p_event_id and r.user_id = pp.user_id and r.status = 'going'
+    );
 
   -- 불참·철회: 미확인 줄 삭제, 확인된 줄은 환급 대기로
   update public.event_prepaid_payments pp
@@ -258,6 +257,32 @@ begin
     'ok', true,
     'count', (select count(*)::int from public.event_prepaid_payments where event_id = p_event_id)
   );
+end;
+$$;
+
+revoke all on function public._sync_event_prepaid_payments(uuid) from public, anon, authenticated;
+
+create or replace function public.sync_event_prepaid_payments(p_event_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_club uuid;
+begin
+  if v_uid is null then
+    raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
+  end if;
+  select club_id into v_club from public.events where id = p_event_id;
+  if v_club is null then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  if not public.is_club_member(v_club) then
+    raise exception 'FORBIDDEN' using errcode = 'P0001';
+  end if;
+  return public._sync_event_prepaid_payments(p_event_id);
 end;
 $$;
 
@@ -361,7 +386,7 @@ begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
   end if;
-  perform public.sync_event_prepaid_payments(p_event_id);
+  perform public._sync_event_prepaid_payments(p_event_id);
   select * into v_row from public.event_prepaid_payments
   where event_id = p_event_id and user_id = v_uid;
   if not found or v_row.amount <= 0 then
@@ -657,7 +682,7 @@ begin
       raise exception 'FORBIDDEN' using errcode = 'P0001';
     end if;
     foreach v_id in array p_user_ids loop
-      perform public.sync_event_prepaid_payments(p_target_id);
+      perform public._sync_event_prepaid_payments(p_target_id);
       update public.event_prepaid_payments
       set method = 'cash'
       where event_id = p_target_id and user_id = v_id and status <> 'confirmed';
@@ -816,6 +841,7 @@ declare
   v_base bigint := 0;
   v_fee bigint;
   v_status text;
+  v_row_id uuid;
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
@@ -865,9 +891,19 @@ begin
     set canceled_at = now(),
         policy_applied = excluded.policy_applied,
         fee_amount = excluded.fee_amount,
-        status = excluded.status;
+        status = excluded.status,
+        substitute_user_id = null,
+        substitute_guest_name = null,
+        waived_by = null,
+        waive_reason = null
+  where public.event_late_cancels.status = 'withdrawn'
+  returning id into v_row_id;
 
-  if v_status = 'charged' and v_fee > 0 then
+  if v_row_id is null then
+    select id, status, fee_amount into v_row_id, v_status, v_fee
+    from public.event_late_cancels
+    where event_id = p_event_id and user_id = p_user_id;
+  elsif v_status = 'charged' and v_fee > 0 then
     insert into public.club_ledger_entries (
       club_id, entry_type, amount, currency, event_id, note, created_by
     ) values (
@@ -879,6 +915,113 @@ begin
   return jsonb_build_object('ok', true, 'fee_amount', v_fee, 'status', v_status);
 end;
 $$;
+
+-- going → 불참 시 자동 임박 취소(마감 후). 마감 전은 no-op(환급은 prepaid sync).
+create or replace function public._auto_late_cancel_on_rsvp_leave(
+  p_event_id uuid,
+  p_user_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_starts timestamptz;
+  v_deadline int;
+  v_policy text;
+  v_percent int;
+  v_club uuid;
+  v_base bigint := 0;
+  v_fee bigint;
+  v_status text;
+  v_row_id uuid;
+  v_actor uuid := coalesce(auth.uid(), p_user_id);
+begin
+  select e.club_id, e.starts_at, s.cancel_deadline_days, s.late_cancel_policy, s.late_cancel_percent
+  into v_club, v_starts, v_deadline, v_policy, v_percent
+  from public.events e
+  join public.club_settings s on s.club_id = e.club_id
+  where e.id = p_event_id;
+  if v_club is null or v_deadline is null or v_policy is null then
+    return;
+  end if;
+  if v_starts <= timezone('utc', now()) then
+    return;
+  end if;
+  if v_starts - make_interval(days => v_deadline) > timezone('utc', now()) then
+    return;
+  end if;
+
+  select coalesce(pp.amount, 0) into v_base
+  from public.event_prepaid_payments pp
+  where pp.event_id = p_event_id and pp.user_id = p_user_id and pp.status = 'confirmed';
+  if v_base = 0 then
+    select coalesce(ep.amount_per_person, 0) into v_base
+    from public.event_prepaid ep where ep.event_id = p_event_id;
+  end if;
+
+  v_fee := public._late_cancel_fee(v_base, v_policy, v_percent, false);
+  v_status := case
+    when v_policy = 'substitute_first' then 'pending_substitute'
+    else 'charged'
+  end;
+
+  insert into public.event_late_cancels (
+    event_id, user_id, policy_applied, fee_amount, status
+  ) values (
+    p_event_id, p_user_id, v_policy, v_fee, v_status
+  )
+  on conflict (event_id, user_id) do update
+    set canceled_at = now(),
+        policy_applied = excluded.policy_applied,
+        fee_amount = excluded.fee_amount,
+        status = excluded.status,
+        substitute_user_id = null,
+        substitute_guest_name = null,
+        waived_by = null,
+        waive_reason = null
+  where public.event_late_cancels.status = 'withdrawn'
+  returning id into v_row_id;
+
+  if v_row_id is not null and v_status = 'charged' and v_fee > 0 then
+    insert into public.club_ledger_entries (
+      club_id, entry_type, amount, currency, event_id, note, created_by
+    ) values (
+      v_club, 'late_cancel_fee', v_fee, 'KRW', p_event_id,
+      '임박 취소 위약', v_actor
+    );
+  end if;
+end;
+$$;
+
+revoke all on function public._auto_late_cancel_on_rsvp_leave(uuid, uuid)
+  from public, anon, authenticated;
+
+-- 다시 going: 미처리 임박 취소 철회
+create or replace function public._withdraw_late_cancel_on_rsvp_return(
+  p_event_id uuid,
+  p_user_id uuid
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.event_late_cancels
+  set status = 'withdrawn',
+      fee_amount = 0,
+      substitute_user_id = null,
+      substitute_guest_name = null
+  where event_id = p_event_id
+    and user_id = p_user_id
+    and status in ('pending_substitute', 'open');
+end;
+$$;
+
+revoke all on function public._withdraw_late_cancel_on_rsvp_return(uuid, uuid)
+  from public, anon, authenticated;
 
 create or replace function public.request_late_cancel_substitute(
   p_event_id uuid,
@@ -1083,11 +1226,18 @@ begin
     raise exception 'FORBIDDEN' using errcode = 'P0001';
   end if;
   return jsonb_build_object(
-    'late_cancel', (select count(*)::int from public.event_late_cancels where event_id = p_event_id),
-    'substituted', (select count(*)::int from public.event_late_cancels where event_id = p_event_id and status = 'substituted'),
-    'pending_substitute', (select count(*)::int from public.event_late_cancels where event_id = p_event_id and status = 'pending_substitute'),
-    'charged', (select count(*)::int from public.event_late_cancels where event_id = p_event_id and status = 'charged'),
-    'waived', (select count(*)::int from public.event_late_cancels where event_id = p_event_id and status = 'waived')
+    'late_cancel', (select count(*)::int from public.event_late_cancels
+      where event_id = p_event_id and status <> 'withdrawn'),
+    'substituted', (select count(*)::int from public.event_late_cancels
+      where event_id = p_event_id and status = 'substituted'),
+    'pending_substitute', (select count(*)::int from public.event_late_cancels
+      where event_id = p_event_id and status = 'pending_substitute'),
+    'charged', (select count(*)::int from public.event_late_cancels
+      where event_id = p_event_id and status = 'charged'),
+    'waived', (select count(*)::int from public.event_late_cancels
+      where event_id = p_event_id and status = 'waived'),
+    'withdrawn', (select count(*)::int from public.event_late_cancels
+      where event_id = p_event_id and status = 'withdrawn')
   );
 end;
 $$;
@@ -1139,7 +1289,7 @@ begin
       'balance_policy', v_policy,
       'included_kinds', coalesce(v_cfg->'included_kinds', '["round","lunch","dinner"]'::jsonb)
     ));
-    perform public.sync_event_prepaid_payments(p_event_id);
+    perform public._sync_event_prepaid_payments(p_event_id);
   elsif v_preset = 'flat_cash' then
     v_flat := coalesce(nullif(v_cfg->>'flatAmount', '')::bigint, 0);
     -- 항목 정산은 앱/운영진이 만들 때 flat을 쓰도록 메타만 반환
@@ -2070,7 +2220,164 @@ revoke execute on function public.merge_member_references(uuid, uuid)
 grant execute on function public.merge_member_references(uuid, uuid) to service_role;
 
 -- ══════════════════════════════════════════════════════════════
--- 6. Grants
+-- 6. RSVP 변경 시 임박 취소·선입금 동기화 (0109 apply_rsvp_change 재정의)
+-- ══════════════════════════════════════════════════════════════
+
+create or replace function public.apply_rsvp_change(
+  p_event_id uuid,
+  p_user_id uuid,
+  p_status public.rsvp_status,
+  p_set_by uuid,
+  p_set_by_admin boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_event public.events%rowtype;
+  v_prev public.event_rsvps%rowtype;
+  v_had_prev boolean := false;
+  v_going int;
+  v_status public.rsvp_status := p_status;
+  v_pos int := null;
+  v_promoted uuid;
+  v_xp jsonb;
+  v_left_going boolean := false;
+  v_became_going boolean := false;
+begin
+  if p_event_id is null or p_user_id is null or p_set_by is null then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+  if p_status is null or p_status = 'waitlist' then
+    raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
+  end if;
+
+  select * into v_event from public.events where id = p_event_id for update;
+  if not found then
+    raise exception 'NOT_FOUND' using errcode = 'P0001';
+  end if;
+  if v_event.cancelled_at is not null then
+    raise exception 'EVENT_CANCELLED' using errcode = 'P0001';
+  end if;
+
+  select * into v_prev
+  from public.event_rsvps
+  where event_id = p_event_id and user_id = p_user_id;
+  v_had_prev := found;
+
+  select count(*)::int into v_going
+  from public.event_rsvps
+  where event_id = p_event_id and status = 'going'
+    and user_id <> p_user_id;
+
+  if v_status = 'going' then
+    if v_had_prev and v_prev.status = 'going' then
+      update public.event_rsvps
+      set set_by = p_set_by,
+          set_by_admin = coalesce(p_set_by_admin, false),
+          responded_at = now()
+      where event_id = p_event_id and user_id = p_user_id;
+      perform public._sync_event_prepaid_payments(p_event_id);
+      return jsonb_build_object('status', 'going', 'waitlist_pos', null, 'xp_awarded', 0);
+    end if;
+    if v_event.capacity is not null and v_going >= v_event.capacity then
+      v_status := 'waitlist';
+      select coalesce(max(waitlist_pos), 0) + 1 into v_pos
+      from public.event_rsvps
+      where event_id = p_event_id and status = 'waitlist'
+        and user_id <> p_user_id;
+    end if;
+  end if;
+
+  v_left_going := v_had_prev and v_prev.status = 'going' and v_status is distinct from 'going';
+  v_became_going := v_status = 'going'
+    and (not v_had_prev or v_prev.status is distinct from 'going');
+
+  insert into public.event_rsvps (
+    event_id, user_id, status, waitlist_pos, responded_at, set_by, set_by_admin
+  )
+  values (
+    p_event_id, p_user_id, v_status, v_pos, now(),
+    p_set_by, coalesce(p_set_by_admin, false)
+  )
+  on conflict (event_id, user_id) do update
+  set status = excluded.status,
+      waitlist_pos = excluded.waitlist_pos,
+      responded_at = now(),
+      set_by = excluded.set_by,
+      set_by_admin = excluded.set_by_admin;
+
+  v_xp := public.award_xp(v_event.club_id, p_user_id, 'rsvp', p_event_id);
+
+  -- going 이탈 → 항목 응답 행 정리 (불참 취급)
+  if v_status is distinct from 'going' then
+    delete from public.event_item_rsvps ir
+    using public.event_items i
+    where ir.item_id = i.id
+      and i.event_id = p_event_id
+      and ir.user_id = p_user_id;
+  end if;
+
+  if v_left_going then
+    perform public._auto_late_cancel_on_rsvp_leave(p_event_id, p_user_id);
+  end if;
+  if v_became_going then
+    perform public._withdraw_late_cancel_on_rsvp_return(p_event_id, p_user_id);
+  end if;
+
+  if v_left_going then
+    select user_id into v_promoted
+    from public.event_rsvps
+    where event_id = p_event_id and status = 'waitlist'
+    order by waitlist_pos nulls last, responded_at
+    limit 1
+    for update;
+    if v_promoted is not null then
+      update public.event_rsvps
+      set status = 'going', waitlist_pos = null, responded_at = now()
+      where event_id = p_event_id and user_id = v_promoted;
+      update public.event_rsvps e
+      set waitlist_pos = s.ord
+      from (
+        select user_id, row_number() over (order by waitlist_pos nulls last, responded_at) as ord
+        from public.event_rsvps
+        where event_id = p_event_id and status = 'waitlist'
+      ) s
+      where e.event_id = p_event_id and e.user_id = s.user_id;
+      perform public._withdraw_late_cancel_on_rsvp_return(p_event_id, v_promoted);
+      perform public.enqueue_notification(
+        v_promoted,
+        v_event.club_id,
+        'event.waitlist_promoted',
+        'push.event.waitlist_promoted.title',
+        'push.event.waitlist_promoted.body',
+        jsonb_build_object('event_id', p_event_id, 'title', v_event.title),
+        '/event/' || p_event_id::text,
+        'event.waitlist_promoted:' || p_event_id::text || ':' || v_promoted::text,
+        now()
+      );
+    end if;
+  end if;
+
+  perform public._sync_event_prepaid_payments(p_event_id);
+
+  return jsonb_build_object(
+    'status', v_status,
+    'waitlist_pos', v_pos,
+    'xp_awarded', coalesce((v_xp->>'awarded')::int, 0)
+  );
+end;
+$$;
+
+revoke all on function public.apply_rsvp_change(uuid, uuid, public.rsvp_status, uuid, boolean)
+  from public, anon, authenticated;
+grant execute on function public.apply_rsvp_change(uuid, uuid, public.rsvp_status, uuid, boolean)
+  to service_role;
+
+-- ══════════════════════════════════════════════════════════════
+-- 7. Grants
 -- ══════════════════════════════════════════════════════════════
 
 revoke all on function public.sync_event_prepaid_payments(uuid) from public, anon, authenticated;
