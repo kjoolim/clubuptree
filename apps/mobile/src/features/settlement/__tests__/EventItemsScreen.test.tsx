@@ -59,6 +59,8 @@ jest.mock('react-i18next', () => ({
       if (key === 'settlement.share.members') return `회원 ${opts?.count}명`;
       if (key === 'settlement.share.guests') return `게스트 ${opts?.count}명`;
       if (key === 'settlement.share.totalHeads') return `합 ${opts?.count}명`;
+      if (key === 'settlement.share.headsInline')
+        return `회원 ${opts?.members}명 + 게스트 ${opts?.guests}명 = ${opts?.total}명`;
       if (key === 'settlement.share.footer') return '클럽업트리';
       if (key === 'settlement.share.fileName') return 'meal-heads.png';
       if (key === 'settlement.share.clubFallback') return '우리 클럽';

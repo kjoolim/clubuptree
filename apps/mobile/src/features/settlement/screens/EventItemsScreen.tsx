@@ -282,6 +282,10 @@ export function EventItemsScreen() {
       kind: i.kind,
       memberCount: i.attending_count ?? 0,
       guestCount: i.guest_count ?? 0,
+      whenLabel: i.starts_at
+        ? formatDateTimeLabel(i.starts_at, tz, locale)
+        : null,
+      placeName: i.place_name ?? null,
     })),
   );
   const clubName = club?.name ?? t('settlement.share.clubFallback');
@@ -292,6 +296,8 @@ export function EventItemsScreen() {
     members: (n) => t('settlement.share.members', { count: n }),
     guests: (n) => t('settlement.share.guests', { count: n }),
     totalHeads: (n) => t('settlement.share.totalHeads', { count: n }),
+    headsInline: (m, g, total) =>
+      t('settlement.share.headsInline', { members: m, guests: g, total }),
     footer: t('settlement.share.footer'),
     kindLabel: (kind) => t(`settlement.kind.${kind}`),
   };

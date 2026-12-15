@@ -246,6 +246,27 @@
 | `add_sponsorship` / `update_sponsorship` / `delete_sponsorship` | club_id, sponsorship | id | 운영진 | H05 |
 | `sponsorship_summary` | club_id, year | {total_cash, goods_count, by_member[]} | 운영진(회원은 공개분만) | H05 |
 
+### 2.M 월례회 식사·정산 (CLU-186, 마이그레이션 0109)
+사용자 안내: `docs/guides/meal-settlement.md`.
+
+| 함수 | 인자 | 반환 | 설명 |
+|---|---|---|---|
+| `list_event_items` / `upsert_event_item` / `delete_event_item` | event_id · item | [item] / id | 라운드·점심·저녁·기타 구성. 라운드 삭제는 제한 |
+| `set_my_item_rsvp` / `set_member_item_rsvp` | item_id, attending, guest_* | void | 항목 참석·게스트. 대리는 운영진 |
+| `list_event_item_rsvps` / `get_item_attendance_summary` | item_id | rows / {member_count, guest_count, …} | 인원 요약(공유 카드) |
+| `upsert_event_item_settlement` / `get_event_item_settlement` | item_id, config | void / detail | payer·subsidy·split·총액, 줄·수금자 여부 |
+| `save_settlement_lines` / `confirm_event_item_settlement` | item_id, lines | void | 포함·고정·끝전 후 확정 → 장부 자동 기록 |
+| `claim_settlement_payment` / `confirm_settlement_payment` | item_id [, user_id] | void | 송금했어요 · 입금 확인 |
+| `send_settlement_reminders` | item_id | count | 미입금 리마인드(클럽·항목 하루 1회) |
+| `attach_event_item_receipt` / `list_event_item_receipts` | item_id, media_id, ocr? | id / rows | 증빙 첨부·열람(참석자) |
+| `consume_receipt_ocr_quota` | club_id, item_id, limit | remaining | 클럽 일 20회 |
+| `list_club_ledger` | club_id, year? | [entry] | 운영진. 회비 지출·찬조 등 정산 출처 링크 |
+| `is_settlement_collector` | item_id, uid | bool | 내부(수금자·운영진). authenticated EXECUTE 없음 |
+
+**Edge `receipt-ocr`**: 수금자·운영진만. env `OCR_PROVIDER`/`OCR_API_KEY`/`OCR_MODEL`/`OCR_FALLBACK_MODEL`(scorecard-ocr와 공유). 응답 `store_name`·`date`·`total`·`items`·`confidence`/`needs_review`. 키·이미지·가게명 로그 금지.
+
+**공유 카드(앱)**: 식당 인원(`저녁 · 일시 · 장소 / 회원 N + 게스트 M = 합`), 찬조 공지, 정산 결과 요약(개인 목록 옵션). Web Share · 미지원 시 복사.
+
 ---
 
 ## 3. Edge Functions

@@ -3298,7 +3298,8 @@
       "footer": "ClubUpTree",
       "fileName": "meal-heads.png",
       "clubFallback": "Our club",
-      "eventFallback": "Monthly meal"
+      "eventFallback": "Monthly meal",
+      "headsInline": "{{members}} members + {{guests}} guests = {{total}}"
     },
     "kind": {
       "round": "Round",
@@ -3478,6 +3479,30 @@
         "standard": "Standard",
         "high": "High quality"
       }
+    },
+    "shareSponsor": {
+      "action": "Share sponsor notice",
+      "title": "Sponsor notice",
+      "subtitle": "Meal sponsorship",
+      "close": "Close",
+      "item": "Item {{name}}",
+      "sponsor": "Sponsor {{name}}",
+      "amount": "Amount {{amount}}",
+      "footer": "ClubUpTree",
+      "fileName": "sponsor-notice.png"
+    },
+    "shareResult": {
+      "action": "Share settlement",
+      "title": "Settlement result",
+      "subtitle": "Per person · collector",
+      "close": "Close",
+      "perPerson": "{{amount}} each",
+      "collector": "Collector {{name}}",
+      "total": "Total {{amount}}",
+      "personalHeading": "Personal amounts",
+      "includePersonal": "Include personal amounts",
+      "footer": "ClubUpTree",
+      "fileName": "settlement-result.png"
     }
   }
 }
