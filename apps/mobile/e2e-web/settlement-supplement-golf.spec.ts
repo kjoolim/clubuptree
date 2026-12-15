@@ -182,9 +182,10 @@ test.describe("정산 보완 골프형 (CLU-186 PR4)", () => {
     const demo5Bal = prepaidDetail.payments.find((p) => p.user_id === DEMO5)?.balance_amount;
     expect(demo5Bal).toBe(BALANCE_REFUND);
 
+    // 직전 「확인 대기」필터가 같은 라우트에 남으면 확인된 줄이 숨겨짐 → 확인됨으로 전환
     await page.getByRole("button", { name: "확인됨", exact: true }).click();
     await expect(
-      page.getByText(`환급 ${BALANCE_REFUND.toLocaleString("ko-KR")}원`).first(),
+      page.getByText(`환급 ${BALANCE_REFUND.toLocaleString("ko-KR")}원`, { exact: true }),
     ).toBeVisible({ timeout: 10_000 });
 
     // 불참 → 환급 대기(confirmed 유지) 후 환급 완료 · 되돌리기 · 재저장
