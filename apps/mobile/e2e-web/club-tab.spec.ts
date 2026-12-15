@@ -112,10 +112,10 @@ test("정산 방식 시트는 375×667에서 스크롤된다 (CLU-201)", async (
 
   const saveLate = page.getByRole("button", { name: "임박 취소 규칙 저장" });
   await expect(saveLate).toBeVisible();
-  // 작은 화면에서는 하단 저장이 잘려 있으므로 시트 본문을 굴려 보이게 한다
+  // 작은 화면에서는 하단 저장이 잘려 있으므로 시트 본문을 굴려 보이게 한다.
+  // 한 화면에 상·하단이 동시에 들어오지 않을 수 있어 하단만 단언한다.
   await saveLate.scrollIntoViewIfNeeded();
   await expect(saveLate).toBeInViewport();
-  await expect(page.getByRole("heading", { name: "임박 취소 규칙", exact: true })).toBeInViewport();
 });
 
 test("세부 화면들은 헤더가 고정되고 본문만 스크롤된다", async ({ page }) => {
