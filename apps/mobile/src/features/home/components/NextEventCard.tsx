@@ -15,6 +15,7 @@ import { hasRsvpAnswer, RsvpAnswerChip } from "../../events/components/RsvpAnswe
 import { initialOf, optimisticRsvp, responseStatus } from "../../events/eventDetailView";
 import type { RsvpStatus } from "../../events/rsvpApi";
 import { submitRsvpViaOutbox } from "../../events/submitRsvp";
+import { ItemRsvpSheet } from "../../settlement/components/ItemRsvpSheet";
 import { useAppOutbox } from "../../sync/appOutbox";
 import { getNextEvent, type NextEvent } from "../api";
 import { nextEventLabel, nextEventWhen } from "../nextEvent";
@@ -39,6 +40,8 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
   const [busy, setBusy] = useState(false);
   /** 칩에서 [수정]·방금 응답 후 버튼 유지. 클럽/로드 바뀌면 리셋 → 이미 응답이면 다시 칩 */
   const [editingRsvp, setEditingRsvp] = useState(false);
+  /** CLU-186: 구성·식사 요약 탭 → 항목 수정 시트 */
+  const [itemSheetOpen, setItemSheetOpen] = useState(false);
 
   const load = useCallback(async () => {
     setEvent(await getNextEvent(clubId, Date.now()));
@@ -354,6 +357,18 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
           </Text>
         </View>
       ) : null}
+      {event.my_item_summary && !cancelled ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("events.detail.itemSummaryEdit")}
+          onPress={() => setItemSheetOpen(true)}
+          style={{ marginTop: theme.space[2], minHeight: theme.size.touchMin, justifyContent: "center" }}
+        >
+          <Text style={{ ...theme.text.caption, color: theme.colors.brandSoft }}>
+            {t("events.detail.itemSummary", { summary: event.my_item_summary })}
+          </Text>
+        </Pressable>
+      ) : null}
       {/* 이미 응답: 칩 / 미응답·수정·대기·마감·취소: 버튼 (CLU-172, #183 칩 재사용) */}
       {showRsvpChip ? (
         <View style={{ marginTop: theme.space[4] }}>
@@ -361,6 +376,7 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
             status={mine}
             tone="onBrand"
             showCheck={status?.tone === "success"}
+            itemSummary={event.my_item_summary}
             onPress={() => setEditingRsvp(true)}
           />
         </View>
@@ -392,6 +408,16 @@ export function NextEventCard({ clubId, isAdmin }: { clubId: string; isAdmin: bo
             accessibilityLabel={t("home.nextEvent.scanQr")}
           />
         </View>
+      ) : null}
+      {itemSheetOpen ? (
+        <ItemRsvpSheet
+          visible
+          eventId={ev.id}
+          onClose={() => setItemSheetOpen(false)}
+          onSaved={() => {
+            void load();
+          }}
+        />
       ) : null}
     </View>
   );

@@ -4,6 +4,11 @@ import { useOutbox, type OutboxItem } from '../../lib/outbox';
 import { useOnline } from '../../lib/platform';
 import { rsvpEvent } from '../events/rsvpApi';
 import { OUTBOX_RSVP, rsvpPayloadSchema } from '../events/rsvpPayload';
+import { setEventItemRsvp } from '../settlement/api';
+import {
+  OUTBOX_ITEM_RSVP,
+  itemRsvpPayloadSchema,
+} from '../settlement/itemRsvpPayload';
 import { editGolfScores, jokguMatchPayloadSchema, submitJokguMatch } from '../matches/api';
 import {
   editGolfScoresPayloadSchema,
@@ -24,7 +29,7 @@ import {
 } from '../session/sessionPayload';
 
 export const OUTBOX_JOKGU_MATCH = 'match.jokgu.submit';
-export { OUTBOX_EDIT_GOLF_SCORES, OUTBOX_RSVP };
+export { OUTBOX_EDIT_GOLF_SCORES, OUTBOX_RSVP, OUTBOX_ITEM_RSVP };
 export {
   OUTBOX_SESSION_COURT_FINISH,
   OUTBOX_SESSION_COURT_START,
@@ -45,6 +50,16 @@ export async function appOutboxTransport(item: OutboxItem): Promise<void> {
     case OUTBOX_RSVP: {
       const payload = rsvpPayloadSchema.parse(item.payload);
       await rsvpEvent(payload.event_id, payload.status, payload.idempotency_key);
+      return;
+    }
+    case OUTBOX_ITEM_RSVP: {
+      const payload = itemRsvpPayloadSchema.parse(item.payload);
+      await setEventItemRsvp(
+        payload.item_id,
+        payload.attending,
+        payload.guest_count,
+        payload.guest_names,
+      );
       return;
     }
     case OUTBOX_SESSION_UPDATE_SCORE: {

@@ -67,6 +67,7 @@ import {
   type ChangeItem,
   type EditSnapshot,
 } from '../scopeForm';
+import { upsertEventItem } from '../../settlement/api';
 
 function Field({
   label,
@@ -134,6 +135,9 @@ export function EventEditorScreen() {
   const [original, setOriginal] = useState<EditableEvent | null>(null);
   const [scopeEvents, setScopeEvents] = useState<ScopeEvent[]>([]);
   const [scopeAsk, setScopeAsk] = useState<ScopeAsk | null>(null);
+  /** CLU-186: 월례회 생성 시 점심·저녁 빠른 추가 */
+  const [addLunch, setAddLunch] = useState(false);
+  const [addDinner, setAddDinner] = useState(false);
 
   useEffect(() => {
     if (!editId) return;
@@ -207,6 +211,26 @@ export function EventEditorScreen() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
+  async function ensureMealItems(eventId: string) {
+    if (form.kind !== 'tournament') return;
+    if (addLunch) {
+      await upsertEventItem({
+        event_id: eventId,
+        kind: 'lunch',
+        title: t('settlement.kind.lunch'),
+        sort_order: 1,
+      });
+    }
+    if (addDinner) {
+      await upsertEventItem({
+        event_id: eventId,
+        kind: 'dinner',
+        title: t('settlement.kind.dinner'),
+        sort_order: 2,
+      });
+    }
+  }
+
   async function save() {
     if (!clubId) return;
     const formToSave = {
@@ -262,10 +286,13 @@ export function EventEditorScreen() {
         const res = await createSeries(
           buildSeriesInput(built.input, form.repeat, { startDate: form.startDate, startTime: form.startTime }),
         );
-        setSaved({ id: res.event_ids[0] as string, kind: form.kind, count: res.event_ids.length });
+        const firstId = res.event_ids[0] as string;
+        if (!editId) await ensureMealItems(firstId);
+        setSaved({ id: firstId, kind: form.kind, count: res.event_ids.length });
         return;
       }
       const id = await upsertEvent(built.input);
+      if (!editId) await ensureMealItems(id);
       if (editId) {
         router.replace(`/event/${id}` as Href);
       } else {
@@ -428,6 +455,27 @@ export function EventEditorScreen() {
               />
               <Text style={hintStyle}>{t(`events.editor.kindHint.${form.kind}`)}</Text>
             </View>
+
+            {!editId && form.kind === 'tournament' ? (
+              <View style={{ gap: theme.space[2] }}>
+                <Text style={labelStyle}>{t('settlement.editor.meals')}</Text>
+                <Text style={hintStyle}>{t('settlement.editor.mealsHint')}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                  <Chip
+                    label={t('settlement.editor.addLunch')}
+                    selected={addLunch}
+                    onPress={() => setAddLunch((v) => !v)}
+                    accessibilityLabel={t('settlement.editor.addLunch')}
+                  />
+                  <Chip
+                    label={t('settlement.editor.addDinner')}
+                    selected={addDinner}
+                    onPress={() => setAddDinner((v) => !v)}
+                    accessibilityLabel={t('settlement.editor.addDinner')}
+                  />
+                </View>
+              </View>
+            ) : null}
 
             <Card>
               <View style={{ gap: theme.space[3] }}>

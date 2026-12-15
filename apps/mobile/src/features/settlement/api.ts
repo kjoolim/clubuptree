@@ -73,6 +73,45 @@ export async function setEventItemRsvp(
   if (error) throw error;
 }
 
+const itemRsvpRowSchema = z.object({
+  user_id: z.string().uuid(),
+  name: z.string(),
+  is_placeholder: z.boolean(),
+  attending: z.boolean(),
+  guest_count: z.number().int(),
+  guest_names: z.array(z.string()).optional().default([]),
+  responded_at: z.string().nullable().optional(),
+});
+
+export type EventItemRsvpRow = z.infer<typeof itemRsvpRowSchema>;
+
+/** CLU-186: 항목 참석 명부(일정 going 전원 + 옵트아웃 attending) */
+export async function listEventItemRsvps(itemId: string): Promise<EventItemRsvpRow[]> {
+  const { data, error } = await getSupabase().rpc('list_event_item_rsvps', {
+    p_item_id: itemId,
+  });
+  if (error) throw error;
+  return z.array(itemRsvpRowSchema).parse(data ?? []);
+}
+
+/** CLU-186: 운영진이 명부·회원 항목 응답을 대신 입력 */
+export async function setMemberItemRsvp(
+  itemId: string,
+  memberId: string,
+  attending: boolean,
+  guestCount = 0,
+  guestNames: string[] = [],
+): Promise<void> {
+  const { error } = await getSupabase().rpc('set_member_item_rsvp', {
+    p_item_id: itemId,
+    p_member_id: memberId,
+    p_attending: attending,
+    p_guest_count: guestCount,
+    p_guest_names: guestNames,
+  });
+  if (error) throw error;
+}
+
 export async function getItemAttendanceSummary(itemId: string) {
   const { data, error } = await getSupabase().rpc('get_item_attendance_summary', {
     p_item_id: itemId,
