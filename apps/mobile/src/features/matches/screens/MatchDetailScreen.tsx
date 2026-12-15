@@ -34,8 +34,10 @@ import {
   listGolfScores,
   listJokguSets,
   listMatchParticipants,
+  listMyGolfScoreEntryLogs,
   voidMatch,
   type GolfRoundRow,
+  type GolfScoreEntryLog,
   type GolfScoreRow,
   type JokguSet,
   type MatchParticipant,
@@ -83,6 +85,8 @@ export function MatchDetailScreen() {
   const [openDisputeId, setOpenDisputeId] = useState<string | null>(null);
   /** CLU-179: 내 스코어 | 같은 조 */
   const [scoreSegment, setScoreSegment] = useState<'mine' | 'group'>('mine');
+  /** CLU-183: ○○님이 입력함 */
+  const [entryLogs, setEntryLogs] = useState<GolfScoreEntryLog[]>([]);
 
   const club = clubs.find((c) => c.id === match?.club_id);
   const isAdmin = club?.role === 'owner' || club?.role === 'admin';
@@ -100,12 +104,15 @@ export function MatchDetailScreen() {
     const m = await getMatch(id);
     const golf = m.sport === 'golf';
     // 핵심 경기 데이터와 부가 조회를 분리 — 코스 파·이름 실패가 전체 배너를 띄우지 않게 (운영 피드백 D)
-    const [p, s, d, round, scores] = await Promise.all([
+    const [p, s, d, round, scores, logs] = await Promise.all([
       listMatchParticipants(id),
       golf ? Promise.resolve([] as JokguSet[]) : listJokguSets(id),
       getOpenDispute(id),
       golf ? getGolfRound(id) : Promise.resolve(null),
       golf ? listGolfScores(id) : Promise.resolve([] as GolfScoreRow[]),
+      golf
+        ? listMyGolfScoreEntryLogs(id).catch(() => [] as GolfScoreEntryLog[])
+        : Promise.resolve([] as GolfScoreEntryLog[]),
     ]);
     setMatch(m);
     setParts(p);
@@ -113,6 +120,7 @@ export function MatchDetailScreen() {
     setOpenDisputeId(d?.id ?? null);
     setGolfRound(round);
     setGolfScores(scores);
+    setEntryLogs(logs);
 
     try {
       const members = await listClubMembers(m.club_id);
@@ -562,6 +570,28 @@ export function MatchDetailScreen() {
                 ) : null}
               </View>
             ) : null}
+            {(() => {
+              const latest = entryLogs.find((l) => l.target_user_id === (user?.id ?? myGolf?.user_id));
+              if (!latest || latest.entered_by === user?.id) return null;
+              return (
+                <Text
+                  accessibilityLabel={t('match.detail.enteredBy', {
+                    name: latest.entered_by_name,
+                    when: formatDateTimeLabel(latest.created_at, tz, locale),
+                  })}
+                  style={{
+                    ...theme.text.caption,
+                    color: theme.colors.inkMuted,
+                    marginTop: theme.space[2],
+                  }}
+                >
+                  {t('match.detail.enteredBy', {
+                    name: latest.entered_by_name,
+                    when: formatDateTimeLabel(latest.created_at, tz, locale),
+                  })}
+                </Text>
+              );
+            })()}
             {/* 홀별 없을 때 전원 타수 줄 · 홀별 있으면 동반자만(나는 큰 숫자) */}
             <View style={{ gap: theme.space[1], marginTop: theme.space[3] }}>
               {golfLines

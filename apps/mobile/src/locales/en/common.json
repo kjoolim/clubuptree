@@ -252,6 +252,7 @@
       "termTitles": "Terms · titles",
       "requireRealName": "Real names only",
       "requireBylawConsent": "Agree to bylaws on join",
+      "memberScorecardOcr": "Member photo score entry",
       "bylawVote": "Bylaw amendment vote",
       "bylawConsent": "Bylaw agreement status",
       "teamMaking": "Who can make teams",
@@ -304,6 +305,10 @@
         "require_bylaw_consent": {
           "false": "Not required",
           "true": "Required to join"
+        },
+        "member_scorecard_ocr_enabled": {
+          "true": "On",
+          "false": "Off"
         },
         "team_making_policy": {
           "admins_only": "Admins only",
@@ -760,6 +765,7 @@
       "event.rsvp_set_by_admin": "Organizer RSVP change",
       "notice.created": "Notice",
       "match.confirm_request": "Match confirm request",
+      "match.score_entered": "Score entry",
       "dues.reminder": "Dues reminder",
       "bm.called": "Court call",
       "bm.recall": "Court reminder",
@@ -786,6 +792,12 @@
       "threshold": {
         "title": "Storage {{pct}}% used",
         "body": "Free up space or check your plan"
+      }
+    },
+    "match": {
+      "score_entered": {
+        "title": "Your score was entered",
+        "body": "{{name}} entered or changed your score"
       }
     },
     "bm": {
@@ -1687,7 +1699,8 @@
       "scoreSegmentGroup": "Same group",
       "enterHoleScores": "Enter hole scores",
       "holeParsMissingAdmin": "Hole pars aren’t set. Enter them in course hole info",
-      "holeParsMissingMember": "Hole pars aren’t set. Ask an admin to add them"
+      "holeParsMissingMember": "Hole pars aren’t set. Ask an admin to add them",
+      "enteredBy": "Entered by {{name}} · {{when}}"
     },
     "holes": {
       "title": "Hole scores",
@@ -1734,7 +1747,26 @@
       "saveError": "Couldn’t save. Please try again",
       "mismatch": "Hole total doesn’t match the recorded score",
       "mismatchHint": "Saves when the totals match",
-      "autoSaveReason": "Hole-by-hole auto-save"
+      "autoSaveReason": "Hole-by-hole auto-save",
+      "ocr": {
+        "pickPhotos": "Enter from photo",
+        "qualitySegmentLabel": "Recognition quality",
+        "qualityStandard": "Standard (recommended)",
+        "qualityHigh": "High quality",
+        "qualityHint": "If text looks small or blurry, choose high quality. Recognition may take a bit longer.",
+        "mapTitle": "Whose score is this?",
+        "mapHint": "Pick who 「{{name}}」 is from your group",
+        "skip": "Skip",
+        "cancelMap": "Close",
+        "error": {
+          "failed": "Couldn’t read the photo",
+          "timeout": "Recognition timed out",
+          "rateLimited": "Daily recognition limit reached",
+          "forbidden": "Photo entry isn’t available",
+          "tooLarge": "Still too large after resize (8MB each)",
+          "webOnly": "Photo entry is available on web"
+        }
+      }
     },
     "scorecard": {
       "hole": "Hole",

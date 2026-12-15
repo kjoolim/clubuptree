@@ -15,6 +15,7 @@ import {
 import {
   MAX_IMAGE_BYTES,
   decodeBase64Image,
+  filterRowsToAllowedNames,
   ocrResponseSchema,
   requestSchema,
 } from './schema.ts';
@@ -33,7 +34,13 @@ function baseDeps(over: Partial<ScorecardOcrDeps> = {}): ScorecardOcrDeps {
     getUserId: async () => USER,
     getEventClubId: async () => CLUB,
     isClubAdmin: async () => true,
-    consumeQuota: async () => ({ ok: true, remaining: 19 }),
+    resolveMemberGroup: async () => ({
+      ok: true,
+      clubId: CLUB,
+      attendees: [{ user_id: ATTENDEE, name: '김민수' }],
+    }),
+    consumeAdminQuota: async () => ({ ok: true, remaining: 19 }),
+    consumeMemberQuota: async () => ({ ok: true, remaining: 2 }),
     provider: createMockProvider({
       rows: [
         {
@@ -186,10 +193,68 @@ Deno.test('정상 mock 인식', async () => {
 Deno.test('rate limit 429', async () => {
   const res = await post(
     validBody,
-    baseDeps({ consumeQuota: async () => ({ ok: false, code: 'RATE_LIMITED' }) }),
+    baseDeps({ consumeAdminQuota: async () => ({ ok: false, code: 'RATE_LIMITED' }) }),
   );
   assertEquals(res.status, 429);
   assertEquals((await res.json()).error.code, 'RATE_LIMITED');
+});
+
+Deno.test('member 모드 비참석·설정 거부 403', async () => {
+  const res = await post(
+    { ...validBody, mode: 'member' },
+    baseDeps({
+      isClubAdmin: async () => false,
+      resolveMemberGroup: async () => ({ ok: false, code: 'FORBIDDEN' }),
+    }),
+  );
+  assertEquals(res.status, 403);
+  assertEquals((await res.json()).error.code, 'FORBIDDEN');
+});
+
+Deno.test('member 모드 다른 조 줄은 필터한다', async () => {
+  const res = await post(
+    { ...validBody, mode: 'member' },
+    baseDeps({
+      isClubAdmin: async () => false,
+      resolveMemberGroup: async () => ({
+        ok: true,
+        clubId: CLUB,
+        attendees: [{ user_id: ATTENDEE, name: '김민수' }],
+      }),
+      provider: createMockProvider({
+        rows: [
+          {
+            name: '김민수',
+            holes: Array.from({ length: 18 }, () => 5),
+            total: 90,
+            confidence: { name: 0.9, total: 0.9 },
+          },
+          {
+            name: '다른조사람',
+            holes: Array.from({ length: 18 }, () => 4),
+            total: 72,
+            confidence: { name: 0.9, total: 0.9 },
+          },
+        ],
+      }),
+    }),
+  );
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.rows.length, 1);
+  assertEquals(body.rows[0].name, '김민수');
+});
+
+Deno.test('filterRowsToAllowedNames 단위', () => {
+  const filtered = filterRowsToAllowedNames(
+    [
+      { name: '김 민수', holes: Array.from({ length: 9 }, () => 4), total: 36 },
+      { name: '외부', holes: Array.from({ length: 9 }, () => 5), total: 45 },
+    ],
+    ['김민수'],
+  );
+  assertEquals(filtered.length, 1);
+  assertEquals(filtered[0]?.name, '김 민수');
 });
 
 Deno.test('requestSchema rejects 4 images', () => {

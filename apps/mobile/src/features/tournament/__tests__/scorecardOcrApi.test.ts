@@ -159,10 +159,16 @@ describe('scorecardOcrApi', () => {
 
   it('캐시 키는 축소본 SHA-256과 옵션을 포함한다', () => {
     const sha = 'a'.repeat(64);
-    expect(ocrResultCacheKey([{ sha256: sha }], 'standard')).toBe(`standard|${sha}`);
-    expect(ocrResultCacheKey([{ sha256: sha }], 'high')).toBe(`high|${sha}`);
+    expect(ocrResultCacheKey([{ sha256: sha }], 'standard')).toBe(`admin|standard|${sha}`);
+    expect(ocrResultCacheKey([{ sha256: sha }], 'high')).toBe(`admin|high|${sha}`);
     expect(ocrResultCacheKey([{ sha256: sha }], 'standard')).not.toBe(
       ocrResultCacheKey([{ sha256: sha }], 'high'),
+    );
+    expect(ocrResultCacheKey([{ sha256: sha }], 'standard', 'member')).toBe(
+      `member|standard|${sha}`,
+    );
+    expect(ocrResultCacheKey([{ sha256: sha }], 'standard', 'admin')).not.toBe(
+      ocrResultCacheKey([{ sha256: sha }], 'standard', 'member'),
     );
   });
 

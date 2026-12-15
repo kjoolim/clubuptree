@@ -1,4 +1,4 @@
-// CLU-182: 스코어카드 출력물 사진 인식 (Vision LLM). 사진은 저장하지 않음.
+// CLU-182/183: 스코어카드 사진 인식. admin·member 모드. 사진은 저장하지 않음.
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 import { gateBrowserPost, jsonResponse } from '../_shared/cors.ts';
@@ -11,20 +11,36 @@ import {
   ALLOWED_MIMES,
   MAX_IMAGE_BYTES,
   decodeBase64Image,
+  filterRowsToAllowedNames,
   ocrResponseSchema,
   requestSchema,
   type OcrResponse,
 } from './schema.ts';
 
 const OCR_TIMEOUT_MS = 45_000;
-const DAILY_LIMIT = 20;
+const ADMIN_DAILY_LIMIT = 20;
+const MEMBER_DAILY_LIMIT = 3;
+
+export type MemberGroupAttendee = { user_id: string; name: string };
 
 export type ScorecardOcrDeps = {
   getUserId: (authorization: string | null) => Promise<string | null>;
   getEventClubId: (eventId: string) => Promise<string | null>;
   isClubAdmin: (userId: string, clubId: string) => Promise<boolean>;
-  consumeQuota: (
+  resolveMemberGroup: (
+    eventId: string,
+    authorization: string,
+  ) => Promise<
+    | { ok: true; clubId: string; attendees: MemberGroupAttendee[] }
+    | { ok: false; code: string }
+  >;
+  consumeAdminQuota: (
     clubId: string,
+    authorization: string,
+  ) => Promise<{ ok: true; remaining: number } | { ok: false; code: string }>;
+  consumeMemberQuota: (
+    clubId: string,
+    eventId: string,
     authorization: string,
   ) => Promise<{ ok: true; remaining: number } | { ok: false; code: string }>;
   provider: OcrProvider;
@@ -86,6 +102,7 @@ export async function handler(
       return apiError(400, 'VALIDATION_FAILED', 'tournament.bulk.ocr.error.validation');
     }
     const body = parsed.data;
+    const mode = body.mode ?? 'admin';
 
     if (body.hole_pars != null && body.hole_pars.length !== body.holes) {
       return apiError(400, 'VALIDATION_FAILED', 'tournament.bulk.ocr.error.validation');
@@ -95,8 +112,27 @@ export async function handler(
     if (!clubId) {
       return apiError(404, 'NOT_FOUND', 'tournament.bulk.error.load');
     }
-    if (!(await resolved.isClubAdmin(userId, clubId))) {
-      return apiError(403, 'FORBIDDEN', 'tournament.bulk.error.forbidden');
+
+    let promptAttendees = body.attendees;
+    let filterNames: string[] | null = null;
+
+    if (mode === 'admin') {
+      if (!(await resolved.isClubAdmin(userId, clubId))) {
+        return apiError(403, 'FORBIDDEN', 'tournament.bulk.error.forbidden');
+      }
+    } else {
+      const group = await resolved.resolveMemberGroup(body.event_id, authHeader);
+      if (!group.ok) {
+        return apiError(403, 'FORBIDDEN', 'tournament.bulk.error.forbidden');
+      }
+      if (group.clubId !== clubId) {
+        return apiError(403, 'FORBIDDEN', 'tournament.bulk.error.forbidden');
+      }
+      promptAttendees = group.attendees;
+      filterNames = group.attendees.map((a) => a.name);
+      if (!promptAttendees.length) {
+        return apiError(403, 'FORBIDDEN', 'tournament.bulk.error.forbidden');
+      }
     }
 
     const images: { mime: 'image/jpeg' | 'image/png'; bytes: Uint8Array }[] = [];
@@ -116,7 +152,10 @@ export async function handler(
       images.push({ mime: img.mime, bytes });
     }
 
-    const quota = await resolved.consumeQuota(clubId, authHeader);
+    const quota =
+      mode === 'admin'
+        ? await resolved.consumeAdminQuota(clubId, authHeader)
+        : await resolved.consumeMemberQuota(clubId, body.event_id, authHeader);
     if (!quota.ok) {
       if (quota.code === 'RATE_LIMITED') {
         return apiError(429, 'RATE_LIMITED', 'tournament.bulk.ocr.error.rateLimited');
@@ -128,7 +167,7 @@ export async function handler(
       holes: body.holes,
       holePars: body.hole_pars,
       courseName: body.course_name,
-      attendees: body.attendees,
+      attendees: promptAttendees,
     });
 
     const ac = new AbortController();
@@ -162,13 +201,15 @@ export async function handler(
       return apiError(502, 'OCR_SCHEMA_INVALID', 'tournament.bulk.ocr.error.failed');
     }
 
-    const rows = checked.data.rows.map((r) => {
+    let rows = checked.data.rows.map((r) => {
       const holes = r.holes.slice(0, body.holes);
       while (holes.length < body.holes) holes.push(null);
       return { ...r, holes };
     });
+    if (filterNames) {
+      rows = filterRowsToAllowedNames(rows, filterNames);
+    }
 
-    // 모델명·토큰 usage는 응답에 넣지 않음
     return jsonResponse(200, {
       rows,
       remaining: quota.remaining,
@@ -209,18 +250,52 @@ function defaultDeps(): ScorecardOcrDeps {
         .maybeSingle();
       return !!data && (data.role === 'owner' || data.role === 'admin');
     },
-    async consumeQuota(clubId, authorization) {
+    async resolveMemberGroup(eventId, authorization) {
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authorization } },
+      });
+      const { data, error } = await userClient.rpc('list_member_ocr_group', {
+        p_event_id: eventId,
+      });
+      if (error) {
+        const msg = error.message ?? '';
+        if (msg.includes('FORBIDDEN')) return { ok: false, code: 'FORBIDDEN' };
+        if (msg.includes('NOT_FOUND')) return { ok: false, code: 'NOT_FOUND' };
+        return { ok: false, code: 'FORBIDDEN' };
+      }
+      const clubId = (data as { club_id?: string } | null)?.club_id;
+      const attendees = ((data as { attendees?: MemberGroupAttendee[] } | null)?.attendees ??
+        []) as MemberGroupAttendee[];
+      if (!clubId) return { ok: false, code: 'FORBIDDEN' };
+      return { ok: true, clubId, attendees };
+    },
+    async consumeAdminQuota(clubId, authorization) {
       const userClient = createClient(supabaseUrl, anonKey, {
         global: { headers: { Authorization: authorization } },
       });
       const { data, error } = await userClient.rpc('consume_scorecard_ocr_quota', {
         p_club_id: clubId,
-        p_limit: DAILY_LIMIT,
+        p_limit: ADMIN_DAILY_LIMIT,
       });
       if (error) {
         const msg = error.message ?? '';
         if (msg.includes('RATE_LIMITED')) return { ok: false, code: 'RATE_LIMITED' };
-        if (msg.includes('FORBIDDEN')) return { ok: false, code: 'FORBIDDEN' };
+        return { ok: false, code: 'FORBIDDEN' };
+      }
+      return { ok: true, remaining: Number(data ?? 0) };
+    },
+    async consumeMemberQuota(clubId, eventId, authorization) {
+      const userClient = createClient(supabaseUrl, anonKey, {
+        global: { headers: { Authorization: authorization } },
+      });
+      const { data, error } = await userClient.rpc('consume_member_scorecard_ocr_quota', {
+        p_club_id: clubId,
+        p_event_id: eventId,
+        p_limit: MEMBER_DAILY_LIMIT,
+      });
+      if (error) {
+        const msg = error.message ?? '';
+        if (msg.includes('RATE_LIMITED')) return { ok: false, code: 'RATE_LIMITED' };
         return { ok: false, code: 'FORBIDDEN' };
       }
       return { ok: true, remaining: Number(data ?? 0) };

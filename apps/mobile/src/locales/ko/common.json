@@ -253,6 +253,7 @@
       "titleCount": "직책 {{count}}개",
       "requireRealName": "실명 필수",
       "requireBylawConsent": "가입 시 회칙 동의",
+      "memberScorecardOcr": "회원 사진 스코어 입력",
       "bylawVote": "회칙 개정 투표",
       "bylawConsent": "회칙 동의 현황",
       "teamMaking": "편 짤 수 있는 사람",
@@ -307,6 +308,10 @@
         "require_bylaw_consent": {
           "false": "안 받아요",
           "true": "동의받고 가입"
+        },
+        "member_scorecard_ocr_enabled": {
+          "true": "켜짐",
+          "false": "꺼짐"
         },
         "team_making_policy": {
           "admins_only": "운영진만",
@@ -760,6 +765,7 @@
       "event.rsvp_set_by_admin": "운영자 참석 변경",
       "notice.created": "공지",
       "match.confirm_request": "경기 확인 요청",
+      "match.score_entered": "스코어 입력",
       "dues.reminder": "회비 리마인드",
       "bm.called": "코트 호출",
       "bm.recall": "코트 재알림",
@@ -786,6 +792,12 @@
       "threshold": {
         "title": "저장 공간 {{pct}}% 사용 중",
         "body": "용량을 정리하거나 플랜을 확인해 주세요"
+      }
+    },
+    "match": {
+      "score_entered": {
+        "title": "스코어가 입력됐어요",
+        "body": "{{name}}님이 내 스코어를 넣거나 바꿨어요"
       }
     },
     "bm": {
@@ -1687,7 +1699,8 @@
       "scoreSegmentGroup": "같은 조",
       "enterHoleScores": "홀별 입력하기",
       "holeParsMissingAdmin": "홀별 파가 없어요. 코스 홀 정보에서 입력해 주세요",
-      "holeParsMissingMember": "홀별 파가 없어요. 운영진에게 요청해 주세요"
+      "holeParsMissingMember": "홀별 파가 없어요. 운영진에게 요청해 주세요",
+      "enteredBy": "{{name}}님이 입력함 · {{when}}"
     },
     "holes": {
       "title": "홀별 입력",
@@ -1734,7 +1747,26 @@
       "saveError": "저장하지 못했어요. 다시 시도해 주세요",
       "mismatch": "홀 합이 기록된 합계와 달라요. 맞춰 주세요",
       "mismatchHint": "합계와 같아지면 저장돼요",
-      "autoSaveReason": "홀별 입력 자동 저장"
+      "autoSaveReason": "홀별 입력 자동 저장",
+      "ocr": {
+        "pickPhotos": "사진으로 입력",
+        "qualitySegmentLabel": "인식 화질",
+        "qualityStandard": "표준(권장)",
+        "qualityHigh": "고화질",
+        "qualityHint": "글씨가 작거나 흐리면 고화질을 고르세요. 인식 시간이 조금 더 걸려요.",
+        "mapTitle": "누구 스코어예요?",
+        "mapHint": "사진의 「{{name}}」을(를) 같은 조에서 골라 주세요",
+        "skip": "건너뛰기",
+        "cancelMap": "닫기",
+        "error": {
+          "failed": "사진을 인식하지 못했어요",
+          "timeout": "인식 시간이 초과됐어요",
+          "rateLimited": "오늘 인식 횟수를 다 썼어요",
+          "forbidden": "사진 입력을 쓸 수 없어요",
+          "tooLarge": "줄여도 파일이 너무 커요 (장당 8MB)",
+          "webOnly": "사진 입력은 웹에서 이용해 주세요"
+        }
+      }
     },
     "scorecard": {
       "hole": "홀",

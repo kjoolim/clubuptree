@@ -11,6 +11,8 @@ type Props = {
   onSelect: (index: number) => void;
   holeLabel: (holeNo: number) => string;
   stripLabel: string;
+  /** 확인 필요(낮은 신뢰도) 홀 — warningSoft */
+  reviewIndexes?: readonly number[];
 };
 
 /** CLU-180: 상단 9칸 홀 스트립 (입력값·탭 이동) */
@@ -21,8 +23,10 @@ export function HoleStrip({
   onSelect,
   holeLabel,
   stripLabel,
+  reviewIndexes = [],
 }: Props) {
   const theme = useTheme();
+  const review = new Set(reviewIndexes);
 
   return (
     <View
@@ -37,6 +41,7 @@ export function HoleStrip({
       {indexes.map((idx) => {
         const holeNo = idx + 1;
         const selected = idx === currentIndex;
+        const needsReview = review.has(idx);
         const value = scores[idx];
         return (
           <Pressable
@@ -51,9 +56,13 @@ export function HoleStrip({
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: theme.radius.sm,
-              backgroundColor: selected ? theme.colors.brandSoft : theme.colors.surfaceAlt,
-              borderWidth: selected ? 1.5 : 0,
-              borderColor: theme.colors.brand,
+              backgroundColor: selected
+                ? theme.colors.brandSoft
+                : needsReview
+                  ? theme.colors.warningSoft
+                  : theme.colors.surfaceAlt,
+              borderWidth: selected || needsReview ? 1.5 : 0,
+              borderColor: selected ? theme.colors.brand : theme.colors.warning,
             }}
           >
             <Text

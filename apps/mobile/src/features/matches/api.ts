@@ -16,6 +16,7 @@ const matchRowSchema = z.object({
   entered_by: z.string().uuid(),
   auto_confirm_at: z.string().nullable(),
   confirmed_at: z.string().nullable(),
+  event_id: z.string().uuid().nullable().optional(),
 });
 
 const participantSchema = z.object({
@@ -284,11 +285,68 @@ export async function countMyPendingConfirmations(clubId: string, userId: string
 export async function getMatch(matchId: string): Promise<MatchRow> {
   const { data, error } = await getSupabase()
     .from('matches')
-    .select('id,club_id,sport,status,played_at,entered_by,auto_confirm_at,confirmed_at')
+    .select('id,club_id,sport,status,played_at,entered_by,auto_confirm_at,confirmed_at,event_id')
     .eq('id', matchId)
     .single();
   if (error) throw error;
   return matchRowSchema.parse(data);
+}
+
+const scoreEntryLogSchema = z.object({
+  id: z.string().uuid(),
+  target_user_id: z.string().uuid(),
+  entered_by: z.string().uuid(),
+  entered_by_name: z.string(),
+  before_gross: z.number().int().nullable(),
+  after_gross: z.number().int().nullable(),
+  created_at: z.string(),
+});
+
+export type GolfScoreEntryLog = z.infer<typeof scoreEntryLogSchema>;
+
+/** 내 스코어(또는 운영진) 입력 기록 — ○○님이 입력함 */
+export async function listMyGolfScoreEntryLogs(matchId: string): Promise<GolfScoreEntryLog[]> {
+  const { data, error } = await getSupabase().rpc('list_my_golf_score_entry_logs', {
+    p_match_id: matchId,
+  });
+  if (error) throw error;
+  return z.array(scoreEntryLogSchema).parse(data ?? []);
+}
+
+export async function listMemberOcrGroup(eventId: string): Promise<{
+  clubId: string;
+  enabled: boolean;
+  attendees: { user_id: string; name: string }[];
+}> {
+  const { data, error } = await getSupabase().rpc('list_member_ocr_group', {
+    p_event_id: eventId,
+  });
+  if (error) throw error;
+  const parsed = z
+    .object({
+      club_id: z.string().uuid(),
+      enabled: z.boolean(),
+      attendees: z.array(
+        z.object({ user_id: z.string().uuid(), name: z.string() }),
+      ),
+    })
+    .parse(data);
+  return {
+    clubId: parsed.club_id,
+    enabled: parsed.enabled,
+    attendees: parsed.attendees,
+  };
+}
+
+export async function getMemberScorecardOcrEnabled(clubId: string): Promise<boolean> {
+  const { data, error } = await getSupabase()
+    .from('club_settings')
+    .select('member_scorecard_ocr_enabled')
+    .eq('club_id', clubId)
+    .single();
+  if (error) throw error;
+  return z.object({ member_scorecard_ocr_enabled: z.boolean() }).parse(data)
+    .member_scorecard_ocr_enabled;
 }
 
 const golfRoundSchema = z.object({
