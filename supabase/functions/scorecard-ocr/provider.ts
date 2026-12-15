@@ -1,11 +1,20 @@
 /**
  * Vision OCR 공급자 어댑터. OCR_PROVIDER=anthropic|openai|mock
- * OCR_API_KEY·OCR_MODEL·OCR_FALLBACK_MODEL은 Deno.env에서만 읽고
- * 모델명·토큰 usage·키는 응답에 넣지 않는다. 서버 로그는 호출 개수만.
+ * 공통은 _shared/ocrVision.ts. 키·모델명·토큰은 응답에 넣지 않는다.
  */
+import {
+  callAnthropicVision,
+  callOpenAiVision,
+  DEFAULT_OCR_MODELS,
+  resolveFallbackModel,
+  resolveOcrProviderKind,
+  resolvePrimaryModel,
+  type OcrImage,
+} from '../_shared/ocrVision.ts';
 import { ocrResponseSchema, type OcrResponse } from './schema.ts';
 
-export type OcrImage = { mime: 'image/jpeg' | 'image/png'; bytes: Uint8Array };
+export type { OcrImage };
+export { DEFAULT_OCR_MODELS, resolveFallbackModel, resolvePrimaryModel };
 
 export type OcrProvider = {
   extract(input: {
@@ -26,40 +35,6 @@ export type ResolvedOcrSetup = {
 /** 확인 필요(낮은 신뢰도) 칸 비율이 이 값 이상이면 OCR_FALLBACK_MODEL로 1회 재시도 */
 export const FALLBACK_NEEDS_REVIEW_RATIO = 0.3;
 export const LOW_CONFIDENCE = 0.7;
-
-export const DEFAULT_OCR_MODELS = {
-  anthropic: 'claude-haiku-5-5',
-  openai: 'gpt-5.4-nano',
-} as const;
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let s = '';
-  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]!);
-  return btoa(s);
-}
-
-function parseModelJson(text: string): unknown {
-  const trimmed = text.trim();
-  const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const raw = fence?.[1]?.trim() ?? trimmed;
-  return JSON.parse(raw);
-}
-
-export function resolvePrimaryModel(
-  kind: 'anthropic' | 'openai',
-  env: { get: (k: string) => string | undefined },
-): string {
-  const fromEnv = env.get('OCR_MODEL')?.trim();
-  if (fromEnv) return fromEnv;
-  return DEFAULT_OCR_MODELS[kind];
-}
-
-export function resolveFallbackModel(
-  env: { get: (k: string) => string | undefined },
-): string | undefined {
-  const fromEnv = env.get('OCR_FALLBACK_MODEL')?.trim();
-  return fromEnv ? fromEnv : undefined;
-}
 
 /** 신뢰도 칸 중 확인 필요(<0.7) 비율. confidence 없으면 0. */
 export function confidenceNeedsReviewRatio(result: OcrResponse): number {
@@ -146,42 +121,20 @@ export function createMockProvider(fixture?: OcrResponse): OcrProvider {
   };
 }
 
+const SYSTEM_SHAPE =
+  'Return only JSON: {"rows":[{"name":string,"holes":(int|null)[],"out":int|null,"in":int|null,"total":int|null,"confidence":object}]}';
+
 export function createAnthropicProvider(apiKey: string): OcrProvider {
   return {
     async extract({ images, prompt, model, signal }) {
-      const content: unknown[] = [{ type: 'text', text: prompt }];
-      for (const img of images) {
-        content.push({
-          type: 'image',
-          source: {
-            type: 'base64',
-            media_type: img.mime,
-            data: bytesToBase64(img.bytes),
-          },
-        });
-      }
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
+      const raw = await callAnthropicVision({
+        apiKey,
+        model,
+        prompt,
+        images,
         signal,
-        headers: {
-          'content-type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 4096,
-          messages: [{ role: 'user', content }],
-        }),
       });
-      if (!res.ok) {
-        throw new Error(`OCR_PROVIDER_FAILED:${res.status}`);
-      }
-      const body = await res.json() as {
-        content?: { type: string; text?: string }[];
-      };
-      const text = body.content?.find((c) => c.type === 'text')?.text ?? '';
-      return ocrResponseSchema.parse(parseModelJson(text));
+      return ocrResponseSchema.parse(raw);
     },
   };
 }
@@ -189,43 +142,15 @@ export function createAnthropicProvider(apiKey: string): OcrProvider {
 export function createOpenAiProvider(apiKey: string): OcrProvider {
   return {
     async extract({ images, prompt, model, signal }) {
-      const content: unknown[] = [{ type: 'text', text: prompt }];
-      for (const img of images) {
-        content.push({
-          type: 'image_url',
-          image_url: {
-            url: `data:${img.mime};base64,${bytesToBase64(img.bytes)}`,
-          },
-        });
-      }
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
+      const raw = await callOpenAiVision({
+        apiKey,
+        model,
+        prompt,
+        system: SYSTEM_SHAPE,
+        images,
         signal,
-        headers: {
-          'content-type': 'application/json',
-          authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          response_format: { type: 'json_object' },
-          messages: [
-            {
-              role: 'system',
-              content:
-                'Return only JSON: {"rows":[{"name":string,"holes":(int|null)[],"out":int|null,"in":int|null,"total":int|null,"confidence":object}]}',
-            },
-            { role: 'user', content },
-          ],
-        }),
       });
-      if (!res.ok) {
-        throw new Error(`OCR_PROVIDER_FAILED:${res.status}`);
-      }
-      const body = await res.json() as {
-        choices?: { message?: { content?: string } }[];
-      };
-      const text = body.choices?.[0]?.message?.content ?? '';
-      return ocrResponseSchema.parse(parseModelJson(text));
+      return ocrResponseSchema.parse(raw);
     },
   };
 }
@@ -233,8 +158,8 @@ export function createOpenAiProvider(apiKey: string): OcrProvider {
 export function resolveProvider(env: {
   get: (k: string) => string | undefined;
 }): ResolvedOcrSetup {
-  const provider = (env.get('OCR_PROVIDER') ?? 'mock').toLowerCase();
-  if (provider === 'mock') {
+  const kind = resolveOcrProviderKind(env);
+  if (kind === 'mock') {
     return {
       kind: 'mock',
       provider: createMockProvider(),
@@ -244,7 +169,7 @@ export function resolveProvider(env: {
   }
   const key = env.get('OCR_API_KEY');
   if (!key) throw new Error('OCR_NOT_CONFIGURED');
-  if (provider === 'anthropic') {
+  if (kind === 'anthropic') {
     return {
       kind: 'anthropic',
       provider: createAnthropicProvider(key),
@@ -252,13 +177,10 @@ export function resolveProvider(env: {
       fallbackModel: resolveFallbackModel(env),
     };
   }
-  if (provider === 'openai') {
-    return {
-      kind: 'openai',
-      provider: createOpenAiProvider(key),
-      primaryModel: resolvePrimaryModel('openai', env),
-      fallbackModel: resolveFallbackModel(env),
-    };
-  }
-  throw new Error('OCR_NOT_CONFIGURED');
+  return {
+    kind: 'openai',
+    provider: createOpenAiProvider(key),
+    primaryModel: resolvePrimaryModel('openai', env),
+    fallbackModel: resolveFallbackModel(env),
+  };
 }
