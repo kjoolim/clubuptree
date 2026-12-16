@@ -64,13 +64,14 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByRole("button", { name: "편짜기 하기" })).toBeVisible();
     // T-211: 참석 N / M명 (capacityShort)
     await expect(page.getByText(/\/ 12명/)).toBeVisible();
-    await expect(page.getByText("미정 1 · 불참 1")).toBeVisible();
+    // 운영진 참석 현황 요약에도 '미정 1 · 불참 1'이 들어가므로 exact로 정보 카드만 잡는다 (CLU-210)
+    await expect(page.getByText("미정 1 · 불참 1", { exact: true })).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" })).toBeVisible();
     // CLU-210: 운영진은 참석 현황(상태 섹션·세그먼트). 일반 회원 얼굴 격자와 라벨을 나눈다
     await expect(page.getByLabel("참석 현황", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "참석 현황" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "참석 현황", exact: true })).toBeVisible();
     await expect(
-      page.getByText("참석 8 · 대기 0 · 미정 1 · 불참 1 · 미응답 1 · 전체 11명"),
+      page.getByText("참석 8 · 대기 0 · 미정 1 · 불참 1 · 미응답 1 · 전체 11명", { exact: true }),
     ).toBeVisible();
 
     // 참석 여부 카드 → 참석 현황 → 하단 응답 → 탭 바 (CLU-163)

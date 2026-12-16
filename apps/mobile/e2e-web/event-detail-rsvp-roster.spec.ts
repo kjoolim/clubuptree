@@ -41,7 +41,7 @@ test.describe("일정 상세 참석 현황 (CLU-210)", () => {
       p_region: "경기",
       p_country: "KR",
       p_template: "event_first",
-      p_setup: { operation_mode: "invite" },
+      p_setup: { operation_mode: "roster" },
     })) as string;
 
     await demoEdge("roster-add", {
@@ -69,7 +69,7 @@ test.describe("일정 상세 참석 현황 (CLU-210)", () => {
     });
     await expect(page.getByRole("button", { name: "뒤로" })).toBeVisible();
     await expect(page.getByLabel("참석 현황", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "참석 현황" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "참석 현황", exact: true })).toBeVisible();
 
     const summary = page.getByLabel("참석 현황", { exact: true }).getByText(/전체 \d+명/);
     await expect(summary).toBeVisible();
@@ -93,7 +93,7 @@ test.describe("일정 상세 참석 현황 (CLU-210)", () => {
     ).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
 
     await navigateInApp(page, `/event/${eventId}/groups`);
-    await expect(page.getByRole("heading", { name: "골프 조편성" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "골프 조편성", exact: true })).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByRole("button", { name: `${ROSTER_NAME}, 앱 미가입` })).toBeVisible({
