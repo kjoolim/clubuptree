@@ -65,7 +65,7 @@ test.describe("일정 편집 (T-020a)", () => {
     await page.getByRole("button", { name: "다른 장소" }).click();
     await page.getByLabel("장소 이름").fill("자이 CC");
     await page.getByLabel("지도 링크").fill("https://map.naver.com/p/e2e");
-    await page.getByLabel("정원").fill("24");
+    await page.getByLabel("정원(최대 참석 인원)", { exact: true }).fill("24");
     await expect(page.getByRole("button", { name: "전날 오후 6시" })).toBeVisible();
     await page.getByRole("button", { name: "필드" }).click();
     await page.getByLabel("코스·매장").fill("자이 CC 동·서");

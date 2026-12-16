@@ -941,8 +941,19 @@ export function EventDetailScreen() {
               gap: theme.space[2],
             }}
           >
-            <Text style={{ ...theme.text.label, color: theme.colors.ink, flexShrink: 1 }}>
-              {canManageRsvp ? t("events.detail.attendanceStatus") : t("events.detail.goingLabel")}
+            <Text
+              accessibilityRole="text"
+              accessibilityLabel={
+                ev.capacity != null
+                  ? t("events.detail.goingWithCapacity", {
+                      count: detail.going_count,
+                      capacity: ev.capacity,
+                    })
+                  : t("events.detail.goingCount", { count: detail.going_count })
+              }
+              style={{ ...theme.text.label, color: theme.colors.ink, flexShrink: 1 }}
+            >
+              {t("events.detail.goingPrefix") ? `${t("events.detail.goingPrefix")} ` : null}
               <Text
                 style={{
                   fontFamily: fontFamily.bold,
@@ -950,15 +961,11 @@ export function EventDetailScreen() {
                   ...tabularNums,
                 }}
               >
-                {` ${detail.going_count}`}
+                {String(detail.going_count)}
               </Text>
-              <Text
-                style={{ ...theme.text.body, color: theme.colors.lineStrong, fontWeight: "500" }}
-              >
-                {ev.capacity != null
-                  ? t("events.detail.capacityShort", { count: ev.capacity })
-                  : t("events.detail.noCapacity")}
-              </Text>
+              {ev.capacity != null
+                ? t("events.detail.goingCapacitySuffix", { capacity: ev.capacity })
+                : t("events.detail.goingSuffix")}
             </Text>
             <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
               {t("events.detail.otherCounts", {

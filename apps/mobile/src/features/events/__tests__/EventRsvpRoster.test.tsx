@@ -73,12 +73,13 @@ describe("EventRsvpRoster (CLU-162 · CLU-210)", () => {
   it("상태별 섹션 합이 전체와 같고 명부 배지·대리 응답이 된다", async () => {
     const onChange = await renderRoster();
 
-    expect(screen.getByLabelText("참석 현황")).toBeTruthy();
-    expect(screen.getByRole("header", { name: "참석 현황" })).toBeTruthy();
+    expect(screen.getByLabelText("회원별 참석 (전체 5명)")).toBeTruthy();
+    expect(screen.getByRole("header", { name: "회원별 참석 (전체 5명)" })).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "참석 현황" })).toBeNull();
     const counts = countRsvpRoster(members);
     expect(rsvpRosterTotal(counts)).toBe(members.length);
     expect(
-      screen.getByText("참석 1 · 대기 1 · 미정 1 · 불참 1 · 미응답 1 · 전체 5명"),
+      screen.getByText("참석 1 · 대기 1 · 미정 1 · 불참 1 · 미응답 1 · 클럽 활성 회원 5명"),
     ).toBeTruthy();
     expect(screen.getByRole("header", { name: "참석 1" })).toBeTruthy();
     expect(screen.getByRole("header", { name: "대기 1" })).toBeTruthy();

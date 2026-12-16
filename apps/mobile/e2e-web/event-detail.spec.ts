@@ -62,16 +62,22 @@ test.describe("일정 상세 (T-021a)", () => {
     await expect(page.getByText(/^응답 마감 \d+월 \d+일 \(수\) 오후 9:00$/)).toBeVisible();
     await expect(page.getByText(/^진행자 /)).toBeVisible();
     await expect(page.getByRole("button", { name: "편짜기 하기" })).toBeVisible();
-    // T-211: 참석 N / M명 (capacityShort)
-    await expect(page.getByText(/\/ 12명/)).toBeVisible();
-    // 운영진 참석 현황 요약에도 '미정 1 · 불참 1'이 들어가므로 exact로 정보 카드만 잡는다 (CLU-210)
+    // CLU-211: 상단 카드는 일정 정원을 '정원'으로 밝힌다. 클럽 회원 수와 헷갈리지 않게
+    await expect(page.getByText("참석 8명 · 정원 12명", { exact: true })).toBeVisible();
+    await expect(page.getByText(/\/ 12명/)).toHaveCount(0);
+    // 운영진 회원별 참석 요약에도 '미정 1 · 불참 1'이 들어가므로 exact로 정보 카드만 잡는다 (CLU-210)
     await expect(page.getByText("미정 1 · 불참 1", { exact: true })).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "참석 8명, 정원 12명" })).toBeVisible();
-    // CLU-210: 운영진은 참석 현황(상태 섹션·세그먼트). 일반 회원 얼굴 격자와 라벨을 나눈다
-    await expect(page.getByLabel("참석 현황", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "참석 현황", exact: true })).toBeVisible();
+    // CLU-210·CLU-211: 운영진은 회원별 참석. 일반 회원 얼굴 격자와 라벨을 나눈다
+    await expect(page.getByLabel("회원별 참석 (전체 11명)", { exact: true })).toBeVisible();
     await expect(
-      page.getByText("참석 8 · 대기 0 · 미정 1 · 불참 1 · 미응답 1 · 전체 11명", { exact: true }),
+      page.getByRole("heading", { name: "회원별 참석 (전체 11명)", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "참석 현황", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByText("참석 8 · 대기 0 · 미정 1 · 불참 1 · 미응답 1 · 클럽 활성 회원 11명", {
+        exact: true,
+      }),
     ).toBeVisible();
 
     // 참석 여부 카드 → 참석 현황 → 하단 응답 → 탭 바 (CLU-163)
@@ -99,7 +105,7 @@ test.describe("일정 상세 (T-021a)", () => {
     // #181 EventRsvpRoster와 본문 참석 여부 카드가 390px에서 겹치지 않는지
     await page.setViewportSize({ width: 390, height: 844 });
     const card = rsvpCard(page);
-    const rosterRegion = page.getByLabel("참석 현황", { exact: true });
+    const rosterRegion = page.getByLabel("회원별 참석 (전체 11명)", { exact: true });
     await card.scrollIntoViewIfNeeded();
     const rsvpBox = (await card.boundingBox())!;
     const rosterBox = (await rosterRegion.boundingBox())!;
@@ -114,6 +120,7 @@ test.describe("일정 상세 (T-021a)", () => {
     await later.click();
     await expect(later).toHaveCount(0);
     await expectRsvpCardAndBarXp(page, "참석");
+    await expect(page.getByText("참석 9명 · 정원 12명", { exact: true })).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
     // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed). 바 region만
     await expect(rsvpBarAnswerButton(page, "참석")).toHaveAttribute("aria-pressed", "true");
@@ -154,7 +161,8 @@ test.describe("일정 상세 (T-021a)", () => {
     await navigateInApp(page, `/event/${JOKGU_NEXT}`);
     await expect(page.getByRole("heading", { name: "목요 정기전" })).toBeVisible();
     await expect(page.getByLabel("참석자", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("참석 현황", { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel(/회원별 참석/, { exact: false })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /회원별 참석/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "일정 수정" })).toHaveCount(0);
     await page.getByRole("button", { name: "편짜기 보기" }).click();
     await page.waitForURL(`**/event/${JOKGU_NEXT}/teams`);
