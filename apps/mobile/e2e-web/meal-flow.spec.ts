@@ -326,7 +326,7 @@ test.describe("월례회 전체 흐름 (CLU-186 PR6)", () => {
       timeout: 10_000,
     });
     await expect(page.getByRole("button", { name: /이미지로 공유|글로 공유/ }).first()).toBeVisible();
-    await page.getByRole("button", { name: "닫기" }).click();
+    await page.getByRole("button", { name: "닫기" }).last().click();
     await page.getByRole("button", { name: "식당 인원 공유" }).first().click();
     await expect(page.getByText("공유할 항목을 골라 주세요")).toBeVisible();
     await expect(page.getByRole("button", { name: /이미지로 공유|글로 공유/ }).first()).toBeVisible();
