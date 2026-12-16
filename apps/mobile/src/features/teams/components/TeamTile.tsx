@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Animated, PanResponder, Pressable, Text, View } from "react-native";
 
 import { dragHandleStyle } from "../../../lib/platform/dragHandle";
+import { Badge } from "../../../ui/Badge";
 import { LineIcon } from "../../../ui/LineIcon";
 import { useTheme } from "../../../ui/theme";
 import { fontFamily } from "../../../ui/tokens";
@@ -13,6 +14,7 @@ type Props = {
   name: string;
   /** "1,618" 또는 "배치 중" */
   rating: string;
+  notJoinedLabel?: string;
   accessibilityLabel: string;
   selected: boolean;
   /** 팀 안 칸은 연한 바탕 + 손잡이, 안 정한 회원 칸은 흰 바탕 (목업 Teams) */
@@ -59,7 +61,7 @@ export function TeamTile(props: Props) {
     }),
   ).current;
 
-  const { name, rating, selected, inTeam, editable } = props;
+  const { name, rating, selected, inTeam, editable, notJoinedLabel } = props;
   return (
     <Animated.View style={{ flex: 1, transform: pan.getTranslateTransform() }}>
       <View
@@ -124,6 +126,7 @@ export function TeamTile(props: Props) {
           >
             {name}
           </Text>
+          {notJoinedLabel ? <Badge label={notJoinedLabel} variant="warning-soft" /> : null}
           <Text
             style={{
               ...theme.text.caption,

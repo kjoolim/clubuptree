@@ -10,7 +10,7 @@ describe('EventRsvpRoster (CLU-162)', () => {
     await setLocale('ko');
   });
 
-  it('회원 행에 세그먼트·운영자 입력·명부 배지를 보여 준다', async () => {
+  it('회원 행에 세그먼트·운영자 입력·앱 미가입 배지를 보여 준다', async () => {
     const onChange = jest.fn();
     await render(
       <SafeAreaProvider
@@ -48,7 +48,8 @@ describe('EventRsvpRoster (CLU-162)', () => {
     expect(screen.getByLabelText('참석자')).toBeTruthy();
     expect(screen.getByText('운영자 입력')).toBeTruthy();
     expect(screen.getByText('대기 2번째')).toBeTruthy();
-    expect(screen.getByText('명부')).toBeTruthy();
+    expect(screen.getByText('앱 미가입')).toBeTruthy();
+    expect(screen.getByLabelText('명부회원, 앱 미가입 참석·불참·미정')).toBeTruthy();
     expect(screen.getByRole('tab', { name: '참석', selected: true })).toBeTruthy();
 
     await fireEvent.press(

@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useAuth } from "../../../lib/auth/AuthContext";
 import { keyValueStore } from "../../../lib/platform/keyValueStore";
 import { ariaPressed } from "../../../ui/ariaPressed";
+import { Badge } from "../../../ui/Badge";
 import { Banner } from "../../../ui/Banner";
 import { BottomActionBar } from "../../../ui/BottomActionBar";
 import { BottomSheet } from "../../../ui/BottomSheet";
@@ -38,7 +39,7 @@ const PAD_ROWS = [
 ] as const;
 
 type PadKey = (typeof PAD_ROWS)[number][number];
-type Member = { user_id: string; name: string };
+type Member = { user_id: string; name: string; is_placeholder: boolean };
 type GrossMap = Record<string, string>;
 type HoleMap = Record<string, number[]>;
 /** 고른 골프장·코스 (FR-B28 ③). 이름·홀·파를 손으로 바꾸면 코스 연결은 풀린다 */
@@ -108,7 +109,13 @@ export function GolfInputScreen() {
     ]);
     setRecentCourses(courseRaw ? (JSON.parse(courseRaw) as string[]) : []);
     setRecentCompanionIds(companionRaw ? (JSON.parse(companionRaw) as string[]) : []);
-    setMembers(memberRows.map((m) => ({ user_id: m.user_id, name: m.name })));
+    setMembers(
+      memberRows.map((m) => ({
+        user_id: m.user_id,
+        name: m.name,
+        is_placeholder: Boolean(m.is_placeholder),
+      })),
+    );
   }, [clubId]);
 
   useEffect(() => {
@@ -847,12 +854,22 @@ export function GolfInputScreen() {
         ) : (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
             {companionCandidates.map((m) => (
-              <Chip
+              <View
                 key={m.user_id}
-                label={m.name}
-                selected={companions.includes(m.user_id)}
-                onPress={() => toggleCompanion(m.user_id)}
-              />
+                style={{ flexDirection: "row", alignItems: "center", gap: theme.space[1] }}
+              >
+                <Chip
+                  label={m.name}
+                  accessibilityLabel={
+                    m.is_placeholder ? `${m.name}, ${t("roster.badgeNotJoined")}` : m.name
+                  }
+                  selected={companions.includes(m.user_id)}
+                  onPress={() => toggleCompanion(m.user_id)}
+                />
+                {m.is_placeholder ? (
+                  <Badge label={t("roster.badgeNotJoined")} variant="warning-soft" />
+                ) : null}
+              </View>
             ))}
           </View>
         )}

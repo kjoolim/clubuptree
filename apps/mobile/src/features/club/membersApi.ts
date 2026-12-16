@@ -20,6 +20,8 @@ const memberSchema = z.object({
   name: z.string(),
   avatar_path: z.string().nullable().optional(),
   match_chair: z.boolean().optional().default(false),
+  /** profiles.is_placeholder. 배포 중 옛 응답은 false */
+  is_placeholder: z.boolean().optional().default(false),
 });
 
 const pendingSchema = z.object({

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { Card } from '../../../ui/Card';
@@ -199,17 +200,23 @@ export function MemberManageScreen() {
       >
         {t('club.manage.membersSection', { count: members.length })}
       </Text>
-      {members.map((item) => (
-        <ListRow
-          key={item.user_id}
-          title={item.name}
-          subtitle={`${t(`me.clubs.role.${item.role}`)} · Lv.${item.level}`}
-          onPress={() =>
-            router.push(`/club/members/${item.user_id}` as Href)
-          }
-          accessibilityLabel={t('club.manage.openMember', { name: item.name })}
-        />
-      ))}
+      {members.map((item) => {
+        const open = t('club.manage.openMember', { name: item.name });
+        const a11y = item.is_placeholder ? `${open}, ${t('roster.badgeNotJoined')}` : open;
+        return (
+          <View key={item.user_id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <ListRow
+                title={item.name}
+                subtitle={`${t(`me.clubs.role.${item.role}`)} · Lv.${item.level}`}
+                onPress={() => router.push(`/club/members/${item.user_id}` as Href)}
+                accessibilityLabel={a11y}
+              />
+            </View>
+            {item.is_placeholder ? <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" /> : null}
+          </View>
+        );
+      })}
     </ScrollScreen>
   );
 }

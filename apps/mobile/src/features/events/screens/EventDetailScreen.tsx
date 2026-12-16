@@ -17,7 +17,7 @@ import { SectionLabel } from '../../../ui/SectionLabel';
 import { Skeleton } from '../../../ui/Skeleton';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily, tabularNums } from '../../../ui/tokens';
-import { getClubSport } from '../../club/membersApi';
+import { getClubSport, listClubMembers } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
 import type { SportCode } from '../../club/sport';
 import { useAppOutbox } from '../../sync/appOutbox';
@@ -89,6 +89,7 @@ export function EventDetailScreen() {
   /** CLU-162: 운영진·진행자만 회원별 대리 응답 명부 */
   const [canManageRsvp, setCanManageRsvp] = useState(false);
   const [rsvpRoster, setRsvpRoster] = useState<EventRsvpRosterMember[]>([]);
+  const [notJoinedIds, setNotJoinedIds] = useState<Set<string>>(new Set());
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -155,6 +156,11 @@ export function EventDetailScreen() {
     } else {
       setRsvpRoster([]);
     }
+    const clubMembers = await listClubMembers(next.event.club_id).catch(() => []);
+    if (!stillCurrent()) return;
+    setNotJoinedIds(
+      new Set(clubMembers.filter((m) => m.is_placeholder).map((m) => m.user_id)),
+    );
     const fromStore = useClubStore
       .getState()
       .clubs.find((c) => c.id === next.event.club_id)?.sport;
@@ -904,9 +910,15 @@ export function EventDetailScreen() {
                 rowGap: theme.space[2] + 2,
               }}
             >
-              {shown.map((p) => (
+              {shown.map((p) => {
+                const notJoined = notJoinedIds.has(p.user_id);
+                const faceLabel = notJoined
+                  ? `${p.name}, ${t('roster.badgeNotJoined')}`
+                  : p.name;
+                return (
                 <View
                   key={p.user_id}
+                  accessibilityLabel={faceLabel}
                   style={{ width: `${100 / 6}%`, alignItems: 'center', gap: theme.space[1] }}
                 >
                   <View
@@ -934,8 +946,12 @@ export function EventDetailScreen() {
                   <Text numberOfLines={1} style={{ ...theme.text.tabLabel, color: theme.colors.inkMuted }}>
                     {p.name}
                   </Text>
+                  {notJoined ? (
+                    <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                  ) : null}
                 </View>
-              ))}
+                );
+              })}
             </View>
           )}
           {!canManageRsvp && (more > 0 || expanded) ? (

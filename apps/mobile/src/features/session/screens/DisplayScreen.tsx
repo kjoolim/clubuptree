@@ -11,6 +11,7 @@ import {
 
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { getSiteUrl } from '../../../lib/env';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { Skeleton } from '../../../ui/Skeleton';
@@ -321,7 +322,11 @@ export function DisplayScreen({ token }: { token: string }) {
                     <Pressable
                       key={p.user_id}
                       accessibilityRole="button"
-                      accessibilityLabel={t('session.display.kioskCheckInName', { name: p.name })}
+                      accessibilityLabel={
+                        p.is_placeholder
+                          ? `${t('session.display.kioskCheckInName', { name: p.name })}, ${t('roster.badgeNotJoined')}`
+                          : t('session.display.kioskCheckInName', { name: p.name })
+                      }
                       onPress={() => void onCheckIn(p.user_id)}
                       style={{
                         minHeight: 48,
@@ -329,9 +334,15 @@ export function DisplayScreen({ token }: { token: string }) {
                         justifyContent: 'center',
                         borderRadius: radius.md,
                         backgroundColor: colors.dark.brandSoft,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space[2],
                       }}
                     >
                       <Text style={{ ...textTokens.bodyStrong, color: D.ink }}>{p.name}</Text>
+                      {p.is_placeholder ? (
+                        <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                      ) : null}
                     </Pressable>
                   ))}
                 </View>

@@ -109,7 +109,8 @@ describe('AttendanceScreen', () => {
     await waitFor(() => expect(screen.getByText('토요 정모')).toBeTruthy());
     expect(screen.getByText('민수')).toBeTruthy();
     expect(screen.getByText('권명부')).toBeTruthy();
-    expect(screen.getByLabelText('roster.badge')).toBeTruthy();
+    expect(screen.getByText('roster.badgeNotJoined')).toBeTruthy();
+    expect(screen.getByLabelText('권명부, roster.badgeNotJoined')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByLabelText('events.attendance.confirm'));
     });

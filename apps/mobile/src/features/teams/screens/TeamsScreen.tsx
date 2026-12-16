@@ -392,7 +392,12 @@ export function TeamsScreen() {
       key={p.user_id}
       name={p.name}
       rating={ratingText(p)}
-      accessibilityLabel={t("teams.tileLabel", { name: p.name, rating: ratingText(p) })}
+      notJoinedLabel={p.is_placeholder ? t("roster.badgeNotJoined") : undefined}
+      accessibilityLabel={
+        p.is_placeholder
+          ? `${t("teams.tileLabel", { name: p.name, rating: ratingText(p) })}, ${t("roster.badgeNotJoined")}`
+          : t("teams.tileLabel", { name: p.name, rating: ratingText(p) })
+      }
       selected={selected === p.user_id}
       inTeam={inTeam}
       editable={editable && !busy}

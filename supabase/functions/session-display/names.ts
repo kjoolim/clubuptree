@@ -9,6 +9,7 @@ export type MemberNameRow = {
 export type ProfileNickRow = {
   id: string;
   nickname: string | null;
+  is_placeholder?: boolean | null;
 };
 
 /** coalesce(display_name, nickname) — 전화·실명·avatar 등 다른 열 금지 */
@@ -55,4 +56,29 @@ export async function fetchClubDisplayNames(
   if (profErr) throw profErr;
 
   return buildDisplayNames(rows, (profiles ?? []) as ProfileNickRow[]);
+}
+
+/** 키오스크 체크인 줄용. 활성 회원 전체(명부 포함)와 앱 미가입 여부 */
+export async function fetchClubDisplayPlaceholders(
+  admin: SupabaseClient,
+  clubId: string,
+): Promise<Set<string>> {
+  const { data: members, error: memErr } = await admin
+    .from('club_members')
+    .select('user_id')
+    .eq('club_id', clubId)
+    .eq('status', 'active');
+  if (memErr) throw memErr;
+  const ids = ((members ?? []) as { user_id: string }[]).map((r) => r.user_id);
+  if (ids.length === 0) return new Set();
+  const { data: profiles, error: profErr } = await admin
+    .from('profiles')
+    .select('id, is_placeholder')
+    .in('id', ids);
+  if (profErr) throw profErr;
+  const out = new Set<string>();
+  for (const p of (profiles ?? []) as ProfileNickRow[]) {
+    if (p.is_placeholder) out.add(p.id);
+  }
+  return out;
 }

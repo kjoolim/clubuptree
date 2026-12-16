@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Text, TextInput, View } from 'react-native';
 
 import { goBackOrReplace } from '../../../lib/navigation';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { ListRow } from '../../../ui/ListRow';
@@ -11,6 +12,7 @@ import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { SegmentedControl } from '../../../ui/SegmentedControl';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
+import { listClubMembers } from '../../club/membersApi';
 import { getEventDetail } from '../../events/rsvpApi';
 import {
   freezeHandicapSnapshot,
@@ -34,6 +36,7 @@ export function TournamentHandicapsScreen() {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [notJoinedIds, setNotJoinedIds] = useState<Set<string>>(new Set());
 
   const reload = useCallback(async () => {
     if (!eventId) return;
@@ -52,6 +55,8 @@ export function TournamentHandicapsScreen() {
     const map: Record<string, string> = {};
     for (const g of detail.going) map[g.user_id] = g.name;
     setNames(map);
+    const members = await listClubMembers(clubId).catch(() => []);
+    setNotJoinedIds(new Set(members.filter((m) => m.is_placeholder).map((m) => m.user_id)));
   }, [eventId]);
 
   useEffect(() => {
@@ -129,14 +134,26 @@ export function TournamentHandicapsScreen() {
           const ov = overrides[item.user_id] ?? { value: '', reason: '' };
           return (
             <View style={{ gap: theme.space[2], marginBottom: theme.space[3] }}>
-              <ListRow
-                title={names[item.user_id] ?? item.user_id.slice(0, 8)}
-                subtitle={t('handicap.event.row', {
-                  base: item.base,
-                  final: item.final,
-                  applied: applied || t('handicap.event.none'),
-                })}
-              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
+                <View style={{ flex: 1 }}>
+                  <ListRow
+                    title={names[item.user_id] ?? item.user_id.slice(0, 8)}
+                    accessibilityLabel={
+                      notJoinedIds.has(item.user_id)
+                        ? `${names[item.user_id] ?? item.user_id.slice(0, 8)}, ${t('roster.badgeNotJoined')}`
+                        : (names[item.user_id] ?? item.user_id.slice(0, 8))
+                    }
+                    subtitle={t('handicap.event.row', {
+                      base: item.base,
+                      final: item.final,
+                      applied: applied || t('handicap.event.none'),
+                    })}
+                  />
+                </View>
+                {notJoinedIds.has(item.user_id) ? (
+                  <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                ) : null}
+              </View>
               {item.warnings?.length ? (
                 <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>
                   {item.warnings.join(' · ')}

@@ -485,6 +485,8 @@ const prepaidPaymentLineSchema = z.object({
   id: z.string().uuid(),
   user_id: z.string().uuid(),
   name: z.string(),
+  /** 화면에서 list_club_members·명부와 합친다. 옛 응답은 없음 */
+  is_placeholder: z.boolean().optional(),
   amount: z.number().int(),
   method: paymentMethodSchema.nullable().optional(),
   status: prepaidPaymentStatusSchema.nullable().optional(),

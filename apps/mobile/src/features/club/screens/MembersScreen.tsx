@@ -1,8 +1,9 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { ListRow } from '../../../ui/ListRow';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
@@ -52,19 +53,29 @@ export function MembersScreen() {
           {t('club.members.adminHint')}
         </Text>
       ) : null}
-      {rows.map((item) => (
-        <ListRow
-          key={item.user_id}
-          title={item.name}
-          subtitle={`${t(`me.clubs.role.${item.role}`)} · Lv.${item.level}`}
-          onPress={
-            isAdmin
-              ? () => router.push(`/club/members/${item.user_id}` as Href)
-              : undefined
-          }
-          accessibilityLabel={`${item.name}, ${t(`me.clubs.role.${item.role}`)}`}
-        />
-      ))}
+      {rows.map((item) => {
+        const role = t(`me.clubs.role.${item.role}`);
+        const a11y = item.is_placeholder
+          ? `${item.name}, ${t('roster.badgeNotJoined')}, ${role}`
+          : `${item.name}, ${role}`;
+        return (
+          <View key={item.user_id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <ListRow
+                title={item.name}
+                subtitle={`${role} · Lv.${item.level}`}
+                onPress={
+                  isAdmin
+                    ? () => router.push(`/club/members/${item.user_id}` as Href)
+                    : undefined
+                }
+                accessibilityLabel={a11y}
+              />
+            </View>
+            {item.is_placeholder ? <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" /> : null}
+          </View>
+        );
+      })}
     </ScrollScreen>
   );
 }

@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { z } from 'https://esm.sh/zod@3.24.1';
 
 import { gateBrowserPost, jsonResponse } from '../_shared/cors.ts';
-import { fetchClubDisplayNames } from './names.ts';
+import { fetchClubDisplayNames, fetchClubDisplayPlaceholders } from './names.ts';
 
 const bodySchema = z.object({
   token: z.string().min(8).max(128),
@@ -61,8 +61,10 @@ export async function handler(req: Request): Promise<Response> {
   const kioskEnabled = Boolean(session.kiosk_enabled);
 
   let names: Map<string, string>;
+  let placeholders = new Set<string>();
   try {
     names = await fetchClubDisplayNames(admin, clubId);
+    placeholders = await fetchClubDisplayPlaceholders(admin, clubId);
   } catch {
     return jsonResponse(500, { error: 'SERVER_ERROR' });
   }
@@ -181,7 +183,11 @@ export async function handler(req: Request): Promise<Response> {
           const st = playerState.get(uid);
           return st == null || st === 'out' || st === 'absent';
         })
-        .map(([user_id, name]) => ({ user_id, name }))
+        .map(([user_id, name]) => ({
+          user_id,
+          name,
+          is_placeholder: placeholders.has(user_id),
+        }))
         .sort((a, b) => a.name.localeCompare(b.name, 'ko'))
     : [];
 

@@ -49,7 +49,9 @@ export function PrepaidScreen() {
   const [detail, setDetail] = useState<EventPrepaidDetail | null>(null);
   const [summary, setSummary] = useState<LateCancelSummary | null>(null);
   const [lateRows, setLateRows] = useState<LateCancelRow[]>([]);
-  const [candidates, setCandidates] = useState<Array<{ user_id: string; name: string }>>([]);
+  const [candidates, setCandidates] = useState<
+    Array<{ user_id: string; name: string; is_placeholder: boolean }>
+  >([]);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -60,19 +62,33 @@ export function PrepaidScreen() {
     try {
       await syncEventPrepaidPayments(id).catch(() => undefined);
       const next = await getEventPrepaidDetail(id);
-      setDetail(next);
+      const rosterAlways = await listEventRsvpRoster(id).catch(() => []);
+      const placeholders = new Set(
+        rosterAlways.filter((r) => r.is_placeholder).map((r) => r.user_id),
+      );
+      setDetail({
+        ...next,
+        payments: next.payments.map((p) => ({
+          ...p,
+          is_placeholder: Boolean(p.is_placeholder) || placeholders.has(p.user_id),
+        })),
+      });
       if (next.is_treasurer || next.is_admin) {
         const [sum, rows, roster] = await Promise.all([
           getLateCancelSummary(id).catch(() => null),
           listEventLateCancels(id).catch(() => [] as LateCancelRow[]),
-          listEventRsvpRoster(id).catch(() => []),
+          Promise.resolve(rosterAlways),
         ]);
         setSummary(sum);
         setLateRows(rows);
         setCandidates(
           roster
             .filter((r) => r.status === 'waitlist' || r.status === 'going')
-            .map((r) => ({ user_id: r.user_id, name: r.name })),
+            .map((r) => ({
+              user_id: r.user_id,
+              name: r.name,
+              is_placeholder: Boolean(r.is_placeholder),
+            })),
         );
       } else {
         setSummary(null);

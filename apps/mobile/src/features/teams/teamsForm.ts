@@ -14,6 +14,8 @@ export type TeamPlayer = {
   rating: number;
   /** 화면에 보이는 실력 점수. 배치 중이면 null */
   shown: number | null;
+  /** 명부 자리 계정(앱 미가입) */
+  is_placeholder?: boolean;
 };
 
 export type TeamRow = { no: number; members: TeamPlayer[]; average: number | null };
@@ -26,7 +28,7 @@ export function teamSymbol(no: number): string {
 
 /** 참석자 + 실력 점수 → 화면용 선수. 배치 중·기록 없음은 core resolveTeamRatings 규칙으로 채운다 */
 export function buildTeamPlayers(
-  going: { user_id: string; name: string }[],
+  going: { user_id: string; name: string; is_placeholder?: boolean }[],
   ratings: Record<string, { value: number; provisional: boolean }>,
 ): TeamPlayer[] {
   const resolved = resolveTeamRatings(
@@ -41,6 +43,7 @@ export function buildTeamPlayers(
     name: g.name,
     rating: resolved.effective[g.user_id]!,
     shown: resolved.shown[g.user_id] ?? null,
+    is_placeholder: Boolean(g.is_placeholder),
   }));
 }
 

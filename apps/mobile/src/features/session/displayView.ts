@@ -21,7 +21,7 @@ export type DisplayViewModel = {
   soloWaiting: number;
   checkInPath: string;
   kioskEnabled: boolean;
-  checkInList: { user_id: string; name: string }[];
+  checkInList: { user_id: string; name: string; is_placeholder?: boolean }[];
   sessionId: string;
 };
 

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { ScrollScreen } from '../../../ui/ScrollScreen';
@@ -146,9 +147,14 @@ export function MemberDetailScreen() {
         </Text>
       ) : (
         <>
-          <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
-            {member.name}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2], flexWrap: 'wrap' }}>
+            <Text accessibilityRole="header" style={{ ...theme.text.title, color: theme.colors.ink }}>
+              {member.name}
+            </Text>
+            {member.is_placeholder ? (
+              <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+            ) : null}
+          </View>
           <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
             {`${t(`me.clubs.role.${member.role}`)} · Lv.${member.level}`}
           </Text>

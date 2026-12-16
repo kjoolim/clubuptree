@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Text, TextInput, View } from 'react-native';
 
 import { goBackOrReplace } from '../../../lib/navigation';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { Button } from '../../../ui/Button';
@@ -13,6 +14,7 @@ import { Toggle } from '../../../ui/Toggle';
 import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { useClubStore } from '../../club/clubStore';
+import { listClubMembers } from '../../club/membersApi';
 import { listClubDues, sendDuesReminders, setDuesPayment, upsertDuesItem } from '../api';
 
 type Item = Awaited<ReturnType<typeof listClubDues>>[number];
@@ -28,6 +30,7 @@ export function DuesScreen() {
   const [amount, setAmount] = useState('30000');
   const [error, setError] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [notJoinedIds, setNotJoinedIds] = useState<Set<string>>(new Set());
 
   const selected = selectedId ? (items.find((r) => r.id === selectedId) ?? null) : null;
   const payments: Payment[] = selected?.payments ?? [];
@@ -36,6 +39,8 @@ export function DuesScreen() {
     if (!activeClubId) return;
     const rows = await listClubDues(activeClubId);
     setItems(rows);
+    const members = await listClubMembers(activeClubId).catch(() => []);
+    setNotJoinedIds(new Set(members.filter((m) => m.is_placeholder).map((m) => m.user_id)));
   }, [activeClubId]);
 
   useEffect(() => {
@@ -118,8 +123,18 @@ export function DuesScreen() {
           renderItem={({ item }) => (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.space[3] }}>
               <View style={{ flex: 1 }}>
-                <ListRow title={item.name} />
+                <ListRow
+                  title={item.name}
+                  accessibilityLabel={
+                    notJoinedIds.has(item.user_id)
+                      ? `${item.name}, ${t('roster.badgeNotJoined')}`
+                      : item.name
+                  }
+                />
               </View>
+              {notJoinedIds.has(item.user_id) ? (
+                <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+              ) : null}
               <Toggle
                 value={item.paid}
                 onValueChange={(v) => void onToggle(item.user_id, v)}

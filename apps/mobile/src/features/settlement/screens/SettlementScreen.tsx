@@ -781,13 +781,25 @@ export function SettlementScreen() {
                   </Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
                     {members.slice(0, 12).map((m) => (
-                      <Chip
+                      <View
                         key={m.user_id}
-                        label={m.name}
-                        selected={payerUserId === m.user_id}
-                        disabled={busy}
-                        onPress={() => setPayerUserId(m.user_id)}
-                      />
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[1] }}
+                      >
+                        <Chip
+                          label={m.name}
+                          accessibilityLabel={
+                            m.is_placeholder
+                              ? `${m.name}, ${t('roster.badgeNotJoined')}`
+                              : m.name
+                          }
+                          selected={payerUserId === m.user_id}
+                          disabled={busy}
+                          onPress={() => setPayerUserId(m.user_id)}
+                        />
+                        {m.is_placeholder ? (
+                          <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                        ) : null}
+                      </View>
                     ))}
                   </View>
                 </View>
@@ -975,7 +987,7 @@ export function SettlementScreen() {
                           >
                             {row.name}
                           </Text>
-                          {row.isPlaceholder ? <Badge label={t('roster.badge')} /> : null}
+                          {row.isPlaceholder ? <Badge label={t('roster.badgeNotJoined')} /> : null}
                           {row.fixed ? <Badge label={t('settlement.amounts.locked')} /> : null}
                           {row.guestCount > 0 ? (
                             <Text style={hintStyle}>

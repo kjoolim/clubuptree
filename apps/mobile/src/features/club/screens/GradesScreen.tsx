@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, TextInput, View } from "react-native";
 
+import { Badge } from "../../../ui/Badge";
 import { Banner } from "../../../ui/Banner";
 import { BottomSheet } from "../../../ui/BottomSheet";
 import { Button } from "../../../ui/Button";
@@ -243,7 +244,11 @@ export function GradesScreen() {
             <Pressable
               key={m.user_id}
               accessibilityRole={isAdmin ? "button" : "text"}
-              accessibilityLabel={`${name}, ${subtitle}`}
+              accessibilityLabel={
+                m.is_placeholder
+                  ? `${name}, ${t("roster.badgeNotJoined")}, ${subtitle}`
+                  : `${name}, ${subtitle}`
+              }
               disabled={!isAdmin}
               onPress={() => openMember(m)}
               style={{
@@ -257,7 +262,12 @@ export function GradesScreen() {
               }}
             >
               <View style={{ flex: 1 }}>
-                <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>{name}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2], flexWrap: "wrap" }}>
+                  <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink }}>{name}</Text>
+                  {m.is_placeholder ? (
+                    <Badge label={t("roster.badgeNotJoined")} variant="warning-soft" />
+                  ) : null}
+                </View>
                 <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>{subtitle}</Text>
               </View>
               {isAdmin ? (

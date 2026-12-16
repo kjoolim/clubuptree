@@ -733,7 +733,7 @@ export function EventItemsScreen() {
                     ) : (
                       roster.map((row) => {
                         const a11yName = row.is_placeholder
-                          ? `${row.name}, ${t('roster.badge')}`
+                          ? `${row.name}, ${t('roster.badgeNotJoined')}`
                           : row.name;
                         return (
                           <View
@@ -764,7 +764,7 @@ export function EventItemsScreen() {
                               >
                                 {row.name}
                               </Text>
-                              {row.is_placeholder ? <Badge label={t('roster.badge')} /> : null}
+                              {row.is_placeholder ? <Badge label={t('roster.badgeNotJoined')} /> : null}
                               {!row.attending ? (
                                 <Badge label={t('settlement.items.optedOut')} />
                               ) : null}

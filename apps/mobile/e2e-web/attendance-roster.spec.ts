@@ -88,10 +88,10 @@ test.describe("출석 명부·조편성 (FR-A21)", () => {
     // 명부 배지·이름 표시 (참석 응답 없어도 목록에 있음)
     // getByLabel('명부')는 숨은 클럽 메뉴 aria-label과 겹치므로 행 a11y·exact 텍스트로 본다
     for (const row of roster) {
-      await expect(page.getByText(row.name, { exact: true }).first()).toBeVisible();
-      await expect(page.getByLabel(`${row.name}, 명부`)).toBeVisible();
+      await expect(page.getByText(row.name, { exact: true })).toBeVisible();
+      await expect(page.getByLabel(`${row.name}, 앱 미가입`)).toBeVisible();
     }
-    await expect(page.getByText("명부", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("앱 미가입", { exact: true })).toHaveCount(roster.length);
 
     await page.waitForLoadState("networkidle");
     await captureWithMockup(page, {

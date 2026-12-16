@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { goBackOrReplace } from '../../../lib/navigation';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { ScreenHeader } from '../../../ui/ScreenHeader';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
@@ -20,6 +21,7 @@ import { useTheme } from '../../../ui/theme';
 import { fontFamily } from '../../../ui/tokens';
 import { imagePicker } from '../../../lib/platform';
 import { useClubStore } from '../../club/clubStore';
+import { listClubMembers } from '../../club/membersApi';
 import { getEventDetail } from '../../events/rsvpApi';
 import {
   type BulkGolfMatchPayload,
@@ -37,7 +39,7 @@ import {
 } from '../scorecardOcrApi';
 
 type Mode = 'excel' | 'photo' | 'totals';
-type TotalsRow = { user_id: string; name: string; gross: string };
+type TotalsRow = { user_id: string; name: string; gross: string; is_placeholder: boolean };
 
 function defaultPar(holes: 9 | 18) {
   return holes === 18 ? 72 : 36;
@@ -85,6 +87,8 @@ export function BulkResultsScreen() {
   const reload = useCallback(async () => {
     if (!id) return;
     const detail = await getEventDetail(id);
+    const members = await listClubMembers(detail.event.club_id).catch(() => []);
+    const placeholders = new Set(members.filter((m) => m.is_placeholder).map((m) => m.user_id));
     setTitle(detail.event.title);
     if (detail.event.course_name) setCourseName(detail.event.course_name);
     if (detail.event.round_kind === 'screen' || detail.event.round_kind === 'field') {
@@ -99,6 +103,7 @@ export function BulkResultsScreen() {
       user_id: g.user_id,
       name: g.name,
       gross: '',
+      is_placeholder: placeholders.has(g.user_id),
     }));
     const existing = await listEventGolfScores(id).catch(() => []);
     const byUser = new Map(existing.map((e) => [e.user_id, String(e.gross)]));
@@ -802,7 +807,14 @@ export function BulkResultsScreen() {
                   key={row.user_id}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}
                 >
-                  <Text style={{ flex: 1, fontFamily: fontFamily.regular, color: theme.colors.ink }}>
+                  <Text
+                    style={{ flex: 1, fontFamily: fontFamily.regular, color: theme.colors.ink }}
+                    accessibilityLabel={
+                      row.is_placeholder
+                        ? `${row.name}, ${t('roster.badgeNotJoined')}`
+                        : row.name
+                    }
+                  >
                     {row.name}
                     {missing ? (
                       <Text style={{ color: theme.colors.inkMuted }}>
@@ -811,6 +823,9 @@ export function BulkResultsScreen() {
                       </Text>
                     ) : null}
                   </Text>
+                  {row.is_placeholder ? (
+                    <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                  ) : null}
                   <TextInput
                     value={row.gross}
                     onChangeText={(v) =>

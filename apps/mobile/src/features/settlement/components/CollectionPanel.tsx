@@ -184,7 +184,7 @@ export function CollectionPanel({
                   >
                     {row.name}
                   </Text>
-                  {row.is_placeholder ? <Badge label={t('roster.badge')} /> : null}
+                  {row.is_placeholder ? <Badge label={t('roster.badgeNotJoined')} /> : null}
                   <Badge label={t(`settlement.collect.status.${status}`)} />
                 </View>
                 <Text style={{ ...theme.text.label, color: theme.colors.ink, ...tabularNums }}>

@@ -145,7 +145,7 @@ jest.mock('react-i18next', () => ({
         'settlement.collect.unconfirmSubmit': '취소하기',
         'settlement.collect.unconfirmClose': '닫기',
         'settlement.collect.unconfirmedNotice': '입금 확인을 취소했어요',
-        'roster.badge': '명부',
+        'roster.badgeNotJoined': '앱 미가입',
       };
       return map[key] ?? key;
     },

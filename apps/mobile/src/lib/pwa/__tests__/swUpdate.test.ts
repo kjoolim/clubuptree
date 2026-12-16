@@ -7,8 +7,21 @@ import {
 } from '../swUpdate';
 
 describe('swUpdate', () => {
-  it('이미 waiting이면 바로 알린다', () => {
+  it('이미 waiting이고 쓰던 워커가 있으면 바로 알린다', () => {
     const waiting: WaitingWorker = { postMessage: jest.fn() };
+    const registration: RegistrationLike = {
+      waiting,
+      installing: null,
+      active: { postMessage: jest.fn(), state: 'activated' },
+      addEventListener: jest.fn(),
+    };
+    const onWaiting = jest.fn();
+    attachWaitingListener(registration, onWaiting);
+    expect(onWaiting).toHaveBeenCalledWith(waiting);
+  });
+
+  it('첫 설치라 쓰던 워커가 없으면 waiting이어도 알리지 않는다', () => {
+    const waiting: WaitingWorker = { postMessage: jest.fn(), state: 'installed' };
     const registration: RegistrationLike = {
       waiting,
       installing: null,
@@ -17,6 +30,32 @@ describe('swUpdate', () => {
     };
     const onWaiting = jest.fn();
     attachWaitingListener(registration, onWaiting);
+    expect(onWaiting).not.toHaveBeenCalled();
+  });
+
+  it('이미 installing이면 updatefound 없이도 waiting을 알린다', () => {
+    let stateChange: (() => void) | undefined;
+    const installing: WaitingWorker = {
+      state: 'installing',
+      postMessage: jest.fn(),
+      addEventListener: (_type, listener) => {
+        stateChange = listener;
+      },
+    };
+    const waiting: WaitingWorker = { postMessage: jest.fn() };
+    const registration: RegistrationLike = {
+      waiting: null,
+      installing,
+      active: { postMessage: jest.fn(), state: 'activated' },
+      addEventListener: jest.fn(),
+    };
+    const onWaiting = jest.fn();
+    attachWaitingListener(registration, onWaiting);
+    expect(onWaiting).not.toHaveBeenCalled();
+
+    registration.waiting = waiting;
+    installing.state = 'installed';
+    stateChange?.();
     expect(onWaiting).toHaveBeenCalledWith(waiting);
   });
 
@@ -34,7 +73,7 @@ describe('swUpdate', () => {
     const registration: RegistrationLike = {
       waiting: null,
       installing,
-      active: null,
+      active: { postMessage: jest.fn(), state: 'activated' },
       addEventListener: (_type, listener) => {
         updateFound = listener;
       },
