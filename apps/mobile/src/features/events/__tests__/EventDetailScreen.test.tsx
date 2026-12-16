@@ -227,7 +227,8 @@ describe("TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)", () => {
     expect(screen.getByText("진행자 이성민")).toBeTruthy();
     expect(screen.getByRole("button", { name: "편짜기 보기" })).toBeTruthy();
 
-    expect(screen.getByText(/\/ 16명/)).toBeTruthy();
+    expect(screen.getByRole("text", { name: "참석 12명 · 정원 16명" })).toBeTruthy();
+    expect(screen.queryByRole("text", { name: /\/ 16명/ })).toBeNull();
     expect(screen.getByText("미정 3 · 불참 5")).toBeTruthy();
     expect(screen.getByRole("progressbar", { name: "참석 12명, 정원 16명" })).toBeTruthy();
     const grid = screen.getByLabelText("참석자");
@@ -301,10 +302,12 @@ describe("TC-APP-EV-01 SCR-102 EventDetailScreen (T-021a)", () => {
     expect(screen.getByRole("button", { name: "참석" })).toBeDisabled();
   });
 
-  it('정원이 없으면 진행 막대 없이 "정원 없음", 12명 넘으면 더 보기로 펼친다', async () => {
+  it("정원이 없으면 참석 인원만 보이고 진행 막대가 없으며, 12명 넘으면 더 보기로 펼친다", async () => {
     mockGet.mockResolvedValue(detail({ going: going(15), going_count: 15 }, { capacity: null }));
     await renderScreen();
-    expect(screen.getByText(" · 정원 없음")).toBeTruthy();
+    expect(screen.getByRole("text", { name: "참석 15명" })).toBeTruthy();
+    expect(screen.queryByRole("text", { name: /정원/ })).toBeNull();
+    expect(screen.queryByText(" · 정원 없음")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     await fireEvent.press(screen.getByRole("button", { name: "+3명 더 보기" }));
     expect(screen.getByText("정훈14")).toBeTruthy();
@@ -606,10 +609,13 @@ describe("일정 취소 (T-020d, FR-A32 ④)", () => {
       },
     ]);
     await renderScreen();
-    expect(screen.getByLabelText("참석 현황")).toBeTruthy();
+    expect(screen.getByRole("text", { name: "참석 12명 · 정원 16명" })).toBeTruthy();
+    expect(screen.getByRole("header", { name: "회원별 참석 (전체 2명)" })).toBeTruthy();
+    expect(screen.getByLabelText("회원별 참석 (전체 2명)")).toBeTruthy();
     expect(
-      screen.getByText("참석 0 · 대기 0 · 미정 1 · 불참 0 · 미응답 1 · 전체 2명"),
+      screen.getByText("참석 0 · 대기 0 · 미정 1 · 불참 0 · 미응답 1 · 클럽 활성 회원 2명"),
     ).toBeTruthy();
+    expect(screen.queryByRole("header", { name: "참석 현황" })).toBeNull();
     expect(screen.getByText("운영자 입력")).toBeTruthy();
     expect(screen.getByLabelText("김민수 참석·불참·미정")).toBeTruthy();
     expect(screen.getByLabelText("명부회원, 앱 미가입 참석·불참·미정")).toBeTruthy();
@@ -628,6 +634,7 @@ describe("일정 취소 (T-020d, FR-A32 ④)", () => {
     await renderScreen();
     expect(screen.getByLabelText("참석자")).toBeTruthy();
     expect(screen.queryByLabelText("참석 현황")).toBeNull();
+    expect(screen.queryByRole("header", { name: /회원별 참석/ })).toBeNull();
     expect(screen.queryByRole("tablist", { name: /참석·불참·미정/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "미응답" })).toBeNull();
   });

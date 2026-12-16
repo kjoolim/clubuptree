@@ -68,18 +68,21 @@ test.describe("일정 상세 참석 현황 (CLU-210)", () => {
       timeout: 15_000,
     });
     await expect(page.getByRole("button", { name: "뒤로" })).toBeVisible();
-    await expect(page.getByLabel("참석 현황", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "참석 현황", exact: true })).toBeVisible();
+    const rosterHeading = page.getByRole("heading", { name: /^회원별 참석 \(전체 \d+명\)$/ });
+    await expect(rosterHeading).toBeVisible();
+    await expect(page.getByRole("heading", { name: "참석 현황", exact: true })).toHaveCount(0);
+    const rosterTitle = (await rosterHeading.textContent()) ?? "";
+    const roster = page.getByLabel(rosterTitle, { exact: true });
+    await expect(roster).toBeVisible();
 
-    const summary = page.getByLabel("참석 현황", { exact: true }).getByText(/전체 \d+명/);
+    const summary = roster.getByText(/클럽 활성 회원 \d+명/);
     await expect(summary).toBeVisible();
     const summaryText = (await summary.textContent()) ?? "";
     const nums = [...summaryText.matchAll(/(\d+)/g)].map((m) => Number(m[1]));
     expect(nums.length).toBeGreaterThanOrEqual(6);
     const total = nums[nums.length - 1]!;
     expect(nums.slice(0, 5).reduce((a, b) => a + b, 0)).toBe(total);
-
-    const roster = page.getByLabel("참석 현황", { exact: true });
+    expect(rosterTitle).toBe(`회원별 참석 (전체 ${total}명)`);
     await roster.getByRole("button", { name: "미응답", exact: true }).click();
     const segment = roster.getByRole("tablist", {
       name: `${ROSTER_NAME}, 앱 미가입 참석·불참·미정`,

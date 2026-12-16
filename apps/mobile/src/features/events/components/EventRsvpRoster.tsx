@@ -53,11 +53,11 @@ export function EventRsvpRoster({ members, busy = false, disabled = false, onCha
 
   return (
     <View
-      accessibilityLabel={t("events.detail.attendanceStatus")}
+      accessibilityLabel={t("events.detail.rosterTitle", { total })}
       style={{ gap: theme.space[3], marginTop: theme.space[2] }}
     >
       <Text accessibilityRole="header" style={{ ...theme.text.label, color: theme.colors.ink }}>
-        {t("events.detail.attendanceStatus")}
+        {t("events.detail.rosterTitle", { total })}
       </Text>
       <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
         {t("events.detail.rosterSummary", {
