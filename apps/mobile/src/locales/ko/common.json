@@ -3430,8 +3430,12 @@
     },
     "share": {
       "action": "식당 인원 공유",
+      "itemAction": "인원 공유",
+      "itemActionA11y": "{{title}} 인원 공유",
       "title": "식당 인원 공유",
       "close": "닫기",
+      "pickItems": "공유할 항목을 골라 주세요",
+      "pickItem": "{{title}} 공유에 넣기",
       "subtitle": "식사 인원 요약",
       "section": "항목별 인원",
       "members": "회원 {{count}}명",
@@ -3478,7 +3482,7 @@
     },
     "config": {
       "payer": "누가 냈나요",
-      "pickPayer": "수금할 사람을 골라 주세요",
+      "pickPayer": "누가 결제했나요? (이 사람이 돈을 받아요)",
       "subsidy": "지원",
       "subsidyAmount": "지원 금액",
       "sponsorName": "찬조자 이름",

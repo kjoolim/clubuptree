@@ -319,12 +319,16 @@ test.describe("월례회 전체 흐름 (CLU-186 PR6)", () => {
     expect(related.length).toBeGreaterThan(0);
     expect(related.some((e) => e.entry_type === "dues_expense")).toBeTruthy();
 
-    // 11) 식당 인원 공유 시트
+    // 11) 식당 인원 공유 — 일정 단위는 항목 선택, 카드는 해당 항목만
     await navigateInApp(page, `/event/${DECEMBER_TOURNAMENT}/items`);
-    await page.getByRole("button", { name: "식당 인원 공유" }).first().click();
+    await page.getByRole("button", { name: "저녁 전체흐름 인원 공유" }).click();
     await expect(page.getByRole("heading", { name: "식당 인원 공유" })).toBeVisible({
       timeout: 10_000,
     });
+    await expect(page.getByRole("button", { name: /이미지로 공유|글로 공유/ }).first()).toBeVisible();
+    await page.getByRole("button", { name: "닫기" }).last().click();
+    await page.getByRole("button", { name: "식당 인원 공유" }).first().click();
+    await expect(page.getByText("공유할 항목을 골라 주세요")).toBeVisible();
     await expect(page.getByRole("button", { name: /이미지로 공유|글로 공유/ }).first()).toBeVisible();
   });
 });

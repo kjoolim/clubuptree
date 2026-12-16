@@ -8,6 +8,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { useAuth } from '../../../lib/auth/AuthContext';
 import { useOnline } from '../../../lib/platform';
 import { canRenderCardImage, type CardImage } from '../../../lib/platform/shareImage';
 import { Banner } from '../../../ui/Banner';
@@ -23,6 +24,7 @@ import { useTheme } from '../../../ui/theme';
 import { fontFamily, tabularNums } from '../../../ui/tokens';
 import { listClubMembers, type ClubMember } from '../../club/membersApi';
 import { useClubStore } from '../../club/clubStore';
+import { getTermSummary, listTerms } from '../../club/termsApi';
 import { drawListCard, listCardSize } from '../../share/listCard';
 import { ShareActions } from '../../share/ShareActions';
 import { useAppOutbox } from '../../sync/appOutbox';
@@ -43,6 +45,7 @@ import {
 import { formatAmountComma, formatAmountInput, parseAmountDigits } from '../amountFormat';
 import { CollectionPanel } from '../components/CollectionPanel';
 import { ReceiptPanel } from '../components/ReceiptPanel';
+import { findTreasurerUserId, pickDefaultPayerUserId } from '../defaultPayer';
 import {
   applySplitResult,
   linesFromApi,
@@ -68,6 +71,7 @@ export function SettlementScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { id: eventId, itemId } = useLocalSearchParams<{ id: string; itemId: string }>();
+  const { user } = useAuth();
   const clubs = useClubStore((s) => s.clubs);
   const activeClubId = useClubStore((s) => s.activeClubId);
   const club = clubs.find((c) => c.id === activeClubId);
@@ -165,9 +169,22 @@ export function SettlementScreen() {
         const list = await listClubMembers(activeClubId).catch(() => [] as ClubMember[]);
         setMembers(list);
         if (!s?.payer_user_id) {
-          const treasurer =
-            list.find((m) => m.role === 'owner') ?? list.find((m) => m.role === 'admin');
-          if (treasurer) setPayerUserId((prev) => prev ?? treasurer.user_id);
+          let treasurerId: string | null = null;
+          try {
+            const terms = await listTerms(activeClubId);
+            const active = terms.find((term) => term.status === 'active');
+            if (active) {
+              const summary = await getTermSummary(activeClubId, active.id);
+              treasurerId = findTreasurerUserId(summary.officers);
+            }
+          } catch {
+            treasurerId = null;
+          }
+          const fallback = pickDefaultPayerUserId({
+            treasurerUserId: treasurerId,
+            selfUserId: user?.id ?? null,
+          });
+          if (fallback) setPayerUserId((prev) => prev ?? fallback);
         }
       }
     } catch {
@@ -175,7 +192,7 @@ export function SettlementScreen() {
     } finally {
       setLoading(false);
     }
-  }, [itemId, activeClubId, storeAdmin]);
+  }, [itemId, activeClubId, storeAdmin, user?.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -756,7 +773,12 @@ export function SettlementScreen() {
               </View>
               {(payerType === 'treasurer' || payerType === 'member') && members.length > 0 ? (
                 <View style={{ gap: theme.space[2] }}>
-                  <Text style={hintStyle}>{t('settlement.config.pickPayer')}</Text>
+                  <Text
+                    accessibilityRole="header"
+                    style={{ ...theme.text.label, color: theme.colors.ink }}
+                  >
+                    {t('settlement.config.pickPayer')}
+                  </Text>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
                     {members.slice(0, 12).map((m) => (
                       <Chip
