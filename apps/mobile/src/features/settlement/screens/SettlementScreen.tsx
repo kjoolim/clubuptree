@@ -2,32 +2,33 @@ import {
   settlementNeedsBalanceWarning,
   type RemainderBearer,
   type RemainderRound,
-} from '@clubuptree/core';
-import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+} from "@clubuptree/core";
+import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { useAuth } from '../../../lib/auth/AuthContext';
-import { useOnline } from '../../../lib/platform';
-import { canRenderCardImage, type CardImage } from '../../../lib/platform/shareImage';
-import { Banner } from '../../../ui/Banner';
-import { Badge } from '../../../ui/Badge';
-import { BottomActionBar } from '../../../ui/BottomActionBar';
-import { BottomSheet } from '../../../ui/BottomSheet';
-import { Button } from '../../../ui/Button';
-import { Chip } from '../../../ui/Chip';
-import { ScreenHeader } from '../../../ui/ScreenHeader';
-import { Skeleton } from '../../../ui/Skeleton';
-import { Toggle } from '../../../ui/Toggle';
-import { useTheme } from '../../../ui/theme';
-import { fontFamily, tabularNums } from '../../../ui/tokens';
-import { listClubMembers, type ClubMember } from '../../club/membersApi';
-import { useClubStore } from '../../club/clubStore';
-import { getTermSummary, listTerms } from '../../club/termsApi';
-import { drawListCard, listCardSize } from '../../share/listCard';
-import { ShareActions } from '../../share/ShareActions';
-import { useAppOutbox } from '../../sync/appOutbox';
+import { useAuth } from "../../../lib/auth/AuthContext";
+import { useOnline } from "../../../lib/platform";
+import { canRenderCardImage, type CardImage } from "../../../lib/platform/shareImage";
+import { Banner } from "../../../ui/Banner";
+import { Badge } from "../../../ui/Badge";
+import { BottomActionBar } from "../../../ui/BottomActionBar";
+import { BottomSheet } from "../../../ui/BottomSheet";
+import { Button } from "../../../ui/Button";
+import { Chip } from "../../../ui/Chip";
+import { SearchField } from "../../../ui/SearchField";
+import { ScreenHeader } from "../../../ui/ScreenHeader";
+import { Skeleton } from "../../../ui/Skeleton";
+import { Toggle } from "../../../ui/Toggle";
+import { useTheme } from "../../../ui/theme";
+import { fontFamily, tabularNums } from "../../../ui/tokens";
+import { listClubMembers, type ClubMember } from "../../club/membersApi";
+import { useClubStore } from "../../club/clubStore";
+import { getTermSummary, listTerms } from "../../club/termsApi";
+import { drawListCard, listCardSize } from "../../share/listCard";
+import { ShareActions } from "../../share/ShareActions";
+import { useAppOutbox } from "../../sync/appOutbox";
 import {
   confirmCashPayments,
   confirmEventItemSettlement,
@@ -41,30 +42,25 @@ import {
   type SettlementMode,
   type SplitType,
   type SubsidyType,
-} from '../api';
-import { formatAmountComma, formatAmountInput, parseAmountDigits } from '../amountFormat';
-import { CollectionPanel } from '../components/CollectionPanel';
-import { ReceiptPanel } from '../components/ReceiptPanel';
-import { findTreasurerUserId, pickDefaultPayerUserId } from '../defaultPayer';
-import {
-  applySplitResult,
-  linesFromApi,
-  redistribute,
-  type LocalLine,
-} from '../settlementView';
+} from "../api";
+import { formatAmountComma, formatAmountInput, parseAmountDigits } from "../amountFormat";
+import { CollectionPanel } from "../components/CollectionPanel";
+import { ReceiptPanel } from "../components/ReceiptPanel";
+import { findTreasurerUserId, pickDefaultPayerUserId } from "../defaultPayer";
+import { applySplitResult, linesFromApi, redistribute, type LocalLine } from "../settlementView";
 import {
   buildSettlementResultShareCardModel,
   buildSettlementResultShareText,
   buildSponsorNoticeCardModel,
   buildSponsorNoticeText,
-} from '../mealShareCard';
-import { submitClaimPaymentViaOutbox } from '../submitClaimPayment';
-import { submitConfirmPaymentViaOutbox } from '../submitConfirmPayment';
-import type { TransferStatus } from '../mySettlementSummary';
+} from "../mealShareCard";
+import { submitClaimPaymentViaOutbox } from "../submitClaimPayment";
+import { submitConfirmPaymentViaOutbox } from "../submitConfirmPayment";
+import type { TransferStatus } from "../mySettlementSummary";
 
-const PAYER_OPTIONS: PayerType[] = ['club_dues', 'treasurer', 'member', 'self_pay', 'sponsor'];
-const SUBSIDY_OPTIONS: SubsidyType[] = ['none', 'dues_full', 'dues_per_capita', 'sponsor'];
-const SPLIT_OPTIONS: SplitType[] = ['equal', 'tiered', 'manual'];
+const PAYER_OPTIONS: PayerType[] = ["club_dues", "treasurer", "member", "self_pay", "sponsor"];
+const SUBSIDY_OPTIONS: SubsidyType[] = ["none", "dues_full", "dues_per_capita", "sponsor"];
+const SPLIT_OPTIONS: SplitType[] = ["equal", "tiered", "manual"];
 
 /** CLU-186 PR3: 정산 설정 · 1인당 금액 (스펙 §3·§4) */
 export function SettlementScreen() {
@@ -75,7 +71,7 @@ export function SettlementScreen() {
   const clubs = useClubStore((s) => s.clubs);
   const activeClubId = useClubStore((s) => s.activeClubId);
   const club = clubs.find((c) => c.id === activeClubId);
-  const storeAdmin = club?.role === 'owner' || club?.role === 'admin';
+  const storeAdmin = club?.role === "owner" || club?.role === "admin";
   const { isOnline } = useOnline();
   const { enqueue, outbox } = useAppOutbox();
 
@@ -85,23 +81,24 @@ export function SettlementScreen() {
   const [busy, setBusy] = useState(false);
   const [isAdmin, setIsAdmin] = useState(storeAdmin);
   const [isCollector, setIsCollector] = useState(false);
-  const [status, setStatus] = useState<'draft' | 'confirmed' | null>(null);
+  const [status, setStatus] = useState<"draft" | "confirmed" | null>(null);
   const [members, setMembers] = useState<ClubMember[]>([]);
+  const [payerQuery, setPayerQuery] = useState("");
   const [apiLines, setApiLines] = useState<SettlementLine[]>([]);
 
-  const [payerType, setPayerType] = useState<PayerType>('treasurer');
+  const [payerType, setPayerType] = useState<PayerType>("treasurer");
   const [payerUserId, setPayerUserId] = useState<string | null>(null);
-  const [subsidyType, setSubsidyType] = useState<SubsidyType>('none');
+  const [subsidyType, setSubsidyType] = useState<SubsidyType>("none");
   const [subsidyAmount, setSubsidyAmount] = useState(0);
-  const [sponsorName, setSponsorName] = useState('');
+  const [sponsorName, setSponsorName] = useState("");
   const [sponsorUserId, setSponsorUserId] = useState<string | null>(null);
-  const [splitType, setSplitType] = useState<SplitType>('equal');
+  const [splitType, setSplitType] = useState<SplitType>("equal");
   const [totalAmount, setTotalAmount] = useState(0);
   const [tierMember, setTierMember] = useState(0);
   const [tierGuest, setTierGuest] = useState(0);
   const [tierExempt, setTierExempt] = useState(0);
-  const [remainderRound, setRemainderRound] = useState<RemainderRound>('none');
-  const [remainderBearer, setRemainderBearer] = useState<RemainderBearer>('treasurer');
+  const [remainderRound, setRemainderRound] = useState<RemainderRound>("none");
+  const [remainderBearer, setRemainderBearer] = useState<RemainderBearer>("treasurer");
   const [lines, setLines] = useState<LocalLine[]>([]);
   const [myAmount, setMyAmount] = useState<number | null>(null);
   const [myTransferStatus, setMyTransferStatus] = useState<TransferStatus | null>(null);
@@ -110,8 +107,8 @@ export function SettlementScreen() {
   const [overTotalWarn, setOverTotalWarn] = useState(false);
   const [showRemainder, setShowRemainder] = useState(false);
   /** 항목 settlement_mode=flat_cash: 실비≠정액합은 회비 차액 안내 (CLU-186 0113) */
-  const [settlementMode, setSettlementMode] = useState<SettlementMode>('standard');
-  const isFlatCash = settlementMode === 'flat_cash';
+  const [settlementMode, setSettlementMode] = useState<SettlementMode>("standard");
+  const isFlatCash = settlementMode === "flat_cash";
   /** 웹에서는 Alert.alert가 동작하지 않아 시트로 확인 (CLU-186) */
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [sponsorShareOpen, setSponsorShareOpen] = useState(false);
@@ -143,7 +140,7 @@ export function SettlementScreen() {
         setPayerUserId(s.payer_user_id ?? null);
         setSubsidyType(s.subsidy_type);
         setSubsidyAmount(s.subsidy_amount ?? 0);
-        setSponsorName(s.subsidy_sponsor_name ?? '');
+        setSponsorName(s.subsidy_sponsor_name ?? "");
         setSponsorUserId(s.subsidy_sponsor_user_id ?? null);
         setSplitType(s.split_type);
         setTotalAmount(s.total_amount);
@@ -152,17 +149,15 @@ export function SettlementScreen() {
         setTierExempt(s.tier_exempt_fee ?? 0);
         setRemainderRound(s.remainder_round);
         setRemainderBearer(s.remainder_bearer);
-        setSettlementMode(s.settlement_mode ?? 'standard');
+        setSettlementMode(s.settlement_mode ?? "standard");
       } else {
         setStatus(null);
-        setSettlementMode('standard');
+        setSettlementMode("standard");
       }
       setApiLines(detail.lines);
       setLines(linesFromApi(detail.lines));
       setMyAmount(detail.my_line?.amount ?? null);
-      setMyTransferStatus(
-        (detail.my_line?.transfer_status as TransferStatus | undefined) ?? null,
-      );
+      setMyTransferStatus((detail.my_line?.transfer_status as TransferStatus | undefined) ?? null);
       setMyDelta(detail.my_line?.delta ?? null);
       setCollectorName(detail.my_line?.collector_name ?? null);
       if (activeClubId && (detail.is_admin || storeAdmin)) {
@@ -172,7 +167,7 @@ export function SettlementScreen() {
           let treasurerId: string | null = null;
           try {
             const terms = await listTerms(activeClubId);
-            const active = terms.find((term) => term.status === 'active');
+            const active = terms.find((term) => term.status === "active");
             if (active) {
               const summary = await getTermSummary(activeClubId, active.id);
               treasurerId = findTreasurerUserId(summary.officers);
@@ -202,7 +197,7 @@ export function SettlementScreen() {
   );
 
   const splitPreview = useMemo(() => {
-    if (payerType === 'self_pay') {
+    if (payerType === "self_pay") {
       return {
         lines: [],
         allocatedSum: 0,
@@ -230,26 +225,26 @@ export function SettlementScreen() {
   ]);
 
   const displayLines = useMemo(() => {
-    if (payerType === 'self_pay' || splitType === 'manual') return lines;
+    if (payerType === "self_pay" || splitType === "manual") return lines;
     return applySplitResult(lines, splitPreview);
   }, [lines, splitPreview, splitType, payerType]);
 
   const allocatedSum =
-    payerType === 'self_pay'
+    payerType === "self_pay"
       ? 0
-      : splitType === 'manual'
+      : splitType === "manual"
         ? lines.filter((l) => l.included).reduce((s, l) => s + l.amount, 0)
         : splitPreview.allocatedSum;
-  const difference = payerType === 'self_pay' ? 0 : totalAmount - allocatedSum;
+  const difference = payerType === "self_pay" ? 0 : totalAmount - allocatedSum;
 
   function recomputeLocal(nextLines: LocalLine[], total = totalAmount, split = splitType) {
-    if (payerType === 'self_pay' || split === 'manual') {
+    if (payerType === "self_pay" || split === "manual") {
       setLines(nextLines);
       return;
     }
     const result = redistribute(nextLines, total, split, {
       tierFees: { member: tierMember, guest: tierGuest, exempt: tierExempt },
-      remainderRound: 'none',
+      remainderRound: "none",
       remainderBearer,
       remainderBearerUserId: payerUserId,
     });
@@ -288,23 +283,22 @@ export function SettlementScreen() {
     try {
       await upsertEventItemSettlement(itemId, {
         payer_type: payerType,
-        payer_user_id:
-          payerType === 'treasurer' || payerType === 'member' ? payerUserId : null,
+        payer_user_id: payerType === "treasurer" || payerType === "member" ? payerUserId : null,
         subsidy_type: subsidyType,
         subsidy_amount:
-          subsidyType === 'dues_per_capita' || subsidyType === 'sponsor' ? subsidyAmount : null,
-        subsidy_sponsor_user_id: subsidyType === 'sponsor' ? sponsorUserId : null,
-        subsidy_sponsor_name: subsidyType === 'sponsor' ? sponsorName || null : null,
+          subsidyType === "dues_per_capita" || subsidyType === "sponsor" ? subsidyAmount : null,
+        subsidy_sponsor_user_id: subsidyType === "sponsor" ? sponsorUserId : null,
+        subsidy_sponsor_name: subsidyType === "sponsor" ? sponsorName || null : null,
         split_type: splitType,
-        tier_member_fee: splitType === 'tiered' ? tierMember : null,
-        tier_guest_fee: splitType === 'tiered' ? tierGuest : null,
-        tier_exempt_fee: splitType === 'tiered' ? tierExempt : null,
-        total_amount: payerType === 'self_pay' ? 0 : totalAmount,
+        tier_member_fee: splitType === "tiered" ? tierMember : null,
+        tier_guest_fee: splitType === "tiered" ? tierGuest : null,
+        tier_exempt_fee: splitType === "tiered" ? tierExempt : null,
+        total_amount: payerType === "self_pay" ? 0 : totalAmount,
         remainder_round: remainderRound,
         remainder_bearer: remainderBearer,
         settlement_mode: settlementMode,
       });
-      setNotice(t('settlement.config.saved'));
+      setNotice(t("settlement.config.saved"));
       await load();
     } catch {
       setError(true);
@@ -314,11 +308,11 @@ export function SettlementScreen() {
   }
 
   async function saveLines(forceRemainder = false) {
-    if (!itemId || !isAdmin || payerType === 'self_pay') return;
+    if (!itemId || !isAdmin || payerType === "self_pay") return;
     const working = displayLines;
     const preview = redistribute(working, totalAmount, splitType, {
       tierFees: { member: tierMember, guest: tierGuest, exempt: tierExempt },
-      remainderRound: forceRemainder || showRemainder ? remainderRound : 'none',
+      remainderRound: forceRemainder || showRemainder ? remainderRound : "none",
       remainderBearer,
       remainderBearerUserId: payerUserId,
     });
@@ -330,35 +324,33 @@ export function SettlementScreen() {
       difference !== 0
     ) {
       setShowRemainder(true);
-      setNotice(t('settlement.amounts.diffWarn'));
+      setNotice(t("settlement.amounts.diffWarn"));
       return;
     }
     setBusy(true);
     setNotice(null);
     setError(false);
     try {
-      const bearer =
-        isFlatCash && difference !== 0 ? ('club_dues' as const) : remainderBearer;
+      const bearer = isFlatCash && difference !== 0 ? ("club_dues" as const) : remainderBearer;
       const remainderAmount = isFlatCash ? difference : preview.remainder;
       await upsertEventItemSettlement(itemId, {
         payer_type: payerType,
-        payer_user_id:
-          payerType === 'treasurer' || payerType === 'member' ? payerUserId : null,
+        payer_user_id: payerType === "treasurer" || payerType === "member" ? payerUserId : null,
         subsidy_type: subsidyType,
         subsidy_amount:
-          subsidyType === 'dues_per_capita' || subsidyType === 'sponsor' ? subsidyAmount : null,
-        subsidy_sponsor_user_id: subsidyType === 'sponsor' ? sponsorUserId : null,
-        subsidy_sponsor_name: subsidyType === 'sponsor' ? sponsorName || null : null,
+          subsidyType === "dues_per_capita" || subsidyType === "sponsor" ? subsidyAmount : null,
+        subsidy_sponsor_user_id: subsidyType === "sponsor" ? sponsorUserId : null,
+        subsidy_sponsor_name: subsidyType === "sponsor" ? sponsorName || null : null,
         split_type: splitType,
-        tier_member_fee: splitType === 'tiered' ? tierMember : null,
-        tier_guest_fee: splitType === 'tiered' ? tierGuest : null,
-        tier_exempt_fee: splitType === 'tiered' ? tierExempt : null,
+        tier_member_fee: splitType === "tiered" ? tierMember : null,
+        tier_guest_fee: splitType === "tiered" ? tierGuest : null,
+        tier_exempt_fee: splitType === "tiered" ? tierExempt : null,
         total_amount: totalAmount,
         remainder_round: remainderRound,
         remainder_bearer: bearer,
         settlement_mode: settlementMode,
       });
-      const wasConfirmed = status === 'confirmed';
+      const wasConfirmed = status === "confirmed";
       await saveSettlementLines(
         itemId,
         toSave.map((l) => ({
@@ -374,7 +366,7 @@ export function SettlementScreen() {
       setLines(toSave);
       setShowRemainder(false);
       setNotice(
-        wasConfirmed ? t('settlement.amounts.ledgerCorrected') : t('settlement.amounts.saved'),
+        wasConfirmed ? t("settlement.amounts.ledgerCorrected") : t("settlement.amounts.saved"),
       );
       await load();
     } catch {
@@ -386,9 +378,9 @@ export function SettlementScreen() {
 
   function askConfirm() {
     if (!itemId || !isAdmin) return;
-    if (payerType !== 'self_pay' && difference !== 0 && !isFlatCash) {
+    if (payerType !== "self_pay" && difference !== 0 && !isFlatCash) {
       setShowRemainder(true);
-      setNotice(t('settlement.amounts.diffWarn'));
+      setNotice(t("settlement.amounts.diffWarn"));
       return;
     }
     setConfirmOpen(true);
@@ -402,7 +394,7 @@ export function SettlementScreen() {
     try {
       await saveLines(true);
       await confirmEventItemSettlement(itemId);
-      setNotice(t('settlement.confirm.done'));
+      setNotice(t("settlement.confirm.done"));
       await load();
     } catch {
       setError(true);
@@ -417,7 +409,7 @@ export function SettlementScreen() {
     setError(false);
     setNotice(null);
     // 낙관적: 확인 대기로
-    setMyTransferStatus('claimed');
+    setMyTransferStatus("claimed");
     const sent = await submitClaimPaymentViaOutbox({
       itemId,
       isOnline,
@@ -425,17 +417,17 @@ export function SettlementScreen() {
       remove: (id) => outbox.remove(id),
     });
     setBusy(false);
-    if (sent.outcome === 'queued') {
-      setNotice(t('settlement.member.queued'));
+    if (sent.outcome === "queued") {
+      setNotice(t("settlement.member.queued"));
       return;
     }
-    if (sent.outcome === 'rejected') {
+    if (sent.outcome === "rejected") {
       setMyTransferStatus((prev) => prev);
       setError(true);
       await load();
       return;
     }
-    setNotice(t('settlement.member.claimDone'));
+    setNotice(t("settlement.member.claimDone"));
     await load();
   }
 
@@ -445,9 +437,7 @@ export function SettlementScreen() {
     setError(false);
     setNotice(null);
     setApiLines((prev) =>
-      prev.map((l) =>
-        l.user_id === userId ? { ...l, transfer_status: 'confirmed' } : l,
-      ),
+      prev.map((l) => (l.user_id === userId ? { ...l, transfer_status: "confirmed" } : l)),
     );
     const sent = await submitConfirmPaymentViaOutbox({
       itemId,
@@ -457,16 +447,16 @@ export function SettlementScreen() {
       remove: (id) => outbox.remove(id),
     });
     setBusy(false);
-    if (sent.outcome === 'queued') {
-      setNotice(t('settlement.collect.queued'));
+    if (sent.outcome === "queued") {
+      setNotice(t("settlement.collect.queued"));
       return;
     }
-    if (sent.outcome === 'rejected') {
+    if (sent.outcome === "rejected") {
       setError(true);
       await load();
       return;
     }
-    setNotice(t('settlement.collect.confirmedNotice'));
+    setNotice(t("settlement.collect.confirmedNotice"));
     await load();
   }
 
@@ -482,7 +472,7 @@ export function SettlementScreen() {
           l.user_id === userId ? { ...l, transfer_status: result.transfer_status } : l,
         ),
       );
-      setNotice(t('settlement.collect.unconfirmedNotice'));
+      setNotice(t("settlement.collect.unconfirmedNotice"));
       await load();
     } catch {
       setError(true);
@@ -499,12 +489,12 @@ export function SettlementScreen() {
     setNotice(null);
     try {
       const n = await sendSettlementReminders(itemId);
-      setNotice(t('settlement.collect.reminded', { count: n }));
+      setNotice(t("settlement.collect.reminded", { count: n }));
     } catch (e) {
-      const name = e instanceof Error ? e.name : '';
+      const name = e instanceof Error ? e.name : "";
       const msg = e instanceof Error ? e.message : String(e);
-      if (name === 'RATE_LIMITED' || msg.includes('RATE_LIMITED')) {
-        setNotice(t('settlement.collect.remindLimited'));
+      if (name === "RATE_LIMITED" || msg.includes("RATE_LIMITED")) {
+        setNotice(t("settlement.collect.remindLimited"));
       } else {
         setError(true);
       }
@@ -519,8 +509,8 @@ export function SettlementScreen() {
     setError(false);
     setNotice(null);
     try {
-      const n = await confirmCashPayments('settlement', itemId, userIds);
-      setNotice(t('settlement.collect.cashDone', { count: n }));
+      const n = await confirmCashPayments("settlement", itemId, userIds);
+      setNotice(t("settlement.collect.cashDone", { count: n }));
       await load();
     } catch {
       setError(true);
@@ -531,49 +521,41 @@ export function SettlementScreen() {
   }
 
   const showMemberPay =
-    status === 'confirmed' &&
-    payerType !== 'self_pay' &&
-    myAmount != null &&
-    myAmount > 0;
+    status === "confirmed" && payerType !== "self_pay" && myAmount != null && myAmount > 0;
 
   const showCollection =
-    status === 'confirmed' &&
-    payerType !== 'self_pay' &&
-    isCollector &&
-    (isAdmin || isCollector);
+    status === "confirmed" && payerType !== "self_pay" && isCollector && (isAdmin || isCollector);
 
-  const clubName = club?.name ?? t('settlement.share.clubFallback');
-  const eventTitle = t('settlement.share.eventFallback');
-  const itemTitle = t('settlement.share.eventFallback');
+  const clubName = club?.name ?? t("settlement.share.clubFallback");
+  const eventTitle = t("settlement.share.eventFallback");
+  const itemTitle = t("settlement.share.eventFallback");
   const includedLines = displayLines.filter((l) => l.included && l.amount > 0);
   const perPersonTypical =
     includedLines.length > 0
-      ? Math.round(
-          includedLines.reduce((s, l) => s + l.amount, 0) / includedLines.length,
-        )
+      ? Math.round(includedLines.reduce((s, l) => s + l.amount, 0) / includedLines.length)
       : 0;
 
   const sponsorShareInput = {
     clubName,
     eventTitle,
     itemTitle,
-    sponsorName: sponsorName || '—',
+    sponsorName: sponsorName || "—",
     amountLabel: `${formatAmountComma(subsidyAmount)}원`,
   };
   const sponsorLabels = {
-    title: t('settlement.shareSponsor.title'),
-    subtitle: t('settlement.shareSponsor.subtitle'),
-    item: (name: string) => t('settlement.shareSponsor.item', { name }),
-    sponsor: (name: string) => t('settlement.shareSponsor.sponsor', { name }),
-    amount: (amount: string) => t('settlement.shareSponsor.amount', { amount }),
-    footer: t('settlement.shareSponsor.footer'),
+    title: t("settlement.shareSponsor.title"),
+    subtitle: t("settlement.shareSponsor.subtitle"),
+    item: (name: string) => t("settlement.shareSponsor.item", { name }),
+    sponsor: (name: string) => t("settlement.shareSponsor.sponsor", { name }),
+    amount: (amount: string) => t("settlement.shareSponsor.amount", { amount }),
+    footer: t("settlement.shareSponsor.footer"),
   };
   const buildSponsorText = () => buildSponsorNoticeText(sponsorShareInput, sponsorLabels);
   const buildSponsorCard = (): CardImage => {
     const model = buildSponsorNoticeCardModel(sponsorShareInput, sponsorLabels);
     return {
       ...listCardSize(model),
-      fileName: t('settlement.shareSponsor.fileName'),
+      fileName: t("settlement.shareSponsor.fileName"),
       title: model.title,
       text: buildSponsorText(),
       draw: (ctx) => drawListCard(ctx, model),
@@ -585,7 +567,7 @@ export function SettlementScreen() {
     eventTitle,
     itemTitle,
     perPersonLabel: `${formatAmountComma(perPersonTypical)}원`,
-    collectorName: collectorName ?? t('settlement.payer.treasurer'),
+    collectorName: collectorName ?? t("settlement.payer.treasurer"),
     totalLabel: `${formatAmountComma(totalAmount)}원`,
     includePersonalList,
     personalLines: includedLines.map((l) => ({
@@ -594,21 +576,20 @@ export function SettlementScreen() {
     })),
   };
   const resultLabels = {
-    title: t('settlement.shareResult.title'),
-    subtitle: t('settlement.shareResult.subtitle'),
-    perPerson: (amount: string) => t('settlement.shareResult.perPerson', { amount }),
-    collector: (name: string) => t('settlement.shareResult.collector', { name }),
-    total: (amount: string) => t('settlement.shareResult.total', { amount }),
-    personalHeading: t('settlement.shareResult.personalHeading'),
-    footer: t('settlement.shareResult.footer'),
+    title: t("settlement.shareResult.title"),
+    subtitle: t("settlement.shareResult.subtitle"),
+    perPerson: (amount: string) => t("settlement.shareResult.perPerson", { amount }),
+    collector: (name: string) => t("settlement.shareResult.collector", { name }),
+    total: (amount: string) => t("settlement.shareResult.total", { amount }),
+    personalHeading: t("settlement.shareResult.personalHeading"),
+    footer: t("settlement.shareResult.footer"),
   };
-  const buildResultText = () =>
-    buildSettlementResultShareText(resultShareInput, resultLabels);
+  const buildResultText = () => buildSettlementResultShareText(resultShareInput, resultLabels);
   const buildResultCard = (): CardImage => {
     const model = buildSettlementResultShareCardModel(resultShareInput, resultLabels);
     return {
       ...listCardSize(model),
-      fileName: t('settlement.shareResult.fileName'),
+      fileName: t("settlement.shareResult.fileName"),
       title: model.title,
       text: buildResultText(),
       draw: (ctx) => drawListCard(ctx, model),
@@ -629,10 +610,10 @@ export function SettlementScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <ScreenHeader
-        title={t('settlement.title')}
+        title={t("settlement.title")}
         leading={{
-          kind: 'back',
-          label: t('settlement.back'),
+          kind: "back",
+          label: t("settlement.back"),
           onPress: () => {
             if (router.canGoBack()) router.back();
             else if (eventId) router.replace(`/event/${eventId}/items` as Href);
@@ -646,10 +627,10 @@ export function SettlementScreen() {
           paddingBottom: theme.space[8] + 120,
         }}
       >
-        {error ? <Banner tone="danger" message={t('settlement.loadError')} /> : null}
+        {error ? <Banner tone="danger" message={t("settlement.loadError")} /> : null}
         {notice ? <Banner tone="info" message={notice} /> : null}
         {overTotalWarn ? (
-          <Banner tone="warning" message={t('settlement.amounts.overTotal')} />
+          <Banner tone="warning" message={t("settlement.amounts.overTotal")} />
         ) : null}
 
         {itemId && eventId && activeClubId ? (
@@ -662,7 +643,7 @@ export function SettlementScreen() {
             onApplyTotal={(total) => {
               setTotalAmount(total);
               recomputeLocal(lines, total, splitType);
-              setNotice(t('settlement.receipt.totalUpdated'));
+              setNotice(t("settlement.receipt.totalUpdated"));
             }}
             onNotice={setNotice}
             onError={() => setError(true)}
@@ -681,7 +662,7 @@ export function SettlementScreen() {
             }}
           >
             <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>
-              {t('settlement.member.myAmount')}
+              {t("settlement.member.myAmount")}
             </Text>
             <Text
               style={{
@@ -691,12 +672,12 @@ export function SettlementScreen() {
               }}
             >
               {myAmount == null
-                ? t('settlement.member.none')
-                : t('settlement.member.amountValue', { amount: formatAmountComma(myAmount) })}
+                ? t("settlement.member.none")
+                : t("settlement.member.amountValue", { amount: formatAmountComma(myAmount) })}
             </Text>
             {collectorName ? (
               <Text style={hintStyle}>
-                {t('settlement.member.collector', { name: collectorName })}
+                {t("settlement.member.collector", { name: collectorName })}
               </Text>
             ) : null}
             {showMemberPay && myDelta != null && myDelta !== 0 ? (
@@ -704,41 +685,45 @@ export function SettlementScreen() {
                 tone="warning"
                 message={
                   myDelta > 0
-                    ? t('settlement.member.deltaExtra', {
+                    ? t("settlement.member.deltaExtra", {
                         amount: formatAmountComma(myDelta),
                       })
-                    : t('settlement.member.deltaRefund', {
+                    : t("settlement.member.deltaRefund", {
                         amount: formatAmountComma(Math.abs(myDelta)),
                       })
                 }
               />
             ) : null}
-            {showMemberPay && myTransferStatus === 'claimed' && (myDelta == null || myDelta === 0) ? (
-              <Badge label={t('settlement.member.claimed')} />
-            ) : null}
-            {showMemberPay && myTransferStatus === 'confirmed' && (myDelta == null || myDelta === 0) ? (
-              <Badge label={t('settlement.member.confirmed')} />
+            {showMemberPay &&
+            myTransferStatus === "claimed" &&
+            (myDelta == null || myDelta === 0) ? (
+              <Badge label={t("settlement.member.claimed")} />
             ) : null}
             {showMemberPay &&
-            (myTransferStatus === 'none' ||
-              (myTransferStatus === 'claimed' && myDelta != null && myDelta !== 0)) ? (
+            myTransferStatus === "confirmed" &&
+            (myDelta == null || myDelta === 0) ? (
+              <Badge label={t("settlement.member.confirmed")} />
+            ) : null}
+            {showMemberPay &&
+            (myTransferStatus === "none" ||
+              (myTransferStatus === "claimed" && myDelta != null && myDelta !== 0)) ? (
               <Button
                 label={
-                  myTransferStatus === 'none'
-                    ? t('settlement.member.claim')
-                    : t('settlement.member.reclaim')
+                  myTransferStatus === "none"
+                    ? t("settlement.member.claim")
+                    : t("settlement.member.reclaim")
                 }
                 disabled={busy}
                 onPress={() => void onClaim()}
                 accessibilityLabel={
-                  myTransferStatus === 'none'
-                    ? t('settlement.member.claim')
-                    : t('settlement.member.reclaim')
+                  myTransferStatus === "none"
+                    ? t("settlement.member.claim")
+                    : t("settlement.member.reclaim")
                 }
               />
             ) : null}
             {showMemberPay ? (
-              <Text style={hintStyle}>{t('settlement.member.kakaoAccount')}</Text>
+              <Text style={hintStyle}>{t("settlement.member.kakaoAccount")}</Text>
             ) : null}
           </View>
         ) : null}
@@ -757,62 +742,81 @@ export function SettlementScreen() {
         {isAdmin ? (
           <>
             <View style={{ gap: theme.space[2] }}>
-              <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
-                {t('settlement.config.payer')}
+              <Text
+                accessibilityRole="header"
+                style={{ ...theme.text.heading, color: theme.colors.ink }}
+              >
+                {t("settlement.config.payer")}
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
                 {PAYER_OPTIONS.map((p) => (
                   <Chip
                     key={p}
                     label={t(`settlement.payer.${p}`)}
                     selected={payerType === p}
-                    disabled={busy || status === 'confirmed'}
+                    disabled={busy || status === "confirmed"}
                     onPress={() => setPayerType(p)}
                   />
                 ))}
               </View>
-              {(payerType === 'treasurer' || payerType === 'member') && members.length > 0 ? (
+              {(payerType === "treasurer" || payerType === "member") && members.length > 0 ? (
                 <View style={{ gap: theme.space[2] }}>
                   <Text
                     accessibilityRole="header"
                     style={{ ...theme.text.label, color: theme.colors.ink }}
                   >
-                    {t('settlement.config.pickPayer')}
+                    {t("settlement.config.pickPayer")}
                   </Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-                    {members.slice(0, 12).map((m) => (
-                      <View
-                        key={m.user_id}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[1] }}
-                      >
-                        <Chip
-                          label={m.name}
-                          accessibilityLabel={
-                            m.is_placeholder
-                              ? `${m.name}, ${t('roster.badgeNotJoined')}`
-                              : m.name
-                          }
-                          selected={payerUserId === m.user_id}
-                          disabled={busy}
-                          onPress={() => setPayerUserId(m.user_id)}
-                        />
-                        {m.is_placeholder ? (
-                          <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
-                        ) : null}
-                      </View>
-                    ))}
+                  <SearchField
+                    value={payerQuery}
+                    onChangeText={setPayerQuery}
+                    accessibilityLabel={t("settlement.config.searchPayer")}
+                    clearLabel={t("settlement.config.searchPayerClear")}
+                    placeholder={t("settlement.config.searchPayerPlaceholder")}
+                  />
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
+                    {members
+                      .filter((m) => {
+                        const q = payerQuery.trim().toLowerCase();
+                        if (!q) return true;
+                        if (m.user_id === payerUserId) return true;
+                        return m.name.toLowerCase().includes(q);
+                      })
+                      .map((m) => (
+                        <View
+                          key={m.user_id}
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: theme.space[1],
+                          }}
+                        >
+                          <Chip
+                            label={m.name}
+                            accessibilityLabel={
+                              m.is_placeholder ? `${m.name}, ${t("roster.badgeNotJoined")}` : m.name
+                            }
+                            selected={payerUserId === m.user_id}
+                            disabled={busy}
+                            onPress={() => setPayerUserId(m.user_id)}
+                          />
+                          {m.is_placeholder ? (
+                            <Badge label={t("roster.badgeNotJoined")} variant="warning-soft" />
+                          ) : null}
+                        </View>
+                      ))}
                   </View>
                 </View>
               ) : null}
             </View>
 
-            {payerType === 'self_pay' ? (
-              <Banner tone="info" message={t('settlement.config.selfPayOnly')} />
+            {payerType === "self_pay" ? (
+              <Banner tone="info" message={t("settlement.config.selfPayOnly")} />
             ) : (
               <>
                 <View style={{ gap: theme.space[2] }}>
-                  <Text style={labelStyle}>{t('settlement.config.subsidy')}</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                  <Text style={labelStyle}>{t("settlement.config.subsidy")}</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
                     {SUBSIDY_OPTIONS.map((s) => (
                       <Chip
                         key={s}
@@ -823,23 +827,23 @@ export function SettlementScreen() {
                       />
                     ))}
                   </View>
-                  {subsidyType === 'dues_per_capita' || subsidyType === 'sponsor' ? (
+                  {subsidyType === "dues_per_capita" || subsidyType === "sponsor" ? (
                     <TextInput
-                      value={subsidyAmount ? formatAmountComma(subsidyAmount) : ''}
+                      value={subsidyAmount ? formatAmountComma(subsidyAmount) : ""}
                       onChangeText={(v) => setSubsidyAmount(parseAmountDigits(v))}
                       keyboardType="number-pad"
-                      accessibilityLabel={t('settlement.config.subsidyAmount')}
-                      placeholder={t('settlement.config.subsidyAmount')}
+                      accessibilityLabel={t("settlement.config.subsidyAmount")}
+                      placeholder={t("settlement.config.subsidyAmount")}
                       placeholderTextColor={theme.colors.inkMuted}
                       style={inputStyle}
                     />
                   ) : null}
-                  {subsidyType === 'sponsor' ? (
+                  {subsidyType === "sponsor" ? (
                     <TextInput
                       value={sponsorName}
                       onChangeText={setSponsorName}
-                      accessibilityLabel={t('settlement.config.sponsorName')}
-                      placeholder={t('settlement.config.sponsorName')}
+                      accessibilityLabel={t("settlement.config.sponsorName")}
+                      placeholder={t("settlement.config.sponsorName")}
                       placeholderTextColor={theme.colors.inkMuted}
                       style={inputStyle}
                     />
@@ -847,8 +851,8 @@ export function SettlementScreen() {
                 </View>
 
                 <View style={{ gap: theme.space[2] }}>
-                  <Text style={labelStyle}>{t('settlement.config.split')}</Text>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                  <Text style={labelStyle}>{t("settlement.config.split")}</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
                     {SPLIT_OPTIONS.map((s) => (
                       <Chip
                         key={s}
@@ -865,33 +869,33 @@ export function SettlementScreen() {
                 </View>
 
                 <View style={{ gap: theme.space[2] }}>
-                  <Text style={labelStyle}>{t('settlement.config.total')}</Text>
+                  <Text style={labelStyle}>{t("settlement.config.total")}</Text>
                   <TextInput
-                    value={totalAmount ? formatAmountComma(totalAmount) : ''}
+                    value={totalAmount ? formatAmountComma(totalAmount) : ""}
                     onChangeText={(v) => {
                       const n = parseAmountDigits(v);
                       setTotalAmount(n);
                       recomputeLocal(lines, n, splitType);
                     }}
                     keyboardType="number-pad"
-                    accessibilityLabel={t('settlement.config.total')}
+                    accessibilityLabel={t("settlement.config.total")}
                     style={inputStyle}
                   />
                 </View>
 
-                {splitType === 'tiered' ? (
+                {splitType === "tiered" ? (
                   <View style={{ gap: theme.space[2] }}>
-                    <Text style={labelStyle}>{t('settlement.config.tierFees')}</Text>
+                    <Text style={labelStyle}>{t("settlement.config.tierFees")}</Text>
                     {(
                       [
-                        ['member', tierMember, setTierMember],
-                        ['guest', tierGuest, setTierGuest],
-                        ['exempt', tierExempt, setTierExempt],
+                        ["member", tierMember, setTierMember],
+                        ["guest", tierGuest, setTierGuest],
+                        ["exempt", tierExempt, setTierExempt],
                       ] as const
                     ).map(([key, val, setVal]) => (
                       <TextInput
                         key={key}
-                        value={val ? formatAmountComma(val) : ''}
+                        value={val ? formatAmountComma(val) : ""}
                         onChangeText={(v) => {
                           const n = parseAmountDigits(v);
                           setVal(n);
@@ -906,7 +910,7 @@ export function SettlementScreen() {
                   </View>
                 ) : null}
 
-                {(subsidyType !== 'none' || sponsorName) && (
+                {(subsidyType !== "none" || sponsorName) && (
                   <View
                     style={{
                       backgroundColor: theme.colors.surfaceAlt,
@@ -915,38 +919,41 @@ export function SettlementScreen() {
                       gap: theme.space[1],
                     }}
                   >
-                    <Text style={labelStyle}>{t('settlement.config.summary')}</Text>
+                    <Text style={labelStyle}>{t("settlement.config.summary")}</Text>
                     <Text style={hintStyle}>
-                      {t('settlement.config.summaryLine', {
+                      {t("settlement.config.summaryLine", {
                         subsidy: t(`settlement.subsidy.${subsidyType}`),
                         amount: formatAmountComma(subsidyAmount),
-                        sponsor: sponsorName || '—',
+                        sponsor: sponsorName || "—",
                       })}
                     </Text>
                   </View>
                 )}
 
-                {subsidyType === 'sponsor' && sponsorName ? (
+                {subsidyType === "sponsor" && sponsorName ? (
                   <Button
-                    label={t('settlement.shareSponsor.action')}
+                    label={t("settlement.shareSponsor.action")}
                     variant="secondary"
                     disabled={busy}
-                    accessibilityLabel={t('settlement.shareSponsor.action')}
+                    accessibilityLabel={t("settlement.shareSponsor.action")}
                     onPress={() => setSponsorShareOpen(true)}
                   />
                 ) : null}
 
                 <Button
-                  label={t('settlement.config.save')}
+                  label={t("settlement.config.save")}
                   disabled={busy}
                   onPress={() => void saveConfigOnly()}
                 />
 
-                <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
-                  {t('settlement.amounts.title')}
+                <Text
+                  accessibilityRole="header"
+                  style={{ ...theme.text.heading, color: theme.colors.ink }}
+                >
+                  {t("settlement.amounts.title")}
                 </Text>
                 {displayLines.length === 0 ? (
-                  <Text style={hintStyle}>{t('settlement.amounts.empty')}</Text>
+                  <Text style={hintStyle}>{t("settlement.amounts.empty")}</Text>
                 ) : (
                   displayLines.map((row) => (
                     <View
@@ -962,16 +969,16 @@ export function SettlementScreen() {
                     >
                       <View
                         style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
+                          flexDirection: "row",
+                          alignItems: "center",
+                          justifyContent: "space-between",
                           gap: theme.space[2],
                         }}
                       >
                         <View
                           style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
+                            flexDirection: "row",
+                            alignItems: "center",
                             gap: theme.space[2],
                             flex: 1,
                           }}
@@ -987,34 +994,34 @@ export function SettlementScreen() {
                           >
                             {row.name}
                           </Text>
-                          {row.isPlaceholder ? <Badge label={t('roster.badgeNotJoined')} /> : null}
-                          {row.fixed ? <Badge label={t('settlement.amounts.locked')} /> : null}
+                          {row.isPlaceholder ? <Badge label={t("roster.badgeNotJoined")} /> : null}
+                          {row.fixed ? <Badge label={t("settlement.amounts.locked")} /> : null}
                           {row.guestCount > 0 ? (
                             <Text style={hintStyle}>
-                              {t('settlement.amounts.guests', { count: row.guestCount })}
+                              {t("settlement.amounts.guests", { count: row.guestCount })}
                             </Text>
                           ) : null}
                         </View>
                         <Toggle
                           value={row.included}
                           disabled={busy}
-                          accessibilityLabel={t('settlement.amounts.include', { name: row.name })}
+                          accessibilityLabel={t("settlement.amounts.include", { name: row.name })}
                           onValueChange={(v) => onToggleInclude(row.userId, v)}
                         />
                       </View>
                       {row.included ? (
                         <View
                           style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
+                            flexDirection: "row",
+                            alignItems: "center",
                             gap: theme.space[2],
                           }}
                         >
                           <TextInput
-                            value={row.amount ? formatAmountComma(row.amount) : ''}
+                            value={row.amount ? formatAmountComma(row.amount) : ""}
                             onChangeText={(v) => onAmountChange(row.userId, formatAmountInput(v))}
                             keyboardType="number-pad"
-                            accessibilityLabel={t('settlement.amounts.amountOf', {
+                            accessibilityLabel={t("settlement.amounts.amountOf", {
                               name: row.name,
                             })}
                             style={{ ...inputStyle, flex: 1 }}
@@ -1023,21 +1030,21 @@ export function SettlementScreen() {
                             accessibilityRole="button"
                             accessibilityLabel={
                               row.fixed
-                                ? t('settlement.amounts.unlock', { name: row.name })
-                                : t('settlement.amounts.lock', { name: row.name })
+                                ? t("settlement.amounts.unlock", { name: row.name })
+                                : t("settlement.amounts.lock", { name: row.name })
                             }
                             onPress={() => onToggleFixed(row.userId, !row.fixed)}
                             style={{
                               minHeight: theme.size.touchMin,
                               minWidth: theme.size.touchMin,
-                              justifyContent: 'center',
-                              alignItems: 'center',
+                              justifyContent: "center",
+                              alignItems: "center",
                             }}
                           >
                             <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
                               {row.fixed
-                                ? t('settlement.amounts.unlockAction')
-                                : t('settlement.amounts.lockAction')}
+                                ? t("settlement.amounts.unlockAction")
+                                : t("settlement.amounts.lockAction")}
                             </Text>
                           </Pressable>
                         </View>
@@ -1049,20 +1056,20 @@ export function SettlementScreen() {
                 {isFlatCash && difference !== 0 ? (
                   <Banner
                     tone="info"
-                    message={t('settlement.amounts.flatCashDiff', {
+                    message={t("settlement.amounts.flatCashDiff", {
                       amount: formatAmountComma(Math.abs(difference)),
                     })}
                   />
                 ) : null}
                 {showRemainder && !isFlatCash ? (
                   <View style={{ gap: theme.space[2] }}>
-                    <Text style={labelStyle}>{t('settlement.remainder.title')}</Text>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                    <Text style={labelStyle}>{t("settlement.remainder.title")}</Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
                       {(
                         [
-                          ['none', 'none'],
-                          ['100', '100'],
-                          ['1000', '1000'],
+                          ["none", "none"],
+                          ["100", "100"],
+                          ["1000", "1000"],
                         ] as const
                       ).map(([val, key]) => (
                         <Chip
@@ -1073,20 +1080,20 @@ export function SettlementScreen() {
                         />
                       ))}
                     </View>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
                       <Chip
-                        label={t('settlement.remainder.bearer.treasurer')}
-                        selected={remainderBearer === 'treasurer'}
-                        onPress={() => setRemainderBearer('treasurer')}
+                        label={t("settlement.remainder.bearer.treasurer")}
+                        selected={remainderBearer === "treasurer"}
+                        onPress={() => setRemainderBearer("treasurer")}
                       />
                       <Chip
-                        label={t('settlement.remainder.bearer.club_dues')}
-                        selected={remainderBearer === 'club_dues'}
-                        onPress={() => setRemainderBearer('club_dues')}
+                        label={t("settlement.remainder.bearer.club_dues")}
+                        selected={remainderBearer === "club_dues"}
+                        onPress={() => setRemainderBearer("club_dues")}
                       />
                     </View>
                     <Button
-                      label={t('settlement.remainder.apply')}
+                      label={t("settlement.remainder.apply")}
                       disabled={busy}
                       onPress={() => void saveLines(true)}
                     />
@@ -1098,37 +1105,37 @@ export function SettlementScreen() {
         ) : null}
       </ScrollView>
 
-      {isAdmin && payerType !== 'self_pay' ? (
+      {isAdmin && payerType !== "self_pay" ? (
         <BottomActionBar
-          hint={t('settlement.footer.hint', {
+          hint={t("settlement.footer.hint", {
             total: formatAmountComma(totalAmount),
             sum: formatAmountComma(allocatedSum),
             diff: formatAmountComma(Math.abs(difference)),
-            sign: difference > 0 ? '+' : difference < 0 ? '−' : '',
+            sign: difference > 0 ? "+" : difference < 0 ? "−" : "",
           })}
           actions={[
             {
-              label: t('settlement.amounts.save'),
+              label: t("settlement.amounts.save"),
               onPress: () => void saveLines(false),
               disabled: busy,
-              variant: 'secondary',
+              variant: "secondary",
             },
             {
-              label: t('settlement.confirm.action'),
+              label: t("settlement.confirm.action"),
               onPress: askConfirm,
-              disabled: busy || status === 'confirmed',
+              disabled: busy || status === "confirmed",
             },
           ]}
         />
       ) : null}
 
-      {status === 'confirmed' && payerType !== 'self_pay' ? (
+      {status === "confirmed" && payerType !== "self_pay" ? (
         <View style={{ paddingHorizontal: theme.space[4], paddingBottom: theme.space[3] }}>
           <Button
-            label={t('settlement.shareResult.action')}
+            label={t("settlement.shareResult.action")}
             variant="secondary"
             disabled={busy}
-            accessibilityLabel={t('settlement.shareResult.action')}
+            accessibilityLabel={t("settlement.shareResult.action")}
             onPress={() => setResultShareOpen(true)}
           />
         </View>
@@ -1137,15 +1144,15 @@ export function SettlementScreen() {
       {confirmOpen ? (
         <BottomSheet
           visible
-          title={t('settlement.confirm.title')}
-          closeLabel={t('settlement.confirm.cancel')}
+          title={t("settlement.confirm.title")}
+          closeLabel={t("settlement.confirm.cancel")}
           onClose={() => setConfirmOpen(false)}
         >
           <Text style={{ ...theme.text.body, color: theme.colors.ink }}>
-            {t('settlement.confirm.body')}
+            {t("settlement.confirm.body")}
           </Text>
           <Button
-            label={t('settlement.confirm.ok')}
+            label={t("settlement.confirm.ok")}
             disabled={busy}
             onPress={() => void doConfirm()}
           />
@@ -1154,12 +1161,12 @@ export function SettlementScreen() {
 
       <BottomSheet
         visible={sponsorShareOpen}
-        title={t('settlement.shareSponsor.title')}
-        closeLabel={t('settlement.shareSponsor.close')}
+        title={t("settlement.shareSponsor.title")}
+        closeLabel={t("settlement.shareSponsor.close")}
         onClose={() => setSponsorShareOpen(false)}
       >
         <ShareActions
-          title={t('settlement.shareSponsor.title')}
+          title={t("settlement.shareSponsor.title")}
           buildText={buildSponsorText}
           buildCard={canRenderCardImage ? buildSponsorCard : undefined}
         />
@@ -1167,18 +1174,18 @@ export function SettlementScreen() {
 
       <BottomSheet
         visible={resultShareOpen}
-        title={t('settlement.shareResult.title')}
-        closeLabel={t('settlement.shareResult.close')}
+        title={t("settlement.shareResult.title")}
+        closeLabel={t("settlement.shareResult.close")}
         onClose={() => setResultShareOpen(false)}
       >
         <Toggle
           value={includePersonalList}
-          accessibilityLabel={t('settlement.shareResult.includePersonal')}
+          accessibilityLabel={t("settlement.shareResult.includePersonal")}
           onValueChange={setIncludePersonalList}
         />
-        <Text style={hintStyle}>{t('settlement.shareResult.includePersonal')}</Text>
+        <Text style={hintStyle}>{t("settlement.shareResult.includePersonal")}</Text>
         <ShareActions
-          title={t('settlement.shareResult.title')}
+          title={t("settlement.shareResult.title")}
           buildText={buildResultText}
           buildCard={canRenderCardImage ? buildResultCard : undefined}
         />
