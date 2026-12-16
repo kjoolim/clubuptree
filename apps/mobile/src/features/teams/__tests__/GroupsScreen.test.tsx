@@ -19,6 +19,9 @@ const mockFinalize = jest.fn();
 const mockShareText = jest.fn();
 const mockStartDefaults = jest.fn();
 const mockGetEventDetail = jest.fn();
+const mockListPlayers = jest.fn();
+const mockListRoster = jest.fn();
+const mockSetMember = jest.fn();
 
 const mockPush = jest.fn();
 
@@ -29,6 +32,8 @@ jest.mock('expo-router', () => ({
 
 jest.mock('../../events/rsvpApi', () => ({
   getEventDetail: (...args: unknown[]) => mockGetEventDetail(...args),
+  listEventRsvpRoster: (...args: unknown[]) => mockListRoster(...args),
+  setMemberRsvp: (...args: unknown[]) => mockSetMember(...args),
 }));
 
 function eventDetail(goingNames: string[]) {
@@ -57,13 +62,7 @@ jest.mock('../api', () => ({
   canMakeTeams: (...args: unknown[]) => mockCanMake(...args),
   getGolfEventInfo: () => mockGolfInfo(),
   loadGolfGroupsSheet: (...args: unknown[]) => mockSheet(...args),
-  listEventPlayers: async () => {
-    const detail = await mockGetEventDetail();
-    return (detail.going as { user_id: string; name: string }[]).map((g) => ({
-      ...g,
-      is_placeholder: false,
-    }));
-  },
+  listEventPlayers: (...args: unknown[]) => mockListPlayers(...args),
   listGroupHandicaps: () =>
     Promise.resolve(
       [12, 18, null, 8, 20, 15].map((h, i) => ({
@@ -177,15 +176,121 @@ describe('SCR-206 GroupsScreen (T-043a)', () => {
     mockShareText.mockResolvedValue('copied');
     mockStartDefaults.mockResolvedValue({ teeIntervalMin: 7, splitMinGroups: 5, courseLabels: ['OUT', 'IN'], genderMixDefault: 'any' });
     mockGolfInfo.mockReset().mockResolvedValue(GOLF_INFO);
+    mockListPlayers.mockImplementation(async () => {
+      const detail = await mockGetEventDetail();
+      return (detail.going as { user_id: string; name: string }[]).map((g) => ({
+        ...g,
+        is_placeholder: false,
+      }));
+    });
+    mockListRoster.mockResolvedValue([]);
+    mockSetMember.mockResolvedValue({ status: 'going', waitlist_pos: null });
   });
 
-  it('참석 1명이면 기본 1조이고 용량 경고·조 수 +/- 고착이 없다', async () => {
+  it('참석 1명이면 기본 1조이고, 조 수는 후보 수와 무관하게 늘릴 수 있다', async () => {
     mockGetEventDetail.mockResolvedValue(eventDetail(['김운영']));
     await renderScreen();
     expect(await screen.findByText(/출석 1명 · 1조/)).toBeTruthy();
-    expect(screen.queryByText('참석자가 다 들어가지 않아요')).toBeNull();
-    expect(screen.getByRole('button', { name: '조 하나 늘리기' })).toBeDisabled();
+    expect(screen.queryByText('조 수와 조 인원으로는 참석자가 다 들어가지 않아요')).toBeNull();
+    expect(screen.getByRole('button', { name: '조 하나 늘리기' })).toBeEnabled();
     expect(screen.getByRole('button', { name: '조 하나 줄이기' })).toBeDisabled();
+    await press('조 하나 늘리기');
+    expect(screen.getByText(/출석 1명 · 2조/)).toBeTruthy();
+    expect(screen.getByText('조 수와 조 인원으로는 참석자가 다 들어가지 않아요')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '조 하나 늘리기' })).toBeEnabled();
+  });
+
+  it('참석 응답이 없으면 오류 대신 안내와 회원 추가를 보여 주고 미배정 0명을 남긴다', async () => {
+    mockGetEventDetail.mockResolvedValue(eventDetail([]));
+    await renderScreen();
+    expect(
+      await screen.findAllByRole('text', { name: '아직 참석 응답한 회원이 없어요' }),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText('자동 조편성을 하지 못했어요. 잠시 뒤 다시 해 주세요')).toBeNull();
+    expect(screen.getByRole('button', { name: '회원 추가' })).toBeTruthy();
+    expect(screen.getByText('미배정 0명')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '조 하나 늘리기' })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('tab', { name: '자동' }));
+    expect(mockBalance).not.toHaveBeenCalled();
+    expect(screen.queryByText('자동 조편성을 하지 못했어요. 잠시 뒤 다시 해 주세요')).toBeNull();
+    expect(
+      screen.getAllByRole('text', { name: '아직 참석 응답한 회원이 없어요' }),
+    ).not.toHaveLength(0);
+  });
+
+  it('미참석 활성 회원(명부 포함)을 참석으로 넣으면 미배정 목록에 나온다', async () => {
+    mockGetEventDetail.mockResolvedValue(eventDetail([]));
+    mockListRoster.mockResolvedValue([
+      {
+        user_id: u(7),
+        name: '오앱가입',
+        is_placeholder: false,
+        status: null,
+        set_by_admin: false,
+      },
+      {
+        user_id: u(8),
+        name: '황명부',
+        is_placeholder: true,
+        status: 'not_going',
+        set_by_admin: false,
+      },
+    ]);
+    mockSetMember.mockImplementation(async (_event: string, memberId: string) => {
+      mockListPlayers.mockResolvedValue([
+        {
+          user_id: memberId,
+          name: memberId === u(8) ? '황명부' : '오앱가입',
+          is_placeholder: memberId === u(8),
+        },
+      ]);
+      return { status: 'going', waitlist_pos: null };
+    });
+    await renderScreen();
+    await screen.findAllByRole('text', { name: '아직 참석 응답한 회원이 없어요' });
+    await press('회원 추가');
+    await screen.findByRole('header', { name: '참석으로 넣을 회원' });
+    expect(screen.getByRole('button', { name: '오앱가입' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '황명부, 앱 미가입' })).toBeTruthy();
+    expect(screen.getByRole('text', { name: '앱 미가입' })).toBeTruthy();
+    await press('황명부, 앱 미가입');
+    await waitFor(() => expect(mockSetMember).toHaveBeenCalledWith(EVENT, u(8), 'going'));
+    await screen.findByText('미배정 1명');
+    expect(screen.getByRole('button', { name: '황명부, 앱 미가입' })).toBeTruthy();
+    expect(screen.queryByRole('text', { name: '아직 참석 응답한 회원이 없어요' })).toBeNull();
+  });
+
+  it('자동 조편성은 조 인원 불일치와 제약 충돌을 서로 다른 문구로 알린다', async () => {
+    await renderScreen();
+    await screen.findByText('미배정 6명');
+    await press('조 하나 늘리기');
+    await press('조 하나 늘리기');
+    await press('조 하나 늘리기');
+    await press('조 하나 늘리기');
+    await press('조 하나 늘리기');
+    expect(screen.getByText(/출석 6명 · 7조/)).toBeTruthy();
+    expect(screen.getByText('조 수와 조 인원으로는 참석자가 다 들어가지 않아요')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: '자동' }));
+    expect(mockBalance).not.toHaveBeenCalled();
+    expect(
+      screen.getAllByRole('text', { name: '조 수와 조 인원으로는 참석자가 다 들어가지 않아요' }),
+    ).not.toHaveLength(0);
+
+    mockBalance.mockRejectedValue(
+      Object.assign(new Error('CONSTRAINT_CONFLICT'), { name: 'CONSTRAINT_CONFLICT' }),
+    );
+    await press('조 하나 줄이기');
+    await press('조 하나 줄이기');
+    await press('조 하나 줄이기');
+    await press('조 하나 줄이기');
+    await press('조 하나 줄이기');
+    expect(screen.getByText(/출석 6명 · 2조/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: '자동' }));
+    await waitFor(() => expect(mockBalance).toHaveBeenCalled());
+    expect(
+      screen.getAllByRole('text', { name: '조건이 서로 맞지 않거나 한 조에 넣을 수 없어요' }),
+    ).not.toHaveLength(0);
+    expect(screen.queryByText('자동 조편성을 하지 못했어요. 잠시 뒤 다시 해 주세요')).toBeNull();
   });
 
   it('실제 핸디로 자동 조편성하고 조 인원·조 수를 보낸다 (고정 24 아님)', async () => {

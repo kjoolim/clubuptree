@@ -25,6 +25,7 @@ import {
 } from "../../../lib/datetime";
 import { canRenderCardImage, type CardImage } from "../../../lib/platform/shareImage";
 import { ariaPressed } from "../../../ui/ariaPressed";
+import { Badge } from "../../../ui/Badge";
 import { Banner } from "../../../ui/Banner";
 import { BottomActionBar } from "../../../ui/BottomActionBar";
 import { Button } from "../../../ui/Button";
@@ -38,7 +39,12 @@ import { useTheme } from "../../../ui/theme";
 import { getGolfStartDefaults, GOLF_START_DEFAULTS, type GolfStartDefaults } from "../../club/api";
 import { useClubStore } from "../../club/clubStore";
 import { getClubSettingsOverview } from "../../club/settingsApi";
-import { getEventDetail } from "../../events/rsvpApi";
+import {
+  getEventDetail,
+  listEventRsvpRoster,
+  setMemberRsvp,
+  type EventRsvpRosterMember,
+} from "../../events/rsvpApi";
 import { drawGroupCard, groupCardSize } from "../../share/groupCard";
 import { ShareActions } from "../../share/ShareActions";
 import {
@@ -55,10 +61,12 @@ import {
   loadGolfGroupsSheet,
   saveTeamSheet,
 } from "../api";
+import { GroupAddMembersSheet } from "../components/GroupAddMembersSheet";
 import { GroupCard } from "../components/GroupCard";
 import { RevealModePicker, type GroupRevealMode } from "../components/RevealModePicker";
 import { TeeTimesCard } from "../components/TeeTimesCard";
 import {
+  addableGroupMembers,
   averageSpread,
   buildGroupCardModel,
   buildGroupRows,
@@ -67,6 +75,7 @@ import {
   fillStarts,
   findMyGroup,
   groupAverages,
+  groupsBalanceFailureKey,
   resizeMeta,
   summarizeGroupGender,
   TEE_INTERVALS,
@@ -165,6 +174,9 @@ export function GroupsScreen() {
   const [revealDate, setRevealDate] = useState("");
   const [revealTime, setRevealTime] = useState("07:00");
   const [revealed, setRevealed] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addable, setAddable] = useState<EventRsvpRosterMember[]>([]);
+  const [addBusy, setAddBusy] = useState(false);
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -200,13 +212,13 @@ export function GroupsScreen() {
     const players: GroupPlayer[] = eventPlayers.map((g) => {
       const row = handicaps.find((x) => x.user_id === g.user_id);
       const raw = row?.gender;
-      const gender =
-        raw === "male" || raw === "female" || raw === "other" ? raw : null;
+      const gender = raw === "male" || raw === "female" || raw === "other" ? raw : null;
       return {
         user_id: g.user_id,
         name: g.name,
         handicap: resolved.shown[g.user_id] ?? null,
         gender: allowed ? gender : undefined,
+        is_placeholder: g.is_placeholder,
       };
     });
     const local = utcToZoned(golf.tee_time ?? detail.event.starts_at, tz);
@@ -370,6 +382,18 @@ export function GroupsScreen() {
     if (!id) return;
     setBusy(true);
     setErrorKey(null);
+    const fits = groupsFit(players.length, teamCount, groupSize);
+    if (players.length === 0 || !fits) {
+      setErrorKey(
+        groupsBalanceFailureKey({
+          playerCount: players.length,
+          fits,
+          errorName: players.length === 0 ? "" : "VALIDATION_FAILED",
+        }),
+      );
+      setBusy(false);
+      return;
+    }
     try {
       const result = await invokeGroupsBalance({
         event_id: id,
@@ -394,14 +418,95 @@ export function GroupsScreen() {
     } catch (e) {
       const name = e instanceof Error ? e.name : "";
       setErrorKey(
-        name === "CONSTRAINT_CONFLICT"
-          ? "groups.constraintConflict"
-          : name === "VALIDATION_FAILED"
-            ? "groups.sizeMismatch"
-            : "groups.balanceError",
+        groupsBalanceFailureKey({
+          playerCount: players.length,
+          fits,
+          errorName: name,
+        }),
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function openAddMembers() {
+    if (!id) return;
+    setErrorKey(null);
+    setAddBusy(true);
+    try {
+      const roster = await listEventRsvpRoster(id);
+      setAddable(
+        addableGroupMembers(
+          roster,
+          players.map((p) => p.user_id),
+        ),
+      );
+      setAddOpen(true);
+    } catch {
+      setErrorKey("groups.addMemberError");
+    } finally {
+      setAddBusy(false);
+    }
+  }
+
+  async function addGoingMember(memberId: string) {
+    if (!id || !data) return;
+    setAddBusy(true);
+    setErrorKey(null);
+    try {
+      const result = await setMemberRsvp(id, memberId, "going");
+      if (result.status !== "going") {
+        setErrorKey("groups.addWaitlist");
+        const roster = await listEventRsvpRoster(id).catch(() => addable);
+        setAddable(
+          addableGroupMembers(
+            roster,
+            players.map((p) => p.user_id),
+          ),
+        );
+        return;
+      }
+      const [eventPlayers, handicaps] = await Promise.all([
+        listEventPlayers(id),
+        listGroupHandicaps(id),
+      ]);
+      const resolved = resolveGroupHandicaps(
+        eventPlayers.map((g) => {
+          const h = handicaps.find((x) => x.user_id === g.user_id);
+          return { id: g.user_id, value: h?.handicap ?? null, provisional: h?.provisional ?? true };
+        }),
+      );
+      const nextPlayers: GroupPlayer[] = eventPlayers.map((g) => {
+        const row = handicaps.find((x) => x.user_id === g.user_id);
+        const raw = row?.gender;
+        const gender = raw === "male" || raw === "female" || raw === "other" ? raw : null;
+        return {
+          user_id: g.user_id,
+          name: g.name,
+          handicap: resolved.shown[g.user_id] ?? null,
+          gender,
+          is_placeholder: g.is_placeholder,
+        };
+      });
+      setData((prev) => (prev ? { ...prev, players: nextPlayers } : prev));
+      setAssignment((prev) => {
+        const next = { ...prev };
+        for (const p of nextPlayers) {
+          if (!(p.user_id in next)) next[p.user_id] = null;
+        }
+        return next;
+      });
+      const roster = await listEventRsvpRoster(id).catch(() => [] as EventRsvpRosterMember[]);
+      setAddable(
+        addableGroupMembers(
+          roster,
+          nextPlayers.map((p) => p.user_id),
+        ),
+      );
+    } catch {
+      setErrorKey("groups.addMemberError");
+    } finally {
+      setAddBusy(false);
     }
   }
 
@@ -620,7 +725,7 @@ export function GroupsScreen() {
   }
   const hint =
     players.length === 0
-      ? undefined
+      ? t("groups.noGoing")
       : unassigned.length > 0
         ? t("groups.hintUnassigned", { count: unassigned.length })
         : oversized.length > 0
@@ -667,10 +772,12 @@ export function GroupsScreen() {
             </View>
           </Card>
         ) : null}
-        {errorKey ? (
+        {errorKey && !(players.length === 0 && errorKey === "groups.noGoing") ? (
           <Banner
             tone={
-              errorKey === "groups.error" || errorKey === "groups.balanceError"
+              errorKey === "groups.error" ||
+              errorKey === "groups.balanceError" ||
+              errorKey === "groups.addMemberError"
                 ? "danger"
                 : "warning"
             }
@@ -737,15 +844,22 @@ export function GroupsScreen() {
               label="+"
               variant="secondary"
               accessibilityLabel={t("groups.countMore")}
-              disabled={teamCount >= Math.min(MAX_GROUPS, Math.max(1, players.length))}
-              onPress={() => applyCount(teamCount + 1)}
+              disabled={teamCount >= MAX_GROUPS}
+              onPress={() => applyCount(Math.min(MAX_GROUPS, teamCount + 1))}
             />
           </View>
-          {players.length > 0 && !groupsFit(players.length, teamCount, groupSize) ? (
+          {!groupsFit(players.length, teamCount, groupSize) && players.length > 0 ? (
             <Text style={{ ...theme.text.caption, color: theme.colors.warning }}>
               {t("groups.sizeMismatch")}
             </Text>
           ) : null}
+          {players.length === 0 ? <Banner message={t("groups.noGoing")} /> : null}
+          <Button
+            label={t("groups.addMember")}
+            variant="secondary"
+            disabled={addBusy}
+            onPress={() => void openAddMembers()}
+          />
         </View>
 
         <View style={{ gap: theme.space[2] }}>
@@ -867,25 +981,35 @@ export function GroupsScreen() {
           <Text style={sectionTitle}>
             {t("groups.unassignedCount", { count: unassigned.length })}
           </Text>
-          {unassigned.map((p) => (
-            <Pressable
-              key={p.user_id}
-              accessibilityRole="button"
-              accessibilityLabel={p.name}
-              accessibilityState={{ selected: selected === p.user_id }}
-              {...ariaPressed(selected === p.user_id)}
-              onPress={() => setSelected((cur) => (cur === p.user_id ? null : p.user_id))}
-              style={{
-                minHeight: theme.size.touchMin,
-                justifyContent: "center",
-                paddingHorizontal: theme.space[2],
-                borderRadius: theme.radius.sm,
-                backgroundColor: selected === p.user_id ? theme.colors.brandSoft : "transparent",
-              }}
-            >
-              <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{p.name}</Text>
-            </Pressable>
-          ))}
+          {unassigned.map((p) => {
+            const a11y = p.is_placeholder
+              ? t("groups.addMemberPlaceholder", { name: p.name })
+              : p.name;
+            return (
+              <Pressable
+                key={p.user_id}
+                accessibilityRole="button"
+                accessibilityLabel={a11y}
+                accessibilityState={{ selected: selected === p.user_id }}
+                {...ariaPressed(selected === p.user_id)}
+                onPress={() => setSelected((cur) => (cur === p.user_id ? null : p.user_id))}
+                style={{
+                  minHeight: theme.size.touchMin,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: theme.space[2],
+                  paddingHorizontal: theme.space[2],
+                  borderRadius: theme.radius.sm,
+                  backgroundColor: selected === p.user_id ? theme.colors.brandSoft : "transparent",
+                }}
+              >
+                <Text style={{ ...theme.text.body, color: theme.colors.ink, flex: 1 }}>
+                  {p.name}
+                </Text>
+                {p.is_placeholder ? <Badge label={t("roster.badgeNotJoined")} /> : null}
+              </Pressable>
+            );
+          })}
         </View>
 
         {mode === "auto" ? (
@@ -962,6 +1086,13 @@ export function GroupsScreen() {
           />
         ) : null}
       </BottomActionBar>
+      <GroupAddMembersSheet
+        visible={addOpen}
+        members={addable}
+        busy={addBusy}
+        onClose={() => setAddOpen(false)}
+        onAdd={(memberId) => void addGoingMember(memberId)}
+      />
     </View>
   );
 }

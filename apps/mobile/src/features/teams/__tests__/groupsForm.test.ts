@@ -1,5 +1,6 @@
 import { setLocale, t } from '../../../lib/i18n';
 import {
+  addableGroupMembers,
   averageSpread,
   buildGroupCardModel,
   buildGroupRows,
@@ -9,6 +10,7 @@ import {
   findMyGroup,
   formatHandicap,
   groupAverages,
+  groupsBalanceFailureKey,
   resizeMeta,
   type GroupPlayer,
 } from '../groupsForm';
@@ -151,6 +153,33 @@ describe('골프 조편성 계산 (T-043a, SCR-206)', () => {
     );
     expect(model.groups[0]!.members.map((m) => m.handicap)).toEqual(['12', '18.4', '—']);
     expect(model.footer).toBe('조 평균 핸디 차 1.2 · 클럽업트리');
+  });
+});
+
+describe('조편성 후보·실패 원인 (SCR-206 재피드백)', () => {
+  it('이미 참석한 회원은 추가 목록에서 빼고, 미참석·명부는 남긴다', () => {
+    const roster = [
+      { user_id: 'a', name: '김운영' },
+      { user_id: 'b', name: '황명부' },
+      { user_id: 'c', name: '이성민' },
+    ];
+    expect(addableGroupMembers(roster, ['a']).map((m) => m.user_id)).toEqual(['b', 'c']);
+    expect(addableGroupMembers(roster, [])).toHaveLength(3);
+  });
+
+  it('자동 실패를 인원 0·조 인원 불일치·제약 충돌로 나눈다', () => {
+    expect(groupsBalanceFailureKey({ playerCount: 0, fits: false, errorName: '' })).toBe(
+      'groups.noGoing',
+    );
+    expect(
+      groupsBalanceFailureKey({ playerCount: 6, fits: false, errorName: 'VALIDATION_FAILED' }),
+    ).toBe('groups.sizeMismatch');
+    expect(
+      groupsBalanceFailureKey({ playerCount: 6, fits: true, errorName: 'CONSTRAINT_CONFLICT' }),
+    ).toBe('groups.constraintConflict');
+    expect(groupsBalanceFailureKey({ playerCount: 6, fits: true, errorName: 'INTERNAL' })).toBe(
+      'groups.balanceError',
+    );
   });
 });
 
