@@ -246,6 +246,12 @@ export function ClubScreen() {
             onPress={go("/club/members/manage")}
           />
           <MenuRow title={t("club.menu.roster")} onPress={go("/club/roster")} />
+          {club.sport === "golf" ? (
+            <MenuRow
+              title={t("club.menu.courseSetup")}
+              onPress={go(`/club/course-setup?clubId=${activeClubId}` as Href)}
+            />
+          ) : null}
           <MenuRow title={t("club.menu.duesLedger")} onPress={go("/dues")} />
           <MenuRow title={t("club.menu.sponsorships")} onPress={go("/sponsorships")} />
           <MenuRow title={t("club.menu.settings")} onPress={go("/club/settings")} last />

@@ -29,8 +29,16 @@ const mockPickImages = jest.fn();
 const mockPrepareOcr = jest.fn();
 const mockRecognizeOcr = jest.fn();
 
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+
 jest.mock('expo-router', () => ({
-  router: { replace: jest.fn(), canGoBack: () => true, back: jest.fn() },
+  router: {
+    replace: (...a: unknown[]) => mockReplace(...a),
+    push: (...a: unknown[]) => mockPush(...a),
+    canGoBack: () => true,
+    back: jest.fn(),
+  },
   useLocalSearchParams: () => ({ id: MATCH }),
 }));
 
@@ -152,7 +160,7 @@ describe('CLU-180 홀별 입력', () => {
     jest.useRealTimers();
   });
 
-  it('파가 없으면 운영진 요청 안내를 보인다', async () => {
+  it('파가 없으면 회원에게 합계 입력 안내를 보인다', async () => {
     mockGetMatch.mockResolvedValue({
       id: MATCH,
       club_id: CLUB,
@@ -179,10 +187,55 @@ describe('CLU-180 홀별 입력', () => {
       backName: null,
     });
 
-    await renderScreen();
+    await renderScreen('member');
     expect(await screen.findByRole('header', { name: '홀별 입력' })).toBeTruthy();
-    expect(screen.getByText('홀별 파가 없어요. 운영진에게 요청해 주세요')).toBeTruthy();
+    expect(
+      screen.getByText(
+        '홀별 파가 없어요. 합계는 지금 넣을 수 있어요. 운영진에게 파 입력을 요청해 주세요',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('합계는 지금 넣을 수 있어요. 홀별은 운영진이 파를 넣은 뒤에 가능해요'),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: '경기 상세로' })).toBeTruthy();
+  });
+
+  it('파가 없으면 운영진에게 코스 홀 정보 입력을 안내한다', async () => {
+    mockPush.mockReset();
+    mockGetMatch.mockResolvedValue({
+      id: MATCH,
+      club_id: CLUB,
+      sport: 'golf',
+      status: 'pending',
+      played_at: '2026-12-19T22:30:00.000Z',
+      entered_by: ME,
+      auto_confirm_at: null,
+      confirmed_at: null,
+    });
+    mockGolfRound.mockResolvedValue({
+      round_kind: 'field',
+      course_name: '이름만 코스',
+      holes: 9,
+      par: 36,
+      hole_pars: null,
+      front_course_id: FRONT,
+    });
+    mockGolfScores.mockResolvedValue([{ user_id: ME, gross: 42 }]);
+    mockCoursePars.mockResolvedValue({
+      front: null,
+      back: null,
+      frontName: null,
+      backName: null,
+    });
+
+    await renderScreen('admin');
+    expect(
+      await screen.findByText('홀별 입력을 쓰려면 먼저 코스 홀 정보를 넣어 주세요'),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '코스 홀 정보 입력' }));
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.stringContaining(`/club/course-setup?matchId=${MATCH}`),
+    );
   });
 
   it('홀 스트립·플레이어 카드·빠른 버튼으로 타수를 바꾸고 자동 저장한다', async () => {

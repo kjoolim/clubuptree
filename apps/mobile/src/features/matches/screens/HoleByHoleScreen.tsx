@@ -491,6 +491,14 @@ export function HoleByHoleScreen() {
   }
 
   if (match?.sport === 'golf' && holePars == null && round) {
+    const courseSetupHref = (() => {
+      const q = new URLSearchParams();
+      q.set('matchId', String(id));
+      if (match.club_id) q.set('clubId', match.club_id);
+      const courseId = round.front_course_id ?? round.back_course_id;
+      if (courseId) q.set('courseId', courseId);
+      return `/club/course-setup?${q.toString()}` as Href;
+    })();
     return (
       <ScrollScreen title={t('match.holes.title')} backLabel={t('match.holes.back')} fallbackHref={backHref}>
         <Banner
@@ -502,9 +510,15 @@ export function HoleByHoleScreen() {
           }
         />
         <EmptyState
-          message={t('match.holes.waitForPars')}
-          actionLabel={t('match.holes.backToDetail')}
-          onAction={() => router.replace(backHref)}
+          message={
+            isAdmin ? t('match.holes.waitForParsAdmin') : t('match.holes.waitForParsMember')
+          }
+          actionLabel={
+            isAdmin ? t('match.detail.holeParsMissingAdminAction') : t('match.holes.backToDetail')
+          }
+          onAction={() =>
+            isAdmin ? router.push(courseSetupHref) : router.replace(backHref)
+          }
         />
       </ScrollScreen>
     );

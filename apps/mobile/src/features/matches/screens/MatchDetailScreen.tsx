@@ -418,14 +418,28 @@ export function MatchDetailScreen() {
         <Banner tone="warning" message={t('match.detail.courseParsError')} />
       ) : null}
       {showHoleParsMissing ? (
-        <Banner
-          tone="warning"
-          message={
-            isAdmin
-              ? t('match.detail.holeParsMissingAdmin')
-              : t('match.detail.holeParsMissingMember')
-          }
-        />
+        isAdmin ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('match.detail.holeParsMissingAdminAction')}
+            onPress={() => {
+              const courseId = golfRound?.front_course_id ?? golfRound?.back_course_id;
+              const q = new URLSearchParams();
+              q.set('matchId', String(id));
+              if (match?.club_id) q.set('clubId', match.club_id);
+              if (courseId) q.set('courseId', courseId);
+              router.push(`/club/course-setup?${q.toString()}` as Href);
+            }}
+          >
+            <Banner
+              tone="warning"
+              accessible={false}
+              message={t('match.detail.holeParsMissingAdmin')}
+            />
+          </Pressable>
+        ) : (
+          <Banner tone="warning" message={t('match.detail.holeParsMissingMember')} />
+        )
       ) : null}
       {membersError ? <Banner tone="warning" message={t('match.detail.membersError')} /> : null}
 

@@ -112,14 +112,26 @@ describe("SCR-401 ClubScreen (T-007b ①)", () => {
     await fireEvent.press(
       screen.getByRole("button", { name: "회원 관리 · 가입 승인, 승인 대기 2명" }),
     );
+    await fireEvent.press(screen.getByRole("button", { name: "골프장·코스 관리" }));
     await fireEvent.press(screen.getByRole("button", { name: "다른 클럽으로 바꾸기 · 새 클럽" }));
     expect(mockPush.mock.calls.map((c) => c[0])).toEqual([
       `/club/invites?clubId=${CLUB}&clubName=${encodeURIComponent("위시티 굿샷")}&memberCount=12`,
       "/events",
       "/club/settings",
       "/club/members/manage",
+      `/club/course-setup?clubId=${CLUB}`,
       "/club/switch",
     ]);
+  });
+
+  it("골프가 아니면 골프장·코스 관리 줄이 없다", async () => {
+    useClubStore.setState({
+      activeClubId: CLUB,
+      clubs: [{ id: CLUB, name: "위시티 굿샷", sport: "jokgu", role: "owner", level: 1 }],
+    });
+    await renderScreen();
+    await screen.findByRole("button", { name: "클럽 설정" });
+    expect(screen.queryByRole("button", { name: "골프장·코스 관리" })).toBeNull();
   });
 
   it("불러오지 못하면 알린다", async () => {

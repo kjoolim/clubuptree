@@ -358,7 +358,7 @@ describe('SCR-204 경기 상세', () => {
     );
   });
 
-  it('스냅샷이 없고 코스 파도 없으면 회원에게 운영진 요청 안내를 보인다', async () => {
+  it('스냅샷이 없고 코스 파도 없으면 회원에게 합계 입력 안내를 보인다', async () => {
     mockGetMatch.mockResolvedValue({
       id: MATCH,
       club_id: CLUB,
@@ -386,10 +386,50 @@ describe('SCR-204 경기 상세', () => {
       backName: null,
     });
 
-    await renderScreen();
+    await renderScreen('member');
     expect(
-      await screen.findByText('홀별 파가 없어요. 운영진에게 요청해 주세요'),
+      await screen.findByText(
+        '홀별 파가 없어요. 합계는 지금 넣을 수 있어요. 운영진에게 파 입력을 요청해 주세요',
+      ),
     ).toBeTruthy();
+  });
+
+  it('파가 없으면 운영진 배너를 눌러 코스 홀 화면으로 간다', async () => {
+    mockPush.mockReset();
+    mockGetMatch.mockResolvedValue({
+      id: MATCH,
+      club_id: CLUB,
+      sport: 'golf',
+      status: 'confirmed',
+      played_at: '2026-12-19T22:30:00.000Z',
+      entered_by: ME,
+      auto_confirm_at: null,
+      confirmed_at: '2026-12-19T23:00:00.000Z',
+    });
+    mockParts.mockResolvedValue([{ match_id: MATCH, user_id: ME, side: 1, result: null }]);
+    mockGolfRound.mockResolvedValue({
+      round_kind: 'field',
+      course_name: '이름만 있는 코스',
+      holes: 9,
+      par: 36,
+      hole_pars: null,
+      front_course_id: '3e4fe0c3-9488-46dd-bed9-6d2ac6ffa3bb',
+    });
+    mockGolfScores.mockResolvedValue([{ user_id: ME, gross: 42 }]);
+    mockCoursePars.mockResolvedValue({
+      front: null,
+      back: null,
+      frontName: '동',
+      backName: null,
+    });
+
+    await renderScreen('admin');
+    await fireEvent.press(
+      await screen.findByRole('button', { name: '코스 홀 정보 입력' }),
+    );
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.stringContaining(`/club/course-setup?matchId=${MATCH}`),
+    );
   });
 
   it('경기 본체 로드 실패 시에만 전체 에러 배너를 보인다', async () => {
