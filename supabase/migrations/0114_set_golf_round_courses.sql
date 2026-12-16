@@ -20,6 +20,7 @@ declare
   v_round public.golf_rounds%rowtype;
   v_front public.golf_venue_courses%rowtype;
   v_back public.golf_venue_courses%rowtype;
+  v_back_holes int := 0;
 begin
   if v_uid is null then
     raise exception 'NOT_AUTHENTICATED' using errcode = 'P0001';
@@ -77,13 +78,12 @@ begin
     if not found then
       raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
     end if;
+    v_back_holes := v_back.holes;
   end if;
 
   -- 이미 저장된 홀 수와 맞을 때만 연결. 기록(holes·par)은 그대로 둔다.
-  if v_round.holes <> v_front.holes + case
-       when p_back_course_id is null then 0
-       else v_back.holes
-     end then
+  -- PL/pgSQL IF 안에서 CASE … THEN 은 IF 본문 시작으로 오인되므로 변수로 합친다.
+  if v_round.holes <> v_front.holes + v_back_holes then
     raise exception 'VALIDATION_FAILED' using errcode = 'P0001';
   end if;
   if v_round.holes = 18 and p_back_course_id is null then
