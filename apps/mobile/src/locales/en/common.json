@@ -1822,6 +1822,10 @@
       "holeParsMissingAdmin": "Hole pars aren’t set. Tap to enter course hole info",
       "holeParsMissingAdminAction": "Enter course hole info",
       "holeParsMissingMember": "Hole pars aren’t set. You can still enter a total. Ask an admin to add pars",
+      "courseMissing": "This match has no course yet. Pick a venue and OUT/IN courses",
+      "courseMissingMember": "This match has no course yet. Ask an admin to pick the courses",
+      "pickCourse": "Pick courses",
+      "coursePickError": "Couldn't set the courses. Pick courses that match the hole count",
       "enteredBy": "Entered by {{name}} · {{when}}"
     },
     "holes": {
@@ -1832,6 +1836,7 @@
       "waitForPars": "You can enter hole scores after pars are set",
       "waitForParsAdmin": "Add course hole info first to enter hole scores",
       "waitForParsMember": "You can enter a total now. Hole-by-hole waits until an admin adds pars",
+      "pickCourseFirst": "Pick the courses on the match first to enter hole scores",
       "comingSoon": "Hole-by-hole entry opens soon",
       "noScores": "No scores to edit for this match",
       "forbidden": "You can’t enter hole scores for this match",
@@ -2931,6 +2936,9 @@
     "saveHint": "Saves for your club right away. If it differs from the master, we send a suggestion",
     "saved": "Saved",
     "saveError": "Couldn't save. Try again in a moment",
+    "matchCourseMissing": "This match has no course. Saving won't show on the match yet. Pick the courses on the match first",
+    "matchCourseMismatch": "The saved course is different from this match. Pick the same course on the match to apply it",
+    "savedReturnMatch": "Saved. Go back to the match to see the hole pars",
     "source": {
       "club_override": "Club override",
       "master_verified": "Master verified",

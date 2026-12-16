@@ -1,7 +1,4 @@
-import {
-  HOLE_PAR_OPTIONS,
-  type CourseHoleSource,
-} from "@clubuptree/core";
+import { HOLE_PAR_OPTIONS, type CourseHoleSource } from "@clubuptree/core";
 import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,11 +16,10 @@ import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
 import { useClubStore } from "../../club/clubStore";
-import { getGolfRound } from "../../matches/api";
+import { getGolfRound, type GolfRoundRow } from "../../matches/api";
 import {
   getCourseHolesDetail,
   getGolfCourseMeta,
-  searchGolfVenues,
   upsertClubCourseOverride,
   type GolfCourseMeta,
   type GolfVenue,
@@ -76,10 +72,10 @@ export function CourseSetupScreen() {
   const [saved, setSaved] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [emptyVenue, setEmptyVenue] = useState<GolfVenue | null>(null);
+  /** CLU-207: 저장한 코스와 경기 코스가 다른지 */
+  const [matchRound, setMatchRound] = useState<GolfRoundRow | null>(null);
 
-  const fallbackHref = (params.matchId
-    ? `/match/${params.matchId}`
-    : "/club") as Href;
+  const fallbackHref = (params.matchId ? `/match/${params.matchId}` : "/club") as Href;
 
   const loadCourse = useCallback(
     async (courseId: string): Promise<LoadedCourse | null> => {
@@ -104,7 +100,13 @@ export function CourseSetupScreen() {
     setLoadError(false);
     setSaved(false);
     setEmptyVenue(null);
+    setMatchRound(null);
     try {
+      let round: GolfRoundRow | null = null;
+      if (params.matchId) {
+        round = await getGolfRound(params.matchId);
+        setMatchRound(round);
+      }
       if (params.courseId) {
         const one = await loadCourse(params.courseId);
         setFront(one);
@@ -113,7 +115,6 @@ export function CourseSetupScreen() {
         return;
       }
       if (params.matchId) {
-        const round = await getGolfRound(params.matchId);
         if (!round) {
           setFront(null);
           setBack(null);
@@ -150,6 +151,13 @@ export function CourseSetupScreen() {
 
   const current = slot === "back" && back ? back : front;
   const hasTwo = !!front && !!back;
+  const matchCourseIds = [matchRound?.front_course_id, matchRound?.back_course_id].filter(
+    (x): x is string => !!x,
+  );
+  const courseMismatch =
+    !!params.matchId &&
+    !!current &&
+    (matchCourseIds.length === 0 || !matchCourseIds.includes(current.meta.id));
 
   const sourceBadge = useMemo(() => {
     const source: CourseHoleSource = current?.draft.source ?? "master_unverified";
@@ -227,7 +235,11 @@ export function CourseSetupScreen() {
 
   if (!clubId) {
     return (
-      <ScrollScreen title={t("courseSetup.title")} backLabel={t("courseSetup.back")} fallbackHref="/club">
+      <ScrollScreen
+        title={t("courseSetup.title")}
+        backLabel={t("courseSetup.back")}
+        fallbackHref="/club"
+      >
         <EmptyState
           message={t("courseSetup.noClub")}
           actionLabel={t("courseSetup.back")}
@@ -239,7 +251,11 @@ export function CourseSetupScreen() {
 
   if (!isAdmin) {
     return (
-      <ScrollScreen title={t("courseSetup.title")} backLabel={t("courseSetup.back")} fallbackHref={fallbackHref}>
+      <ScrollScreen
+        title={t("courseSetup.title")}
+        backLabel={t("courseSetup.back")}
+        fallbackHref={fallbackHref}
+      >
         <EmptyState
           message={t("courseSetup.adminOnly")}
           actionLabel={t("courseSetup.back")}
@@ -276,8 +292,19 @@ export function CourseSetupScreen() {
           ) : undefined
         }
       >
-        {loadError ? (
-          <Banner tone="danger" message={t("courseSetup.loadError")} />
+        {loadError ? <Banner tone="danger" message={t("courseSetup.loadError")} /> : null}
+        {courseMismatch ? (
+          <Banner
+            tone="warning"
+            message={
+              matchCourseIds.length === 0
+                ? t("courseSetup.matchCourseMissing")
+                : t("courseSetup.matchCourseMismatch")
+            }
+          />
+        ) : null}
+        {saved && params.matchId && !courseMismatch ? (
+          <Banner tone="info" message={t("courseSetup.savedReturnMatch")} />
         ) : null}
 
         <Button
@@ -314,7 +341,10 @@ export function CourseSetupScreen() {
         {loading ? (
           <View style={{ gap: theme.space[3] }}>
             <Skeleton height={theme.size.buttonLg} accessibilityLabel={t("courseSetup.loading")} />
-            <Skeleton height={theme.size.buttonLg * 3} accessibilityLabel={t("courseSetup.loading")} />
+            <Skeleton
+              height={theme.size.buttonLg * 3}
+              accessibilityLabel={t("courseSetup.loading")}
+            />
           </View>
         ) : null}
 
