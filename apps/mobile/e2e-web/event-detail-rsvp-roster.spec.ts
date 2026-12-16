@@ -79,18 +79,29 @@ test.describe("일정 상세 참석 현황 (CLU-210)", () => {
     const total = nums[nums.length - 1]!;
     expect(nums.slice(0, 5).reduce((a, b) => a + b, 0)).toBe(total);
 
-    await page.getByRole("button", { name: "미응답", exact: true }).click();
-    const segment = page.getByRole("tablist", {
+    const roster = page.getByLabel("참석 현황", { exact: true });
+    await roster.getByRole("button", { name: "미응답", exact: true }).click();
+    const segment = roster.getByRole("tablist", {
       name: `${ROSTER_NAME}, 앱 미가입 참석·불참·미정`,
     });
     await expect(segment).toBeVisible();
-    await expect(page.getByText("앱 미가입", { exact: true })).toBeVisible();
-    await segment.getByRole("tab", { name: "참석", exact: true }).click();
+    await expect(roster.getByText("앱 미가입", { exact: true })).toBeVisible();
+    const goingTab = segment.getByRole("tab", { name: "참석", exact: true });
+    await expect(goingTab).toBeEnabled();
+    const saved = page.waitForResponse(
+      (res) => res.url().includes("/rest/v1/rpc/set_member_rsvp") && res.ok(),
+      { timeout: 15_000 },
+    );
+    await goingTab.click();
+    await saved;
+    // 미응답 필터는 참석으로 바뀐 줄을 숨긴다. 전체로 돌아가 참석 선택을 확인한다
+    await roster.getByRole("button", { name: "전체", exact: true }).click();
     await expect(
-      page
+      roster
         .getByRole("tablist", { name: `${ROSTER_NAME}, 앱 미가입 참석·불참·미정` })
         .getByRole("tab", { name: "참석", exact: true }),
     ).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+    await expect(roster.getByText("앱 미가입", { exact: true })).toBeVisible();
 
     await navigateInApp(page, `/event/${eventId}/groups`);
     await expect(page.getByRole("heading", { name: "골프 조편성", exact: true })).toBeVisible({
