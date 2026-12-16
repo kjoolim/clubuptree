@@ -1,9 +1,12 @@
 import {
   addGolfCourses,
   addGolfVenue,
+  getCourseHolesDetail,
+  getGolfCourseMeta,
   getGolfVenue,
   GolfContribFailed,
   suggestGolfCourseChange,
+  upsertClubCourseOverride,
 } from "../api";
 import { SOL_ID, VALLEY_ID } from "./fixtures";
 
@@ -173,5 +176,71 @@ describe("코스 등록·제안 api (T-049a, 05_API §2.0a)", () => {
     expect(mockFrom).toHaveBeenCalledWith("golf_venues");
     expect(v?.courses.map((c) => c.name)).toEqual(["레이크", "밸리"]);
     expect(v?.courses[0]).toEqual({ id: C1, name: "레이크", holes: 9, par: 36, verified: false });
+  });
+
+  it("upsert_club_course_override에 파·핸디·합 파를 보낸다 (CLU-203)", async () => {
+    mockRpc.mockResolvedValue({ data: C1, error: null });
+    const id = await upsertClubCourseOverride({
+      clubId: "c1111111-1111-4111-8111-111111111111",
+      courseId: C1,
+      holePars: [3, 4, 5, 4, 3, 4, 5, 4, 4],
+      holeHandicaps: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      par: 36,
+    });
+    expect(id).toBe(C1);
+    expect(mockRpc).toHaveBeenCalledWith("upsert_club_course_override", {
+      p_club_id: "c1111111-1111-4111-8111-111111111111",
+      p_course_id: C1,
+      p_hole_pars: [3, 4, 5, 4, 3, 4, 5, 4, 4],
+      p_hole_handicaps: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      p_par: 36,
+    });
+  });
+
+  it("get_course_holes·코스 메타를 읽는다", async () => {
+    mockRpc.mockResolvedValue({
+      data: {
+        course_id: C1,
+        holes: 9,
+        par: 36,
+        hole_pars: [4, 4, 4, 4, 4, 4, 4, 4, 4],
+        hole_handicaps: null,
+        source: "club_override",
+        verified: true,
+      },
+      error: null,
+    });
+    const detail = await getCourseHolesDetail(C1, "c1111111-1111-4111-8111-111111111111");
+    expect(detail?.source).toBe("club_override");
+    expect(mockRpc).toHaveBeenCalledWith("get_course_holes", {
+      p_course_id: C1,
+      p_club_id: "c1111111-1111-4111-8111-111111111111",
+    });
+
+    mockFrom.mockReturnValue(
+      builder({
+        data: {
+          id: C1,
+          name: "레이크",
+          holes: 9,
+          par: 36,
+          hole_pars: null,
+          venue_id: SOL_ID,
+          golf_venues: { id: SOL_ID, name: "솔빛레이크CC", kind: "field" },
+        },
+        error: null,
+      }),
+    );
+    const meta = await getGolfCourseMeta(C1);
+    expect(meta).toEqual({
+      id: C1,
+      name: "레이크",
+      holes: 9,
+      par: 36,
+      holePars: null,
+      venueId: SOL_ID,
+      venueName: "솔빛레이크CC",
+      venueKind: "field",
+    });
   });
 });

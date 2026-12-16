@@ -160,6 +160,16 @@ export {
 } from './golf/courseEntry.js';
 export type { CourseEntry, CourseEntryError, HoleCheck } from './golf/courseEntry.js';
 export {
+  canSaveCourseHolesSetup,
+  courseHoleSourceKey,
+  defaultHolePars,
+  holeParsSum,
+  HOLE_PAR_OPTIONS,
+  normalizeHoleHandicaps,
+  validateHoleHandicaps,
+} from './golf/courseHolesSetup.js';
+export type { CourseHoleSource, HoleParOption } from './golf/courseHolesSetup.js';
+export {
   buildScorecard,
   combineHolePars,
   cumulativeVsPar,
