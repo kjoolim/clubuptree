@@ -3430,8 +3430,12 @@
     },
     "share": {
       "action": "Share meal headcount",
+      "itemAction": "Share headcount",
+      "itemActionA11y": "Share {{title}} headcount",
       "title": "Share meal headcount",
       "close": "Close",
+      "pickItems": "Pick which meals to share",
+      "pickItem": "Include {{title}} in share",
       "subtitle": "Meal headcount",
       "section": "By item",
       "members": "{{count}} members",
@@ -3478,7 +3482,7 @@
     },
     "config": {
       "payer": "Who paid",
-      "pickPayer": "Pick who collects",
+      "pickPayer": "Who paid? (They receive the money)",
       "subsidy": "Subsidy",
       "subsidyAmount": "Subsidy amount",
       "sponsorName": "Sponsor name",

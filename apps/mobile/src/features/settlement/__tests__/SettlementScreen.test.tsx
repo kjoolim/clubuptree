@@ -65,6 +65,7 @@ jest.mock('react-i18next', () => ({
         'settlement.title': '정산',
         'settlement.back': '뒤로',
         'settlement.config.payer': '누가 냈나요',
+        'settlement.config.pickPayer': '누가 결제했나요? (이 사람이 돈을 받아요)',
         'settlement.payer.treasurer': '총무',
         'settlement.payer.self_pay': '각자 현장 결제',
         'settlement.payer.club_dues': '클럽 회비',
@@ -160,8 +161,20 @@ jest.mock('../../club/clubStore', () => ({
     }),
 }));
 
+jest.mock('../../../lib/auth/AuthContext', () => ({
+  useAuth: () => ({ user: { id: USER_A } }),
+}));
+
+const mockListTerms = jest.fn();
+const mockGetTermSummary = jest.fn();
+
 jest.mock('../../club/membersApi', () => ({
   listClubMembers: (...a: unknown[]) => mockMembers(...a),
+}));
+
+jest.mock('../../club/termsApi', () => ({
+  listTerms: (...a: unknown[]) => mockListTerms(...a),
+  getTermSummary: (...a: unknown[]) => mockGetTermSummary(...a),
 }));
 
 jest.mock('../api', () => ({
@@ -245,6 +258,48 @@ describe('SettlementScreen (CLU-186 PR3)', () => {
       { user_id: USER_A, role: 'owner', level: 1, is_facilitator: false, name: '김운영' },
       { user_id: USER_B, role: 'member', level: 1, is_facilitator: false, name: '정현우' },
     ]);
+    mockListTerms.mockResolvedValue([
+      { id: 't1090000-0000-4000-8000-000000000001', name: '2026', status: 'active' },
+    ]);
+    mockGetTermSummary.mockResolvedValue({
+      term: { id: 't1090000-0000-4000-8000-000000000001', name: '2026', status: 'active' },
+      officers: [
+        { user_id: USER_A, name: '김운영', title: '회장', title_id: null, role: 'owner' },
+        { user_id: USER_B, name: '정현우', title: '총무', title_id: null, role: 'admin' },
+      ],
+      matches: 0,
+      events: 0,
+      tournaments: 0,
+      awards: [],
+      sponsorship_total: 0,
+    });
+  });
+
+  it('총무·특정 회원일 때 결제자 문구를 보여 준다', async () => {
+    const ui = await renderScreen();
+    expect(
+      await ui.findByRole('header', {
+        name: '누가 결제했나요? (이 사람이 돈을 받아요)',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('저장된 결제자가 없으면 총무를 기본으로 고른다', async () => {
+    mockGet.mockResolvedValue(
+      detail({
+        settlement: {
+          ...detail().settlement,
+          payer_user_id: null,
+        },
+      }),
+    );
+    const ui = await renderScreen();
+    expect(await ui.findByRole('button', { name: '정현우' })).toBeTruthy();
+    await waitFor(() => {
+      expect(ui.getByRole('button', { name: '정현우' }).props.accessibilityState?.selected).toBe(
+        true,
+      );
+    });
   });
 
   it('포함을 끄면 재배분되고 고정하면 잠긴다', async () => {

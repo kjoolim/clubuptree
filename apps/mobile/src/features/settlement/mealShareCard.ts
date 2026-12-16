@@ -5,6 +5,8 @@
 import type { ListCardModel } from '../share/listCard';
 
 export type MealShareItem = {
+  /** 항목 카드·선택 공유용 (없으면 title로 구분) */
+  id?: string;
   title: string;
   kind: 'round' | 'lunch' | 'dinner' | 'other';
   memberCount: number;
@@ -29,6 +31,16 @@ export type MealShareLabels = {
 /** 식당·식사 항목만 (라운드 제외) */
 export function mealShareItems(items: MealShareItem[]): MealShareItem[] {
   return items.filter((i) => i.kind !== 'round');
+}
+
+/** 고른 항목만 (id가 없으면 title 매칭) */
+export function filterMealShareItems(
+  items: MealShareItem[],
+  selectedIds: string[],
+): MealShareItem[] {
+  if (selectedIds.length === 0) return [];
+  const set = new Set(selectedIds);
+  return mealShareItems(items).filter((i) => (i.id ? set.has(i.id) : set.has(i.title)));
 }
 
 /** `저녁 · 12/20 18:30 · ○○식당 / 회원 14명 + 게스트 2명 = 16명` */

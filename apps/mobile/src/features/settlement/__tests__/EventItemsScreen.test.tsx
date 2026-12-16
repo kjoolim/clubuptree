@@ -52,8 +52,12 @@ jest.mock('react-i18next', () => ({
       if (key === 'settlement.items.edit') return `${opts?.title} 수정`;
       if (key === 'settlement.items.delete') return `${opts?.title} 삭제`;
       if (key === 'settlement.share.action') return '식당 인원 공유';
+      if (key === 'settlement.share.itemAction') return '인원 공유';
+      if (key === 'settlement.share.itemActionA11y') return `${opts?.title} 인원 공유`;
       if (key === 'settlement.share.title') return '식당 인원 공유';
       if (key === 'settlement.share.close') return '닫기';
+      if (key === 'settlement.share.pickItems') return '공유할 항목을 골라 주세요';
+      if (key === 'settlement.share.pickItem') return `${opts?.title} 공유에 넣기`;
       if (key === 'settlement.share.subtitle') return '식사 인원 요약';
       if (key === 'settlement.share.section') return '항목별 인원';
       if (key === 'settlement.share.members') return `회원 ${opts?.count}명`;
@@ -67,6 +71,7 @@ jest.mock('react-i18next', () => ({
       if (key === 'settlement.share.eventFallback') return '월례회 식사';
       if (key === 'settlement.kind.dinner') return '저녁';
       if (key === 'settlement.kind.lunch') return '점심';
+      if (key === 'share.text') return '글로 공유';
       return key;
     },
     i18n: { language: 'ko' },
@@ -217,5 +222,72 @@ describe('EventItemsScreen (CLU-186 PR2)', () => {
         }),
       );
     });
+  });
+
+  it('항목 카드에서 인원 공유를 열면 그 항목만 공유한다', async () => {
+    const dinnerId = 'a1090000-0000-4000-8000-000000000099';
+    mockListItems.mockResolvedValue([
+      {
+        id: ITEM,
+        event_id: EVENT,
+        kind: 'lunch',
+        title: '점심',
+        sort_order: 1,
+        attending_count: 1,
+        guest_count: 0,
+        my_attending: true,
+      },
+      {
+        id: dinnerId,
+        event_id: EVENT,
+        kind: 'dinner',
+        title: '저녁',
+        sort_order: 2,
+        attending_count: 2,
+        guest_count: 1,
+        my_attending: true,
+      },
+    ]);
+    mockListRsvps.mockResolvedValue([]);
+    const ui = await renderScreen();
+    fireEvent.press(await ui.findByRole('button', { name: '저녁 인원 공유' }));
+    expect(await ui.findByRole('header', { name: '식당 인원 공유' })).toBeTruthy();
+    expect(ui.queryByRole('button', { name: '점심 공유에 넣기' })).toBeNull();
+    expect(ui.getByRole('button', { name: '글로 공유' })).toBeTruthy();
+  });
+
+  it('일정 단위 공유에서는 항목을 고른 뒤 공유한다', async () => {
+    const dinnerId = 'a1090000-0000-4000-8000-000000000099';
+    mockListItems.mockResolvedValue([
+      {
+        id: ITEM,
+        event_id: EVENT,
+        kind: 'lunch',
+        title: '점심',
+        sort_order: 1,
+        attending_count: 1,
+        guest_count: 0,
+        my_attending: true,
+      },
+      {
+        id: dinnerId,
+        event_id: EVENT,
+        kind: 'dinner',
+        title: '저녁',
+        sort_order: 2,
+        attending_count: 2,
+        guest_count: 1,
+        my_attending: true,
+      },
+    ]);
+    mockListRsvps.mockResolvedValue([]);
+    const ui = await renderScreen();
+    const openShare = await ui.findAllByRole('button', { name: '식당 인원 공유' });
+    fireEvent.press(openShare[0]!);
+    expect(await ui.findByText('공유할 항목을 골라 주세요')).toBeTruthy();
+    expect(ui.getByRole('button', { name: '점심 공유에 넣기' })).toBeTruthy();
+    expect(ui.getByRole('button', { name: '저녁 공유에 넣기' })).toBeTruthy();
+    fireEvent.press(ui.getByRole('button', { name: '점심 공유에 넣기' }));
+    expect(ui.getByRole('button', { name: '글로 공유' })).toBeTruthy();
   });
 });

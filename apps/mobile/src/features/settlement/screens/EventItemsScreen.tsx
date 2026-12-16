@@ -37,10 +37,16 @@ import { formatAmountComma, parseAmountDigits } from '../amountFormat';
 import {
   buildMealShareCardModel,
   buildMealShareText,
+  filterMealShareItems,
   mealShareItems,
+  type MealShareItem,
   type MealShareLabels,
 } from '../mealShareCard';
 import { submitItemRsvpViaOutbox } from '../submitItemRsvp';
+
+type ShareSession =
+  | { mode: 'item'; itemIds: string[] }
+  | { mode: 'event'; itemIds: string[] };
 
 function isClosed(deadline: string | null | undefined, now: number): boolean {
   if (!deadline) return false;
@@ -76,7 +82,7 @@ export function EventItemsScreen() {
   const [queued, setQueued] = useState(false);
   const [prepaidAmount, setPrepaidAmount] = useState(0);
   const [prepaidPolicy, setPrepaidPolicy] = useState<PrepaidBalancePolicy>('to_dues');
-  const [sharing, setSharing] = useState(false);
+  const [shareSession, setShareSession] = useState<ShareSession | null>(null);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -276,8 +282,9 @@ export function EventItemsScreen() {
   const hasDinner = (items ?? []).some((i) => i.kind === 'dinner');
   const allowsGuests = (kind: EventItem['kind']) =>
     kind === 'lunch' || kind === 'dinner' || kind === 'other';
-  const shareable = mealShareItems(
+  const shareableAll: MealShareItem[] = mealShareItems(
     (items ?? []).map((i) => ({
+      id: i.id,
       title: i.title,
       kind: i.kind,
       memberCount: i.attending_count ?? 0,
@@ -288,6 +295,9 @@ export function EventItemsScreen() {
       placeName: i.place_name ?? null,
     })),
   );
+  const selectedShareItems = shareSession
+    ? filterMealShareItems(shareableAll, shareSession.itemIds)
+    : [];
   const clubName = club?.name ?? t('settlement.share.clubFallback');
   const eventTitle = t('settlement.share.eventFallback');
   const shareLabels: MealShareLabels = {
@@ -302,9 +312,14 @@ export function EventItemsScreen() {
     kindLabel: (kind) => t(`settlement.kind.${kind}`),
   };
   const buildText = () =>
-    buildMealShareText(clubName, eventTitle, shareable, shareLabels);
+    buildMealShareText(clubName, eventTitle, selectedShareItems, shareLabels);
   const buildCard = (): CardImage => {
-    const model = buildMealShareCardModel(clubName, eventTitle, shareable, shareLabels);
+    const model = buildMealShareCardModel(
+      clubName,
+      eventTitle,
+      selectedShareItems,
+      shareLabels,
+    );
     return {
       ...listCardSize(model),
       fileName: t('settlement.share.fileName'),
@@ -313,6 +328,30 @@ export function EventItemsScreen() {
       draw: (ctx) => drawListCard(ctx, model),
     };
   };
+
+  function openEventShare() {
+    setShareSession({
+      mode: 'event',
+      itemIds: shareableAll.map((i) => i.id!).filter(Boolean),
+    });
+  }
+
+  function openItemShare(itemId: string) {
+    setShareSession({ mode: 'item', itemIds: [itemId] });
+  }
+
+  function toggleShareItem(itemId: string) {
+    setShareSession((prev) => {
+      if (!prev || prev.mode !== 'event') return prev;
+      const has = prev.itemIds.includes(itemId);
+      return {
+        mode: 'event',
+        itemIds: has
+          ? prev.itemIds.filter((id) => id !== itemId)
+          : [...prev.itemIds, itemId],
+      };
+    });
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
@@ -324,10 +363,10 @@ export function EventItemsScreen() {
           onPress: () => router.back(),
         }}
         trailing={
-          shareable.length > 0
+          shareableAll.length > 0
             ? {
                 label: t('settlement.share.action'),
-                onPress: () => setSharing(true),
+                onPress: openEventShare,
               }
             : undefined
         }
@@ -550,66 +589,86 @@ export function EventItemsScreen() {
                   </View>
                 ) : null}
 
-                {isAdmin ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+                  {item.kind !== 'round' ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t('settlement.items.openSettlement', {
+                      accessibilityLabel={t('settlement.share.itemActionA11y', {
                         title: item.title,
                       })}
-                      onPress={() =>
-                        router.push(
-                          `/event/${item.event_id}/settlement/${item.id}` as Href,
-                        )
-                      }
+                      onPress={() => openItemShare(item.id)}
                       style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
                     >
                       <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
-                        {t('settlement.items.settlementAction')}
+                        {t('settlement.share.itemAction')}
                       </Text>
                     </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('settlement.items.adminRoster', { title: item.title })}
-                      onPress={() =>
-                        setExpanded((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
-                      }
-                      style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
-                    >
-                      <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
-                        {showRoster
-                          ? t('settlement.items.hideRoster')
-                          : t('settlement.items.showRoster')}
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('settlement.items.edit', { title: item.title })}
-                      onPress={() => {
-                        setEditingId(item.id);
-                        setEditTitle(item.title);
-                        setEditPlace(item.place_name ?? '');
-                      }}
-                      style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
-                    >
-                      <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
-                        {t('settlement.items.editAction')}
-                      </Text>
-                    </Pressable>
-                    {item.kind !== 'round' ? (
+                  ) : null}
+                  {isAdmin ? (
+                    <>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={t('settlement.items.delete', { title: item.title })}
-                        onPress={() => void removeItem(item)}
+                        accessibilityLabel={t('settlement.items.openSettlement', {
+                          title: item.title,
+                        })}
+                        onPress={() =>
+                          router.push(
+                            `/event/${item.event_id}/settlement/${item.id}` as Href,
+                          )
+                        }
                         style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
                       >
-                        <Text style={{ ...theme.text.label, color: theme.colors.danger }}>
-                          {t('settlement.items.deleteAction')}
+                        <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                          {t('settlement.items.settlementAction')}
                         </Text>
                       </Pressable>
-                    ) : null}
-                  </View>
-                ) : null}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('settlement.items.adminRoster', {
+                          title: item.title,
+                        })}
+                        onPress={() =>
+                          setExpanded((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                        }
+                        style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                      >
+                        <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                          {showRoster
+                            ? t('settlement.items.hideRoster')
+                            : t('settlement.items.showRoster')}
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('settlement.items.edit', { title: item.title })}
+                        onPress={() => {
+                          setEditingId(item.id);
+                          setEditTitle(item.title);
+                          setEditPlace(item.place_name ?? '');
+                        }}
+                        style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                      >
+                        <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
+                          {t('settlement.items.editAction')}
+                        </Text>
+                      </Pressable>
+                      {item.kind !== 'round' ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={t('settlement.items.delete', {
+                            title: item.title,
+                          })}
+                          onPress={() => void removeItem(item)}
+                          style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                        >
+                          <Text style={{ ...theme.text.label, color: theme.colors.danger }}>
+                            {t('settlement.items.deleteAction')}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </>
+                  ) : null}
+                </View>
 
                 {editingId === item.id ? (
                   <View style={{ gap: theme.space[2] }}>
@@ -746,27 +805,55 @@ export function EventItemsScreen() {
             onPress={() => void addMeal('dinner')}
           />
         ) : null}
-        {shareable.length > 0 ? (
+        {shareableAll.length > 0 ? (
           <Button
             label={t('settlement.share.action')}
             variant="secondary"
             disabled={busy}
             accessibilityLabel={t('settlement.share.action')}
-            onPress={() => setSharing(true)}
+            onPress={openEventShare}
           />
         ) : null}
       </ScrollView>
       <BottomSheet
-        visible={sharing}
+        visible={shareSession != null}
         title={t('settlement.share.title')}
         closeLabel={t('settlement.share.close')}
-        onClose={() => setSharing(false)}
+        onClose={() => setShareSession(null)}
       >
-        <ShareActions
-          title={eventTitle}
-          buildText={buildText}
-          buildCard={canRenderCardImage ? buildCard : undefined}
-        />
+        {shareSession?.mode === 'event' && shareableAll.length > 1 ? (
+          <View style={{ gap: theme.space[2] }}>
+            <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
+              {t('settlement.share.pickItems')}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+              {shareableAll.map((row) => {
+                const id = row.id!;
+                const selected = shareSession.itemIds.includes(id);
+                return (
+                  <Chip
+                    key={id}
+                    label={row.title}
+                    selected={selected}
+                    accessibilityLabel={t('settlement.share.pickItem', { title: row.title })}
+                    onPress={() => toggleShareItem(id)}
+                  />
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+        {selectedShareItems.length > 0 ? (
+          <ShareActions
+            title={eventTitle}
+            buildText={buildText}
+            buildCard={canRenderCardImage ? buildCard : undefined}
+          />
+        ) : (
+          <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
+            {t('settlement.share.pickItems')}
+          </Text>
+        )}
       </BottomSheet>
     </View>
   );

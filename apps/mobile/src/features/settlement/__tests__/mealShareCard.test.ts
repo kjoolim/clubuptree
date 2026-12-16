@@ -3,6 +3,7 @@ import {
   buildMealShareText,
   buildSettlementResultShareText,
   buildSponsorNoticeText,
+  filterMealShareItems,
   formatMealHeadcountLine,
   mealShareItems,
 } from '../mealShareCard';
@@ -28,6 +29,32 @@ describe('mealShareCard (CLU-186 PR6)', () => {
     ]);
     expect(items).toHaveLength(1);
     expect(items[0]?.title).toBe('저녁');
+  });
+
+  it('고른 항목만 남긴다', () => {
+    const lunchId = 'a1090000-0000-4000-8000-000000000021';
+    const dinnerId = 'a1090000-0000-4000-8000-000000000022';
+    const filtered = filterMealShareItems(
+      [
+        {
+          id: lunchId,
+          title: '점심',
+          kind: 'lunch',
+          memberCount: 10,
+          guestCount: 0,
+        },
+        {
+          id: dinnerId,
+          title: '저녁',
+          kind: 'dinner',
+          memberCount: 8,
+          guestCount: 2,
+        },
+      ],
+      [dinnerId],
+    );
+    expect(filtered).toHaveLength(1);
+    expect(filtered[0]?.title).toBe('저녁');
   });
 
   it('인원 줄을 저녁 · 일시 · 식당 / 회원+게스트=합 형식으로 만든다', () => {
