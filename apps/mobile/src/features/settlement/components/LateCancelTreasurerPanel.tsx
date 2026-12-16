@@ -18,7 +18,7 @@ type Props = {
   onAssign: (cancelUserId: string, substituteUserId: string) => void;
   onWaive: (userId: string, reason: string) => void;
   /** 대기·회원 중 고를 후보 */
-  substituteCandidates: Array<{ user_id: string; name: string }>;
+  substituteCandidates: Array<{ user_id: string; name: string; is_placeholder?: boolean }>;
 };
 
 /** 총무: 임박 취소 요약·대체·면제 (CLU-186 PR2) */
@@ -165,20 +165,31 @@ export function LateCancelTreasurerPanel({
             </Text>
           ) : (
             substituteCandidates.map((c) => (
-              <Button
+              <View
                 key={c.user_id}
-                label={c.name}
-                variant="soft"
-                disabled={busy || !assignTarget}
-                onPress={() => {
-                  if (!assignTarget) return;
-                  onAssign(assignTarget.user_id, c.user_id);
-                  setAssignTarget(null);
-                }}
-                accessibilityLabel={t('settlement.lateCancel.summary.pickSubstitute', {
-                  name: c.name,
-                })}
-              />
+                style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label={c.name}
+                    variant="soft"
+                    disabled={busy || !assignTarget}
+                    onPress={() => {
+                      if (!assignTarget) return;
+                      onAssign(assignTarget.user_id, c.user_id);
+                      setAssignTarget(null);
+                    }}
+                    accessibilityLabel={
+                      c.is_placeholder
+                        ? `${t('settlement.lateCancel.summary.pickSubstitute', { name: c.name })}, ${t('roster.badgeNotJoined')}`
+                        : t('settlement.lateCancel.summary.pickSubstitute', { name: c.name })
+                    }
+                  />
+                </View>
+                {c.is_placeholder ? (
+                  <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                ) : null}
+              </View>
             ))
           )}
         </View>

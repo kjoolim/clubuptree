@@ -8,6 +8,7 @@ import { useAuth } from '../../../lib/auth/AuthContext';
 import { deviceTimeZone } from '../../../lib/datetime';
 import { useOnline } from '../../../lib/platform';
 import { newUuid } from '../../../lib/uuid';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { BottomActionBar } from '../../../ui/BottomActionBar';
 import { BottomSheet } from '../../../ui/BottomSheet';
@@ -48,7 +49,7 @@ import {
 } from '../jokguForm';
 
 type Loaded = JokguClubRules & {
-  members: { user_id: string; name: string }[];
+  members: { user_id: string; name: string; is_placeholder: boolean }[];
   ratings: Record<string, number>;
   sheet: JokguTeamSheet | null;
 };
@@ -100,7 +101,11 @@ export function JokguInputScreen() {
       setData({
         ...rules,
         members: members
-          .map((m) => ({ user_id: m.user_id, name: m.name }))
+          .map((m) => ({
+            user_id: m.user_id,
+            name: m.name,
+            is_placeholder: Boolean(m.is_placeholder),
+          }))
           .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
         ratings,
         sheet,
@@ -370,6 +375,9 @@ export function JokguInputScreen() {
                     {m.name}
                     {m.user_id === user?.id ? ` · ${t('match.jokgu.me')}` : ''}
                   </Text>
+                  {m.is_placeholder ? (
+                    <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                  ) : null}
                   {([1, 2] as const).map((side) => (
                     <Chip
                       key={side}

@@ -43,7 +43,7 @@ export function EventRsvpRoster({ members, busy = false, disabled = false, onCha
               ? m.status
               : '';
           const a11yName = m.is_placeholder
-            ? `${m.name}, ${t('roster.badge')}`
+            ? `${m.name}, ${t('roster.badgeNotJoined')}`
             : m.name;
           return (
             <View
@@ -71,7 +71,7 @@ export function EventRsvpRoster({ members, busy = false, disabled = false, onCha
                   {m.name}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[1], flexShrink: 0 }}>
-                  {m.is_placeholder ? <Badge label={t('roster.badge')} /> : null}
+                  {m.is_placeholder ? <Badge label={t('roster.badgeNotJoined')} /> : null}
                   {m.set_by_admin ? (
                     <Badge label={t('events.detail.adminSet')} />
                   ) : null}

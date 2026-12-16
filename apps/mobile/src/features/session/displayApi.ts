@@ -43,7 +43,13 @@ const displaySnapshotSchema = z.object({
   ),
   solo_waiting: z.number().int(),
   check_in_list: z
-    .array(z.object({ user_id: z.string().uuid(), name: z.string() }))
+    .array(
+      z.object({
+        user_id: z.string().uuid(),
+        name: z.string(),
+        is_placeholder: z.boolean().optional().default(false),
+      }),
+    )
     .default([]),
 });
 

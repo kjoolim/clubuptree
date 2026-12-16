@@ -552,7 +552,8 @@ describe('일정 취소 (T-020d, FR-A32 ④)', () => {
     await renderScreen();
     expect(screen.getByText('운영자 입력')).toBeTruthy();
     expect(screen.getByLabelText('김민수 참석·불참·미정')).toBeTruthy();
-    expect(screen.getByLabelText('명부회원, 명부 참석·불참·미정')).toBeTruthy();
+    expect(screen.getByLabelText('명부회원, 앱 미가입 참석·불참·미정')).toBeTruthy();
+    expect(screen.getByText('앱 미가입')).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('tab', { name: '참석' })[0]!);
     await waitFor(() =>
       expect(mockSetMember).toHaveBeenCalledWith(EVENT, memberId, 'going'),

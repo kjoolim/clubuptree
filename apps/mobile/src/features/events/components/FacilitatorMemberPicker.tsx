@@ -5,6 +5,7 @@ import { Text, View } from 'react-native';
 import { getSiteUrl } from '../../../lib/env';
 import { shareText } from '../../../lib/platform/shareImage';
 import { Button } from '../../../ui/Button';
+import { Badge } from '../../../ui/Badge';
 import { Chip } from '../../../ui/Chip';
 import { useTheme } from '../../../ui/theme';
 import { createRosterLink } from '../../roster/api';
@@ -118,6 +119,7 @@ export function FacilitatorMemberPicker({
                 disabled
                 accessibilityLabel={t('events.facilitators.placeholderA11y', { name: m.name })}
               />
+              <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
               <Button
                 label={
                   linkBusyId === m.user_id

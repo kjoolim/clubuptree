@@ -187,7 +187,7 @@ export function EventEditorScreen() {
           list.map((m) => ({
             user_id: m.user_id,
             name: m.name,
-            is_placeholder: placeholders.has(m.user_id),
+            is_placeholder: Boolean(m.is_placeholder) || placeholders.has(m.user_id),
           })),
         );
       })

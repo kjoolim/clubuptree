@@ -5,6 +5,7 @@ import { ScrollView, Text, TextInput, View } from "react-native";
 
 import { deviceTimeZone, formatDateLabel, utcToZoned } from "../../../lib/datetime";
 import { canRenderCardImage, type CardImage } from "../../../lib/platform/shareImage";
+import { Badge } from "../../../ui/Badge";
 import { Banner } from "../../../ui/Banner";
 import { BottomActionBar } from "../../../ui/BottomActionBar";
 import { Button } from "../../../ui/Button";
@@ -14,6 +15,7 @@ import { Skeleton } from "../../../ui/Skeleton";
 import { useTheme } from "../../../ui/theme";
 import { fontFamily } from "../../../ui/tokens";
 import { useClubStore } from "../../club/clubStore";
+import { listClubMembers } from "../../club/membersApi";
 import { getEventDetail } from "../../events/rsvpApi";
 import { drawListCard, listCardSize } from "../../share/listCard";
 import { ShareActions } from "../../share/ShareActions";
@@ -33,6 +35,7 @@ type Loaded = {
   title: string;
   date: string;
   names: Record<string, string>;
+  notJoinedIds: Set<string>;
   awards: EventAward[];
   types: AwardTypeRow[];
   preview: AwardPreviewRow[];
@@ -59,6 +62,8 @@ export function TournamentAwardsScreen() {
     try {
       const detail = await getEventDetail(eventId);
       const clubId = detail.event.club_id;
+      const members = await listClubMembers(clubId).catch(() => []);
+      const notJoinedIds = new Set(members.filter((m) => m.is_placeholder).map((m) => m.user_id));
       const awards = await listEventAwards(clubId, eventId);
       const needPreview = isAdmin && awards.length === 0;
       const [types, preview] = needPreview
@@ -68,6 +73,7 @@ export function TournamentAwardsScreen() {
         title: detail.event.title,
         date: utcToZoned(detail.event.starts_at, deviceTimeZone()).date,
         names: Object.fromEntries(detail.going.map((g) => [g.user_id, g.name])),
+        notJoinedIds,
         awards,
         types,
         preview,
@@ -93,7 +99,8 @@ export function TournamentAwardsScreen() {
 
   function displayUser(userId: string | null) {
     if (!userId) return t("awards.preview.none");
-    return data?.names[userId] ?? t("awards.preview.unknownMember");
+    const name = data?.names[userId] ?? t("awards.preview.unknownMember");
+    return data?.notJoinedIds.has(userId) ? `${name}, ${t("roster.badgeNotJoined")}` : name;
   }
 
   async function onConfirm() {
@@ -202,10 +209,17 @@ export function TournamentAwardsScreen() {
                     borderBottomColor: theme.colors.line,
                   }}
                 >
-                  <ListRow
-                    title={label}
-                    subtitle={t("awards.preview.winner", { name: displayUser(item.user_id) })}
-                  />
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}>
+                    <View style={{ flex: 1 }}>
+                      <ListRow
+                        title={label}
+                        subtitle={t("awards.preview.winner", { name: displayUser(item.user_id) })}
+                      />
+                    </View>
+                    {item.user_id && data.notJoinedIds.has(item.user_id) ? (
+                      <Badge label={t("roster.badgeNotJoined")} variant="warning-soft" />
+                    ) : null}
+                  </View>
                   {skipText ? (
                     <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
                       {t("awards.preview.skipped")}: {skipText}

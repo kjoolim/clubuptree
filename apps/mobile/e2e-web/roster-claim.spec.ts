@@ -29,7 +29,7 @@ test('클럽 탭 명부에서 계정 연결 링크를 만들고 복사한다', a
   await expect(page.getByRole('heading', { name: /회원 14명/ })).toBeVisible();
   await expect(page.getByText('권명부')).toBeVisible();
   await expect(page.getByText('황명부')).toBeVisible();
-  await expect(page.getByText('앱 미가입').first()).toBeVisible();
+  await expect(page.getByText('앱 미가입', { exact: true })).toHaveCount(2);
   await page.waitForLoadState('networkidle');
   await captureWithMockup(page, {
     name: 'SCR-431',

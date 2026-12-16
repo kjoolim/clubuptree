@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import { ariaPressed } from '../../../ui/ariaPressed';
+import { Badge } from '../../../ui/Badge';
 import { useTheme } from '../../../ui/theme';
 import { formatHandicap, type GroupGenderSummary, type GroupRow } from '../groupsForm';
 
@@ -117,6 +118,7 @@ export function GroupCard({
         const handicap = showHandicap ? formatHandicap(m.handicap) : '';
         const label = [
           m.name,
+          m.is_placeholder ? t('roster.badgeNotJoined') : '',
           m.captain ? t('groups.captain') : '',
           showHandicap
             ? m.handicap == null
@@ -136,6 +138,9 @@ export function GroupCard({
                 </Text>
               ) : null}
             </Text>
+            {m.is_placeholder ? (
+              <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+            ) : null}
             {showHandicap ? (
               <Text style={{ ...theme.text.label, color: theme.colors.inkMuted }}>{handicap}</Text>
             ) : null}

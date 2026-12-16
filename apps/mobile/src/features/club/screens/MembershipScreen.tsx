@@ -1,10 +1,11 @@
 import type { Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useAuth } from '../../../lib/auth/AuthContext';
 import { getSupabase } from '../../../lib/supabase/client';
+import { Badge } from '../../../ui/Badge';
 import { Banner } from '../../../ui/Banner';
 import { Button } from '../../../ui/Button';
 import { ListRow } from '../../../ui/ListRow';
@@ -97,13 +98,22 @@ export function MembershipScreen() {
 
       <Text style={{ fontFamily: fontFamily.semibold, color: theme.colors.ink }}>{t('club.membership.transfer')}</Text>
       {others.map((row) => (
-        <ListRow
-          key={row.user_id}
-          title={row.name}
-          subtitle={`${row.role} · ${t('club.membership.active')}`}
-          value={me?.role === 'owner' ? t('club.membership.makeOwner') : undefined}
-          onPress={me?.role === 'owner' ? () => void transfer(row.user_id) : undefined}
-        />
+        <View key={row.user_id} style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
+            <ListRow
+              title={row.name}
+              subtitle={`${row.role} · ${t('club.membership.active')}`}
+              value={me?.role === 'owner' ? t('club.membership.makeOwner') : undefined}
+              onPress={me?.role === 'owner' ? () => void transfer(row.user_id) : undefined}
+              accessibilityLabel={
+                row.is_placeholder
+                  ? `${row.name}, ${t('roster.badgeNotJoined')}`
+                  : row.name
+              }
+            />
+          </View>
+          {row.is_placeholder ? <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" /> : null}
+        </View>
       ))}
       <Text style={{ fontFamily: fontFamily.regular, color: theme.colors.inkMuted }}>{t('club.membership.transferHint')}</Text>
 

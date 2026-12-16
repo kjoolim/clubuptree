@@ -151,12 +151,12 @@ export function AttendanceScreen() {
                     title={item.name}
                     accessibilityLabel={
                       item.is_placeholder
-                        ? `${item.name}, ${t('roster.badge')}`
+                        ? `${item.name}, ${t('roster.badgeNotJoined')}`
                         : item.name
                     }
                   />
                 </View>
-                {item.is_placeholder ? <Badge label={t('roster.badge')} /> : null}
+                {item.is_placeholder ? <Badge label={t('roster.badgeNotJoined')} /> : null}
               </View>
               <Toggle
                 value={!!checked[item.user_id]}

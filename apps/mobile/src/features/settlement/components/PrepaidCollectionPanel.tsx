@@ -244,6 +244,9 @@ export function PrepaidCollectionPanel({
                     >
                       {row.name}
                     </Text>
+                    {row.is_placeholder ? (
+                      <Badge label={t('roster.badgeNotJoined')} variant="warning-soft" />
+                    ) : null}
                     <Badge label={t(`settlement.prepaid.collect.status.${status}`)} />
                     {row.method ? (
                       <Badge label={t(`settlement.prepaid.collect.method.${row.method}`)} />

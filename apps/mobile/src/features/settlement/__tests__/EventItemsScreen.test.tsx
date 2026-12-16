@@ -38,7 +38,7 @@ jest.mock('react-i18next', () => ({
       if (key === 'settlement.items.headCount') {
         return `참석 ${opts?.members}명 · 게스트 ${opts?.guests}명`;
       }
-      if (key === 'roster.badge') return '명부';
+      if (key === 'roster.badgeNotJoined') return '앱 미가입';
       if (key === 'settlement.items.guestLabel') return '게스트';
       if (key === 'settlement.items.adminHint') return '힌트';
       if (key === 'settlement.items.back') return '뒤로';
@@ -193,7 +193,7 @@ describe('EventItemsScreen (CLU-186 PR2)', () => {
 
     fireEvent.press(ui.getByRole('button', { name: '점심 회원 대신 체크' }));
     const rosterToggle = await ui.findByRole('switch', {
-      name: '명부회원, 명부 · 점심 참석',
+      name: '명부회원, 앱 미가입 · 점심 참석',
     });
     fireEvent.press(rosterToggle);
     await waitFor(() => {

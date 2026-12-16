@@ -2,7 +2,11 @@ import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.t
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 import { gateBrowserPost } from '../_shared/cors.ts';
-import { buildDisplayNames, fetchClubDisplayNames } from './names.ts';
+import {
+  buildDisplayNames,
+  fetchClubDisplayNames,
+  fetchClubDisplayPlaceholders,
+} from './names.ts';
 
 Deno.test('session-display: OPTIONS는 CORS 204, GET은 405', async () => {
   const get = gateBrowserPost(new Request('http://localhost/session-display'));
@@ -104,4 +108,55 @@ Deno.test('session-display: service role로 이름 조회 성공', async () => {
   assertEquals(profSel, 'id, nickname');
   // 전화·실명·avatar 등 다른 열을 select하지 않는다
   assert(!/phone|real_name|avatar|email|legal/i.test(memberSel + profSel));
+});
+
+Deno.test('session-display: 키오스크용 앱 미가입 집합만 읽는다', async () => {
+  const seen: { table: string; select?: string }[] = [];
+  const admin = {
+    from(table: string) {
+      seen.push({ table });
+      if (table === 'club_members') {
+        return {
+          select(cols: string) {
+            seen[seen.length - 1].select = cols;
+            return {
+              eq() {
+                return {
+                  eq() {
+                    return Promise.resolve({
+                      data: [{ user_id: 'a' }, { user_id: 'b' }],
+                      error: null,
+                    });
+                  },
+                };
+              },
+            };
+          },
+        };
+      }
+      if (table === 'profiles') {
+        return {
+          select(cols: string) {
+            seen[seen.length - 1].select = cols;
+            return {
+              in() {
+                return Promise.resolve({
+                  data: [
+                    { id: 'a', is_placeholder: false },
+                    { id: 'b', is_placeholder: true },
+                  ],
+                  error: null,
+                });
+              },
+            };
+          },
+        };
+      }
+      throw new Error(`unexpected table ${table}`);
+    },
+  } as unknown as SupabaseClient;
+
+  const placeholders = await fetchClubDisplayPlaceholders(admin, 'club-1');
+  assertEquals([...placeholders], ['b']);
+  assertEquals(seen.find((s) => s.table === 'profiles')?.select, 'id, is_placeholder');
 });

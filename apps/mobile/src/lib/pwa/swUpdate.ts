@@ -32,19 +32,27 @@ export function attachWaitingListener(
   onWaiting: (worker: WaitingWorker) => void,
 ): () => void {
   const notifyIfWaiting = () => {
-    if (registration.waiting) onWaiting(registration.waiting);
+    // 첫 설치는 controller가 없어도 waiting이 잠깐 잡힐 수 있다. 이미 쓰던 워커가 있을 때만 새 버전이다.
+    if (registration.waiting && registration.active) onWaiting(registration.waiting);
   };
   notifyIfWaiting();
 
-  const onUpdateFound = () => {
-    const installing = registration.installing;
+  const watchInstalling = (installing: WaitingWorker | null) => {
     if (!installing) return;
     const onState = () => {
-      if (installing.state === 'installed' && registration.waiting) {
+      if (installing.state === 'installed' && registration.waiting && registration.active) {
         onWaiting(registration.waiting);
       }
     };
     installing.addEventListener?.('statechange', onState);
+    onState();
+  };
+
+  // register()가 끝난 뒤에 붙이면 updatefound를 놓칠 수 있다. 이미 설치 중이면 바로 본다.
+  watchInstalling(registration.installing);
+
+  const onUpdateFound = () => {
+    watchInstalling(registration.installing);
   };
 
   registration.addEventListener('updatefound', onUpdateFound);

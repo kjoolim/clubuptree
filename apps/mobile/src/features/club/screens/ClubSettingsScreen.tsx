@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, Text, View } from "react-native";
 
+import { Badge } from "../../../ui/Badge";
 import { Banner } from "../../../ui/Banner";
 import { BottomSheet } from "../../../ui/BottomSheet";
 import { LineIcon } from "../../../ui/LineIcon";
@@ -485,7 +486,12 @@ export function ClubSettingsScreen() {
                   gap: theme.space[2],
                 }}
               >
-                <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{m.name}</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2], flexWrap: "wrap" }}>
+                  <Text style={{ ...theme.text.body, color: theme.colors.ink }}>{m.name}</Text>
+                  {m.is_placeholder ? (
+                    <Badge label={t("roster.badgeNotJoined")} variant="warning-soft" />
+                  ) : null}
+                </View>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
                   <Pressable
                     accessibilityRole="switch"
