@@ -22,9 +22,14 @@ test('클럽 탭 명부에서 계정 연결 링크를 만들고 복사한다', a
   await page.getByRole('button', { name: '명부 회원 · 계정 연결' }).click();
   await page.waitForURL('**/club/roster');
 
-  await expect(page.getByRole('heading', { name: /명부 회원 2명/ })).toBeVisible();
+  // 시드: 활성 14명(앱 가입 12 + 명부 미가입 2). list_roster_members만 쓰면 2명만 보임 → 합쳐 표시
+  await expect(
+    page.getByRole('heading', { name: /전체 14 · 앱 가입 12 · 미가입 2/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: /회원 14명/ })).toBeVisible();
   await expect(page.getByText('권명부')).toBeVisible();
   await expect(page.getByText('황명부')).toBeVisible();
+  await expect(page.getByText('앱 미가입').first()).toBeVisible();
   await page.waitForLoadState('networkidle');
   await captureWithMockup(page, {
     name: 'SCR-431',

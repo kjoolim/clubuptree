@@ -92,7 +92,11 @@ test.describe("명부 성별 입력 · 조편성 힌트", () => {
     await page.getByRole("button", { name: "성별 미입력 2명" }).click();
     await page.waitForURL("**/club/roster**");
     await expect(page.getByRole("button", { name: "성별 미입력만 보기" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /명부 회원 2명/ })).toBeVisible();
+    // 소유자(앱 가입) + 명부 2명 = 전체 3. 성별 미입력 필터 기본 on → 소유자 포함 3명
+    await expect(
+      page.getByRole("heading", { name: /전체 3 · 앱 가입 1 · 미가입 2/ }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /회원 3명/ })).toBeVisible();
 
     await page.getByRole("button", { name: `${MEMBER_A} 성별·연도 수정` }).click();
     const sheet = page.getByLabel(`${MEMBER_A} 개인 정보`);
@@ -100,11 +104,11 @@ test.describe("명부 성별 입력 · 조편성 힌트", () => {
     await sheet.getByRole("tab", { name: "남", exact: true }).click();
     await sheet.getByRole("button", { name: "저장", exact: true }).click();
     await expect(page.getByText("개인 정보를 저장했어요")).toBeVisible();
-    // 필터 켜진 채면 저장한 회원은 목록에서 빠짐 → 미입력 1명만
-    await expect(page.getByRole("heading", { name: /명부 회원 1명/ })).toBeVisible();
+    // 필터 켜진 채면 저장한 회원은 목록에서 빠짐 → 미입력 2명(소유자·MEMBER_B)
+    await expect(page.getByRole("heading", { name: /회원 2명/ })).toBeVisible();
     await page.getByRole("button", { name: "성별 미입력만 보기" }).click();
-    await expect(page.getByRole("heading", { name: /명부 회원 2명/ })).toBeVisible();
-    await expect(page.getByLabel(`명부 회원 ${MEMBER_A}`).getByText("남", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /회원 3명/ })).toBeVisible();
+    await expect(page.getByLabel(`회원 ${MEMBER_A}`).getByText("남", { exact: true })).toBeVisible();
 
     await navigateInApp(page, `/event/${eventId}/groups`);
     await expect(page.getByRole("heading", { name: "골프 조편성" })).toBeVisible({

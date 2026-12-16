@@ -127,6 +127,28 @@ export async function getMemberPrivate(clubId: string, userId: string): Promise<
   return memberPrivateSchema.parse(data);
 }
 
+const memberPrivateListRowSchema = z.object({
+  user_id: z.string().uuid(),
+  birth_year: z.number().nullable().optional(),
+  gender: z.enum(['male', 'female', 'other']).nullable().optional(),
+  joined_year: z.number().nullable().optional(),
+});
+
+export type MemberPrivateListRow = z.infer<typeof memberPrivateListRowSchema>;
+
+/** SCR-431: 클럽 전체 개인 항목(운영진 select, RLS P11) — 가입·미가입 메타 합치기용 */
+export async function listClubMemberPrivateFields(
+  clubId: string,
+): Promise<MemberPrivateListRow[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('member_private')
+    .select('user_id, birth_year, gender, joined_year')
+    .eq('club_id', clubId);
+  if (error) throw error;
+  return z.array(memberPrivateListRowSchema).parse(data ?? []);
+}
+
 /**
  * FR-A21·B16: 운영진만. patch에 없는 키는 coalesce로 유지.
  * tags를 넣지 않으면 RPC가 []로 덮어쓰므로, 호출 쪽에서 기존 tags를 함께 보낸다.

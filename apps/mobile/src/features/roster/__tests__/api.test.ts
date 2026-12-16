@@ -1,6 +1,7 @@
 import {
   createRosterLink,
   listRosterMembers,
+  listClubMemberPrivateFields,
   previewRosterClaim,
   claimRosterMember,
   getMemberPrivate,
@@ -105,6 +106,34 @@ describe('T-019a roster api', () => {
       getMemberPrivate('c1111111-1111-4111-8111-111111111111', 'e5555555-5555-4555-8555-555555555555'),
     ).resolves.toEqual({ tags: [] });
     expect(mockFrom).toHaveBeenCalledWith('member_private');
+  });
+
+  it('listClubMemberPrivateFields는 클럽 개인 항목 배열을 검증한다', async () => {
+    const eqClub = jest.fn().mockResolvedValue({
+      data: [
+        {
+          user_id: 'e5555555-5555-4555-8555-555555555555',
+          birth_year: 1962,
+          gender: 'male',
+          joined_year: 2010,
+        },
+      ],
+      error: null,
+    });
+    const select = jest.fn(() => ({ eq: eqClub }));
+    mockFrom.mockReturnValue({ select });
+    await expect(
+      listClubMemberPrivateFields('c1111111-1111-4111-8111-111111111111'),
+    ).resolves.toEqual([
+      {
+        user_id: 'e5555555-5555-4555-8555-555555555555',
+        birth_year: 1962,
+        gender: 'male',
+        joined_year: 2010,
+      },
+    ]);
+    expect(mockFrom).toHaveBeenCalledWith('member_private');
+    expect(select).toHaveBeenCalledWith('user_id, birth_year, gender, joined_year');
   });
 
   it('updateMemberPrivate는 patch를 RPC로 보낸다', async () => {
