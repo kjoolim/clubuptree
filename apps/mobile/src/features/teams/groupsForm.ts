@@ -14,6 +14,8 @@ export type GroupPlayer = {
   handicap: number | null;
   /** 조편성 권한자만. 미입력·other는 null로 중립 */
   gender?: GroupPlayerGender;
+  /** 명부 자리 계정(앱 미가입) */
+  is_placeholder?: boolean;
 };
 
 export type GroupGenderSummary = { male: number; female: number; unknown: number };
@@ -210,4 +212,25 @@ export function courseLabelsFor(
 ): readonly [string, string] {
   const [a, b] = placeLabels ?? [];
   return a && b && placeLabels?.length === 2 ? [a, b] : clubLabels;
+}
+
+/** 조편성 후보에 아직 없는 활성 회원 (참석 미응답·불참·미정·대기) */
+export function addableGroupMembers<T extends { user_id: string }>(
+  members: T[],
+  goingIds: Iterable<string>,
+): T[] {
+  const going = new Set(goingIds);
+  return members.filter((m) => !going.has(m.user_id));
+}
+
+/** 자동 조편성 실패를 인원 0 / 조 인원 불일치 / 제약 충돌로 나눈다 */
+export function groupsBalanceFailureKey(input: {
+  playerCount: number;
+  fits: boolean;
+  errorName: string;
+}): string {
+  if (input.playerCount <= 0) return 'groups.noGoing';
+  if (!input.fits || input.errorName === 'VALIDATION_FAILED') return 'groups.sizeMismatch';
+  if (input.errorName === 'CONSTRAINT_CONFLICT') return 'groups.constraintConflict';
+  return 'groups.balanceError';
 }
