@@ -1,26 +1,28 @@
-import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
+import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 
-import { deviceTimeZone, formatDateTimeLabel } from '../../../lib/datetime';
-import { useAuth } from '../../../lib/auth/AuthContext';
-import { useOnline } from '../../../lib/platform';
-import { canRenderCardImage, type CardImage } from '../../../lib/platform/shareImage';
-import { Badge } from '../../../ui/Badge';
-import { Banner } from '../../../ui/Banner';
-import { BottomSheet } from '../../../ui/BottomSheet';
-import { Button } from '../../../ui/Button';
-import { ScreenHeader } from '../../../ui/ScreenHeader';
-import { Skeleton } from '../../../ui/Skeleton';
-import { Toggle } from '../../../ui/Toggle';
-import { useTheme } from '../../../ui/theme';
-import { fontFamily, tabularNums } from '../../../ui/tokens';
-import { useClubStore } from '../../club/clubStore';
-import { drawListCard, listCardSize } from '../../share/listCard';
-import { ShareActions } from '../../share/ShareActions';
-import { useAppOutbox } from '../../sync/appOutbox';
-import { Chip } from '../../../ui/Chip';
+import { deviceTimeZone, formatDateTimeLabel } from "../../../lib/datetime";
+import { useAuth } from "../../../lib/auth/AuthContext";
+import { useOnline } from "../../../lib/platform";
+import { canRenderCardImage, type CardImage } from "../../../lib/platform/shareImage";
+import { Badge } from "../../../ui/Badge";
+import { Banner } from "../../../ui/Banner";
+import { BottomSheet } from "../../../ui/BottomSheet";
+import { Button } from "../../../ui/Button";
+import { ScreenHeader } from "../../../ui/ScreenHeader";
+import { Skeleton } from "../../../ui/Skeleton";
+import { Toggle } from "../../../ui/Toggle";
+import { useTheme } from "../../../ui/theme";
+import { fontFamily, tabularNums } from "../../../ui/tokens";
+import { useClubStore } from "../../club/clubStore";
+import { mealCheckRows } from "../../events/eventRsvpRosterView";
+import { listEventRsvpRoster, type EventRsvpRosterMember } from "../../events/rsvpApi";
+import { drawListCard, listCardSize } from "../../share/listCard";
+import { ShareActions } from "../../share/ShareActions";
+import { useAppOutbox } from "../../sync/appOutbox";
+import { Chip } from "../../../ui/Chip";
 import {
   deleteEventItem,
   getEventPrepaid,
@@ -32,8 +34,8 @@ import {
   type EventItem,
   type EventItemRsvpRow,
   type PrepaidBalancePolicy,
-} from '../api';
-import { formatAmountComma, parseAmountDigits } from '../amountFormat';
+} from "../api";
+import { formatAmountComma, parseAmountDigits } from "../amountFormat";
 import {
   buildMealShareCardModel,
   buildMealShareText,
@@ -41,12 +43,10 @@ import {
   mealShareItems,
   type MealShareItem,
   type MealShareLabels,
-} from '../mealShareCard';
-import { submitItemRsvpViaOutbox } from '../submitItemRsvp';
+} from "../mealShareCard";
+import { submitItemRsvpViaOutbox } from "../submitItemRsvp";
 
-type ShareSession =
-  | { mode: 'item'; itemIds: string[] }
-  | { mode: 'event'; itemIds: string[] };
+type ShareSession = { mode: "item"; itemIds: string[] } | { mode: "event"; itemIds: string[] };
 
 function isClosed(deadline: string | null | undefined, now: number): boolean {
   if (!deadline) return false;
@@ -64,24 +64,25 @@ export function EventItemsScreen() {
   const clubs = useClubStore((s) => s.clubs);
   const activeClubId = useClubStore((s) => s.activeClubId);
   const club = clubs.find((c) => c.id === activeClubId);
-  const isAdmin = club?.role === 'owner' || club?.role === 'admin';
+  const isAdmin = club?.role === "owner" || club?.role === "admin";
   const tz = deviceTimeZone();
-  const locale = i18n.language ?? 'ko';
+  const locale = i18n.language ?? "ko";
 
   const [items, setItems] = useState<EventItem[] | null>(null);
   const [rosters, setRosters] = useState<Record<string, EventItemRsvpRow[]>>({});
+  const [rsvpRoster, setRsvpRoster] = useState<EventRsvpRosterMember[]>([]);
   const [myGuests, setMyGuests] = useState<Record<string, number>>({});
   const [myGuestNames, setMyGuestNames] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editTitle, setEditTitle] = useState('');
-  const [editPlace, setEditPlace] = useState('');
+  const [editTitle, setEditTitle] = useState("");
+  const [editPlace, setEditPlace] = useState("");
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [queued, setQueued] = useState(false);
   const [prepaidAmount, setPrepaidAmount] = useState(0);
-  const [prepaidPolicy, setPrepaidPolicy] = useState<PrepaidBalancePolicy>('to_dues');
+  const [prepaidPolicy, setPrepaidPolicy] = useState<PrepaidBalancePolicy>("to_dues");
   const [shareSession, setShareSession] = useState<ShareSession | null>(null);
 
   const load = useCallback(async () => {
@@ -93,7 +94,10 @@ export function EventItemsScreen() {
       if (isAdmin) {
         const prepaid = await getEventPrepaid(id).catch(() => null);
         setPrepaidAmount(prepaid?.amount_per_person ?? 0);
-        setPrepaidPolicy(prepaid?.balance_policy ?? 'to_dues');
+        setPrepaidPolicy(prepaid?.balance_policy ?? "to_dues");
+        setRsvpRoster(await listEventRsvpRoster(id).catch(() => [] as EventRsvpRosterMember[]));
+      } else {
+        setRsvpRoster([]);
       }
       const guests: Record<string, number> = {};
       const names: Record<string, string> = {};
@@ -107,7 +111,7 @@ export function EventItemsScreen() {
           const mine = user?.id ? rows.find((r) => r.user_id === user.id) : undefined;
           if (mine) {
             guests[itemId] = mine.guest_count;
-            names[itemId] = mine.guest_names.join(', ');
+            names[itemId] = mine.guest_names.join(", ");
           }
         }
         if (isAdmin) setRosters(next);
@@ -129,7 +133,7 @@ export function EventItemsScreen() {
         amount_per_person: prepaidAmount,
         balance_policy: prepaidPolicy,
       });
-      setNotice(t('settlement.prepaid.saved'));
+      setNotice(t("settlement.prepaid.saved"));
     } catch {
       setError(true);
     } finally {
@@ -147,29 +151,35 @@ export function EventItemsScreen() {
     return !isAdmin && isClosed(item.rsvp_deadline, Date.now());
   }
 
-  async function saveMine(item: EventItem, attending: boolean, guestCount: number, guestNamesCsv: string) {
+  async function saveMine(
+    item: EventItem,
+    attending: boolean,
+    guestCount: number,
+    guestNamesCsv: string,
+  ) {
     if (lockedForMember(item)) return;
     const names = guestNamesCsv
-      .split(',')
+      .split(",")
       .map((s) => s.trim())
       .filter(Boolean)
       .slice(0, 20);
     setBusy(true);
     setNotice(null);
     setQueued(false);
-    setItems((prev) =>
-      prev?.map((row) =>
-        row.id === item.id
-          ? {
-              ...row,
-              my_attending: attending,
-              attending_count: Math.max(
-                0,
-                row.attending_count + (attending === row.my_attending ? 0 : attending ? 1 : -1),
-              ),
-            }
-          : row,
-      ) ?? null,
+    setItems(
+      (prev) =>
+        prev?.map((row) =>
+          row.id === item.id
+            ? {
+                ...row,
+                my_attending: attending,
+                attending_count: Math.max(
+                  0,
+                  row.attending_count + (attending === row.my_attending ? 0 : attending ? 1 : -1),
+                ),
+              }
+            : row,
+        ) ?? null,
     );
     setMyGuests((prev) => ({ ...prev, [item.id]: attending ? guestCount : 0 }));
     try {
@@ -182,14 +192,14 @@ export function EventItemsScreen() {
         enqueue,
         remove: (itemId) => outbox.remove(itemId),
       });
-      if (result.outcome === 'queued') {
+      if (result.outcome === "queued") {
         setQueued(true);
-        setNotice(t('settlement.items.queued'));
-      } else if (result.outcome === 'rejected') {
+        setNotice(t("settlement.items.queued"));
+      } else if (result.outcome === "rejected") {
         setError(true);
         await load();
       } else {
-        setNotice(t('settlement.items.saved'));
+        setNotice(t("settlement.items.saved"));
         await load();
       }
     } catch {
@@ -211,7 +221,7 @@ export function EventItemsScreen() {
         attending ? member.guest_count : 0,
         attending ? member.guest_names : [],
       );
-      setNotice(t('settlement.items.saved'));
+      setNotice(t("settlement.items.saved"));
       await load();
     } catch {
       setError(true);
@@ -220,7 +230,22 @@ export function EventItemsScreen() {
     }
   }
 
-  async function addMeal(kind: 'lunch' | 'dinner') {
+  /** 미응답 회원을 일정 참석으로 바꾸고 항목을 체크 (set_member_item_rsvp) */
+  async function checkUnanswered(item: EventItem, member: EventRsvpRosterMember) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await setMemberItemRsvp(item.id, member.user_id, true, 0, []);
+      setNotice(t("settlement.items.saved"));
+      await load();
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addMeal(kind: "lunch" | "dinner") {
     if (!id) return;
     setBusy(true);
     setNotice(null);
@@ -229,9 +254,9 @@ export function EventItemsScreen() {
         event_id: id,
         kind,
         title: t(`settlement.kind.${kind}`),
-        sort_order: kind === 'lunch' ? 1 : 2,
+        sort_order: kind === "lunch" ? 1 : 2,
       });
-      setNotice(t('settlement.items.saved'));
+      setNotice(t("settlement.items.saved"));
       await load();
     } catch {
       setError(true);
@@ -256,7 +281,7 @@ export function EventItemsScreen() {
         sort_order: item.sort_order,
       });
       setEditingId(null);
-      setNotice(t('settlement.items.saved'));
+      setNotice(t("settlement.items.saved"));
       await load();
     } catch {
       setError(true);
@@ -269,7 +294,7 @@ export function EventItemsScreen() {
     setBusy(true);
     try {
       await deleteEventItem(item.id);
-      setNotice(t('settlement.items.deleted'));
+      setNotice(t("settlement.items.deleted"));
       await load();
     } catch {
       setError(true);
@@ -278,10 +303,10 @@ export function EventItemsScreen() {
     }
   }
 
-  const hasLunch = (items ?? []).some((i) => i.kind === 'lunch');
-  const hasDinner = (items ?? []).some((i) => i.kind === 'dinner');
-  const allowsGuests = (kind: EventItem['kind']) =>
-    kind === 'lunch' || kind === 'dinner' || kind === 'other';
+  const hasLunch = (items ?? []).some((i) => i.kind === "lunch");
+  const hasDinner = (items ?? []).some((i) => i.kind === "dinner");
+  const allowsGuests = (kind: EventItem["kind"]) =>
+    kind === "lunch" || kind === "dinner" || kind === "other";
   const shareableAll: MealShareItem[] = mealShareItems(
     (items ?? []).map((i) => ({
       id: i.id,
@@ -289,40 +314,32 @@ export function EventItemsScreen() {
       kind: i.kind,
       memberCount: i.attending_count ?? 0,
       guestCount: i.guest_count ?? 0,
-      whenLabel: i.starts_at
-        ? formatDateTimeLabel(i.starts_at, tz, locale)
-        : null,
+      whenLabel: i.starts_at ? formatDateTimeLabel(i.starts_at, tz, locale) : null,
       placeName: i.place_name ?? null,
     })),
   );
   const selectedShareItems = shareSession
     ? filterMealShareItems(shareableAll, shareSession.itemIds)
     : [];
-  const clubName = club?.name ?? t('settlement.share.clubFallback');
-  const eventTitle = t('settlement.share.eventFallback');
+  const clubName = club?.name ?? t("settlement.share.clubFallback");
+  const eventTitle = t("settlement.share.eventFallback");
   const shareLabels: MealShareLabels = {
-    subtitle: t('settlement.share.subtitle'),
-    sectionHeading: t('settlement.share.section'),
-    members: (n) => t('settlement.share.members', { count: n }),
-    guests: (n) => t('settlement.share.guests', { count: n }),
-    totalHeads: (n) => t('settlement.share.totalHeads', { count: n }),
+    subtitle: t("settlement.share.subtitle"),
+    sectionHeading: t("settlement.share.section"),
+    members: (n) => t("settlement.share.members", { count: n }),
+    guests: (n) => t("settlement.share.guests", { count: n }),
+    totalHeads: (n) => t("settlement.share.totalHeads", { count: n }),
     headsInline: (m, g, total) =>
-      t('settlement.share.headsInline', { members: m, guests: g, total }),
-    footer: t('settlement.share.footer'),
+      t("settlement.share.headsInline", { members: m, guests: g, total }),
+    footer: t("settlement.share.footer"),
     kindLabel: (kind) => t(`settlement.kind.${kind}`),
   };
-  const buildText = () =>
-    buildMealShareText(clubName, eventTitle, selectedShareItems, shareLabels);
+  const buildText = () => buildMealShareText(clubName, eventTitle, selectedShareItems, shareLabels);
   const buildCard = (): CardImage => {
-    const model = buildMealShareCardModel(
-      clubName,
-      eventTitle,
-      selectedShareItems,
-      shareLabels,
-    );
+    const model = buildMealShareCardModel(clubName, eventTitle, selectedShareItems, shareLabels);
     return {
       ...listCardSize(model),
-      fileName: t('settlement.share.fileName'),
+      fileName: t("settlement.share.fileName"),
       title: model.title,
       text: buildText(),
       draw: (ctx) => drawListCard(ctx, model),
@@ -331,24 +348,22 @@ export function EventItemsScreen() {
 
   function openEventShare() {
     setShareSession({
-      mode: 'event',
+      mode: "event",
       itemIds: shareableAll.map((i) => i.id!).filter(Boolean),
     });
   }
 
   function openItemShare(itemId: string) {
-    setShareSession({ mode: 'item', itemIds: [itemId] });
+    setShareSession({ mode: "item", itemIds: [itemId] });
   }
 
   function toggleShareItem(itemId: string) {
     setShareSession((prev) => {
-      if (!prev || prev.mode !== 'event') return prev;
+      if (!prev || prev.mode !== "event") return prev;
       const has = prev.itemIds.includes(itemId);
       return {
-        mode: 'event',
-        itemIds: has
-          ? prev.itemIds.filter((id) => id !== itemId)
-          : [...prev.itemIds, itemId],
+        mode: "event",
+        itemIds: has ? prev.itemIds.filter((id) => id !== itemId) : [...prev.itemIds, itemId],
       };
     });
   }
@@ -356,24 +371,24 @@ export function EventItemsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.bg }}>
       <ScreenHeader
-        title={t('settlement.items.title')}
+        title={t("settlement.items.title")}
         leading={{
-          kind: 'back',
-          label: t('settlement.items.back'),
+          kind: "back",
+          label: t("settlement.items.back"),
           onPress: () => router.back(),
         }}
         trailing={
           shareableAll.length > 0
             ? {
-                label: t('settlement.share.action'),
+                label: t("settlement.share.action"),
                 onPress: openEventShare,
               }
             : undefined
         }
       />
       <ScrollView contentContainerStyle={{ padding: theme.space[4], gap: theme.space[3] }}>
-        {error ? <Banner tone="danger" message={t('settlement.items.loadError')} /> : null}
-        {notice ? <Banner tone={queued ? 'warning' : 'info'} message={notice} /> : null}
+        {error ? <Banner tone="danger" message={t("settlement.items.loadError")} /> : null}
+        {notice ? <Banner tone={queued ? "warning" : "info"} message={notice} /> : null}
         {isAdmin ? (
           <View
             style={{
@@ -386,17 +401,17 @@ export function EventItemsScreen() {
             }}
           >
             <Text style={{ ...theme.text.heading, color: theme.colors.ink }}>
-              {t('settlement.prepaid.title')}
+              {t("settlement.prepaid.title")}
             </Text>
             <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-              {t('settlement.prepaid.hint')}
+              {t("settlement.prepaid.hint")}
             </Text>
             <TextInput
-              value={prepaidAmount ? formatAmountComma(prepaidAmount) : ''}
+              value={prepaidAmount ? formatAmountComma(prepaidAmount) : ""}
               onChangeText={(v) => setPrepaidAmount(parseAmountDigits(v))}
               keyboardType="number-pad"
-              accessibilityLabel={t('settlement.prepaid.amount')}
-              placeholder={t('settlement.prepaid.amount')}
+              accessibilityLabel={t("settlement.prepaid.amount")}
+              placeholder={t("settlement.prepaid.amount")}
               placeholderTextColor={theme.colors.inkMuted}
               style={{
                 borderWidth: 1,
@@ -409,8 +424,8 @@ export function EventItemsScreen() {
                 ...tabularNums,
               }}
             />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-              {(['to_dues', 'refund', 'extra_charge'] as const).map((p) => (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
+              {(["to_dues", "refund", "extra_charge"] as const).map((p) => (
                 <Chip
                   key={p}
                   label={t(`settlement.prepaid.${p}`)}
@@ -420,17 +435,17 @@ export function EventItemsScreen() {
               ))}
             </View>
             <Button
-              label={t('settlement.prepaid.save')}
+              label={t("settlement.prepaid.save")}
               disabled={busy}
               onPress={() => void savePrepaid()}
             />
             {id ? (
               <Button
-                label={t('settlement.prepaid.openCollect')}
+                label={t("settlement.prepaid.openCollect")}
                 variant="soft"
                 disabled={busy}
                 onPress={() => router.push(`/event/${id}/prepaid` as Href)}
-                accessibilityLabel={t('settlement.prepaid.openCollect')}
+                accessibilityLabel={t("settlement.prepaid.openCollect")}
               />
             ) : null}
           </View>
@@ -439,23 +454,21 @@ export function EventItemsScreen() {
           <Skeleton height={120} />
         ) : items.length === 0 ? (
           <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
-            {t('settlement.items.empty')}
+            {t("settlement.items.empty")}
           </Text>
         ) : (
           items.map((item) => {
             const attending = item.my_attending === true;
             const guests = myGuests[item.id] ?? 0;
-            const guestNamesCsv = myGuestNames[item.id] ?? '';
+            const guestNamesCsv = myGuestNames[item.id] ?? "";
             const roster = rosters[item.id] ?? [];
             const showRoster = isAdmin && (expanded[item.id] ?? false);
             const locked = lockedForMember(item);
             const metaBits = [
-              item.starts_at
-                ? formatDateTimeLabel(item.starts_at, tz, locale)
-                : null,
+              item.starts_at ? formatDateTimeLabel(item.starts_at, tz, locale) : null,
               item.place_name,
               item.rsvp_deadline
-                ? t('settlement.items.deadline', {
+                ? t("settlement.items.deadline", {
                     when: formatDateTimeLabel(item.rsvp_deadline, tz, locale),
                   })
                 : null,
@@ -475,28 +488,30 @@ export function EventItemsScreen() {
               >
                 <View
                   style={{
-                    flexDirection: 'row',
-                    alignItems: 'flex-start',
-                    justifyContent: 'space-between',
+                    flexDirection: "row",
+                    alignItems: "flex-start",
+                    justifyContent: "space-between",
                     gap: theme.space[3],
                   }}
                 >
                   <View style={{ flex: 1, gap: theme.space[1] }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
-                      <Text style={{ ...theme.text.bodyStrong, color: theme.colors.ink, flexShrink: 1 }}>
+                    <View
+                      style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}
+                    >
+                      <Text
+                        style={{ ...theme.text.bodyStrong, color: theme.colors.ink, flexShrink: 1 }}
+                      >
                         {item.title}
                       </Text>
-                      {!attending ? (
-                        <Badge label={t('settlement.items.optedOut')} />
-                      ) : null}
+                      {!attending ? <Badge label={t("settlement.items.optedOut")} /> : null}
                     </View>
                     {metaBits.length > 0 ? (
                       <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                        {metaBits.join(' · ')}
+                        {metaBits.join(" · ")}
                       </Text>
                     ) : null}
                     <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                      {t('settlement.items.headCount', {
+                      {t("settlement.items.headCount", {
                         members: item.attending_count,
                         guests: item.guest_count,
                       })}
@@ -505,16 +520,14 @@ export function EventItemsScreen() {
                   <Toggle
                     value={attending}
                     disabled={busy || locked}
-                    accessibilityLabel={t('settlement.items.toggleMine', { title: item.title })}
-                    onValueChange={(next) =>
-                      void saveMine(item, next, guests, guestNamesCsv)
-                    }
+                    accessibilityLabel={t("settlement.items.toggleMine", { title: item.title })}
+                    onValueChange={(next) => void saveMine(item, next, guests, guestNamesCsv)}
                   />
                 </View>
 
                 {locked ? (
                   <Text style={{ ...theme.text.caption, color: theme.colors.warning }}>
-                    {t('settlement.items.locked')}
+                    {t("settlement.items.locked")}
                   </Text>
                 ) : null}
 
@@ -522,21 +535,23 @@ export function EventItemsScreen() {
                   <View style={{ gap: theme.space[2] }}>
                     <View
                       style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
                         gap: theme.space[2],
                       }}
                     >
                       <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
-                        {t('settlement.items.guestLabel')}
+                        {t("settlement.items.guestLabel")}
                       </Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.space[2] }}>
+                      <View
+                        style={{ flexDirection: "row", alignItems: "center", gap: theme.space[2] }}
+                      >
                         <Button
                           label="−"
                           variant="secondary"
                           disabled={busy || guests <= 0}
-                          accessibilityLabel={t('settlement.items.guestDec')}
+                          accessibilityLabel={t("settlement.items.guestDec")}
                           onPress={() => {
                             const next = Math.max(0, guests - 1);
                             void saveMine(item, true, next, guestNamesCsv);
@@ -547,7 +562,7 @@ export function EventItemsScreen() {
                             ...theme.text.bodyStrong,
                             color: theme.colors.ink,
                             minWidth: 28,
-                            textAlign: 'center',
+                            textAlign: "center",
                             ...tabularNums,
                           }}
                         >
@@ -557,7 +572,7 @@ export function EventItemsScreen() {
                           label="+"
                           variant="secondary"
                           disabled={busy || guests >= 20}
-                          accessibilityLabel={t('settlement.items.guestInc')}
+                          accessibilityLabel={t("settlement.items.guestInc")}
                           onPress={() => {
                             const next = Math.min(20, guests + 1);
                             void saveMine(item, true, next, guestNamesCsv);
@@ -568,13 +583,11 @@ export function EventItemsScreen() {
                     {guests > 0 ? (
                       <TextInput
                         value={guestNamesCsv}
-                        onChangeText={(v) =>
-                          setMyGuestNames((prev) => ({ ...prev, [item.id]: v }))
-                        }
+                        onChangeText={(v) => setMyGuestNames((prev) => ({ ...prev, [item.id]: v }))}
                         onBlur={() => void saveMine(item, true, guests, guestNamesCsv)}
-                        placeholder={t('settlement.items.guestNamesPlaceholder')}
+                        placeholder={t("settlement.items.guestNamesPlaceholder")}
                         placeholderTextColor={theme.colors.inkMuted}
-                        accessibilityLabel={t('settlement.items.guestNames')}
+                        accessibilityLabel={t("settlement.items.guestNames")}
                         style={{
                           ...theme.text.body,
                           color: theme.colors.ink,
@@ -589,18 +602,18 @@ export function EventItemsScreen() {
                   </View>
                 ) : null}
 
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
-                  {item.kind !== 'round' ? (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
+                  {item.kind !== "round" ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={t('settlement.share.itemActionA11y', {
+                      accessibilityLabel={t("settlement.share.itemActionA11y", {
                         title: item.title,
                       })}
                       onPress={() => openItemShare(item.id)}
-                      style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                      style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
                     >
                       <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
-                        {t('settlement.share.itemAction')}
+                        {t("settlement.share.itemAction")}
                       </Text>
                     </Pressable>
                   ) : null}
@@ -608,61 +621,59 @@ export function EventItemsScreen() {
                     <>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={t('settlement.items.openSettlement', {
+                        accessibilityLabel={t("settlement.items.openSettlement", {
                           title: item.title,
                         })}
                         onPress={() =>
-                          router.push(
-                            `/event/${item.event_id}/settlement/${item.id}` as Href,
-                          )
+                          router.push(`/event/${item.event_id}/settlement/${item.id}` as Href)
                         }
-                        style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                        style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
                       >
                         <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
-                          {t('settlement.items.settlementAction')}
+                          {t("settlement.items.settlementAction")}
                         </Text>
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={t('settlement.items.adminRoster', {
+                        accessibilityLabel={t("settlement.items.adminRoster", {
                           title: item.title,
                         })}
                         onPress={() =>
                           setExpanded((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
                         }
-                        style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                        style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
                       >
                         <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
                           {showRoster
-                            ? t('settlement.items.hideRoster')
-                            : t('settlement.items.showRoster')}
+                            ? t("settlement.items.hideRoster")
+                            : t("settlement.items.showRoster")}
                         </Text>
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={t('settlement.items.edit', { title: item.title })}
+                        accessibilityLabel={t("settlement.items.edit", { title: item.title })}
                         onPress={() => {
                           setEditingId(item.id);
                           setEditTitle(item.title);
-                          setEditPlace(item.place_name ?? '');
+                          setEditPlace(item.place_name ?? "");
                         }}
-                        style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                        style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
                       >
                         <Text style={{ ...theme.text.label, color: theme.colors.brandText }}>
-                          {t('settlement.items.editAction')}
+                          {t("settlement.items.editAction")}
                         </Text>
                       </Pressable>
-                      {item.kind !== 'round' ? (
+                      {item.kind !== "round" ? (
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={t('settlement.items.delete', {
+                          accessibilityLabel={t("settlement.items.delete", {
                             title: item.title,
                           })}
                           onPress={() => void removeItem(item)}
-                          style={{ minHeight: theme.size.touchMin, justifyContent: 'center' }}
+                          style={{ minHeight: theme.size.touchMin, justifyContent: "center" }}
                         >
                           <Text style={{ ...theme.text.label, color: theme.colors.danger }}>
-                            {t('settlement.items.deleteAction')}
+                            {t("settlement.items.deleteAction")}
                           </Text>
                         </Pressable>
                       ) : null}
@@ -675,7 +686,7 @@ export function EventItemsScreen() {
                     <TextInput
                       value={editTitle}
                       onChangeText={setEditTitle}
-                      accessibilityLabel={t('settlement.items.editTitle')}
+                      accessibilityLabel={t("settlement.items.editTitle")}
                       style={{
                         ...theme.text.body,
                         color: theme.colors.ink,
@@ -689,8 +700,8 @@ export function EventItemsScreen() {
                     <TextInput
                       value={editPlace}
                       onChangeText={setEditPlace}
-                      accessibilityLabel={t('settlement.items.editPlace')}
-                      placeholder={t('settlement.items.placePlaceholder')}
+                      accessibilityLabel={t("settlement.items.editPlace")}
+                      placeholder={t("settlement.items.placePlaceholder")}
                       placeholderTextColor={theme.colors.inkMuted}
                       style={{
                         ...theme.text.body,
@@ -702,17 +713,17 @@ export function EventItemsScreen() {
                         minHeight: theme.size.touchMin,
                       }}
                     />
-                    <View style={{ flexDirection: 'row', gap: theme.space[2] }}>
+                    <View style={{ flexDirection: "row", gap: theme.space[2] }}>
                       <View style={{ flex: 1 }}>
                         <Button
-                          label={t('settlement.items.saveEdit')}
+                          label={t("settlement.items.saveEdit")}
                           disabled={busy}
                           onPress={() => void saveEdit(item)}
                         />
                       </View>
                       <View style={{ flex: 1 }}>
                         <Button
-                          label={t('settlement.items.cancelEdit')}
+                          label={t("settlement.items.cancelEdit")}
                           variant="secondary"
                           onPress={() => setEditingId(null)}
                         />
@@ -724,64 +735,132 @@ export function EventItemsScreen() {
                 {showRoster ? (
                   <View style={{ gap: theme.space[3] }}>
                     <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                      {t('settlement.items.adminHint')}
+                      {t(
+                        item.kind === "lunch" || item.kind === "dinner"
+                          ? "settlement.items.adminHintMeal"
+                          : "settlement.items.adminHint",
+                      )}
                     </Text>
-                    {roster.length === 0 ? (
-                      <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
-                        {t('settlement.items.rosterEmpty')}
-                      </Text>
-                    ) : (
-                      roster.map((row) => {
-                        const a11yName = row.is_placeholder
-                          ? `${row.name}, ${t('roster.badgeNotJoined')}`
-                          : row.name;
+                    {(() => {
+                      const mealKind = item.kind === "lunch" || item.kind === "dinner";
+                      const { unanswered } = mealKind
+                        ? mealCheckRows(roster, rsvpRoster)
+                        : { unanswered: [] as EventRsvpRosterMember[] };
+                      if (roster.length === 0 && unanswered.length === 0) {
                         return (
-                          <View
-                            key={row.user_id}
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: theme.space[2],
-                            }}
-                          >
-                            <View
-                              style={{
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                gap: theme.space[2],
-                                flex: 1,
-                              }}
-                            >
-                              <Text
-                                numberOfLines={1}
+                          <Text style={{ ...theme.text.body, color: theme.colors.inkMuted }}>
+                            {t("settlement.items.rosterEmpty")}
+                          </Text>
+                        );
+                      }
+                      return (
+                        <>
+                          {roster.map((row) => {
+                            const a11yName = row.is_placeholder
+                              ? `${row.name}, ${t("roster.badgeNotJoined")}`
+                              : row.name;
+                            return (
+                              <View
+                                key={row.user_id}
                                 style={{
-                                  ...theme.text.label,
-                                  fontFamily: fontFamily.semibold,
-                                  color: theme.colors.ink,
-                                  flexShrink: 1,
+                                  flexDirection: "row",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: theme.space[2],
                                 }}
                               >
-                                {row.name}
-                              </Text>
-                              {row.is_placeholder ? <Badge label={t('roster.badgeNotJoined')} /> : null}
-                              {!row.attending ? (
-                                <Badge label={t('settlement.items.optedOut')} />
-                              ) : null}
-                            </View>
-                            <Toggle
-                              value={row.attending}
-                              disabled={busy}
-                              accessibilityLabel={t('settlement.items.toggleMember', {
-                                name: a11yName,
-                                title: item.title,
-                              })}
-                              onValueChange={(next) => void saveMember(item, row, next)}
-                            />
-                          </View>
-                        );
-                      })
-                    )}
+                                <View
+                                  style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    gap: theme.space[2],
+                                    flex: 1,
+                                  }}
+                                >
+                                  <Text
+                                    numberOfLines={1}
+                                    style={{
+                                      ...theme.text.label,
+                                      fontFamily: fontFamily.semibold,
+                                      color: theme.colors.ink,
+                                      flexShrink: 1,
+                                    }}
+                                  >
+                                    {row.name}
+                                  </Text>
+                                  {row.is_placeholder ? (
+                                    <Badge label={t("roster.badgeNotJoined")} />
+                                  ) : null}
+                                  {!row.attending ? (
+                                    <Badge label={t("settlement.items.optedOut")} />
+                                  ) : null}
+                                </View>
+                                <Toggle
+                                  value={row.attending}
+                                  disabled={busy}
+                                  accessibilityLabel={t("settlement.items.toggleMember", {
+                                    name: a11yName,
+                                    title: item.title,
+                                  })}
+                                  onValueChange={(next) => void saveMember(item, row, next)}
+                                />
+                              </View>
+                            );
+                          })}
+                          {unanswered.map((m) => {
+                            const a11yName = m.is_placeholder
+                              ? `${m.name}, ${t("roster.badgeNotJoined")}`
+                              : m.name;
+                            return (
+                              <View
+                                key={m.user_id}
+                                style={{
+                                  flexDirection: "row",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: theme.space[2],
+                                }}
+                              >
+                                <View
+                                  style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    gap: theme.space[2],
+                                    flex: 1,
+                                  }}
+                                >
+                                  <Text
+                                    numberOfLines={1}
+                                    style={{
+                                      ...theme.text.label,
+                                      fontFamily: fontFamily.semibold,
+                                      color: theme.colors.ink,
+                                      flexShrink: 1,
+                                    }}
+                                  >
+                                    {m.name}
+                                  </Text>
+                                  {m.is_placeholder ? (
+                                    <Badge label={t("roster.badgeNotJoined")} />
+                                  ) : null}
+                                  <Badge label={t("events.detail.unanswered")} />
+                                </View>
+                                <Button
+                                  label={t("events.detail.markGoingAndCheck")}
+                                  variant="soft"
+                                  disabled={busy}
+                                  accessibilityLabel={t("events.detail.markGoingAndCheckA11y", {
+                                    name: a11yName,
+                                    title: item.title,
+                                  })}
+                                  onPress={() => void checkUnanswered(item, m)}
+                                />
+                              </View>
+                            );
+                          })}
+                        </>
+                      );
+                    })()}
                   </View>
                 ) : null}
               </View>
@@ -791,42 +870,42 @@ export function EventItemsScreen() {
 
         {isAdmin && !hasLunch ? (
           <Button
-            label={t('settlement.items.addLunch')}
+            label={t("settlement.items.addLunch")}
             size="lg"
             disabled={busy}
-            onPress={() => void addMeal('lunch')}
+            onPress={() => void addMeal("lunch")}
           />
         ) : null}
         {isAdmin && hasLunch && !hasDinner ? (
           <Button
-            label={t('settlement.items.addDinner')}
+            label={t("settlement.items.addDinner")}
             size="lg"
             disabled={busy}
-            onPress={() => void addMeal('dinner')}
+            onPress={() => void addMeal("dinner")}
           />
         ) : null}
         {shareableAll.length > 0 ? (
           <Button
-            label={t('settlement.share.action')}
+            label={t("settlement.share.action")}
             variant="secondary"
             disabled={busy}
-            accessibilityLabel={t('settlement.share.action')}
+            accessibilityLabel={t("settlement.share.action")}
             onPress={openEventShare}
           />
         ) : null}
       </ScrollView>
       <BottomSheet
         visible={shareSession != null}
-        title={t('settlement.share.title')}
-        closeLabel={t('settlement.share.close')}
+        title={t("settlement.share.title")}
+        closeLabel={t("settlement.share.close")}
         onClose={() => setShareSession(null)}
       >
-        {shareSession?.mode === 'event' && shareableAll.length > 1 ? (
+        {shareSession?.mode === "event" && shareableAll.length > 1 ? (
           <View style={{ gap: theme.space[2] }}>
             <Text style={{ ...theme.text.label, color: theme.colors.ink }}>
-              {t('settlement.share.pickItems')}
+              {t("settlement.share.pickItems")}
             </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.space[2] }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
               {shareableAll.map((row) => {
                 const id = row.id!;
                 const selected = shareSession.itemIds.includes(id);
@@ -835,7 +914,7 @@ export function EventItemsScreen() {
                     key={id}
                     label={row.title}
                     selected={selected}
-                    accessibilityLabel={t('settlement.share.pickItem', { title: row.title })}
+                    accessibilityLabel={t("settlement.share.pickItem", { title: row.title })}
                     onPress={() => toggleShareItem(id)}
                   />
                 );
@@ -851,7 +930,7 @@ export function EventItemsScreen() {
           />
         ) : (
           <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-            {t('settlement.share.pickItems')}
+            {t("settlement.share.pickItems")}
           </Text>
         )}
       </BottomSheet>
