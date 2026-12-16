@@ -109,6 +109,11 @@ test.describe("일정 상세 (T-021a)", () => {
     await captureFull(page, "SCR-102-full.png");
 
     await rsvpBarAnswerButton(page, "참석").click();
+    // PWA 첫 설치에서는 새 버전 배너가 없다. 첫 참석 직후 SCR-508이 하단 접기를 가린다 (FR-A17, FLOW-16)
+    const later = page.getByRole("button", { name: "다음에", exact: true });
+    await expect(later).toBeVisible({ timeout: 15_000 });
+    await later.click();
+    await expect(later).toHaveCount(0);
     await expectRsvpCardAndBarXp(page, "참석");
     await expect(page.getByRole("progressbar", { name: "참석 9명, 정원 12명" })).toBeVisible();
     // 고른 응답이 웹 DOM에도 나간다 (목업 EventDetail aria-pressed). 바 region만

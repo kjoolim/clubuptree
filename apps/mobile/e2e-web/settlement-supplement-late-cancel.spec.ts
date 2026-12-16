@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { anonKey, demoEmail, demoRest, navigateInApp, pickClub, signIn } from "./demo";
-import { clickRsvpAnswer, rsvpCard } from "./rsvpDetail";
+import { clickRsvpAnswer, dismissInstallPromptIfShown, rsvpCard } from "./rsvpDetail";
 
 // CLU-186 PR4: 임박 취소 — 확인 시트 → 대체 성공(환급) / 미대체(부담) / 운영진 면제
 
@@ -79,7 +79,8 @@ test.describe("정산 보완 임박 취소 (CLU-186 PR4)", () => {
     await pickClub(page, GOLF_CLUB);
     await navigateInApp(page, `/event/${eventId}`);
     // makeLateEvent가 이미 참석 → 칩 접힘. 「참석」칩 펼친 뒤 불참
-    await clickRsvpAnswer(page, "불참", "참석");
+    // 불참은 임박 취소 확인 뒤에 전송된다. 이 시점에는 SCR-508이 아직 없다
+    await clickRsvpAnswer(page, "불참", "참석", { keepInstallPrompt: true });
     await expect(page.getByRole("heading", { name: "지금 취소할까요?" })).toBeVisible({
       timeout: 15_000,
     });
@@ -87,6 +88,8 @@ test.describe("정산 보완 임박 취소 (CLU-186 PR4)", () => {
     await page.getByRole("button", { name: "불참으로 바꿀게요" }).click();
     // 카드·바 XP가 둘 다 「불참으로 응답했어요」를 포함 → 카드만
     await expect(rsvpCard(page)).toContainText("불참으로 응답했어요", { timeout: 15_000 });
+    // 임박 취소 확인 뒤에야 첫 참석 기록이 남아 SCR-508이 뜬다 (FR-A17)
+    await dismissInstallPromptIfShown(page);
 
     await signIn(page);
     await pickClub(page, GOLF_CLUB);

@@ -66,18 +66,36 @@ export async function expectRsvpCardChipThenXp(page: Page, answer: RsvpAnswerLab
 }
 
 /**
+ * SCR-508: 첫 참석 응답 직후 홈 화면·알림 안내. [다음에]로 닫는다 (FR-A17, FLOW-16).
+ * 시트가 없으면 그대로 둔다. install-prompt E2E는 시트를 남겨 둔다.
+ */
+export async function dismissInstallPromptIfShown(page: Page, timeout = 10_000) {
+  const later = page.getByRole("button", { name: "다음에", exact: true });
+  try {
+    await later.waitFor({ state: "visible", timeout });
+  } catch {
+    return;
+  }
+  await later.click();
+  await expect(later).toHaveCount(0);
+}
+
+/**
  * 칩이면 펼친 뒤 바 안의 참석/불참/미정 버튼을 누른다.
  * @param expandFrom 시드가 이미 응답한 값(미정이면 '미정'). 미응답이면 생략.
+ * @param keepInstallPrompt true면 SCR-508 시트를 닫지 않는다.
  */
 export async function clickRsvpAnswer(
   page: Page,
   answer: RsvpAnswerLabel,
   expandFrom?: RsvpAnswerLabel,
+  options?: { keepInstallPrompt?: boolean },
 ) {
   if (expandFrom) await expandRsvpChip(page, expandFrom);
   const btn = rsvpBarAnswerButton(page, answer);
   await expect(btn).toBeVisible();
   await btn.click();
+  if (!options?.keepInstallPrompt) await dismissInstallPromptIfShown(page);
 }
 
 /**

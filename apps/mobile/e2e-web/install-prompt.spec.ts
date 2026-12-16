@@ -65,7 +65,7 @@ test.describe('FLOW-16 홈 화면 추가·인앱 안내 (T-097, SCR-508·509)', 
     });
 
     // CLU-163: 응답 버튼은 바 region 안만 (명부 세그먼트와 분리). 카드·바 각각 검증
-    await clickRsvpAnswer(page, '참석');
+    await clickRsvpAnswer(page, '참석', undefined, { keepInstallPrompt: true });
     await expectRsvpCardAndBarXp(page, '참석');
 
     // SCR-508: iOS 에뮬이 아니면 notify/android, 에뮬 환경에 따라 제목·다음에
