@@ -128,6 +128,7 @@ insert into allow_list(sig) values
   ('suggest_golf_course_change(p_venue_id uuid, p_kind text, p_payload jsonb)'),
   ('get_course_holes(p_course_id uuid, p_club_id uuid)'),
   ('upsert_club_course_override(p_club_id uuid, p_course_id uuid, p_hole_pars integer[], p_hole_handicaps integer[], p_par integer)'),
+  ('set_golf_round_courses(p_match_id uuid, p_venue_id uuid, p_front_course_id uuid, p_back_course_id uuid)'),
   ('confirm_course_holes(p_club_id uuid, p_course_id uuid, p_hole_pars integer[], p_hole_handicaps integer[], p_par integer)'),
   ('submit_bulk_scorecard(p_event_id uuid, p_payload jsonb)'),
   ('consume_scorecard_ocr_quota(p_club_id uuid, p_limit integer)'),

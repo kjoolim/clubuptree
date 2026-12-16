@@ -1,8 +1,8 @@
-import type { JokguRules } from '@clubuptree/core';
-import { z } from 'zod';
+import type { JokguRules } from "@clubuptree/core";
+import { z } from "zod";
 
-import { getSupabase } from '../../lib/supabase/client';
-import { needsMyConfirmation } from './pending';
+import { getSupabase } from "../../lib/supabase/client";
+import { needsMyConfirmation } from "./pending";
 
 const idSchema = z.string().uuid();
 const statusSchema = z.object({ status: z.string() });
@@ -61,15 +61,15 @@ export const jokguMatchPayloadSchema = z.object({
 export type JokguMatchPayload = z.infer<typeof jokguMatchPayloadSchema>;
 
 /** 다시 보내도 결과가 같은 서버 거절 (05_API 1.3). 이 코드면 아웃박스에서 재시도하지 않는다 */
-export const PERMANENT_MATCH_ERRORS = ['VALIDATION_FAILED', 'FORBIDDEN', 'UNAUTHORIZED'] as const;
+export const PERMANENT_MATCH_ERRORS = ["VALIDATION_FAILED", "FORBIDDEN", "UNAUTHORIZED"] as const;
 
 export async function submitJokguMatch(payload: JokguMatchPayload): Promise<string> {
-  const { data, error } = await getSupabase().rpc('submit_jokgu_match', { p_payload: payload });
+  const { data, error } = await getSupabase().rpc("submit_jokgu_match", { p_payload: payload });
   if (error) {
-    const msg = error.message ?? '';
+    const msg = error.message ?? "";
     const code = PERMANENT_MATCH_ERRORS.find((c) => msg.includes(c));
-    const e = new Error(code ?? (msg || 'NETWORK'));
-    e.name = code ?? 'NETWORK';
+    const e = new Error(code ?? (msg || "NETWORK"));
+    e.name = code ?? "NETWORK";
     throw e;
   }
   return idSchema.parse(data);
@@ -90,9 +90,9 @@ export type JokguClubRules = {
 /** 클럽 세트 규칙 (FR-B20). 서버 submit_jokgu_match도 같은 값으로 검증한다 */
 export async function getJokguClubRules(clubId: string): Promise<JokguClubRules> {
   const { data, error } = await getSupabase()
-    .from('club_settings')
-    .select('jokgu_players,jokgu_sets_to_win,jokgu_points_per_set,jokgu_deuce_cap')
-    .eq('club_id', clubId)
+    .from("club_settings")
+    .select("jokgu_players,jokgu_sets_to_win,jokgu_points_per_set,jokgu_deuce_cap")
+    .eq("club_id", clubId)
     .single();
   if (error) throw error;
   const s = jokguSettingsSchema.parse(data);
@@ -134,15 +134,15 @@ export async function findJokguTeamSheet(input: {
   to: string;
 }): Promise<JokguTeamSheet | null> {
   let query = getSupabase()
-    .from('team_sheets')
-    .select('id,event_id,team_count,events!inner(title,starts_at),team_slots(user_id,team_no)')
-    .eq('club_id', input.clubId)
-    .eq('kind', 'jokgu_teams');
+    .from("team_sheets")
+    .select("id,event_id,team_count,events!inner(title,starts_at),team_slots(user_id,team_no)")
+    .eq("club_id", input.clubId)
+    .eq("kind", "jokgu_teams");
   query = input.eventId
-    ? query.eq('event_id', input.eventId)
-    : query.gte('events.starts_at', input.from).lt('events.starts_at', input.to);
+    ? query.eq("event_id", input.eventId)
+    : query.gte("events.starts_at", input.from).lt("events.starts_at", input.to);
   const { data, error } = await query
-    .order('updated_at', { ascending: false })
+    .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw error;
@@ -166,10 +166,10 @@ const ratingSchema = z.object({ user_id: z.string().uuid(), value: z.coerce.numb
 /** 회원별 실력 점수(elo). 기록이 없는 회원은 빠진다 */
 export async function listEloRatings(clubId: string): Promise<Record<string, number>> {
   const { data, error } = await getSupabase()
-    .from('player_ratings')
-    .select('user_id,value')
-    .eq('club_id', clubId)
-    .eq('metric', 'elo');
+    .from("player_ratings")
+    .select("user_id,value")
+    .eq("club_id", clubId)
+    .eq("metric", "elo");
   if (error) throw error;
   return Object.fromEntries(
     z
@@ -183,7 +183,7 @@ export async function submitGolfRound(payload: {
   club_id: string;
   event_id?: string;
   played_at?: string;
-  round_kind: 'screen' | 'field';
+  round_kind: "screen" | "field";
   course_name: string;
   holes: 9 | 18;
   par: number;
@@ -199,12 +199,12 @@ export async function submitGolfRound(payload: {
   local_rules_applied?: { rule_id: string; value?: unknown }[];
   idempotency_key: string;
 }): Promise<string> {
-  const { data, error } = await getSupabase().rpc('submit_golf_round', { p_payload: payload });
+  const { data, error } = await getSupabase().rpc("submit_golf_round", { p_payload: payload });
   if (error) {
-    const msg = error.message ?? '';
-    if (msg.includes('VALIDATION_FAILED')) {
-      const e = new Error('VALIDATION_FAILED');
-      e.name = 'VALIDATION_FAILED';
+    const msg = error.message ?? "";
+    if (msg.includes("VALIDATION_FAILED")) {
+      const e = new Error("VALIDATION_FAILED");
+      e.name = "VALIDATION_FAILED";
       throw e;
     }
     throw error;
@@ -213,13 +213,13 @@ export async function submitGolfRound(payload: {
 }
 
 export async function confirmMatch(matchId: string): Promise<{ status: string }> {
-  const { data, error } = await getSupabase().rpc('confirm_match', { p_match_id: matchId });
+  const { data, error } = await getSupabase().rpc("confirm_match", { p_match_id: matchId });
   if (error) throw error;
   return statusSchema.parse(data);
 }
 
 export async function disputeMatch(matchId: string, reason: string): Promise<string> {
-  const { data, error } = await getSupabase().rpc('dispute_match', {
+  const { data, error } = await getSupabase().rpc("dispute_match", {
     p_match_id: matchId,
     p_reason: reason,
   });
@@ -229,10 +229,10 @@ export async function disputeMatch(matchId: string, reason: string): Promise<str
 
 export async function resolveDispute(
   disputeId: string,
-  resolution: 'upheld' | 'corrected' | 'voided',
+  resolution: "upheld" | "corrected" | "voided",
   correctedPayload?: { sets: { s1: number; s2: number }[] },
 ): Promise<{ status: string }> {
-  const { data, error } = await getSupabase().rpc('resolve_dispute', {
+  const { data, error } = await getSupabase().rpc("resolve_dispute", {
     p_dispute_id: disputeId,
     p_resolution: resolution,
     p_corrected_payload: correctedPayload ?? null,
@@ -243,10 +243,10 @@ export async function resolveDispute(
 
 export async function listClubMatches(clubId: string, limit = 30): Promise<MatchRow[]> {
   const { data, error } = await getSupabase()
-    .from('matches')
-    .select('id,club_id,sport,status,played_at,entered_by,auto_confirm_at,confirmed_at')
-    .eq('club_id', clubId)
-    .order('played_at', { ascending: false })
+    .from("matches")
+    .select("id,club_id,sport,status,played_at,entered_by,auto_confirm_at,confirmed_at")
+    .eq("club_id", clubId)
+    .order("played_at", { ascending: false })
     .limit(limit);
   if (error) throw error;
   return z.array(matchRowSchema).parse(data ?? []);
@@ -255,10 +255,10 @@ export async function listClubMatches(clubId: string, limit = 30): Promise<Match
 /** 하단 기록 탭 배지 (목업 Record 탭 숫자): 내가 확인해야 하는 경기 수 */
 export async function countMyPendingConfirmations(clubId: string, userId: string): Promise<number> {
   const { data, error } = await getSupabase()
-    .from('matches')
-    .select('status,entered_by,sport,match_participants(user_id,side)')
-    .eq('club_id', clubId)
-    .eq('status', 'pending');
+    .from("matches")
+    .select("status,entered_by,sport,match_participants(user_id,side)")
+    .eq("club_id", clubId)
+    .eq("status", "pending");
   if (error) throw error;
   const rows = z
     .array(
@@ -284,9 +284,9 @@ export async function countMyPendingConfirmations(clubId: string, userId: string
 
 export async function getMatch(matchId: string): Promise<MatchRow> {
   const { data, error } = await getSupabase()
-    .from('matches')
-    .select('id,club_id,sport,status,played_at,entered_by,auto_confirm_at,confirmed_at,event_id')
-    .eq('id', matchId)
+    .from("matches")
+    .select("id,club_id,sport,status,played_at,entered_by,auto_confirm_at,confirmed_at,event_id")
+    .eq("id", matchId)
     .single();
   if (error) throw error;
   return matchRowSchema.parse(data);
@@ -306,7 +306,7 @@ export type GolfScoreEntryLog = z.infer<typeof scoreEntryLogSchema>;
 
 /** 내 스코어(또는 운영진) 입력 기록 — ○○님이 입력함 */
 export async function listMyGolfScoreEntryLogs(matchId: string): Promise<GolfScoreEntryLog[]> {
-  const { data, error } = await getSupabase().rpc('list_my_golf_score_entry_logs', {
+  const { data, error } = await getSupabase().rpc("list_my_golf_score_entry_logs", {
     p_match_id: matchId,
   });
   if (error) throw error;
@@ -318,7 +318,7 @@ export async function listMemberOcrGroup(eventId: string): Promise<{
   enabled: boolean;
   attendees: { user_id: string; name: string }[];
 }> {
-  const { data, error } = await getSupabase().rpc('list_member_ocr_group', {
+  const { data, error } = await getSupabase().rpc("list_member_ocr_group", {
     p_event_id: eventId,
   });
   if (error) throw error;
@@ -326,9 +326,7 @@ export async function listMemberOcrGroup(eventId: string): Promise<{
     .object({
       club_id: z.string().uuid(),
       enabled: z.boolean(),
-      attendees: z.array(
-        z.object({ user_id: z.string().uuid(), name: z.string() }),
-      ),
+      attendees: z.array(z.object({ user_id: z.string().uuid(), name: z.string() })),
     })
     .parse(data);
   return {
@@ -340,9 +338,9 @@ export async function listMemberOcrGroup(eventId: string): Promise<{
 
 export async function getMemberScorecardOcrEnabled(clubId: string): Promise<boolean> {
   const { data, error } = await getSupabase()
-    .from('club_settings')
-    .select('member_scorecard_ocr_enabled')
-    .eq('club_id', clubId)
+    .from("club_settings")
+    .select("member_scorecard_ocr_enabled")
+    .eq("club_id", clubId)
     .single();
   if (error) throw error;
   return z.object({ member_scorecard_ocr_enabled: z.boolean() }).parse(data)
@@ -350,12 +348,13 @@ export async function getMemberScorecardOcrEnabled(clubId: string): Promise<bool
 }
 
 const golfRoundSchema = z.object({
-  round_kind: z.enum(['screen', 'field']),
+  round_kind: z.enum(["screen", "field"]),
   course_name: z.string(),
   holes: z.number().int(),
   par: z.number().int(),
   /** 저장 시점 홀 파 스냅샷 (0105). 표시 시 get_course_holes보다 우선 */
   hole_pars: z.array(z.number().int()).nullable().optional(),
+  venue_id: z.string().uuid().nullable().optional(),
   front_course_id: z.string().uuid().nullable().optional(),
   back_course_id: z.string().uuid().nullable().optional(),
 });
@@ -373,9 +372,9 @@ export type GolfScoreRow = z.infer<typeof golfScoreSchema>;
 /** SCR-204 골프: 코스·홀·파 (FR-B10) */
 export async function getGolfRound(matchId: string): Promise<GolfRoundRow | null> {
   const { data, error } = await getSupabase()
-    .from('golf_rounds')
-    .select('round_kind,course_name,holes,par,hole_pars,front_course_id,back_course_id')
-    .eq('match_id', matchId)
+    .from("golf_rounds")
+    .select("round_kind,course_name,holes,par,hole_pars,venue_id,front_course_id,back_course_id")
+    .eq("match_id", matchId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -384,9 +383,9 @@ export async function getGolfRound(matchId: string): Promise<GolfRoundRow | null
 
 export async function listGolfScores(matchId: string): Promise<GolfScoreRow[]> {
   const { data, error } = await getSupabase()
-    .from('golf_scores')
-    .select('user_id,gross,hole_scores,mulligans_used')
-    .eq('match_id', matchId);
+    .from("golf_scores")
+    .select("user_id,gross,hole_scores,mulligans_used")
+    .eq("match_id", matchId);
   if (error) throw error;
   return z.array(golfScoreSchema).parse(data ?? []);
 }
@@ -411,11 +410,41 @@ const courseHolesRpcSchema = z.object({
 export type CourseHolesRow = z.infer<typeof courseHolesRpcSchema>;
 
 /** 코스 홀 파·핸디 (get_course_holes · override 반영). CLU-177/179 */
+/** 필드 라운드에 골프장·OUT/IN 코스 지정 (0114, CLU-207). 스냅샷은 유지 */
+export async function setGolfRoundCourses(input: {
+  matchId: string;
+  venueId: string;
+  frontCourseId: string;
+  backCourseId?: string | null;
+}): Promise<string> {
+  const { data, error } = await getSupabase().rpc("set_golf_round_courses", {
+    p_match_id: input.matchId,
+    p_venue_id: input.venueId,
+    p_front_course_id: input.frontCourseId,
+    p_back_course_id: input.backCourseId ?? null,
+  });
+  if (error) {
+    const msg = error.message ?? "";
+    if (msg.includes("FORBIDDEN")) {
+      const e = new Error("FORBIDDEN");
+      e.name = "FORBIDDEN";
+      throw e;
+    }
+    if (msg.includes("VALIDATION_FAILED")) {
+      const e = new Error("VALIDATION_FAILED");
+      e.name = "VALIDATION_FAILED";
+      throw e;
+    }
+    throw error;
+  }
+  return z.string().uuid().parse(data);
+}
+
 export async function getCourseHoles(
   courseId: string,
   clubId?: string | null,
 ): Promise<CourseHolesRow | null> {
-  const { data, error } = await getSupabase().rpc('get_course_holes', {
+  const { data, error } = await getSupabase().rpc("get_course_holes", {
     p_course_id: courseId,
     p_club_id: clubId ?? null,
   });
@@ -457,7 +486,7 @@ export async function getCourseHolePars(
   const [frontPars, backPars, nameResult] = await Promise.all([
     fetchCourseHolesSafe(frontId, clubId),
     fetchCourseHolesSafe(backId, clubId),
-    getSupabase().from('golf_venue_courses').select('id,name').in('id', ids),
+    getSupabase().from("golf_venue_courses").select("id,name").in("id", ids),
   ]);
   if (nameResult.error) throw nameResult.error;
 
@@ -484,7 +513,7 @@ export async function editGolfScores(
   }[],
   reason?: string | null,
 ): Promise<void> {
-  const { error } = await getSupabase().rpc('edit_golf_scores', {
+  const { error } = await getSupabase().rpc("edit_golf_scores", {
     p_match_id: matchId,
     p_scores: scores,
     p_reason: reason ?? null,
@@ -494,29 +523,29 @@ export async function editGolfScores(
 
 export async function listMatchParticipants(matchId: string): Promise<MatchParticipant[]> {
   const { data, error } = await getSupabase()
-    .from('match_participants')
-    .select('match_id,user_id,side,result')
-    .eq('match_id', matchId);
+    .from("match_participants")
+    .select("match_id,user_id,side,result")
+    .eq("match_id", matchId);
   if (error) throw error;
   return z.array(participantSchema).parse(data ?? []);
 }
 
 export async function listJokguSets(matchId: string): Promise<JokguSet[]> {
   const { data, error } = await getSupabase()
-    .from('jokgu_sets')
-    .select('match_id,set_no,side1,side2')
-    .eq('match_id', matchId)
-    .order('set_no');
+    .from("jokgu_sets")
+    .select("match_id,set_no,side1,side2")
+    .eq("match_id", matchId)
+    .order("set_no");
   if (error) throw error;
   return z.array(setSchema).parse(data ?? []);
 }
 
 export async function getOpenDispute(matchId: string): Promise<MatchDispute | null> {
   const { data, error } = await getSupabase()
-    .from('match_disputes')
-    .select('id,match_id,opened_by,reason,resolution,resolved_at')
-    .eq('match_id', matchId)
-    .is('resolved_at', null)
+    .from("match_disputes")
+    .select("id,match_id,opened_by,reason,resolution,resolved_at")
+    .eq("match_id", matchId)
+    .is("resolved_at", null)
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -528,7 +557,7 @@ export async function editConfirmedMatch(
   payload: { sets: { s1: number; s2: number }[]; played_at?: string },
   reason: string,
 ): Promise<void> {
-  const { error } = await getSupabase().rpc('edit_confirmed_match', {
+  const { error } = await getSupabase().rpc("edit_confirmed_match", {
     p_match_id: matchId,
     p_payload: payload,
     p_reason: reason,
@@ -537,7 +566,7 @@ export async function editConfirmedMatch(
 }
 
 export async function voidMatch(matchId: string, reason: string): Promise<void> {
-  const { error } = await getSupabase().rpc('void_match', {
+  const { error } = await getSupabase().rpc("void_match", {
     p_match_id: matchId,
     p_reason: reason,
   });

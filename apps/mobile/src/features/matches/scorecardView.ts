@@ -43,6 +43,19 @@ export function resolveRoundHolePars(
   return combineHolePars(frontPars, backPars, holes);
 }
 
+/** 필드 라운드에 OUT/IN 코스가 없으면 get_course_holes를 적용할 대상이 없다 (CLU-207) */
+export function golfRoundNeedsCoursePick(round: {
+  round_kind: string;
+  holes: number;
+  front_course_id?: string | null;
+  back_course_id?: string | null;
+}): boolean {
+  if (round.round_kind !== "field") return false;
+  if (!round.front_course_id) return true;
+  if (round.holes === 18 && !round.back_course_id) return true;
+  return false;
+}
+
 /**
  * 표시용 홀 파: 라운드 스냅샷 우선, 없으면 코스(get_course_holes) front/back 조합.
  * CLU-179 / FR-B10
@@ -69,10 +82,7 @@ export function scorecardPlayersForSegment(
   return mine.length ? mine : players.slice(0, 1);
 }
 
-export function playerScorecard(
-  holeScores: number[],
-  holePars: number[] | null,
-): Scorecard {
+export function playerScorecard(holeScores: number[], holePars: number[] | null): Scorecard {
   return buildScorecard(holeScores, holePars);
 }
 

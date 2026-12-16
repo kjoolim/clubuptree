@@ -81,6 +81,7 @@
 | `get_course_holes` | course_id, club_id? | {course_id, holes, par, hole_pars, hole_handicaps, source, verified, hole_source, hole_confidence} | 회원. `source=club_override`\|`master_verified`\|`master_unverified`(`single_source`·미확인=확인 전). hole_pars null 가능 | B10 |
 | `upsert_club_course_override` | club_id, course_id, hole_pars, hole_handicaps? | override_id | 클럽 운영진만. `golf_hole_pars_ok`(원소 3~6). null 마스터에도 upsert 가능. 마스터와 다르면 `hole_pars` 제안 | B10·B29 |
 | `confirm_course_holes` | club_id, course_id, hole_pars?, hole_handicaps? | suggestion_id | 클럽 운영진. 첫 라운드 확인·입력 → `hole_pars` 제안. 값은 인자 또는 마스터(둘 다 null이면 거부). 플랫폼 `review_golf_suggestion`으로 확정 | B10·B29 |
+| `set_golf_round_courses` | match_id, venue_id, front_course_id, back_course_id? | match_id | 운영진 또는 입력자. 필드 라운드에 골프장·OUT/IN 코스 지정. 홀 수가 라운드와 같아야 함. `hole_pars` 스냅샷·이름·홀·파는 유지 | B10·B28 |
 
 ### 2.1 클럽·가입
 | 함수 | 인자 | 반환 | 설명 | FR |

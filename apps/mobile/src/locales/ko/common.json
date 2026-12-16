@@ -1822,6 +1822,10 @@
       "holeParsMissingAdmin": "홀별 파가 없어요. 눌러서 코스 홀 정보를 입력해 주세요",
       "holeParsMissingAdminAction": "코스 홀 정보 입력",
       "holeParsMissingMember": "홀별 파가 없어요. 합계는 지금 넣을 수 있어요. 운영진에게 파 입력을 요청해 주세요",
+      "courseMissing": "이 경기에 코스가 지정되지 않았어요. 골프장과 OUT·IN 코스를 골라 주세요",
+      "courseMissingMember": "이 경기에 코스가 아직 없어요. 운영진에게 코스 지정을 요청해 주세요",
+      "pickCourse": "코스 선택",
+      "coursePickError": "코스를 지정하지 못했어요. 홀 수에 맞는 코스를 골라 주세요",
       "enteredBy": "{{name}}님이 입력함 · {{when}}"
     },
     "holes": {
@@ -1832,6 +1836,7 @@
       "waitForPars": "홀별 파가 정해진 뒤 입력할 수 있어요",
       "waitForParsAdmin": "홀별 입력을 쓰려면 먼저 코스 홀 정보를 넣어 주세요",
       "waitForParsMember": "합계는 지금 넣을 수 있어요. 홀별은 운영진이 파를 넣은 뒤에 가능해요",
+      "pickCourseFirst": "홀별 입력을 쓰려면 경기 상세에서 코스를 먼저 골라 주세요",
       "comingSoon": "홀별 타수 입력 화면은 곧 열려요",
       "noScores": "이 경기에 넣을 스코어가 없어요",
       "forbidden": "이 경기의 홀별 타수는 넣을 수 없어요",
@@ -2931,6 +2936,9 @@
     "saveHint": "저장하면 우리 클럽 기록에 바로 반영되고, 마스터와 다르면 제안으로 보내요",
     "saved": "저장했어요",
     "saveError": "저장하지 못했어요. 잠시 뒤 다시 해 주세요",
+    "matchCourseMissing": "이 경기에 코스가 없어요. 저장해도 경기에는 아직 안 보여요. 경기 상세에서 코스를 먼저 골라 주세요",
+    "matchCourseMismatch": "저장한 코스가 이 경기의 코스와 달라요. 경기 상세에서 같은 코스를 골라야 반영돼요",
+    "savedReturnMatch": "저장했어요. 경기로 돌아가면 홀 파가 바로 보여요",
     "source": {
       "club_override": "우리 클럽 수정",
       "master_verified": "마스터 확인됨",

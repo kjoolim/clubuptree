@@ -1,35 +1,31 @@
-import {
-  cumulativeVsPar,
-  strokeForQuickMark,
-  type HoleQuickKind,
-} from '@clubuptree/core';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { cumulativeVsPar, strokeForQuickMark, type HoleQuickKind } from "@clubuptree/core";
+import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Text, View } from "react-native";
 
-import { useAuth } from '../../../lib/auth/AuthContext';
-import { imagePicker, useOnline } from '../../../lib/platform';
-import { newUuid } from '../../../lib/uuid';
-import { Banner } from '../../../ui/Banner';
-import { BottomActionBar } from '../../../ui/BottomActionBar';
-import { BottomSheet } from '../../../ui/BottomSheet';
-import { Button } from '../../../ui/Button';
-import { EmptyState } from '../../../ui/EmptyState';
-import { ScrollScreen } from '../../../ui/ScrollScreen';
-import { SegmentedControl } from '../../../ui/SegmentedControl';
-import { useTheme } from '../../../ui/theme';
-import { listClubMembers } from '../../club/membersApi';
-import { useClubStore } from '../../club/clubStore';
-import { useAppOutbox } from '../../sync/appOutbox';
-import { loadOcrQualityOption, saveOcrQualityOption } from '../../tournament/ocrQualityPrefs';
+import { useAuth } from "../../../lib/auth/AuthContext";
+import { imagePicker, useOnline } from "../../../lib/platform";
+import { newUuid } from "../../../lib/uuid";
+import { Banner } from "../../../ui/Banner";
+import { BottomActionBar } from "../../../ui/BottomActionBar";
+import { BottomSheet } from "../../../ui/BottomSheet";
+import { Button } from "../../../ui/Button";
+import { EmptyState } from "../../../ui/EmptyState";
+import { ScrollScreen } from "../../../ui/ScrollScreen";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
+import { useTheme } from "../../../ui/theme";
+import { listClubMembers } from "../../club/membersApi";
+import { useClubStore } from "../../club/clubStore";
+import { useAppOutbox } from "../../sync/appOutbox";
+import { loadOcrQualityOption, saveOcrQualityOption } from "../../tournament/ocrQualityPrefs";
 import {
   prepareOcrImage,
   recognizeScorecardPhotos,
   ScorecardOcrError,
   type OcrQualityOption,
   type ScorecardOcrApiRow,
-} from '../../tournament/scorecardOcrApi';
+} from "../../tournament/scorecardOcrApi";
 import {
   editGolfScores,
   getCourseHolePars,
@@ -42,10 +38,10 @@ import {
   type GolfRoundRow,
   type GolfScoreRow,
   type MatchRow,
-} from '../api';
-import { HolePlayerCard } from '../components/HolePlayerCard';
-import { HoleStrip } from '../components/HoleStrip';
-import { OUTBOX_EDIT_GOLF_SCORES } from '../golfHolePayload';
+} from "../api";
+import { HolePlayerCard } from "../components/HolePlayerCard";
+import { HoleStrip } from "../components/HoleStrip";
+import { OUTBOX_EDIT_GOLF_SCORES } from "../golfHolePayload";
 import {
   bumpHoleStroke,
   canSaveHoleScores,
@@ -54,8 +50,8 @@ import {
   initHoleScores,
   sumHoleScores,
   type HoleHalf,
-} from '../holeByHoleView';
-import { resolveDisplayHolePars } from '../scorecardView';
+} from "../holeByHoleView";
+import { golfRoundNeedsCoursePick, resolveDisplayHolePars } from "../scorecardView";
 
 type PlayerState = {
   userId: string;
@@ -90,7 +86,7 @@ export function HoleByHoleScreen() {
   });
   const [players, setPlayers] = useState<PlayerState[]>([]);
   const [holeIndex, setHoleIndex] = useState(0);
-  const [half, setHalf] = useState<HoleHalf>('OUT');
+  const [half, setHalf] = useState<HoleHalf>("OUT");
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [forbidden, setForbidden] = useState(false);
@@ -99,7 +95,7 @@ export function HoleByHoleScreen() {
   const [ocrEnabled, setOcrEnabled] = useState(false);
   const [ocrBusy, setOcrBusy] = useState(false);
   const [ocrErrorKey, setOcrErrorKey] = useState<string | null>(null);
-  const [ocrQuality, setOcrQuality] = useState<OcrQualityOption>('standard');
+  const [ocrQuality, setOcrQuality] = useState<OcrQualityOption>("standard");
   const [pendingPhotos, setPendingPhotos] = useState<Blob[]>([]);
   const [reviewByUser, setReviewByUser] = useState<Record<string, number[]>>({});
   /** OCR 이름 → 같은 조 회원 연결 (웹 Alert 미지원 → BottomSheet) */
@@ -111,20 +107,16 @@ export function HoleByHoleScreen() {
   playersRef.current = players;
 
   const club = clubs.find((c) => c.id === match?.club_id);
-  const isAdmin = club?.role === 'owner' || club?.role === 'admin';
+  const isAdmin = club?.role === "owner" || club?.role === "admin";
   const holes = (round?.holes === 9 ? 9 : 18) as 9 | 18;
   const backHref = `/match/${id}` as Href;
 
   const canEdit = useMemo(() => {
-    if (!match || match.sport !== 'golf') return false;
-    if (match.status === 'pending') {
-      return (
-        match.entered_by === user?.id ||
-        players.some((p) => p.userId === user?.id) ||
-        isAdmin
-      );
+    if (!match || match.sport !== "golf") return false;
+    if (match.status === "pending") {
+      return match.entered_by === user?.id || players.some((p) => p.userId === user?.id) || isAdmin;
     }
-    if (match.status === 'confirmed') return isAdmin;
+    if (match.status === "confirmed") return isAdmin;
     return false;
   }, [match, user?.id, players, isAdmin]);
 
@@ -133,7 +125,7 @@ export function HoleByHoleScreen() {
     setLoadError(false);
     setForbidden(false);
     const m = await getMatch(id);
-    if (m.sport !== 'golf') {
+    if (m.sport !== "golf") {
       setMatch(m);
       setRound(null);
       setHolePars(null);
@@ -173,9 +165,7 @@ export function HoleByHoleScreen() {
       return {
         userId: s.user_id,
         name:
-          s.user_id === me
-            ? t('record.me')
-            : (nameById[s.user_id] ?? t('record.unknownMember')),
+          s.user_id === me ? t("record.me") : (nameById[s.user_id] ?? t("record.unknownMember")),
         holeScores: initHoleScores(h, s.hole_scores, pars),
         lockedGross: hadHoles ? null : s.gross,
         mulligans: s.mulligans_used ?? 0,
@@ -184,18 +174,26 @@ export function HoleByHoleScreen() {
     // 참가자인데 스코어 행이 없으면(이상 케이스) 스킵 — RPC는 기존 행만 수정
     setPlayers(nextPlayers);
 
-    const isPart =
-      m.entered_by === me || parts.some((p) => p.user_id === me);
+    const isPart = m.entered_by === me || parts.some((p) => p.user_id === me);
     const admin = clubs.find((c) => c.id === m.club_id);
-    const adminOk = admin?.role === 'owner' || admin?.role === 'admin';
-    if (m.status === 'confirmed' && !adminOk) setForbidden(true);
-    else if (m.status === 'pending' && !isPart && !adminOk) setForbidden(true);
+    const adminOk = admin?.role === "owner" || admin?.role === "admin";
+    if (m.status === "confirmed" && !adminOk) setForbidden(true);
+    else if (m.status === "pending" && !isPart && !adminOk) setForbidden(true);
     else setForbidden(false);
   }, [id, user?.id, t, clubs]);
 
-  useEffect(() => {
-    void reload().catch(() => setLoadError(true));
-  }, [reload]);
+  // 코스 홀·상세에서 돌아오면 홀 파를 다시 읽는다 (CLU-207)
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void reload().catch(() => {
+        if (alive) setLoadError(true);
+      });
+      return () => {
+        alive = false;
+      };
+    }, [reload]),
+  );
 
   useEffect(() => {
     void loadOcrQualityOption().then(setOcrQuality);
@@ -227,10 +225,7 @@ export function HoleByHoleScreen() {
 
   const mismatch = useMemo(
     () =>
-      players.some(
-        (p) =>
-          p.lockedGross != null && sumHoleScores(p.holeScores) !== p.lockedGross,
-      ),
+      players.some((p) => p.lockedGross != null && sumHoleScores(p.holeScores) !== p.lockedGross),
     [players],
   );
 
@@ -251,8 +246,7 @@ export function HoleByHoleScreen() {
           }));
         if (!payloadScores.length) return;
 
-        const reason =
-          match.status === 'confirmed' ? t('match.holes.autoSaveReason') : null;
+        const reason = match.status === "confirmed" ? t("match.holes.autoSaveReason") : null;
         const key = newUuid();
         const payload = { match_id: id, scores: payloadScores, reason };
         setSaving(true);
@@ -275,9 +269,7 @@ export function HoleByHoleScreen() {
           // 저장 성공 시 lockedGross 해제 (이제 홀별이 기준)
           setPlayers((prev) =>
             prev.map((p) =>
-              payloadScores.some((s) => s.user_id === p.userId)
-                ? { ...p, lockedGross: null }
-                : p,
+              payloadScores.some((s) => s.user_id === p.userId) ? { ...p, lockedGross: null } : p,
             ),
           );
         } catch {
@@ -292,9 +284,7 @@ export function HoleByHoleScreen() {
 
   function updatePlayer(userId: string, nextScores: number[]) {
     setPlayers((prev) => {
-      const next = prev.map((p) =>
-        p.userId === userId ? { ...p, holeScores: nextScores } : p,
-      );
+      const next = prev.map((p) => (p.userId === userId ? { ...p, holeScores: nextScores } : p));
       playersRef.current = next;
       return next;
     });
@@ -394,18 +384,18 @@ export function HoleByHoleScreen() {
         attendees: group.attendees,
         images,
         quality,
-        mode: 'member',
+        mode: "member",
       });
       confirmOcrRows(result.rows);
     } catch (e) {
       if (e instanceof ScorecardOcrError) {
-        if (e.name === 'RATE_LIMITED') setOcrErrorKey('rateLimited');
-        else if (e.name === 'TIMEOUT') setOcrErrorKey('timeout');
-        else if (e.name === 'FORBIDDEN' || e.name === 'UNAUTHORIZED') setOcrErrorKey('forbidden');
-        else if (e.message?.includes('tooLarge')) setOcrErrorKey('tooLarge');
-        else setOcrErrorKey('failed');
+        if (e.name === "RATE_LIMITED") setOcrErrorKey("rateLimited");
+        else if (e.name === "TIMEOUT") setOcrErrorKey("timeout");
+        else if (e.name === "FORBIDDEN" || e.name === "UNAUTHORIZED") setOcrErrorKey("forbidden");
+        else if (e.message?.includes("tooLarge")) setOcrErrorKey("tooLarge");
+        else setOcrErrorKey("failed");
       } else {
-        setOcrErrorKey('failed');
+        setOcrErrorKey("failed");
       }
     } finally {
       setOcrBusy(false);
@@ -422,11 +412,11 @@ export function HoleByHoleScreen() {
       for (const p of picked) {
         const source = p.source;
         const isBlob =
-          typeof source === 'object' &&
+          typeof source === "object" &&
           source != null &&
-          typeof (source as Blob).arrayBuffer === 'function';
+          typeof (source as Blob).arrayBuffer === "function";
         if (!isBlob) {
-          setOcrErrorKey('webOnly');
+          setOcrErrorKey("webOnly");
           return;
         }
         blobs.push(source as Blob);
@@ -434,12 +424,12 @@ export function HoleByHoleScreen() {
       setPendingPhotos(blobs);
       await runMemberOcr(blobs, ocrQuality);
     } catch {
-      setOcrErrorKey('failed');
+      setOcrErrorKey("failed");
     }
   }
 
   function onOcrQualityChange(value: string) {
-    const next = value === 'high' ? 'high' : 'standard';
+    const next = value === "high" ? "high" : "standard";
     setOcrQuality(next);
     void saveOcrQualityOption(next);
     if (pendingPhotos.length) void runMemberOcr(pendingPhotos, next);
@@ -448,30 +438,38 @@ export function HoleByHoleScreen() {
   const primaryAction =
     holeIndex >= holes - 1
       ? {
-          label: t('match.holes.done'),
+          label: t("match.holes.done"),
           onPress: () => router.replace(backHref),
-          variant: 'primary' as const,
+          variant: "primary" as const,
         }
       : {
-          label: t('match.holes.next'),
+          label: t("match.holes.next"),
           onPress: () => goHole(holeIndex + 1),
-          variant: 'primary' as const,
+          variant: "primary" as const,
         };
 
   if (loadError) {
     return (
-      <ScrollScreen title={t('match.holes.title')} backLabel={t('match.holes.back')} fallbackHref={backHref}>
-        <Banner tone="danger" message={t('match.detail.error')} />
+      <ScrollScreen
+        title={t("match.holes.title")}
+        backLabel={t("match.holes.back")}
+        fallbackHref={backHref}
+      >
+        <Banner tone="danger" message={t("match.detail.error")} />
       </ScrollScreen>
     );
   }
 
-  if (match && match.sport !== 'golf') {
+  if (match && match.sport !== "golf") {
     return (
-      <ScrollScreen title={t('match.holes.title')} backLabel={t('match.holes.back')} fallbackHref={backHref}>
+      <ScrollScreen
+        title={t("match.holes.title")}
+        backLabel={t("match.holes.back")}
+        fallbackHref={backHref}
+      >
         <EmptyState
-          message={t('match.holes.notGolf')}
-          actionLabel={t('match.holes.backToDetail')}
+          message={t("match.holes.notGolf")}
+          actionLabel={t("match.holes.backToDetail")}
           onAction={() => router.replace(backHref)}
         />
       </ScrollScreen>
@@ -480,44 +478,67 @@ export function HoleByHoleScreen() {
 
   if (forbidden) {
     return (
-      <ScrollScreen title={t('match.holes.title')} backLabel={t('match.holes.back')} fallbackHref={backHref}>
+      <ScrollScreen
+        title={t("match.holes.title")}
+        backLabel={t("match.holes.back")}
+        fallbackHref={backHref}
+      >
         <EmptyState
-          message={t('match.holes.forbidden')}
-          actionLabel={t('match.holes.backToDetail')}
+          message={t("match.holes.forbidden")}
+          actionLabel={t("match.holes.backToDetail")}
           onAction={() => router.replace(backHref)}
         />
       </ScrollScreen>
     );
   }
 
-  if (match?.sport === 'golf' && holePars == null && round) {
+  if (match?.sport === "golf" && holePars == null && round) {
+    const needsCourse = golfRoundNeedsCoursePick(round);
     const courseSetupHref = (() => {
       const q = new URLSearchParams();
-      q.set('matchId', String(id));
-      if (match.club_id) q.set('clubId', match.club_id);
+      q.set("matchId", String(id));
+      if (match.club_id) q.set("clubId", match.club_id);
       const courseId = round.front_course_id ?? round.back_course_id;
-      if (courseId) q.set('courseId', courseId);
+      if (courseId) q.set("courseId", courseId);
       return `/club/course-setup?${q.toString()}` as Href;
     })();
     return (
-      <ScrollScreen title={t('match.holes.title')} backLabel={t('match.holes.back')} fallbackHref={backHref}>
+      <ScrollScreen
+        title={t("match.holes.title")}
+        backLabel={t("match.holes.back")}
+        fallbackHref={backHref}
+      >
         <Banner
           tone="warning"
           message={
-            isAdmin
-              ? t('match.detail.holeParsMissingAdmin')
-              : t('match.detail.holeParsMissingMember')
+            needsCourse
+              ? isAdmin
+                ? t("match.detail.courseMissing")
+                : t("match.detail.courseMissingMember")
+              : isAdmin
+                ? t("match.detail.holeParsMissingAdmin")
+                : t("match.detail.holeParsMissingMember")
           }
         />
         <EmptyState
           message={
-            isAdmin ? t('match.holes.waitForParsAdmin') : t('match.holes.waitForParsMember')
+            needsCourse
+              ? isAdmin
+                ? t("match.holes.pickCourseFirst")
+                : t("match.holes.waitForParsMember")
+              : isAdmin
+                ? t("match.holes.waitForParsAdmin")
+                : t("match.holes.waitForParsMember")
           }
           actionLabel={
-            isAdmin ? t('match.detail.holeParsMissingAdminAction') : t('match.holes.backToDetail')
+            needsCourse
+              ? t("match.holes.backToDetail")
+              : isAdmin
+                ? t("match.detail.holeParsMissingAdminAction")
+                : t("match.holes.backToDetail")
           }
           onAction={() =>
-            isAdmin ? router.push(courseSetupHref) : router.replace(backHref)
+            needsCourse || !isAdmin ? router.replace(backHref) : router.push(courseSetupHref)
           }
         />
       </ScrollScreen>
@@ -526,10 +547,14 @@ export function HoleByHoleScreen() {
 
   if (!round || !players.length) {
     return (
-      <ScrollScreen title={t('match.holes.title')} backLabel={t('match.holes.back')} fallbackHref={backHref}>
+      <ScrollScreen
+        title={t("match.holes.title")}
+        backLabel={t("match.holes.back")}
+        fallbackHref={backHref}
+      >
         <EmptyState
-          message={t('match.holes.noScores')}
-          actionLabel={t('match.holes.backToDetail')}
+          message={t("match.holes.noScores")}
+          actionLabel={t("match.holes.backToDetail")}
           onAction={() => router.replace(backHref)}
         />
       </ScrollScreen>
@@ -541,33 +566,33 @@ export function HoleByHoleScreen() {
   const halfOptions =
     holes === 18
       ? [
-          { value: 'OUT', label: t('match.holes.half.OUT') },
-          { value: 'IN', label: t('match.holes.half.IN') },
+          { value: "OUT", label: t("match.holes.half.OUT") },
+          { value: "IN", label: t("match.holes.half.IN") },
         ]
-      : [{ value: 'OUT', label: t('match.holes.half.OUT') }];
+      : [{ value: "OUT", label: t("match.holes.half.OUT") }];
 
   return (
     <ScrollScreen
-      title={t('match.holes.title')}
-      backLabel={t('match.holes.back')}
+      title={t("match.holes.title")}
+      backLabel={t("match.holes.back")}
       fallbackHref={backHref}
       footer={
         canEdit ? (
           <BottomActionBar
             hint={
               saving
-                ? t('match.holes.saving')
+                ? t("match.holes.saving")
                 : queued
-                  ? t('match.holes.queued')
+                  ? t("match.holes.queued")
                   : mismatch
-                    ? t('match.holes.mismatchHint')
+                    ? t("match.holes.mismatchHint")
                     : undefined
             }
             actions={[
               {
-                label: t('match.holes.prev'),
+                label: t("match.holes.prev"),
                 onPress: () => goHole(holeIndex - 1),
-                variant: 'secondary',
+                variant: "secondary",
                 disabled: holeIndex <= 0,
               },
               primaryAction,
@@ -576,27 +601,24 @@ export function HoleByHoleScreen() {
         ) : null
       }
     >
-      {saveError ? <Banner tone="danger" message={t('match.holes.saveError')} /> : null}
-      {mismatch ? <Banner tone="warning" message={t('match.holes.mismatch')} /> : null}
-      {queued ? <Banner tone="info" message={t('match.holes.queued')} /> : null}
+      {saveError ? <Banner tone="danger" message={t("match.holes.saveError")} /> : null}
+      {mismatch ? <Banner tone="warning" message={t("match.holes.mismatch")} /> : null}
+      {queued ? <Banner tone="info" message={t("match.holes.queued")} /> : null}
       {ocrErrorKey ? (
-        <Banner
-          tone="danger"
-          message={t(`match.holes.ocr.error.${ocrErrorKey}` as const)}
-        />
+        <Banner tone="danger" message={t(`match.holes.ocr.error.${ocrErrorKey}` as const)} />
       ) : null}
 
       <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
         {round.course_name}
         {courseNames.out
-          ? ` · ${courseNames.out}${courseNames.in ? `/${courseNames.in}` : ''}`
-          : ''}
+          ? ` · ${courseNames.out}${courseNames.in ? `/${courseNames.in}` : ""}`
+          : ""}
       </Text>
 
       {canEdit && ocrEnabled && match?.event_id ? (
         <View style={{ gap: theme.space[2] }}>
           <Button
-            label={t('match.holes.ocr.pickPhotos')}
+            label={t("match.holes.ocr.pickPhotos")}
             onPress={() => void onPickOcrPhotos()}
             variant="secondary"
             disabled={ocrBusy}
@@ -605,17 +627,17 @@ export function HoleByHoleScreen() {
           {pendingPhotos.length > 0 ? (
             <>
               <SegmentedControl
-                accessibilityLabel={t('match.holes.ocr.qualitySegmentLabel')}
+                accessibilityLabel={t("match.holes.ocr.qualitySegmentLabel")}
                 value={ocrQuality}
                 onChange={onOcrQualityChange}
                 disabled={ocrBusy}
                 options={[
-                  { value: 'standard', label: t('match.holes.ocr.qualityStandard') },
-                  { value: 'high', label: t('match.holes.ocr.qualityHigh') },
+                  { value: "standard", label: t("match.holes.ocr.qualityStandard") },
+                  { value: "high", label: t("match.holes.ocr.qualityHigh") },
                 ]}
               />
               <Text style={{ ...theme.text.caption, color: theme.colors.inkMuted }}>
-                {t('match.holes.ocr.qualityHint')}
+                {t("match.holes.ocr.qualityHint")}
               </Text>
             </>
           ) : null}
@@ -624,7 +646,7 @@ export function HoleByHoleScreen() {
 
       {holes === 18 ? (
         <SegmentedControl
-          accessibilityLabel={t('match.holes.halfLabel')}
+          accessibilityLabel={t("match.holes.halfLabel")}
           value={half}
           onChange={(v) => {
             const next = v as HoleHalf;
@@ -644,13 +666,13 @@ export function HoleByHoleScreen() {
           setHoleIndex(idx);
           setHalf(halfForIndex(idx));
         }}
-        holeLabel={(n) => t('match.holes.stripHole', { n })}
-        stripLabel={t('match.holes.stripLabel')}
-        reviewIndexes={players[0] ? reviewByUser[players[0].userId] ?? [] : []}
+        holeLabel={(n) => t("match.holes.stripHole", { n })}
+        stripLabel={t("match.holes.stripLabel")}
+        reviewIndexes={players[0] ? (reviewByUser[players[0].userId] ?? []) : []}
       />
 
       <Text accessibilityRole="header" style={{ ...theme.text.heading, color: theme.colors.ink }}>
-        {t('match.holes.holeHeading', { n: holeNo })}
+        {t("match.holes.holeHeading", { n: holeNo })}
       </Text>
 
       <View style={{ gap: theme.space[3] }}>
@@ -669,14 +691,14 @@ export function HoleByHoleScreen() {
 
       <BottomSheet
         visible={ocrMapRows != null && ocrMapRows.length > 0}
-        title={t('match.holes.ocr.mapTitle')}
-        closeLabel={t('match.holes.ocr.cancelMap')}
+        title={t("match.holes.ocr.mapTitle")}
+        closeLabel={t("match.holes.ocr.cancelMap")}
         onClose={onCloseOcrMap}
       >
         {ocrMapRows?.[ocrMapIndex] ? (
           <View style={{ gap: theme.space[3] }}>
             <Text style={{ ...theme.text.body, color: theme.colors.ink }}>
-              {t('match.holes.ocr.mapHint', { name: ocrMapRows[ocrMapIndex]!.name })}
+              {t("match.holes.ocr.mapHint", { name: ocrMapRows[ocrMapIndex]!.name })}
             </Text>
             <View style={{ gap: theme.space[2] }}>
               {players.map((p) => (
@@ -687,11 +709,7 @@ export function HoleByHoleScreen() {
                   onPress={() => onMapOcrToPlayer(p.userId)}
                 />
               ))}
-              <Button
-                label={t('match.holes.ocr.skip')}
-                variant="soft"
-                onPress={onSkipOcrMap}
-              />
+              <Button label={t("match.holes.ocr.skip")} variant="soft" onPress={onSkipOcrMap} />
             </View>
           </View>
         ) : null}
